@@ -160,8 +160,10 @@ const deniedWrite = (limit: number, windowMs: number): SlidingRateLimitResult =>
 
 /**
  * Fixed-window limiter backed by `assert_api_rate_limit`.
- * The signed-in user is `auth.uid()` from `token`. A missing function,
- * a network error, or a raised limit all fail closed.
+ * The signed-in user is `auth.uid()` from `token`. The database picks the
+ * limit and window from its bucket registry; `limit` and `windowMs` are
+ * only used for the HTTP Retry-After when the call is denied.
+ * A missing function, a network error, or a raised limit all fail closed.
  */
 export async function assertWriteRateLimit(
   token: string,
@@ -169,14 +171,11 @@ export async function assertWriteRateLimit(
   limit: number,
   windowMs: number,
 ): Promise<SlidingRateLimitResult> {
-  const windowSeconds = Math.max(1, Math.round(windowMs / 1000))
   if (!token) return deniedWrite(limit, windowMs)
   try {
     const client = createUserClient(token)
     const { data, error } = await client.rpc('assert_api_rate_limit', {
       p_bucket: bucket,
-      p_limit: limit,
-      p_window_seconds: windowSeconds,
     })
     if (error || typeof data !== 'number') return deniedWrite(limit, windowMs)
     const now = Date.now()

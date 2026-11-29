@@ -142,8 +142,11 @@ Rules live in `api/_lib/moderation.ts`.
 
 Write buckets are named constants in `api/_lib/rate-limit.ts` under
 `RATE_LIMITS`. `consume(token, bucket)` calls `assert_api_rate_limit`
-in Postgres (security definer, empty `search_path`). The counter is
-shared across instances. Integration proxies still use the in-memory
+in Postgres (security definer, empty `search_path`). The function
+accepts only the bucket name. The hit limit and window live in that
+function, so a direct RPC cannot choose a wider window. Change a limit
+in that SQL registry and keep the matching `windowMs` in `RATE_LIMITS`
+so `Retry-After` stays honest. The counter is shared across instances. Integration proxies still use the in-memory
 `rateLimit()` helper because they have no signed-in user.
 
 ## How to Audit Blocked Content

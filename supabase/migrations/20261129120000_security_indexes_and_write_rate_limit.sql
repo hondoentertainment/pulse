@@ -260,6 +260,8 @@ DROP INDEX IF EXISTS public.idx_venues_pulse_score_desc;
 -- 6. Write rate limit. Same shape as assert_pulse_rate_limit:
 --    security definer, empty search_path, auth.uid() required,
 --    EXECUTE granted to authenticated and service_role only.
+--    The caller names a bucket. Limit and window come from the registry
+--    inside the function, so a direct RPC cannot widen them.
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS public.api_write_rate_limits (
@@ -291,11 +293,9 @@ END $$;
 COMMENT ON TABLE public.api_write_rate_limits IS
     'Fixed-window hits for API write rate limits. No policies: anon and authenticated cannot read or write it. assert_api_rate_limit is security definer and writes as the owner.';
 
-CREATE OR REPLACE FUNCTION public.assert_api_rate_limit(
-    p_bucket text,
-    p_limit integer,
-    p_window_seconds integer
-)
+DROP FUNCTION IF EXISTS public.assert_api_rate_limit(text, integer, integer);
+
+CREATE OR REPLACE FUNCTION public.assert_api_rate_limit(p_bucket text)
 RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -304,21 +304,36 @@ AS $$
 DECLARE
     caller uuid := auth.uid();
     hit_count integer;
+    bucket_limit integer;
+    window_seconds integer;
 BEGIN
     IF caller IS NULL THEN
         RAISE EXCEPTION 'Sign in required'
             USING ERRCODE = '42501';
     END IF;
-    IF p_bucket IS NULL
-        OR length(btrim(p_bucket)) = 0
-        OR length(p_bucket) > 64
-        OR p_limit IS NULL
-        OR p_limit < 1
-        OR p_limit > 10000
-        OR p_window_seconds IS NULL
-        OR p_window_seconds < 1
-        OR p_window_seconds > 86400
-    THEN
+
+    -- Server-owned registry. Callers cannot pass a limit or a window.
+    SELECT max_hits, window_sec
+    INTO bucket_limit, window_seconds
+    FROM (
+        VALUES
+            ('moderation_check', 60, 60),
+            ('pulse_create', 5, 600),
+            ('pulse_report', 3, 3600),
+            ('venue_claim', 5, 3600),
+            ('default_write', 30, 60),
+            ('video_publish', 3, 3600),
+            ('video_report', 3, 3600),
+            ('video_upload', 10, 3600),
+            ('ticketing_purchase', 20, 60),
+            ('ticketing_cancel', 10, 60),
+            ('ticketing_verify', 30, 30),
+            ('reservation_request', 30, 60),
+            ('concierge_chat', 5, 60)
+    ) AS registry(bucket_name, max_hits, window_sec)
+    WHERE bucket_name = p_bucket;
+
+    IF bucket_limit IS NULL THEN
         RAISE EXCEPTION 'invalid rate limit'
             USING ERRCODE = '22023';
     END IF;
@@ -331,14 +346,14 @@ BEGIN
     WHERE bucket = p_bucket
       AND subject = caller
       AND created_at <= pg_catalog.timezone('utc', pg_catalog.now())
-          - make_interval(secs => p_window_seconds);
+          - make_interval(secs => window_seconds);
 
     SELECT count(*) INTO hit_count
     FROM public.api_write_rate_limits
     WHERE bucket = p_bucket
       AND subject = caller;
 
-    IF hit_count >= p_limit THEN
+    IF hit_count >= bucket_limit THEN
         RAISE EXCEPTION 'rate_limited'
             USING ERRCODE = 'P0001';
     END IF;
@@ -346,12 +361,12 @@ BEGIN
     INSERT INTO public.api_write_rate_limits (bucket, subject)
     VALUES (p_bucket, caller);
 
-    RETURN p_limit - hit_count - 1;
+    RETURN bucket_limit - hit_count - 1;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.assert_api_rate_limit(text, integer, integer) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.assert_api_rate_limit(text, integer, integer) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.assert_api_rate_limit(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.assert_api_rate_limit(text) TO authenticated, service_role;
 
-COMMENT ON FUNCTION public.assert_api_rate_limit(text, integer, integer) IS
-    'Signed-in fixed-window write limiter. Requires auth.uid(). Returns remaining hits. Raises P0001 rate_limited. EXECUTE: authenticated, service_role.';
+COMMENT ON FUNCTION public.assert_api_rate_limit(text) IS
+    'Signed-in fixed-window write limiter. Requires auth.uid(). The bucket name selects a server-owned limit and window. Returns remaining hits. Raises P0001 rate_limited. EXECUTE: authenticated, service_role.';

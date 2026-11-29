@@ -18,8 +18,6 @@ describe('assertWriteRateLimit', () => {
     const result = await assertWriteRateLimit('jwt', 'pulse_create', 5, 600_000)
     expect(rpc).toHaveBeenCalledWith('assert_api_rate_limit', {
       p_bucket: 'pulse_create',
-      p_limit: 5,
-      p_window_seconds: 600,
     })
     expect(result.allowed).toBe(true)
     expect(result.remaining).toBe(4)

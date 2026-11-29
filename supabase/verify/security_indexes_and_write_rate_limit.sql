@@ -158,7 +158,12 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.proname = 'assert_api_rate_limit';
+      AND p.proname = 'assert_api_rate_limit'
+      AND pg_get_function_identity_arguments(p.oid) = 'p_bucket text';
+
+    IF to_regprocedure('public.assert_api_rate_limit(text, integer, integer)') IS NOT NULL THEN
+        RAISE EXCEPTION 'parameterized assert_api_rate_limit overload is still present';
+    END IF;
 
     IF definer IS NOT TRUE OR empty_search_path IS NOT TRUE THEN
         RAISE EXCEPTION 'assert_api_rate_limit must be security definer with empty search_path';
@@ -282,17 +287,32 @@ BEGIN
     END;
 
     PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
-    IF public.assert_api_rate_limit('verify_bucket', 2, 60) <> 1 THEN
-        RAISE EXCEPTION 'first rate-limit hit should leave 1';
+    -- pulse_report is 3 per 3600s in the server registry. Callers cannot pick another window.
+    IF public.assert_api_rate_limit('pulse_report') <> 2 THEN
+        RAISE EXCEPTION 'first rate-limit hit should leave 2';
     END IF;
-    IF public.assert_api_rate_limit('verify_bucket', 2, 60) <> 0 THEN
-        RAISE EXCEPTION 'second rate-limit hit should leave 0';
+    IF public.assert_api_rate_limit('pulse_report') <> 1 THEN
+        RAISE EXCEPTION 'second rate-limit hit should leave 1';
+    END IF;
+    IF public.assert_api_rate_limit('pulse_report') <> 0 THEN
+        RAISE EXCEPTION 'third rate-limit hit should leave 0';
     END IF;
     BEGIN
-        PERFORM public.assert_api_rate_limit('verify_bucket', 2, 60);
-        RAISE EXCEPTION 'third rate-limit hit was allowed';
+        PERFORM public.assert_api_rate_limit('pulse_report');
+        -- Not P0001: that is the limiter's own SQLSTATE, and this handler catches it.
+        RAISE EXCEPTION 'fourth rate-limit hit was allowed'
+            USING ERRCODE = 'P0002';
     EXCEPTION
         WHEN SQLSTATE 'P0001' THEN
+            NULL;
+    END;
+
+    BEGIN
+        PERFORM public.assert_api_rate_limit('not_a_bucket');
+        RAISE EXCEPTION 'unknown bucket was allowed'
+            USING ERRCODE = 'P0002';
+    EXCEPTION
+        WHEN SQLSTATE '22023' THEN
             NULL;
     END;
 
