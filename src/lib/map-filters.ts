@@ -1,6 +1,6 @@
-import type { AccessibilityFeature, Venue } from './types'
-import { calculateDistance } from './pulse-engine'
-import { LAUNCH_33_CENTER } from './neighborhood-geo'
+import type { AccessibilityFeature, Venue } from './types.js'
+import { calculateDistance } from './pulse-engine.js'
+import { LAUNCH_33_CENTER } from './neighborhood-geo.js'
 
 export type EnergyFilter = 'all' | 'dead' | 'chill' | 'buzzing' | 'electric'
 export type DistanceFilter = 0.3 | 0.6 | 1.2 | 3.1 | typeof Infinity

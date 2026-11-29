@@ -3,10 +3,10 @@
  * a neighborhood/venue to “be the first at {venue}”. Honest, no fake crowds.
  */
 
-import type { Pulse, Venue } from './types'
-import { listEmptySurgingStartHere } from './empty-surging'
-import { isDensityNeighborhood } from './seattle-density'
-import { localDateKey, localHour } from './tonight-digest'
+import type { Pulse, Venue } from './types.js'
+import { listEmptySurgingStartHere } from './empty-surging.js'
+import { isDensityNeighborhood } from './seattle-density.js'
+import { localDateKey, localHour } from './tonight-digest.js'
 
 export const QUIET_NIGHT_HOUR = 21
 export const QUIET_NIGHT_STORAGE_KEY = 'pulse_quiet_night_v1'

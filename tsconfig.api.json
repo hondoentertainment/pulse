@@ -1,0 +1,25 @@
+// Vercel Node functions. NodeNext makes tsc require explicit .js extensions
+// on relative imports. The Vite app stays on tsconfig.json (bundler).
+// `npm run check:api-node-esm` fails on those diagnostics and on a Node
+// import of each api entry. A full `tsc -p` still reports older handler
+// type errors; that debt is not this gate.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "strict": false,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": false,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["api/**/*.ts"],
+  "exclude": ["api/**/__tests__/**", "api/**/*.test.ts", "node_modules"]
+}

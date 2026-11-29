@@ -98,7 +98,7 @@ export async function notifyImHere(
   let presenceKnown = false
   if (!venueIsUuid || presenceResult.error) {
     if (presenceResult.error) {
-      console.info('[web-push] im-here presence count unavailable', presenceResult.error.message)
+      console.error('[web-push] im-here presence count unavailable', presenceResult.error.message)
     }
   } else {
     recentCount = typeof presenceResult.count === 'number' ? presenceResult.count : 0
@@ -138,7 +138,7 @@ export async function notifyImHere(
       .order('created_at', { ascending: false })
       .limit(IM_HERE_FOLLOWER_CAP)
     if (followError) {
-      console.info('[web-push] im-here follower lookup failed', followError.message)
+      console.error('[web-push] im-here follower lookup failed', followError.message)
       notifyFollowers = false
     } else {
       for (const row of followRows ?? []) {
@@ -157,7 +157,7 @@ export async function notifyImHere(
     .in('user_id', tokenUserIds)
 
   if (tokenError) {
-    console.info('[web-push] im-here token lookup failed', tokenError.message)
+    console.error('[web-push] im-here token lookup failed', tokenError.message)
     return { attempted: true, sent: 0, skipped: 0, selfSent: 0, followerSent: 0, reason: 'ok' }
   }
 

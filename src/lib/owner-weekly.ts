@@ -3,10 +3,10 @@
  * Push only if existing VAPID. Missing secret = no-op. Pending claims stay locked.
  */
 
-import type { Pulse } from './types'
-import type { VenueClaim } from './venue-owner'
-import { localDateKey, localHour } from './tonight-digest'
-import { canAccessVenueInbox } from './live-reviews'
+import type { Pulse } from './types.js'
+import type { VenueClaim } from './venue-owner.js'
+import { localDateKey, localHour } from './tonight-digest.js'
+import { canAccessVenueInbox } from './live-reviews.js'
 
 export const OWNER_WEEKLY_TZ = 'America/Los_Angeles'
 export const OWNER_WEEKLY_WEEKDAY = 0

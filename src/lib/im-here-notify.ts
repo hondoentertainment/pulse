@@ -10,9 +10,9 @@
  * hours on the recipient’s web push row. Surge mute stays surge-only.
  */
 
-import { glanceText, type GlancePushPayload } from './glance-push'
-import { getImHereMapPath } from './im-here'
-import { isWithinQuietHours } from './venue-surge-notify'
+import { glanceText, type GlancePushPayload } from './glance-push.js'
+import { getImHereMapPath } from './im-here.js'
+import { isWithinQuietHours } from './venue-surge-notify.js'
 
 export const IM_HERE_KIND = 'im_here'
 /** Matches the 90-minute here-now window. */
