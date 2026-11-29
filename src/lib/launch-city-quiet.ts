@@ -9,18 +9,18 @@ import {
   DEFAULT_COAST_CITY_KEY,
   type CoastCity,
   type CoastCityKey,
-} from './coast-cities'
-import { coastCityKeyForLaunchShareId } from './coast-venue-ids'
-import { localLaunchVenueIdForShareId } from './seattle-launch-venues'
-import { isCuratedVenue } from './map-filters'
-import { localDateKey, localHour } from './tonight-digest'
-import { isQuietNightHour } from './quiet-night'
+} from './coast-cities.js'
+import { coastCityKeyForLaunchShareId } from './coast-venue-ids.js'
+import { localLaunchVenueIdForShareId } from './seattle-launch-venues.js'
+import { isCuratedVenue } from './map-filters.js'
+import { localDateKey, localHour } from './tonight-digest.js'
+import { isQuietNightHour } from './quiet-night.js'
 import {
   parseQuietHour,
   shouldDeliverSurgePush,
-} from './venue-surge-notify'
-import type { GlancePushPayload } from './glance-push'
-import type { Pulse, Venue } from './types'
+} from './venue-surge-notify.js'
+import type { GlancePushPayload } from './glance-push.js'
+import type { Pulse, Venue } from './types.js'
 
 export const LAUNCH_QUIET_KIND = 'launch_quiet'
 

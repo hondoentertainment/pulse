@@ -3,9 +3,9 @@
  * Uses existing CRON_SECRET only. Missing secret or VAPID = honest no-op.
  */
 
-import { buildTonightDigest, isTonightDigestHour, type TonightDigestResult } from './tonight-digest'
-import { buildQuietNightNote, isQuietNightHour, isSurgingEmpty, type QuietNightNote } from './quiet-night'
-import type { Pulse, Venue } from './types'
+import { buildTonightDigest, isTonightDigestHour, type TonightDigestResult } from './tonight-digest.js'
+import { buildQuietNightNote, isQuietNightHour, isSurgingEmpty, type QuietNightNote } from './quiet-night.js'
+import type { Pulse, Venue } from './types.js'
 
 export interface CronNightCoachEnv {
   CRON_SECRET?: string

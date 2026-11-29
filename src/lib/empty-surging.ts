@@ -2,10 +2,10 @@
  * Honest empty Surging / Live now — catalog Start here, never a fake crowd.
  */
 
-import type { Venue } from './types'
-import { filterTonightCatalog } from './catalog-quality'
-import { isCuratedVenue } from './map-filters'
-import { densityRankBoost } from './seattle-density'
+import type { Venue } from './types.js'
+import { filterTonightCatalog } from './catalog-quality.js'
+import { isCuratedVenue } from './map-filters.js'
+import { densityRankBoost } from './seattle-density.js'
 
 export const EMPTY_SURGING_HEADLINE = 'Quiet nearby — no live reviews in the last hour.'
 export const EMPTY_SURGING_BODY =

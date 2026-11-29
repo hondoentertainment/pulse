@@ -57,7 +57,7 @@ async function loadTokens(userId: string): Promise<PushTokenRow[]> {
     const rows = (await res.json()) as PushTokenRow[]
     return rows
   } catch (err) {
-    console.warn('[push] failed to load tokens', err)
+    console.error('[push] failed to load tokens', err)
     return []
   }
 }

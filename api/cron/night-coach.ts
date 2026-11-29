@@ -228,7 +228,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         })
         if (quietPush.sent > 0) pushAttempted = true
       } catch (err) {
-        console.warn('[night-coach] launch quiet push skipped', city.key, err)
+        console.error('[night-coach] launch quiet push skipped', city.key, err)
       }
     }
   }

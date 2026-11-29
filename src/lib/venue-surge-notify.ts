@@ -4,7 +4,7 @@
  * Payloads are short enough for a phone notification mirrored to glasses.
  */
 
-import { glanceText, type GlancePushPayload } from './glance-push'
+import { glanceText, type GlancePushPayload } from './glance-push.js'
 
 export const SURGE_NOTIFY_WINDOW_MS = 2 * 60 * 60 * 1000
 export const SURGE_ENERGY = 'electric'

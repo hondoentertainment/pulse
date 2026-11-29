@@ -4,7 +4,7 @@
  * Web Push only if VAPID exists (cron). Client reminder is local-safe.
  */
 
-import type { Pulse, Venue } from './types'
+import type { Pulse, Venue } from './types.js'
 
 export const TONIGHT_DIGEST_HOUR = 20
 export const TONIGHT_DIGEST_TZ = 'America/Los_Angeles'
