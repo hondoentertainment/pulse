@@ -23,7 +23,7 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { extractBearer } from '../_lib/auth.js'
-import { rateLimit } from '../_lib/rate-limit.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import {
   parseTicketQr,
   verifyTicketHmac,
@@ -76,7 +76,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  const rl = rateLimit(`verify:${token.slice(0, 16)}`, 30, 30_000)
+  const rl = await assertWriteRateLimit(token, 'ticketing_verify', 30, 30_000)
   if (!rl.allowed) {
     res.setHeader('retry-after', String(rl.retryAfterSeconds ?? 30))
     sendJson(res, 429, { error: 'Too many requests' })

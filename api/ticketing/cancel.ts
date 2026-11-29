@@ -18,7 +18,7 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { extractBearer } from '../_lib/auth.js'
-import { rateLimit } from '../_lib/rate-limit.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 
 interface TicketRow {
   id: string
@@ -67,7 +67,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  const rl = rateLimit(`cancel:${token.slice(0, 16)}`, 10, 60_000)
+  const rl = await assertWriteRateLimit(token, 'ticketing_cancel', 10, 60_000)
   if (!rl.allowed) {
     res.setHeader('retry-after', String(rl.retryAfterSeconds ?? 60))
     sendJson(res, 429, { error: 'Too many requests' })

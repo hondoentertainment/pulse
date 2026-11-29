@@ -23,7 +23,8 @@ Runs on every push and pull request to `main`/`master`.
 
 | Job | Timeout | Steps | Notes |
 |-----|---------|-------|-------|
-| `lint` | 10 min | `npm ci` → `npm run lint` | ESLint, max 500 warnings |
+| `lint` | 10 min | `npm ci` → `npm run lint` | ESLint, max warnings equals the current count |
+| `db-migrations` | 20 min | local Postgres → `scripts/ci-db.sh` | Applies migrations and `supabase/verify/security_indexes_and_write_rate_limit.sql`. Does not touch hosted Supabase. |
 | `test` | 10 min | `npm ci` → `npm run test` | Vitest unit suite |
 | `build` | 15 min | `npm ci` → `npm run build` | TypeScript + Vite production build |
 | `typecheck-strict` | 15 min | `npx tsc -b` | Strict TS (continue-on-error) |
@@ -116,11 +117,7 @@ Runs on pull requests to `main`/`master`.
 
 ### Config
 
-`lighthouserc.json` defines URL targets and assertion thresholds for:
-- Performance
-- Accessibility
-- Best practices
-- SEO
+`lighthouserc.json` defines URL targets and assertion thresholds for performance, accessibility, best practices, and SEO. Those assertions are errors. A score under the threshold fails the workflow.
 
 ---
 

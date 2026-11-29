@@ -1,9 +1,3 @@
-[icon-proxy] Checking for exports in directory: /workspace/node_modules/@phosphor-icons/react
-[icon-proxy] Found package file: /workspace/node_modules/@phosphor-icons/react/dist/index.d.ts
-[icon-proxy] Loaded 1514 exports from /workspace/node_modules/@phosphor-icons/react/dist/index.d.ts
-[icon-proxy] Checking for exports in directory: /workspace/node_modules/@phosphor-icons/react
-[icon-proxy] Found package file: /workspace/node_modules/@phosphor-icons/react/dist/index.d.ts
-[icon-proxy] Loaded 1514 exports from /workspace/node_modules/@phosphor-icons/react/dist/index.d.ts
 -- Idempotent Portland and San Francisco curated venue seeds.
 --
 -- Source of truth: src/lib/portland-launch-venues.ts and

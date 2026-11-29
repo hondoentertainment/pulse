@@ -25,7 +25,7 @@ import { checkContent, type ContentKind } from '../_lib/moderation.js'
 
 const CONTENT_KINDS = ['pulse', 'comment', 'profile_bio', 'venue_description'] as const
 
-export default function handler(req: RequestLike, res: ResponseLike): void {
+export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
 
   if (req.method !== 'POST') {
@@ -39,7 +39,7 @@ export default function handler(req: RequestLike, res: ResponseLike): void {
     return
   }
 
-  const rl = consume(auth.context.userId, 'moderation_check')
+  const rl = await consume(auth.context.token, 'moderation_check')
   if (!rl.allowed) {
     res.setHeader('Retry-After', String(Math.ceil(rl.retryAfterMs / 1000)))
     fail(res, 429, 'rate_limited', 'Too many moderation checks', {

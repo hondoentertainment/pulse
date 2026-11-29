@@ -10,18 +10,19 @@ merge, without over-fitting to the current state of the app.
 | Gate           | Job step               | Fails CI when                                             | Config location                    |
 | -------------- | ---------------------- | --------------------------------------------------------- | ---------------------------------- |
 | Lint errors    | `Lint`                 | Any ESLint error.                                         | `eslint.config.js`                 |
-| Lint warnings  | `Lint`                 | More than 500 warnings (regression guard).                | `package.json` → `lint` script     |
+| Lint warnings  | `Lint`                 | More than 185 warnings (the current count).               | `package.json` → `lint` script     |
 | Unit tests     | `Unit Tests ...`       | Any test fails.                                           | `vite.config.ts` → `test`          |
 | Coverage       | `Unit Tests ...`       | Coverage on `src/lib/**` falls below per-metric floors (stmts 35%, branches 33%, funcs 42%, lines 34%). | `vite.config.ts` → `test.coverage` |
 | Build          | `Build`                | `bun run build` exits non-zero.                           | —                                  |
 | Bundle size    | `Bundle-size budget`   | Any JS chunk (or the total) exceeds its gzip budget.      | `scripts/check-bundle-size.mjs`, `docs/bundle-budget.md` |
-| Smoke tests    | `smoke-preview-venue` | Playwright venue smoke fails. | `playwright.config.ts`             |
+| Smoke tests    | `smoke-preview-venue` | Playwright venue, social, or venue-smoke spec fails. | `playwright.config.ts`             |
+| Database       | `db-migrations`        | Local Postgres migrations or `supabase/verify/security_indexes_and_write_rate_limit.sql` fail. | `scripts/ci-db.sh` |
 | Smoke alias    | `smoke-preview`        | Fails if `smoke-preview-venue` failed. Exists so stale branch protection stays green. | `.github/workflows/ci.yml` |
 | Bun lock ranges | `typecheck-strict`    | `bun.lock` ranges or overrides differ from `package.json`. | `scripts/check-bun-lock.mjs` |
 
 Human branch-protection clicks (require these two; remove Signal check names): [github-branch-protection.md](./runbooks/github-branch-protection.md) (#65).
 
-Hard-fail gates: lint, test, build, bundle-size, `smoke-preview-venue`, `smoke-preview`.
+Hard-fail gates: lint, test, build, bundle-size, `smoke-preview-venue`, `smoke-preview`, `db-migrations`.
 Advisory: none of the smoke jobs. `typecheck-strict` and `dependency-audit` are blocking on current `main`.
 
 `dependency-audit` fails on high and critical advisories. These moderates stay deferred because the only `npm audit` fix is a major downgrade, or the parent range cannot accept the patched release:
@@ -65,11 +66,8 @@ log so a reviewer can see exactly which chunk is over and by how much.
 
 ## Lint warning cap
 
-Lint runs with `--max-warnings=500`. Current baseline is ~255 warnings
-(mostly `no-explicit-any` remnants and a handful of `react-refresh`
-fast-refresh notes). The cap is set above today's count as a **ceiling**
-— if warnings start creeping upward the CI will block merge before they
-balloon further. Target is to keep pushing the number down.
+Lint runs with `--max-warnings=185`, which is the current warning count.
+A new warning fails CI. Target is to keep pushing the number down.
 
 ## How to update thresholds
 

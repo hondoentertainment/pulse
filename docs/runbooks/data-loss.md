@@ -65,7 +65,7 @@ LIMIT 5;
 
 ## 4. Point-in-Time Recovery (PITR)
 
-PITR retention (see `docs/backup-and-restore.md`): **7 days** on our current plan.
+Backups are Supabase's built-in daily backups. PITR is not enabled; turning it on is a Kyle decision. See `docs/backup-and-restore.md`. There is no `pulse-backups` S3 bucket and no nightly `pg_dump`.
 
 **Decision tree:**
 
@@ -74,7 +74,7 @@ PITR retention (see `docs/backup-and-restore.md`): **7 days** on our current pla
 | Single table, < 10k rows | **Branch restore** — restore into a staging project, `COPY` missing rows back. Non-destructive. |
 | Single table, large, recent | **Branch restore + bulk copy.** |
 | Cross-table, entire DB | **Full PITR restore** — destructive to writes after T. |
-| Beyond PITR window | **Daily logical backup** — check the `pulse-backups` S3 bucket (see `docs/backup-and-restore.md`). |
+| Older than the daily backups Supabase keeps | There is no second copy in S3. Escalate to Kyle and Supabase support. |
 
 ### 4.1 Full PITR (destructive)
 

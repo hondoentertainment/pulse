@@ -149,7 +149,7 @@ export default async function handler(
     return
   }
 
-  const rl = consume(auth.context.userId, 'pulse_create')
+  const rl = await consume(auth.context.token, 'pulse_create')
   if (!rl.allowed) {
     res.setHeader('Retry-After', String(Math.ceil(rl.retryAfterMs / 1000)))
     fail(res, 429, 'rate_limited', 'Too many pulse creations', {

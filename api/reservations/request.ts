@@ -27,7 +27,7 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { calculatePlatformFeeCents } from '../_lib/fees.js'
-import { rateLimit } from '../_lib/rate-limit.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { createPaymentIntent } from '../_lib/stripe.js'
 import { getServiceSupabase } from '../_lib/supabase-server.js'
 import { isIsoDate, isNonNegativeInt, isPositiveInt, isUuid, requireFields } from '../_lib/validate.js'
@@ -39,7 +39,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const auth = await authenticate(req)
   if (!auth) return unauthorized(res)
 
-  const rl = rateLimit('reservations:request', auth.userId, 30, 60_000)
+  const rl = await assertWriteRateLimit(auth.token, 'reservation_request', 30, 60_000)
   if (!rl.ok) {
     res.status(429).json({ error: 'Rate limit exceeded', resetAt: rl.resetAt })
     return

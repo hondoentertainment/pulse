@@ -1,18 +1,17 @@
 /**
- * In-memory rate limiters for Edge Functions.
+ * Rate limiters for API handlers.
  *
- * Two APIs coexist:
- *
- *   1. `rateLimit(key, limit, windowMs)` + `clientKey(req, scope)` — a simple
- *      sliding-window limiter used by integration endpoints (Spotify, Uber,
- *      Lyft, geocode, webhook sign, key generation).
- *   2. `consume(key, bucketName)` + `RATE_LIMITS` registry — a token-bucket
- *      limiter with named buckets, used by higher-trust write endpoints
- *      (moderation checks, pulse creation).
- *
- * For true multi-region limits swap the backing store for @upstash/ratelimit.
- * Both public APIs are intentionally shaped to make that swap mechanical.
+ *   1. `rateLimit(key, limit, windowMs)` + `clientKey(req, scope)` — an
+ *      in-memory sliding window for unauthenticated integration proxies
+ *      (Spotify, Uber, Lyft, geocode, webhook sign, key generation).
+ *   2. `consume(token, bucketName)` and `assertWriteRateLimit(...)` — a
+ *      Postgres fixed window for authenticated write endpoints. The row
+ *      count lives in `api_write_rate_limits` and is checked by
+ *      `assert_api_rate_limit` (security definer, empty search_path).
+ *      Each instance shares the same counters.
  */
+
+import { createUserClient } from './supabase-server.js'
 
 // ─── Sliding-window limiter (used by integration endpoints) ───
 
@@ -125,11 +124,6 @@ export type TokenBucketResult = {
   limit: number
 }
 
-type TokenBucket = {
-  tokens: number
-  lastRefill: number
-}
-
 /**
  * Named rate-limit buckets.
  *
@@ -151,73 +145,67 @@ export const RATE_LIMITS = {
 
 export type RateLimitName = keyof typeof RATE_LIMITS
 
-const globalKey = '__pulseEdgeRateLimitBuckets'
-type GlobalWithBuckets = typeof globalThis & {
-  [globalKey]?: Map<string, TokenBucket>
-}
-
-const getStore = (): Map<string, TokenBucket> => {
-  const g = globalThis as GlobalWithBuckets
-  if (!g[globalKey]) {
-    g[globalKey] = new Map<string, TokenBucket>()
-  }
-  return g[globalKey]!
-}
-
-const refill = (bucket: TokenBucket, config: RateLimitConfig): TokenBucket => {
+const deniedWrite = (limit: number, windowMs: number): SlidingRateLimitResult => {
   const now = Date.now()
-  const elapsedSec = Math.max(0, (now - bucket.lastRefill) / 1000)
-  const tokens = Math.min(
-    config.maxTokens,
-    bucket.tokens + elapsedSec * config.refillRate,
-  )
-  return { tokens, lastRefill: now }
+  return {
+    allowed: false,
+    ok: false,
+    remaining: 0,
+    limit,
+    resetMs: windowMs,
+    resetAt: now + windowMs,
+    retryAfterSeconds: Math.max(1, Math.ceil(windowMs / 1000)),
+  }
 }
 
 /**
- * Consume one token for the given (key, bucket) pair.
- *
- * `key` should include the user id (or IP for unauthenticated flows) to avoid
- * one user starving another.
+ * Fixed-window limiter backed by `assert_api_rate_limit`.
+ * The signed-in user is `auth.uid()` from `token`. A missing function,
+ * a network error, or a raised limit all fail closed.
  */
-export const consume = (
-  key: string,
-  name: RateLimitName,
-): TokenBucketResult => {
-  const config = RATE_LIMITS[name]
-  const store = getStore()
-  const compositeKey = `${name}:${key}`
-
-  const existing = store.get(compositeKey) ?? {
-    tokens: config.maxTokens,
-    lastRefill: Date.now(),
-  }
-
-  const refilled = refill(existing, config)
-
-  if (refilled.tokens >= 1) {
-    const next = { ...refilled, tokens: refilled.tokens - 1 }
-    store.set(compositeKey, next)
+export async function assertWriteRateLimit(
+  token: string,
+  bucket: string,
+  limit: number,
+  windowMs: number,
+): Promise<SlidingRateLimitResult> {
+  const windowSeconds = Math.max(1, Math.round(windowMs / 1000))
+  if (!token) return deniedWrite(limit, windowMs)
+  try {
+    const client = createUserClient(token)
+    const { data, error } = await client.rpc('assert_api_rate_limit', {
+      p_bucket: bucket,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    })
+    if (error || typeof data !== 'number') return deniedWrite(limit, windowMs)
+    const now = Date.now()
     return {
       allowed: true,
-      remaining: Math.floor(next.tokens),
-      retryAfterMs: 0,
-      limit: config.maxTokens,
+      ok: true,
+      remaining: data,
+      limit,
+      resetMs: windowMs,
+      resetAt: now + windowMs,
     }
-  }
-
-  store.set(compositeKey, refilled)
-  const deficit = 1 - refilled.tokens
-  const retryAfterMs = Math.ceil((deficit / config.refillRate) * 1000)
-  return {
-    allowed: false,
-    remaining: 0,
-    retryAfterMs,
-    limit: config.maxTokens,
+  } catch {
+    return deniedWrite(limit, windowMs)
   }
 }
 
-/** Test-only helper: clear all token buckets. */
-export const resetAll = (): void => {
-  getStore().clear()
+/**
+ * Consume one hit of a named write bucket for the bearer token's user.
+ */
+export async function consume(
+  token: string,
+  name: RateLimitName,
+): Promise<TokenBucketResult> {
+  const config = RATE_LIMITS[name]
+  const result = await assertWriteRateLimit(token, name, config.maxTokens, config.windowMs)
+  return {
+    allowed: result.allowed,
+    remaining: result.remaining,
+    retryAfterMs: result.allowed ? 0 : result.resetMs,
+    limit: result.limit,
+  }
 }
