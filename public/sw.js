@@ -13,8 +13,6 @@ const STATIC_ASSETS = [
   '/index.html',
 ]
 
-const CACHEABLE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
-
 // Install: pre-cache shell
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -39,23 +37,6 @@ self.addEventListener('activate', function (event) {
 
 // Fetch: network-first for API, cache-first for static
 self.addEventListener('fetch', function (event) {
-  var url = new URL(event.request.url)
-
-  // Cache-first for fonts and static
-  if (CACHEABLE_HOSTS.includes(url.hostname)) {
-    event.respondWith(
-      caches.match(event.request).then(function (cached) {
-        if (cached) return cached
-        return fetch(event.request).then(function (response) {
-          var clone = response.clone()
-          caches.open(STATIC_CACHE).then(function (cache) { cache.put(event.request, clone) })
-          return response
-        })
-      })
-    )
-    return
-  }
-
   // Cache-first for images
   if (event.request.destination === 'image') {
     event.respondWith(
