@@ -104,4 +104,14 @@ BEGIN
     END IF;
 END $$;
 
+-- postgis/postgis images also install postgis_raster and postgis_topology.
+-- 20261015140000_move_postgis_to_extensions.sql refuses to drop postgis
+-- while those dependents exist. This database is a CI stand-in and does
+-- not use them. Do not run this file on the hosted project.
+DROP EXTENSION IF EXISTS postgis_tiger_geocoder;
+DROP EXTENSION IF EXISTS postgis_topology;
+DROP EXTENSION IF EXISTS postgis_raster;
+DROP EXTENSION IF EXISTS postgis_sfcgal;
+DROP EXTENSION IF EXISTS address_standardizer;
+
 CREATE EXTENSION IF NOT EXISTS postgis;
