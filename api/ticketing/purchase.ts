@@ -6,7 +6,7 @@
  *
  * Flow:
  *   1. Require a Supabase bearer token (`verifySupabaseJwt`).
- *   2. Rate-limit per user (sliding-window).
+ *   2. Rate-limit per signed-in user in Postgres.
  *   3. Validate body: { eventId: uuid, quantity: int [1..10], successUrl?, cancelUrl? }.
  *   4. Load the event via service-role Supabase (need to read regardless of RLS
  *      ownership). Require `status === 'published'` and non-deleted.
@@ -36,10 +36,10 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { calculatePlatformFeeCents } from '../_lib/fees.js'
-import { rateLimit } from '../_lib/rate-limit.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { createCheckoutSession } from '../_lib/stripe.js'
 import { createAdminClient } from '../_lib/supabase-server.js'
-import { verifySupabaseJwt } from '../_lib/auth.js'
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
 import { asHttpsUrl, asInteger, asUuid, isPlainObject } from '../_lib/validate.js'
 
 interface TicketTypeDef {
@@ -148,7 +148,7 @@ export default async function handler(
   if (!auth.ok || !auth.user) return unauthorized(res, auth.error ?? 'Unauthorized')
   const userId = auth.user.id
 
-  const rl = rateLimit(`ticketing:purchase:${userId}`, 20, 60_000)
+  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'ticketing_purchase', 20, 60_000)
   if (!rl.allowed) {
     return tooManyRequests(res, 'Too many purchase attempts', rl.retryAfterSeconds)
   }

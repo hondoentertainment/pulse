@@ -40,6 +40,7 @@ Reference for the Supabase PostgreSQL schema defined in `supabase/migrations/`. 
 | `20260912000000_venue_claim_verified_badge.sql` | `venues.claim_verified` + public `venue_claim_badges` |
 | `20261113170000_venue_claim_badges_security_invoker.sql` | Recreate `venue_claim_badges` as `security_invoker` over `venues.claim_verified` |
 | `20261113230427_security_advisor_function_grants.sql` | Empty `search_path` on flagged functions; revoke client `EXECUTE` on security-definer functions the app does not call |
+| `20261129120000_security_indexes_and_write_rate_limit.sql` | Events INSERT scoped to venue staff/verified claimants (no owner column). Owner report updates limited to status and resolution. FK covering indexes. Duplicate index drops. `assert_api_rate_limit`. |
 | `20260912120000_venue_follows_push_claim_rate.sql` | Reuses `follows` + `push_tokens` + `notifications`; web-push columns on `push_tokens`; domain-match claim RPC; pulse rate-limit trigger. Does **not** create `venue_follows` / `web_push_subscriptions`. |
 
 Verification queries: [supabase/verify/signal_launch.sql](../supabase/verify/signal_launch.sql) (leftover Signal tables), [supabase/verify/seattle_launch_venues.sql](../supabase/verify/seattle_launch_venues.sql) (533 Seattle venues), [supabase/verify/venue_claims.sql](../supabase/verify/venue_claims.sql), [supabase/verify/venue_claim_badges_security_invoker.sql](../supabase/verify/venue_claim_badges_security_invoker.sql) (`security_invoker` badge view), [supabase/verify/follows.sql](../supabase/verify/follows.sql), [supabase/verify/push_tokens.sql](../supabase/verify/push_tokens.sql), [supabase/verify/notifications.sql](../supabase/verify/notifications.sql), [supabase/verify/venue_claim_domain.sql](../supabase/verify/venue_claim_domain.sql), [supabase/verify/pulse_rate_limit.sql](../supabase/verify/pulse_rate_limit.sql), [supabase/verify/security_advisor_function_grants.sql](../supabase/verify/security_advisor_function_grants.sql) (empty `search_path`, security-definer `EXECUTE`, deny-all notice tables).
@@ -330,6 +331,8 @@ Reasons: copyrighted_audio, nsfw, minor_in_frame, harassment, spam, misinformati
 | `cover_price_cents`, `capacity` | |
 | `ticket_types` | JSONB |
 | `status` | draft, published, sold_out, cancelled, completed |
+
+`events` has no owner column. Authenticated INSERT is limited to a verified claimant or `venue_staff` row for `venue_id`, or `is_admin()`. Guests can still read rows.
 
 ### `venue_staff`
 

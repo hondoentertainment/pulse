@@ -46,8 +46,7 @@ ALTER TABLE pulses
 CREATE INDEX IF NOT EXISTS idx_pulses_video_feed
     ON pulses (created_at DESC)
     WHERE video_url IS NOT NULL
-      AND deleted_at IS NULL
-      AND expires_at > now();
+      AND deleted_at IS NULL;
 
 -- Secondary index for per-venue video listings (venue profile → videos).
 CREATE INDEX IF NOT EXISTS idx_pulses_video_by_venue

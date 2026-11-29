@@ -24,7 +24,7 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { requireAuth } from '../_lib/auth.js'
-import { rateLimit } from '../_lib/rate-limit.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { createUserClient } from '../_lib/supabase-server.js'
 import {
   callClaude,
@@ -220,7 +220,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   }
   const { userId, token: userJwt } = auth.context
 
-  const rl = rateLimit(`concierge:${userId}`, 5, 60_000)
+  const rl = await assertWriteRateLimit(userJwt, 'concierge_chat', 5, 60_000)
   if (!rl.allowed) {
     if (rl.retryAfterSeconds !== undefined) {
       res.setHeader('Retry-After', String(rl.retryAfterSeconds))

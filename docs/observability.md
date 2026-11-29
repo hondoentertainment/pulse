@@ -9,14 +9,17 @@ something actually breaks.
 
 ## 1. Stack Overview
 
-| Concern                 | Tool                                             | Source of truth                             |
+| Concern                 | What the repo actually runs                      | Source of truth                             |
 | ----------------------- | ------------------------------------------------ | ------------------------------------------- |
-| Error tracking          | Sentry (`@sentry/react`)                         | `src/main.tsx`                              |
-| Session replay          | Sentry Replay                                    | `src/main.tsx`                              |
-| Web vitals / perf       | Vercel Speed Insights + custom observer          | `src/lib/observability/web-vitals.ts`       |
-| Product analytics       | Pluggable adapter (Amplitude / PostHog stubs)    | `src/lib/observability/analytics.ts`        |
-| Structured logs         | Logger with Sentry breadcrumb + HTTP sinks       | `src/lib/observability/logger.ts`           |
-| Uptime / SLA            | Vercel + external uptime probe (recommended)     | See section 5                               |
+| Error tracking          | Sentry, only when `VITE_SENTRY_DSN` is set       | `src/lib/sentry-lazy.ts`, `src/AppBootstrap.tsx` |
+| Session replay          | Sentry Replay, same DSN gate                     | `src/lib/sentry-lazy.ts`                    |
+| Web vitals / perf       | Vercel Speed Insights + in-repo observer         | `src/main.tsx`, `src/lib/observability/web-vitals.ts` |
+| Product analytics       | In-repo adapter. Prod is a no-op unless `VITE_ANALYTICS_BACKEND` is set. No vendor key is committed. | `src/lib/observability/analytics.ts` |
+| Structured logs         | Console in dev, Sentry breadcrumbs, optional HTTP POST | `src/lib/observability/logger.ts`    |
+| Database backups        | Supabase daily backups. PITR is a Kyle decision. | [backup-and-restore.md](./backup-and-restore.md) |
+| Uptime paging           | Not wired. No PagerDuty, Better Uptime, or Pingdom account in this repo. | Kyle |
+
+There is no log SaaS (Logtail, Datadog, Axiom) connected. `VITE_LOG_SINK_URL` is an optional POST target. Leave it unset until Kyle names a collector.
 
 All observability modules live in `src/lib/observability/`. The React
 hook `useTrack` in `src/hooks/use-track.ts` is the recommended entry
@@ -139,9 +142,9 @@ Always pass the following when they apply:
 
 - **Console** — enabled in dev only; rich object payloads.
 - **Sentry** — `warn`+ become breadcrumbs; `error` is also captured.
-- **HTTP** — set `VITE_LOG_SINK_URL` to POST every log entry to a
-  collector (Logtail, Datadog, Axiom, custom). Uses `sendBeacon` on
-  unload for best-effort delivery.
+- **HTTP** — set `VITE_LOG_SINK_URL` to POST every log entry somewhere.
+  Nothing is set in this repo. Uses `sendBeacon` on unload for
+  best-effort delivery. Do not add a new vendor key to turn this on.
 
 Add new sinks via `registerSink({ name, write })`.
 
@@ -177,50 +180,16 @@ correlate perf regressions with errors.
 
 ---
 
-## 5. Alerting — what to configure
+## 5. Alerting — what exists
 
-### Sentry issue alerts
+Nothing in this repo pages a human. Sentry receives events only when a DSN is configured in the Vercel project. There is no Slack alert rule, no PagerDuty service, and no external uptime probe checked in here. Adding one is a Kyle decision. Do not add a new vendor or key from a docs change.
 
-Configure in Sentry > Alerts > Create Alert. Recommended rules:
+What CI does enforce:
 
-1. **New issue, any environment: prod**
-   - Trigger: a new issue is created
-   - Filter: environment equals `production`
-   - Action: Slack `#pulse-alerts`, PagerDuty `on-call-primary`
-2. **Regression**
-   - Trigger: a resolved issue becomes unresolved
-   - Action: Slack `#pulse-alerts`
-3. **Spike in error rate**
-   - Metric: number of errors > 50 in 5 min (tune after 2 weeks of data)
-   - Action: PagerDuty `on-call-primary`
-4. **High-severity transaction anomaly**
-   - Metric: p95 transaction duration for `/pulse-create` > 3s for 10 min
-   - Action: Slack `#pulse-perf`
+- Lighthouse (`lighthouserc.json` via `.github/workflows/lighthouse.yml`) fails the job when a category or Core Web Vital assertion is past its error threshold.
+- Vercel keeps function logs for the deployment. That is the log search during an incident until a sink URL is set.
 
-### Uptime checks
-
-Add an external probe (Better Uptime / Pingdom / UptimeRobot) against:
-
-- `https://pulse.app/` — expect 200, content includes `<title>Pulse`
-- `https://pulse.app/api/health` — once the health route is added
-- `https://pulse.app/manifest.webmanifest` — catches build regressions
-
-Probe interval: 60s. SLO: 99.9% monthly. Page on 3 consecutive failures.
-
-### Performance regression alerts
-
-- Vercel Speed Insights: set budgets for LCP (2.5s), INP (200ms), CLS
-  (0.1). Alert on 7-day p75 crossing `needs-improvement`.
-- Lighthouse CI (`lighthouserc.json`): enforce the existing budgets in
-  PR CI. Any regression fails the build.
-
-### Log-based alerts
-
-If `VITE_LOG_SINK_URL` points to Logtail / Datadog, add:
-
-- `level:error` count > 10 / 5 min → Slack `#pulse-alerts`
-- `action:pulse.create AND level:error` count > 5 / 5 min → page
-- Any log with `action:checkout.*` AND `level:error` → page
+Database recovery is the daily Supabase backup. See [backup-and-restore.md](./backup-and-restore.md). PITR is not enabled.
 
 ---
 

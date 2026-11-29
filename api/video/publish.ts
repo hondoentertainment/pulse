@@ -21,7 +21,8 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { checkContent } from '../_lib/moderation.js'
-import { checkRateLimit } from '../_lib/rate-limit.js'
+import { extractBearer } from '../_lib/auth.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { countVideoPulsesForUserSince, insertVideoPulse, type VideoPulseRow } from '../_lib/store.js'
 
 const MAX_BYTES = 50 * 1024 * 1024
@@ -127,7 +128,7 @@ function publicUrlFor(bucket: string, key: string): string {
   return `https://placeholder.supabase.co/storage/v1/object/public/${bucket}/${key}`
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
   setCors(res)
 
@@ -164,10 +165,7 @@ export default function handler(req: RequestLike, res: ResponseLike) {
   // Rate limit: 3 video pulses/hour/user. We check both the token bucket (so
   // callers get an accurate Retry-After) AND a hard count (for defense in
   // depth — the bucket can be generous after long inactivity).
-  const rl = checkRateLimit(`video-publish:${userId}`, {
-    maxTokens: 3,
-    refillRatePerSec: 3 / 3600,
-  })
+  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_publish', 3, 3_600_000)
   if (!rl.allowed) {
     tooManyRequests(res, rl.retryAfterSeconds)
     return
