@@ -18,7 +18,8 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { checkRateLimit } from '../_lib/rate-limit.js'
+import { extractBearer } from '../_lib/auth.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { insertVideoReport, type VideoReportRow } from '../_lib/store.js'
 
 const VALID_REASONS: VideoReportRow['reason'][] = [
@@ -37,7 +38,7 @@ type ReportBody = {
   note?: unknown
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
   setCors(res)
 
@@ -68,10 +69,7 @@ export default function handler(req: RequestLike, res: ResponseLike) {
   const note =
     typeof body.note === 'string' && body.note.length > 0 ? body.note.slice(0, 500) : null
 
-  const rl = checkRateLimit(`video-report:${userId}`, {
-    maxTokens: 3,
-    refillRatePerSec: 3 / 3600,
-  })
+  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_report', 3, 3_600_000)
   if (!rl.allowed) {
     tooManyRequests(res, rl.retryAfterSeconds)
     return

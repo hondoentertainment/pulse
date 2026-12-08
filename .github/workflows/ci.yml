@@ -165,7 +165,7 @@ jobs:
           VITE_VISUAL_PREVIEW: 'true'
           VITE_SUPABASE_URL: ''
           VITE_SUPABASE_ANON_KEY: ''
-        run: npx playwright test e2e/venue-shell.spec.ts e2e/pulse-creation.spec.ts e2e/search.spec.ts e2e/venue-claim-share.spec.ts e2e/market-selection.spec.ts
+        run: npx playwright test e2e/venue-shell.spec.ts e2e/venue-smoke.spec.ts e2e/social.spec.ts e2e/pulse-creation.spec.ts e2e/search.spec.ts e2e/venue-claim-share.spec.ts e2e/market-selection.spec.ts
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v4
@@ -186,6 +186,40 @@ jobs:
     steps:
       - name: Alias required check to venue smoke
         run: echo "smoke-preview satisfied by smoke-preview-venue"
+
+  # Local Postgres. Applies every migration and the security verify script.
+  # Does not connect to the hosted Supabase project.
+  db-migrations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: pulse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pulse"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply migrations and verify app flows
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: pulse
+        run: bash scripts/ci-db.sh
 
   # Blocking: a new high-severity advisory should show red, not hide behind
   # a green run. When this fails on an unchanged branch, `npm audit fix`

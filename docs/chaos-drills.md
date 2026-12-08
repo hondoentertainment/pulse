@@ -48,6 +48,8 @@ Each drill produces an entry in the `ops-drills` Linear project with: scenario, 
 
 ## 3. Drill: Supabase PITR Restore
 
+PITR is not enabled. This drill waits until Kyle turns it on. Until then, the backup check is the daily backup list in the Supabase dashboard (`docs/backup-and-restore.md`).
+
 **Goal:** prove a real restore works and meets RTO ≤ 30 min / RPO ≤ 1 min.
 
 **Pre-work:**

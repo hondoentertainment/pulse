@@ -17,6 +17,17 @@ const { createCheckoutSessionMock, createAdminClientMock } = vi.hoisted(() => ({
   createAdminClientMock: vi.fn(),
 }))
 
+vi.mock('../../_lib/rate-limit.js', () => ({
+  assertWriteRateLimit: async () => ({
+    allowed: true,
+    ok: true,
+    remaining: 19,
+    limit: 20,
+    resetMs: 60_000,
+    resetAt: Date.now() + 60_000,
+  }),
+}))
+
 vi.mock('../../_lib/stripe.js', async () => {
   const actual = await vi.importActual<typeof import('../../_lib/stripe')>('../../_lib/stripe')
   return {

@@ -24,7 +24,8 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { checkRateLimit } from '../_lib/rate-limit.js'
+import { extractBearer } from '../_lib/auth.js'
+import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 
 const ALLOWED_MIME = ['video/mp4', 'video/webm', 'video/quicktime'] as const
 const MAX_BYTES = 50 * 1024 * 1024 // 50 MB
@@ -57,7 +58,7 @@ function sanitizeFilename(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 128)
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
   setCors(res)
 
@@ -72,10 +73,7 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     return
   }
 
-  const limit = checkRateLimit(`video-upload-url:${userId}`, {
-    maxTokens: 10,
-    refillRatePerSec: 10 / 3600, // 10 signed URLs / hour
-  })
+  const limit = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_upload', 10, 3_600_000)
   if (!limit.allowed) {
     tooManyRequests(res, limit.retryAfterSeconds)
     return

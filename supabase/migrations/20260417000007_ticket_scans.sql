@@ -26,7 +26,8 @@ BEGIN
       ADD COLUMN IF NOT EXISTS scanned_at        TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS scanned_by_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
       ADD COLUMN IF NOT EXISTS scanned_venue_id  UUID REFERENCES public.venues(id) ON DELETE SET NULL,
-      ADD COLUMN IF NOT EXISTS payment_intent_id TEXT;
+      ADD COLUMN IF NOT EXISTS payment_intent_id TEXT,
+      ADD COLUMN IF NOT EXISTS venue_id UUID REFERENCES public.venues(id) ON DELETE SET NULL;
     CREATE INDEX IF NOT EXISTS idx_tickets_venue_status
       ON public.tickets(venue_id, status);
   END IF;
