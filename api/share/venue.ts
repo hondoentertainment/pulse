@@ -89,8 +89,8 @@ export default async function handler(
       : neighborhoodSlug
         ? `${origin}/api/share/og?n=${encodeURIComponent(neighborhoodSlug)}`
         : `${origin}/api/share/og`
-    const selfUrl = venueId
-      ? `${origin}/api/share/venue?venueId=${encodeURIComponent(venueId)}${hop ? `&hop=1${headingId ? `&h=${encodeURIComponent(headingId)}` : ''}` : landingFrom === 'invite' ? '&from=invite' : ''}`
+    const pageUrl = venueId
+      ? `${origin}/venue/${encodeURIComponent(venueId)}`
       : neighborhoodSlug
         ? `${origin}/api/share/venue?n=${encodeURIComponent(neighborhoodSlug)}`
         : `${origin}/api/share/venue`
@@ -136,7 +136,7 @@ export default async function handler(
       description,
       energyLine,
       image: ogImage,
-      pageUrl: selfUrl,
+      pageUrl,
       humanUrl,
     })
 
