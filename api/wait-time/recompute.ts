@@ -175,6 +175,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     }
     res.status(200).json({ ok: true, updated })
   } catch (err) {
+    console.error('[wait-time] recompute failed', err)
     res.status(500).json({
       error: 'wait_time_recompute_failed',
       detail: err instanceof Error ? err.message : 'unknown',

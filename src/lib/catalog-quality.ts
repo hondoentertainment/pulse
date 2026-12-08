@@ -5,9 +5,9 @@
  * Prefer filtering in UI / ranking over mass prod mutations.
  */
 
-import type { Venue } from './types'
-import { calculateDistance } from './pulse-engine'
-import { isCuratedVenue } from './map-filters'
+import type { Venue } from './types.js'
+import { calculateDistance } from './pulse-engine.js'
+import { isCuratedVenue } from './map-filters.js'
 
 export const BAD_PIN_MIN_LAT = 47.4
 export const BAD_PIN_MAX_LAT = 47.8

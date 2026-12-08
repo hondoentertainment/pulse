@@ -1,4 +1,4 @@
-import type { Venue } from './types'
+import type { Venue } from './types.js'
 
 export const SEATTLE_LAUNCH_NEIGHBORHOODS = [
   'Capitol Hill',

@@ -6,9 +6,9 @@
  * can only be created against venues already in the visible catalog.
  */
 
-import { CHECK_IN_RADIUS_MILES, COOLDOWN_MINUTES, ENERGY_CONFIG, type EnergyRating, type Pulse, type PulseKind, type Venue } from './types'
-import { canPostPulse, calculateDistance, formatTimeAgo, isWithinRadius } from './pulse-engine'
-import type { VenueClaim } from './venue-owner'
+import { CHECK_IN_RADIUS_MILES, COOLDOWN_MINUTES, ENERGY_CONFIG, type EnergyRating, type Pulse, type PulseKind, type Venue } from './types.js'
+import { canPostPulse, calculateDistance, formatTimeAgo, isWithinRadius } from './pulse-engine.js'
+import type { VenueClaim } from './venue-owner.js'
 
 export const LIVE_REVIEW_CAPTION_MIN = 1
 export const LIVE_REVIEW_CAPTION_MAX = 280

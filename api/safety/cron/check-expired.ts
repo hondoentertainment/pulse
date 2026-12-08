@@ -85,6 +85,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     .limit(50)
 
   if (fetchError) {
+    console.error('[safety-cron] expired session lookup failed', fetchError.message)
     serverError(res, fetchError.message)
     return
   }

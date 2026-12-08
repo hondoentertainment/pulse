@@ -283,7 +283,7 @@ export default async function handler(
       energyRating: validated.value.energyRating,
       venueLocation,
     }).catch((err) => {
-      console.warn('[push] notify-live failed', err)
+      console.error('[push] notify-live failed', err)
     })
 
     res.setHeader('X-RateLimit-Limit', String(rl.limit))

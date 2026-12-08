@@ -1,5 +1,5 @@
 import { indexedLaunchUuid, SAN_FRANCISCO_LAUNCH_UUID_PREFIX } from './coast-venue-ids.js'
-import type { Venue } from './types'
+import type { Venue } from './types.js'
 
 export const SAN_FRANCISCO_LAUNCH_NEIGHBORHOODS = [
   'Mission',

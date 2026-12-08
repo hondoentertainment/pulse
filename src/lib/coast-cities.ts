@@ -4,7 +4,7 @@
  * are not on this index.
  */
 
-import { matchesLaunchedMarket, type LaunchedMarket } from './geo-launch'
+import { matchesLaunchedMarket, type LaunchedMarket } from './geo-launch.js'
 import { resolveTaggedNeighborhoodPage } from './neighborhood-slugs.js'
 
 export const COAST_CITY_KEYS = ['seattle', 'portland', 'san-francisco'] as const

@@ -6,10 +6,10 @@
  * and hit `/auth` only when they try to write.
  */
 
-import { getCreatePulseAuthRedirect } from './guest-discovery'
-import { venueComposePath } from './auth-return-intent'
-import { isCuratedVenue, type MapInventoryLayer } from './map-filters'
-import type { Venue } from './types'
+import { getCreatePulseAuthRedirect } from './guest-discovery.js'
+import { venueComposePath } from './auth-return-intent.js'
+import { isCuratedVenue, type MapInventoryLayer } from './map-filters.js'
+import type { Venue } from './types.js'
 
 export const HERE_QUERY_PARAM = 'here'
 export const CREATE_QUERY_PARAM = 'create'
