@@ -48,7 +48,7 @@ jobs:
         run: npm run test:coverage
       - name: Upload coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage
@@ -168,7 +168,7 @@ jobs:
         run: npx playwright test e2e/venue-shell.spec.ts e2e/venue-smoke.spec.ts e2e/social.spec.ts e2e/pulse-creation.spec.ts e2e/search.spec.ts e2e/venue-claim-share.spec.ts e2e/market-selection.spec.ts
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
@@ -242,7 +242,7 @@ jobs:
         run: npm audit --audit-level=high --json > audit-report.json
       - name: Upload audit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-audit-report
           path: audit-report.json
