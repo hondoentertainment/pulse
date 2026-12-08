@@ -1,5 +1,5 @@
 import { indexedLaunchUuid, PORTLAND_LAUNCH_UUID_PREFIX } from './coast-venue-ids.js'
-import type { Venue } from './types'
+import type { Venue } from './types.js'
 
 export const PORTLAND_LAUNCH_NEIGHBORHOODS = [
   'Pearl District',

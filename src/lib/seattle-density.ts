@@ -3,8 +3,8 @@
  * Launch-33-style curated preference when tagged. No second city. No OSM deletes.
  */
 
-import type { Venue } from './types'
-import { isCuratedVenue } from './map-filters'
+import type { Venue } from './types.js'
+import { isCuratedVenue } from './map-filters.js'
 
 export const SEATTLE_DENSITY_NEIGHBORHOODS = [
   'Capitol Hill',

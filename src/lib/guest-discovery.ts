@@ -5,7 +5,7 @@
  * Create Pulse, live reviews, inbox, and claims — not discovery.
  */
 
-import { AUTH_PATH as AUTH_RETURN_PATH, buildAuthPath } from './auth-return-intent'
+import { AUTH_PATH as AUTH_RETURN_PATH, buildAuthPath } from './auth-return-intent.js'
 
 export const AUTH_PATH = AUTH_RETURN_PATH
 
