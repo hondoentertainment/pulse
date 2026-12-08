@@ -15,7 +15,7 @@ jobs:
     name: Capacitor sync (web → native projects)
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Text bun.lock (lockfileVersion 1) needs Bun 1.2+. 1.1 fails with
       # "Unknown lockfile version". Pin the version that regenerated the lockfile
