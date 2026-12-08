@@ -26,7 +26,7 @@
  *   - capacityHint <= 0 is treated as the default.
  */
 
-import type { VenueWaitTime, WaitTimeConfidence } from './types'
+import type { VenueWaitTime, WaitTimeConfidence } from './types.js'
 
 export interface WaitTimeInputRow {
   /** ISO timestamp. */

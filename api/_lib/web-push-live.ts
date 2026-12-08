@@ -97,7 +97,7 @@ export async function deliverWebPush(
     })
     return true
   } catch (err) {
-    console.warn('[web-push] send failed', err)
+    console.error('[web-push] send failed', err)
     return false
   }
 }
@@ -208,7 +208,7 @@ export async function notifyLivePulse(
       read: false,
     }))
     await admin.from('notifications').insert(rows).then(({ error }) => {
-      if (error) console.warn('[web-push] notification insert failed', error)
+      if (error) console.error('[web-push] notification insert failed', error)
     })
   }
 

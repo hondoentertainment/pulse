@@ -17,6 +17,7 @@
         "test:e2e": "playwright test",
         "audit": "npm audit --audit-level=high",
         "check:bun-lock": "node scripts/check-bun-lock.mjs",
+        "check:api-node-esm": "node scripts/check-api-node-esm.mjs",
         "bundle-size": "node scripts/check-bundle-size.mjs",
         "seattle-osm:fetch": "node scripts/fetch-seattle-osm-venues.mjs",
         "seattle-osm:build": "node scripts/build-seattle-osm-catalog.mjs",

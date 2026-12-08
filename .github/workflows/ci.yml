@@ -90,6 +90,26 @@ jobs:
       - name: Build
         run: npm run build
 
+  # Blocking: Vercel serves api/** as Node ESM. Extensionless relative
+  # imports typecheck under the bundler tsconfig and then crash the function
+  # with ERR_MODULE_NOT_FOUND. Job name is the required-check context.
+  api-node-esm:
+    name: api-node-esm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Load each api entry under Node ESM
+        run: npm run check:api-node-esm
+
   # Blocking: strict `tsc -b` is at 0 errors on main. Keep it there.
   typecheck-strict:
     runs-on: ubuntu-latest

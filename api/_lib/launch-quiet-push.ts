@@ -95,7 +95,7 @@ export async function notifyLaunchQuietCity(
     ? await followQuery.in('target_venue_id', cityVenueIds)
     : { data: [], error: null }
   if (follows.error) {
-    console.info('[web-push] launch quiet audience unavailable', follows.error.message)
+    console.error('[web-push] launch quiet audience unavailable', follows.error.message)
     return { attempted: false, sent: 0, skipped: 0, reason: 'rate_limit_unavailable' }
   }
   const visiblePulses = await withoutHiddenPulses(admin, input.pulses)
@@ -133,7 +133,7 @@ async function sendPlan(
       .eq('platform', 'web'),
   ])
   if (muteError && !missingTable(muteError)) {
-    console.info('[web-push] launch quiet audience unavailable', muteError.message)
+    console.error('[web-push] launch quiet audience unavailable', muteError.message)
     return { attempted: false, sent: 0, skipped: 0, reason: 'rate_limit_unavailable' }
   }
 
@@ -187,7 +187,11 @@ async function sendPlan(
     venue_id: plan.venueId,
   })
   if (claimed.error) {
-    console.info('[web-push] launch quiet rate-limit unavailable', claimed.error.message)
+    if (missingTable(claimed.error)) {
+      console.info('[web-push] launch quiet rate-limit unavailable', claimed.error.message)
+    } else {
+      console.error('[web-push] launch quiet notice write failed', claimed.error.message)
+    }
     return { attempted: false, sent: 0, skipped, reason: 'rate_limit_unavailable' }
   }
 
