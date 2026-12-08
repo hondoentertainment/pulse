@@ -39,7 +39,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # jsdom 30 requires Node ^22.22.2 (global Iterator). Other jobs stay on Node 20.
+          node-version: 22
           cache: npm
       - name: Install dependencies
         run: npm ci
