@@ -2,6 +2,19 @@ import type { Venue } from '@/lib/types'
 import { TrustPinChips } from '@/components/TrustPinChips'
 import type { TrustChip } from '@/lib/trust-glance'
 
+/** Live catalog row for a focused pin. A stale object must not outlive a score refresh. */
+export function resolveMapDockVenue(
+  focusedId: string | null,
+  catalog: readonly Venue[],
+  fallback: Venue | null,
+): Venue | null {
+  if (focusedId) {
+    const live = catalog.find((venue) => venue.id === focusedId)
+    if (live) return live
+  }
+  return fallback
+}
+
 interface MapVenueDockProps {
   venue: Venue
   energyLabel: string

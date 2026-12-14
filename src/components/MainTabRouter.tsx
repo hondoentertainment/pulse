@@ -34,7 +34,7 @@ import { muteLaunchQuiet } from '@/lib/launch-quiet-mute'
 import { getSurgingNearbyVenues, getVenueMapActivity } from '@/lib/map-live-reviews'
 import { getEnergyLabel } from '@/lib/pulse-engine'
 import { buildTrustGlance, compactTrustPinChips } from '@/lib/trust-glance'
-import { MapVenueDock } from '@/components/MapVenueDock'
+import { MapVenueDock, resolveMapDockVenue } from '@/components/MapVenueDock'
 import { evaluateLocalNightCoach } from '@/lib/local-night-coach'
 import { listCatalogEvents } from '@/lib/data/events'
 import type { CatalogEvent } from '@/lib/events-tonight'
@@ -257,12 +257,12 @@ export function MainTabRouter() {
   const [mapEnergyLevels, setMapEnergyLevels] = useState<EnergyFilter[]>([])
   const [mapNearMe, setMapNearMe] = useState(false)
   const [inventoryLayer, setInventoryLayer] = useState<MapInventoryLayer>('curated')
-  const [focusedMapVenue, setFocusedMapVenue] = useState<Venue | null>(null)
+  const [focusedMapVenueId, setFocusedMapVenueId] = useState<string | null>(null)
   useEffect(() => {
     setInventoryLayer('curated')
     setMapNearMe(false)
     setMapEnergyLevels([])
-    setFocusedMapVenue(null)
+    setFocusedMapVenueId(null)
   }, [selectedMarketKey])
   const [showFirstOpenCoach, setShowFirstOpenCoach] = useState(() => shouldShowFirstOpenCoach())
   const surgingReady = releasedForCity === selectedMarketKey
@@ -279,6 +279,14 @@ export function MainTabRouter() {
     if (surging[0]) return surging[0]
     return [...visibleVenues].sort((a, b) => b.pulseScore - a.pulseScore)[0] ?? null
   }, [hereVenueId, mapVenues, userLocation, visiblePulses, visibleVenues])
+  const dockVenue = useMemo(
+    () => resolveMapDockVenue(focusedMapVenueId, venues ?? visibleVenues, mapFloatVenue),
+    [focusedMapVenueId, mapFloatVenue, venues, visibleVenues],
+  )
+  const dockActivity = useMemo(
+    () => (dockVenue ? getVenueMapActivity(dockVenue, visiblePulses) : null),
+    [dockVenue, visiblePulses],
+  )
 
   useEffect(() => {
     markNavigationStart()
@@ -341,7 +349,7 @@ export function MainTabRouter() {
     handleCreatePulse(venue.id)
   }, [handleCreatePulse])
   const handleFocusedVenue = useCallback((venue: Venue | null) => {
-    if (venue) setFocusedMapVenue(venue)
+    if (venue) setFocusedMapVenueId(venue.id)
   }, [])
 
   const handleBeFirstPulse = useCallback((venue: Venue) => {
@@ -535,20 +543,15 @@ export function MainTabRouter() {
                   />
                   </div>
                 </div>
-                {(() => {
-                  const dockVenue = focusedMapVenue ?? mapFloatVenue
-                  if (!dockVenue) return null
-                  const activity = getVenueMapActivity(dockVenue, visiblePulses)
-                  return (
-                    <MapVenueDock
-                      venue={dockVenue}
-                      energyLabel={getEnergyLabel(activity.heatScore)}
-                      chips={compactTrustPinChips(buildTrustGlance(dockVenue, visiblePulses, Date.now(), activity).chips)}
-                      onView={() => handleVenueClick(dockVenue)}
-                      onImHere={() => handleMapPinClick(dockVenue)}
-                    />
-                  )
-                })()}
+                {dockVenue && dockActivity && (
+                  <MapVenueDock
+                    venue={dockVenue}
+                    energyLabel={getEnergyLabel(dockActivity.heatScore)}
+                    chips={compactTrustPinChips(buildTrustGlance(dockVenue, visiblePulses, Date.now(), dockActivity).chips)}
+                    onView={() => handleVenueClick(dockVenue)}
+                    onImHere={() => handleMapPinClick(dockVenue)}
+                  />
+                )}
                 {surgingReady && (
                   <div className="max-md:pr-16">
                     <SurgingNearbyList

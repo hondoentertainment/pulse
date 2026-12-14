@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { MapVenueDock } from '@/components/MapVenueDock'
+import { MapVenueDock, resolveMapDockVenue } from '@/components/MapVenueDock'
 import type { Venue } from '@/lib/types'
 
 function venue(): Venue {
@@ -44,5 +44,23 @@ describe('MapVenueDock', () => {
 
     fireEvent.click(here)
     expect(onImHere).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the focused pin from the current catalog instead of a stale object', () => {
+    const stale = venue()
+    stale.pulseScore = 0
+    const live = venue()
+    live.pulseScore = 80
+    const fallback = venue()
+    fallback.id = 'other'
+    fallback.name = 'Other'
+
+    expect(resolveMapDockVenue('sf-chapel', [live], fallback)).toMatchObject({
+      id: 'sf-chapel',
+      pulseScore: 80,
+    })
+    expect(resolveMapDockVenue('sf-chapel', [live], fallback)).not.toBe(stale)
+    expect(resolveMapDockVenue('missing', [live], fallback)?.id).toBe('other')
+    expect(resolveMapDockVenue(null, [live], null)).toBeNull()
   })
 })
