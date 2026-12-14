@@ -44,10 +44,11 @@ export function ScoreBreakdown({ venue, pulses, inline = false }: ScoreBreakdown
   return (
     <div className={inline ? 'min-w-0' : 'space-y-2'}>
       <button
+        type="button"
         onClick={() => setIsExpanded(!isExpanded)}
         className={cn(
-          'flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group',
-          inline ? 'text-xs' : 'gap-2 text-sm',
+          'inline-flex min-h-11 items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group',
+          inline ? 'px-1 text-xs' : 'gap-2 px-1 text-sm',
         )}
       >
         {!inline && <Info size={16} className="group-hover:text-accent transition-colors" />}
