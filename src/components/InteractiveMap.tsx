@@ -63,6 +63,10 @@ interface InteractiveMapProps {
   venues: Venue[]
   userLocation: { lat: number; lng: number } | null
   onVenueClick: (venue: Venue) => void
+  /** Opens the venue page. Pin taps use this when set; I’m here still calls onVenueClick. */
+  onOpenVenue?: (venue: Venue) => void
+  /** Hovered or focused pin, so the dock outside the map can follow it. */
+  onFocusedVenueChange?: (venue: Venue | null) => void
   isTracking?: boolean
   locationAccuracy?: number
   locationHeading?: number | null
@@ -90,6 +94,8 @@ export const InteractiveMap = memo(function InteractiveMap({
   venues,
   userLocation,
   onVenueClick,
+  onOpenVenue,
+  onFocusedVenueChange,
   isTracking = false,
   locationAccuracy,
   locationHeading,
@@ -179,11 +185,22 @@ export const InteractiveMap = memo(function InteractiveMap({
   }, [dismissToast])
   const handleOpenLiveToast = useCallback((next: MapLiveToast) => {
     const venue = venues.find((item) => item.id === next.venueId)
-    if (venue) onVenueClick(venue)
-  }, [venues, onVenueClick])
+    if (!venue) return
+    if (onOpenVenue) onOpenVenue(venue)
+    else onVenueClick(venue)
+  }, [venues, onOpenVenue, onVenueClick])
+  const openVenue = useCallback((venue: Venue) => {
+    setHoveredVenue(venue)
+    if (onOpenVenue) onOpenVenue(venue)
+    else onVenueClick(venue)
+  }, [onOpenVenue, onVenueClick])
+  useEffect(() => {
+    onFocusedVenueChange?.(hoveredVenue)
+  }, [hoveredVenue, onFocusedVenueChange])
   const cameraSettleTimeoutRef = useRef<number | null>(null)
   const venueSelectTimeoutRef = useRef<number | null>(null)
   const hoverClearTimeoutRef = useRef<number | null>(null)
+  const pinHoverClearRef = useRef<number | null>(null)
   const inertialFrameRef = useRef<number | null>(null)
   const panVelocityRef = useRef({ lat: 0, lng: 0 })
   const lastPanFrameRef = useRef<{ x: number; y: number; ts: number } | null>(null)
@@ -208,6 +225,7 @@ export const InteractiveMap = memo(function InteractiveMap({
       if (cameraSettleTimeoutRef.current) clearTimeout(cameraSettleTimeoutRef.current)
       if (venueSelectTimeoutRef.current) clearTimeout(venueSelectTimeoutRef.current)
       if (hoverClearTimeoutRef.current) clearTimeout(hoverClearTimeoutRef.current)
+      if (pinHoverClearRef.current) clearTimeout(pinHoverClearRef.current)
     }
   }, [])
 
@@ -410,6 +428,7 @@ export const InteractiveMap = memo(function InteractiveMap({
     const frame = window.requestAnimationFrame(() => {
       const canvas = canvasRef.current
       if (!canvas || !center) return
+      if (dimensions.width < 2 || dimensions.height < 2) return
       const ctx = canvas.getContext('2d')
       if (!ctx) return
 
@@ -523,6 +542,7 @@ export const InteractiveMap = memo(function InteractiveMap({
     mapZoom: number,
     dims: { width: number; height: number }
   ) => {
+    if (dims.width < 2 || dims.height < 2) return
     ctx.clearRect(0, 0, dims.width, dims.height)
 
     // Clean dark background with subtle vignette
@@ -1073,7 +1093,7 @@ export const InteractiveMap = memo(function InteractiveMap({
             <li key={`map-list-${venue.id}`}>
               <button
                 type="button"
-                onClick={() => onVenueClick(venue)}
+                onClick={() => openVenue(venue)}
               >
                 {getEnergyAriaLabel(venue.pulseScore, getEnergyLabel(venue.pulseScore), venue.name)}
                 {venue.neighborhood ? `, ${venue.neighborhood}` : ''}
@@ -1101,7 +1121,7 @@ export const InteractiveMap = memo(function InteractiveMap({
 
       <svg className="absolute inset-0 w-full h-full pointer-events-none">
         {clusteredMapData.clusters.map((cluster) => {
-          const clusterSize = Math.min(42, 20 + cluster.venues.length * 1.8)
+          const clusterSize = Math.max(22, Math.min(42, 20 + cluster.venues.length * 1.8))
           const clusterColor = getEnergyColor(cluster.maxPulseScore)
           const isExpanded = expandedClusterId === cluster.id
           return (
@@ -1128,7 +1148,10 @@ export const InteractiveMap = memo(function InteractiveMap({
                 y={cluster.y + 4}
                 textAnchor="middle"
                 fill="white"
-                fontSize={Math.max(10, Math.min(15, clusterSize * 0.45))}
+                stroke="oklch(0.15 0 0)"
+                strokeWidth={0.75}
+                paintOrder="stroke"
+                fontSize={Math.max(14, Math.min(16, clusterSize * 0.5))}
                 fontWeight="700"
               >
                 {cluster.venues.length}
@@ -1379,7 +1402,7 @@ export const InteractiveMap = memo(function InteractiveMap({
             onClick={() => {
               triggerHapticFeedback('medium')
               setExpandedClusterId(null)
-              onVenueClick(node.venue)
+              openVenue(node.venue)
             }}
           >
             <div className="w-11 h-11" />
@@ -1404,18 +1427,42 @@ export const InteractiveMap = memo(function InteractiveMap({
           >
             <button
               type="button"
-              className="pointer-events-auto relative z-20 cursor-pointer hover:scale-110 transition-transform"
+              className="pointer-events-auto relative z-20 min-h-11 min-w-11 cursor-pointer hover:scale-110 transition-transform"
               aria-label={getEnergyAriaLabel(venue.pulseScore, getEnergyLabel(venue.pulseScore), venue.name)}
-              onMouseEnter={() => setHoveredVenue(venue)}
-              onMouseLeave={() => setHoveredVenue(null)}
-              onFocus={() => setHoveredVenue(venue)}
-              onBlur={() => setHoveredVenue(null)}
+              onMouseEnter={() => {
+                if (pinHoverClearRef.current !== null) {
+                  window.clearTimeout(pinHoverClearRef.current)
+                  pinHoverClearRef.current = null
+                }
+                setHoveredVenue(venue)
+              }}
+              onMouseLeave={() => {
+                if (pinHoverClearRef.current !== null) window.clearTimeout(pinHoverClearRef.current)
+                pinHoverClearRef.current = window.setTimeout(() => {
+                  setHoveredVenue((current) => (current?.id === venue.id ? null : current))
+                  pinHoverClearRef.current = null
+                }, 320)
+              }}
+              onFocus={() => {
+                if (pinHoverClearRef.current !== null) {
+                  window.clearTimeout(pinHoverClearRef.current)
+                  pinHoverClearRef.current = null
+                }
+                setHoveredVenue(venue)
+              }}
+              onBlur={() => {
+                if (pinHoverClearRef.current !== null) window.clearTimeout(pinHoverClearRef.current)
+                pinHoverClearRef.current = window.setTimeout(() => {
+                  setHoveredVenue((current) => (current?.id === venue.id ? null : current))
+                  pinHoverClearRef.current = null
+                }, 320)
+              }}
               onClick={() => {
                 triggerHapticFeedback('medium')
-                onVenueClick(venue)
+                openVenue(venue)
               }}
             >
-              <div className="w-10 h-10" />
+              <div className="h-11 w-11" />
             </button>
             {shouldShowSurgingPinChips({
               liveReviewCount: activity.liveReviewCount,
@@ -1459,7 +1506,7 @@ export const InteractiveMap = memo(function InteractiveMap({
                     {activity.countLabel && (
                       <button
                         type="button"
-                        className="pointer-events-auto mt-1 rounded-full bg-[#fa598c] px-2 py-0.5 text-[10px] font-semibold text-white"
+                        className="pointer-events-auto mt-1 inline-flex min-h-11 items-center rounded-full bg-[#fa598c] px-3 text-[12px] font-semibold text-white"
                         aria-label={`Live reviews at ${venue.name}`}
                         onClick={(event) => {
                           event.stopPropagation()
@@ -1468,7 +1515,7 @@ export const InteractiveMap = memo(function InteractiveMap({
                             setPinnedLiveToast(buildMapLiveToast(activity.latest, venue))
                             dismissToast()
                           } else {
-                            onVenueClick(venue)
+                            openVenue(venue)
                           }
                         }}
                       >
@@ -1501,14 +1548,14 @@ export const InteractiveMap = memo(function InteractiveMap({
       })}
 
       <AnimatePresence>
-        {shouldShowMapTrustHover({
+        {chrome !== 'heatmap' && shouldShowMapTrustHover({
           hasHoveredVenue: Boolean(hoveredVenue),
           isDragging,
           isCameraMoving,
         }) && hoveredVenue && (() => {
           const pos = getVenuePixelPosition(hoveredVenue)
           if (!pos) return null
-          const compact = chrome === 'heatmap'
+          const compact = false
           const glance = buildTrustGlance(hoveredVenue, pulses)
 
           const distance = userLocation

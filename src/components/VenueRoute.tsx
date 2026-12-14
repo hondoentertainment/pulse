@@ -23,13 +23,14 @@ import { rememberOpenedVenue } from '@/lib/recent-venues'
 import { coastCityKeyForVenueId, findWritableVenue, loadCityCuratedCatalog } from '@/lib/city-catalog'
 import { launchVenueMatchesShareId } from '@/lib/coast-venue-ids'
 import { resolveShareVenueReady } from '@/lib/share-landing'
-import { MapHomeSkeleton } from '@/components/MapHomeSkeleton'
+import { VenueNotFound } from '@/components/VenueNotFound'
+import { VenuePageSkeleton } from '@/components/VenuePageSkeleton'
 import { filterModeratedPulses } from '@/lib/content-moderation'
 import type { CrewPresenceRow } from '@/lib/crew-im-here'
 
 const VenuePage = lazy(() => import('@/components/VenuePage').then(m => ({ default: m.VenuePage })))
 
-const pageFallback = <MapHomeSkeleton />
+const pageFallback = <VenuePageSkeleton />
 
 export function VenueRoute() {
   const { venueId } = useParams<{ venueId: string }>()
@@ -256,7 +257,8 @@ export function VenueRoute() {
     if (venueId) rememberOpenedVenue(venueId)
   }, [venueId])
 
-  if (!currentUser || !venueId) return <MapHomeSkeleton />
+  if (!venueId) return <VenueNotFound onBack={() => navigate('/map')} />
+  if (!currentUser) return <VenuePageSkeleton />
 
   const catalog = venues ?? []
   const cachedVenue = findWritableVenue(catalog, venueId) ?? null
@@ -281,14 +283,7 @@ export function VenueRoute() {
       </div>
     )
   }
-  if (!venue) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center flex-col gap-4">
-        <p className="text-muted-foreground">Venue not found</p>
-        <button onClick={() => navigate('/')} className="text-primary underline">Go home</button>
-      </div>
-    )
-  }
+  if (!venue) return <VenueNotFound onBack={() => navigate('/map')} />
 
   const cachedPulses = getPulsesWithUsers().filter(p => p.venueId === venue.id)
   const rawVenuePulses: PulseWithUser[] = serverPulseList !== null
@@ -369,7 +364,7 @@ export function VenueRoute() {
           isFavorite={isFavorite(venue.id)}
           isFollowed={isFollowed(venue.id)}
           currentUser={currentUser}
-          onBack={() => navigate(-1)}
+          onBack={() => navigate('/map')}
           onCreatePulse={handleCheckIn}
           onStartCrewCheckIn={() => handleStartCrewCheckIn(venue.id)}
           onReaction={handleReaction}

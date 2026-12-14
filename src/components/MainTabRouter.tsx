@@ -4,7 +4,7 @@ import { useAppState, ALL_USERS } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
-import { ENERGY_CONFIG, type Venue } from '@/lib/types'
+import type { Venue } from '@/lib/types'
 import type { EnergyFilter } from '@/components/MapFilters'
 import { MapSearch } from '@/components/MapSearch'
 import { MapEnergyPills } from '@/components/MapEnergyPills'
@@ -31,10 +31,10 @@ import { prefersReducedMotion } from '@/lib/accessibility'
 import { dismissFirstOpenCoach, shouldShowFirstOpenCoach } from '@/lib/first-open-coach'
 import { shareVenueFromSurface } from '@/lib/sharing'
 import { muteLaunchQuiet } from '@/lib/launch-quiet-mute'
-import { getEnergyLabel } from '@/lib/pulse-engine'
 import { getSurgingNearbyVenues, getVenueMapActivity } from '@/lib/map-live-reviews'
-import { SignalPill } from '@/components/ux/SignalPill'
-import { toneForEnergy } from '@/lib/signal-tone'
+import { getEnergyLabel } from '@/lib/pulse-engine'
+import { buildTrustGlance, compactTrustPinChips } from '@/lib/trust-glance'
+import { MapVenueDock, resolveMapDockVenue } from '@/components/MapVenueDock'
 import { evaluateLocalNightCoach } from '@/lib/local-night-coach'
 import { listCatalogEvents } from '@/lib/data/events'
 import type { CatalogEvent } from '@/lib/events-tonight'
@@ -257,19 +257,16 @@ export function MainTabRouter() {
   const [mapEnergyLevels, setMapEnergyLevels] = useState<EnergyFilter[]>([])
   const [mapNearMe, setMapNearMe] = useState(false)
   const [inventoryLayer, setInventoryLayer] = useState<MapInventoryLayer>('curated')
+  const [focusedMapVenueId, setFocusedMapVenueId] = useState<string | null>(null)
   useEffect(() => {
     setInventoryLayer('curated')
     setMapNearMe(false)
     setMapEnergyLevels([])
+    setFocusedMapVenueId(null)
   }, [selectedMarketKey])
   const [showFirstOpenCoach, setShowFirstOpenCoach] = useState(() => shouldShowFirstOpenCoach())
   const surgingReady = releasedForCity === selectedMarketKey
   const [mapSurface, setMapSurface] = useState<MapHomeSurface>('map')
-  useEffect(() => {
-    const lift = activeTab === 'map' && mapSurface === 'map'
-    document.documentElement.toggleAttribute('data-compose-lift', lift)
-    return () => document.documentElement.removeAttribute('data-compose-lift')
-  }, [activeTab, mapSurface])
   const mapFloatVenue = useMemo(() => {
     if (hereVenueId) {
       const focused = mapVenues.find((venue) => venue.id === hereVenueId)
@@ -282,18 +279,14 @@ export function MainTabRouter() {
     if (surging[0]) return surging[0]
     return [...visibleVenues].sort((a, b) => b.pulseScore - a.pulseScore)[0] ?? null
   }, [hereVenueId, mapVenues, userLocation, visiblePulses, visibleVenues])
-  const mapFloatEnergy = useMemo(() => {
-    if (!mapFloatVenue) return null
-    const activity = getVenueMapActivity(mapFloatVenue, visiblePulses)
-    if (activity.latest) {
-      return {
-        tone: toneForEnergy(activity.latest.energyRating),
-        label: ENERGY_CONFIG[activity.latest.energyRating].label,
-      }
-    }
-    const label = getEnergyLabel(mapFloatVenue.pulseScore)
-    return { tone: toneForEnergy(label.toLowerCase()), label }
-  }, [mapFloatVenue, visiblePulses])
+  const dockVenue = useMemo(
+    () => resolveMapDockVenue(focusedMapVenueId, venues ?? visibleVenues, mapFloatVenue),
+    [focusedMapVenueId, mapFloatVenue, venues, visibleVenues],
+  )
+  const dockActivity = useMemo(
+    () => (dockVenue ? getVenueMapActivity(dockVenue, visiblePulses) : null),
+    [dockVenue, visiblePulses],
+  )
 
   useEffect(() => {
     markNavigationStart()
@@ -355,6 +348,9 @@ export function MainTabRouter() {
   const handleMapPinClick = useCallback((venue: Venue) => {
     handleCreatePulse(venue.id)
   }, [handleCreatePulse])
+  const handleFocusedVenue = useCallback((venue: Venue | null) => {
+    if (venue) setFocusedMapVenueId(venue.id)
+  }, [])
 
   const handleBeFirstPulse = useCallback((venue: Venue) => {
     handleCreatePulse(venue.id)
@@ -428,7 +424,7 @@ export function MainTabRouter() {
             className={cn(
               'mx-auto max-w-2xl px-4',
               mapSurface === 'map'
-                ? 'flex flex-col gap-2 pb-[calc(13rem+env(safe-area-inset-bottom,0px))] pt-3'
+                ? 'flex flex-col gap-2 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] pt-3'
                 : 'space-y-3 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] pt-6',
             )}
           >
@@ -522,13 +518,15 @@ export function MainTabRouter() {
                   onToggleNearMe={() => setMapNearMe((current) => !current)}
                 />
                 </div>
-                <div className="relative h-[46vh] min-h-[300px] shrink-0" role="region" aria-labelledby="tonight-home-heading">
+                <div className="relative h-[min(30vh,260px)] min-h-[200px] shrink-0 md:h-[min(32vh,280px)] md:min-h-[220px]" role="region" aria-labelledby="tonight-home-heading">
                   <div className="absolute inset-0 overflow-hidden rounded-[20px] bg-[#080a0f]">
                   <InteractiveMap
                     key={selectedMarketKey}
                     venues={mapVenues}
                     userLocation={browseLocation}
                     onVenueClick={handleMapPinClick}
+                    onOpenVenue={handleVenueClick}
+                    onFocusedVenueChange={handleFocusedVenue}
                     onShareVenue={handleShareVenue}
                     isTracking={isTracking}
                     locationAccuracy={realtimeLocation?.accuracy}
@@ -543,18 +541,30 @@ export function MainTabRouter() {
                     onInventoryLayerChange={setInventoryLayer}
                     focusVenueId={hereVenueId}
                   />
-                  {mapFloatVenue && mapFloatEnergy && (
-                    <button
-                      type="button"
-                      onClick={() => handleVenueClick(mapFloatVenue)}
-                      className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full border border-white/10 bg-[#1a1c21] py-2 pl-3 pr-2.5 shadow-lg"
-                    >
-                      <span className="max-w-[140px] truncate text-[12px] font-semibold text-foreground">{mapFloatVenue.name}</span>
-                      <SignalPill tone={mapFloatEnergy.tone}>{mapFloatEnergy.label}</SignalPill>
-                    </button>
-                  )}
                   </div>
                 </div>
+                {dockVenue && dockActivity && (
+                  <MapVenueDock
+                    venue={dockVenue}
+                    energyLabel={getEnergyLabel(dockActivity.heatScore)}
+                    chips={compactTrustPinChips(buildTrustGlance(dockVenue, visiblePulses, Date.now(), dockActivity).chips)}
+                    onView={() => handleVenueClick(dockVenue)}
+                    onImHere={() => handleMapPinClick(dockVenue)}
+                  />
+                )}
+                {surgingReady && (
+                  <div className="max-md:pr-16">
+                    <SurgingNearbyList
+                      venues={visibleVenues}
+                      pulses={visiblePulses}
+                      userLocation={userLocation}
+                      unitSystem={unitSystem}
+                      onVenueClick={handleVenueClick}
+                      onBeFirstPulse={handleBeFirstPulse}
+                      onShareVenue={handleShareVenue}
+                    />
+                  </div>
+                )}
                 <div className="flex shrink-0 flex-col gap-2">
                 {showFirstOpenCoach && (
                   <FirstOpenCoach
@@ -586,21 +596,6 @@ export function MainTabRouter() {
             )}
             </>}
           </motion.div>
-          {mapSurface === 'map' && surgingReady && visibleVenues.length > 0 && (
-            <div className="fixed inset-x-0 z-30 mx-auto w-full max-w-2xl bg-background px-4 pt-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))]">
-              <div className="max-h-[7.5rem] overflow-y-auto">
-                <SurgingNearbyList
-                  venues={visibleVenues}
-                  pulses={visiblePulses}
-                  userLocation={userLocation}
-                  unitSystem={unitSystem}
-                  onVenueClick={handleVenueClick}
-                  onBeFirstPulse={handleBeFirstPulse}
-                  onShareVenue={handleShareVenue}
-                />
-              </div>
-            </div>
-          )}
           </>
         )}
 

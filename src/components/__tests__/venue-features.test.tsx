@@ -454,6 +454,12 @@ describe('ScoreBreakdown', () => {
     )
     expect(screen.getByText('Why this score?')).toBeDefined()
   })
+
+  it('keeps the inline explanation at least 44px tall', () => {
+    render(<ScoreBreakdown venue={makeVenue()} pulses={[]} inline />)
+    const button = screen.getByRole('button', { name: /why this score/i })
+    expect(button.className).toContain('min-h-11')
+  })
 })
 
 // ── 10. MapVenueSheet ────────────────────────────────────────────────

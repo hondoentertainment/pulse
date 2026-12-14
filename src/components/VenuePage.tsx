@@ -723,7 +723,7 @@ export function VenuePage({
         />
 
         <details className="relative z-10 mt-1 rounded-xl border border-border bg-card px-3.5 py-3">
-          <summary className="cursor-pointer text-[14px] font-medium text-foreground">
+          <summary className="min-h-11 cursor-pointer py-3 text-[14px] font-medium leading-5 text-foreground">
             More venue details
           </summary>
           <div className="mt-4 space-y-6">
