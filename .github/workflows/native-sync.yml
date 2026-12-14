@@ -15,7 +15,7 @@ jobs:
     name: Capacitor sync (web → native projects)
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Text bun.lock (lockfileVersion 1) needs Bun 1.2+. 1.1 fails with
       # "Unknown lockfile version". Pin the version that regenerated the lockfile
@@ -50,7 +50,7 @@ jobs:
           if [ -d android ]; then cp -r android native-sync-artifact/android; fi
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: native-sync-${{ github.ref_name }}
           path: native-sync-artifact/
