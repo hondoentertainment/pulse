@@ -8,15 +8,15 @@ test.describe('Social flows', () => {
     await completeOnboarding(page)
   })
 
-  test('You tab shows the signed-in user', async ({ page }) => {
-    await page.getByTestId('tab-You').click()
+  test('Profile tab shows the signed-in user', async ({ page }) => {
+    await page.getByTestId('tab-Profile').click()
     await expect(page.getByRole('heading', { name: 'Your pulses' })).toBeVisible({ timeout: 10_000 })
     await expect(page.getByRole('heading', { name: 'Invite Friends' })).toBeVisible()
     await expect(page.locator('text=/Error Boundary/i')).not.toBeVisible()
   })
 
-  test('Following tab renders the notification surface', async ({ page }) => {
-    await page.getByTestId('tab-Following').click()
+  test('Friends tab renders the notification surface', async ({ page }) => {
+    await page.getByTestId('tab-Friends').click()
     await expect(page.getByRole('heading', { name: /No notifications yet|Notifications/i })).toBeVisible({
       timeout: 10_000,
     })
@@ -24,11 +24,11 @@ test.describe('Social flows', () => {
   })
 
   test('social surfaces stay up when moving between You and Following', async ({ page }) => {
-    await page.getByTestId('tab-You').click()
+    await page.getByTestId('tab-Profile').click()
     await expect(page.getByRole('heading', { name: 'Your pulses' })).toBeVisible()
-    await page.getByTestId('tab-Following').click()
+    await page.getByTestId('tab-Friends').click()
     await expect(page.getByRole('heading', { name: /No notifications yet|Notifications/i })).toBeVisible()
-    await page.getByTestId('tab-You').click()
+    await page.getByTestId('tab-Profile').click()
     await expect(page.getByRole('heading', { name: 'Invite Friends' })).toBeVisible()
     await expect(page.locator('body')).toBeVisible()
   })

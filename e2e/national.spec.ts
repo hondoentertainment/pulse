@@ -1,0 +1,20 @@
+import { expect, test } from '@playwright/test'
+
+test('guest compares venues and opens a shared plan in another city', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore as a guest' }).click()
+  await page.getByLabel('Explore city').selectOption('el-paso')
+  await expect(page.getByText('5 listings · El Paso')).toBeVisible()
+  await expect(page.getByText('No live signal').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Compare', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Compare', exact: true }).first().click()
+  await expect(page.getByText('My night · 2/4')).toBeVisible()
+  const link = page.url()
+  await page.getByLabel('Explore city').selectOption('seattle')
+  await page.goto(link)
+  await expect(page.getByText('My night · 2/4')).toBeVisible()
+  await expect(page.getByLabel('Explore city')).toHaveValue('el-paso')
+  await page.getByTestId('tab-Pulse').click()
+  await expect(page.getByText('Post here').first()).toBeVisible()
+})

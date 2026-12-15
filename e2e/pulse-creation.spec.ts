@@ -3,7 +3,7 @@ import { completeOnboarding } from './fixtures/onboarding'
 
 /** Live-reel / venue-card buttons use `aria-label="Open {name}"`. */
 async function openFirstVenue(page: Page): Promise<boolean> {
-  const venueBtn = page.getByRole('button', { name: /^Open /i }).first()
+  const venueBtn = page.locator('article').getByRole('button', { name: /^Open /i }).first()
   const visible = await venueBtn
     .waitFor({ state: 'visible', timeout: 8_000 })
     .then(() => true)

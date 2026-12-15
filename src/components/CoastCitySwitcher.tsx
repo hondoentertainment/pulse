@@ -1,38 +1,30 @@
-import { cn } from '@/lib/utils'
-import type { CoastCity } from '@/lib/coast-cities'
+import { coastCityByKey, type CoastCity } from '@/lib/coast-cities'
 
-export function CoastCitySwitcher({ value, cities, onChange }: {
+export function CoastCitySwitcher({
+  value,
+  cities,
+  onChange,
+}: {
   value: string
   cities: Array<Pick<CoastCity, 'key' | 'city'>>
   onChange: (key: string) => void
 }) {
-  if (cities.length === 0) return null
+  if (!cities.length) return null
   return (
-    <div
-      role="group"
-      aria-label="West Coast cities"
+    <select
+      aria-label="Explore city"
       data-testid="coast-city-switcher"
-      className="flex flex-wrap gap-2"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-11 max-w-full rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
     >
-      {cities.map((city) => {
-        const pressed = city.key === value
-        return (
-          <button
-            key={city.key}
-            type="button"
-            aria-pressed={pressed}
-            onClick={() => onChange(city.key)}
-            className={cn(
-              'h-11 rounded-full border px-3 text-sm font-semibold touch-manipulation',
-              pressed
-                ? 'border-accent bg-accent/15 text-foreground'
-                : 'border-border bg-card/70 text-muted-foreground',
-            )}
-          >
-            {city.city}
-          </button>
-        )
-      })}
-    </div>
+      {[...cities]
+        .sort((a, b) => a.city.localeCompare(b.city))
+        .map((c) => (
+          <option key={c.key} value={c.key}>
+            {coastCityByKey(c.key)?.name ?? c.city}
+          </option>
+        ))}
+    </select>
   )
 }

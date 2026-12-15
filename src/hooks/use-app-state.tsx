@@ -233,7 +233,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useLocalPreference<boolean>('hasCompletedOnboarding', false)
   const [selectedMarketKeyRaw, setSelectedMarketKey] = useLocalPreference<string>('selectedMarketKey', 'seattle')
   const selectedMarketKey = selectedMarketKeyRaw ?? 'seattle'
-  const [activeTab, setActiveTab] = useState<TabId>('map')
+  const [activeTab, setActiveTab] = useState<TabId>('trending')
   const [selectedVenue, setSelectedVenue] = useState<Venue | null>(null)
   const [presenceSheetOpen, setPresenceSheetOpen] = useState(false)
   const [subPage, setSubPage] = useState<SubPage>(null)
@@ -241,7 +241,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [storyViewerStories, setStoryViewerStories] = useState<PulseStory[]>([])
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [venueForPulse, setVenueForPulse] = useState<Venue | null>(null)
-  const [locationName, setLocationName] = useState<string>('')
+
   const [showAdminDashboard, setShowAdminDashboard] = useState(false)
   const [trendingSubTab, setTrendingSubTab] = useState<'trending' | 'my-spots'>('trending')
   const [integrationVenue, setIntegrationVenue] = useState<Venue | null>(null)
@@ -439,25 +439,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [availableMarkets, coastCity.key],
   )
 
-  const manualMarketLocation = useMemo(
-    () => selectedMarket ? { lat: selectedMarket.lat, lng: selectedMarket.lng } : null,
-    [selectedMarket]
-  )
+  // A city center is a browsing anchor, never proof that a person is there.
+  const locationName = coastCity.name
   const userLocation = useMemo(
-    () => realtimeLocation
-      ? { lat: realtimeLocation.lat, lng: realtimeLocation.lng }
-      : manualMarketLocation ?? simulatedLocation,
-    [manualMarketLocation, realtimeLocation, simulatedLocation]
+    () => realtimeLocation ? { lat: realtimeLocation.lat, lng: realtimeLocation.lng }
+      : hasSupabaseConfig ? null : simulatedLocation,
+    [realtimeLocation, simulatedLocation],
   )
   const realtimeLocationValue = useMemo(
     () => realtimeLocation ? { ...realtimeLocation, heading: realtimeLocation.heading ?? undefined } : null,
     [realtimeLocation]
   )
-  const locationLookupKey = useMemo(
-    () => userLocation ? `${userLocation.lat.toFixed(3)},${userLocation.lng.toFixed(3)}` : null,
-    [userLocation]
-  )
-
   useVenueSurgeTracker(venues || [], userLocation, notificationSettings?.trendingVenues ?? true, setNotifications)
 
   useEffect(() => {
@@ -476,53 +468,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
     return () => clearTimeout(timer)
   }, [locationPermissionDenied, realtimeLocation, simulatedLocation])
-
-  useEffect(() => {
-    if (!locationLookupKey) return
-
-    const [lat, lng] = locationLookupKey.split(',').map(Number)
-
-    if (!hasSupabaseConfig) {
-      if (!venues || venues.length === 0) return
-
-      const fallbackVenue = getVenuesByProximity(venues, lat, lng)[0]
-      if (fallbackVenue?.city && fallbackVenue?.state) {
-        setLocationName(`${fallbackVenue.city}, ${fallbackVenue.state}`)
-        return
-      }
-      setLocationName('Nearby')
-      return
-    }
-
-    let isMounted = true
-
-    supabase.functions.invoke('geocode', {
-      method: 'POST',
-      body: { lat: lat.toString(), lng: lng.toString() }
-    })
-    .then(({ data, error }) => {
-      if (!isMounted) return
-      if (error) throw error
-      const city = data.address?.city || data.address?.town || data.address?.village || 'New York'
-      const state = data.address?.state || 'NY'
-      setLocationName(`${city}, ${state}`)
-    })
-    .catch((err) => {
-      if (!isMounted) return
-      trackError(err instanceof Error ? err : String(err), 'location_geocode')
-      setLocationName('New York, NY')
-    })
-
-    return () => {
-      isMounted = false
-    }
-  }, [locationLookupKey, venues])
-
-  useEffect(() => {
-    if (selectedMarket) {
-      setLocationName(selectedMarket.name)
-    }
-  }, [selectedMarket])
 
   useEffect(() => {
     if (locationError) {

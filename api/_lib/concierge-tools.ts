@@ -181,6 +181,8 @@ export async function searchVenuesTool(
     .order('pulse_score', { ascending: false })
     .limit(40)
 
+  const market=ctx.userContext?.preferences?.city
+  if(typeof market==='string' && market.length<=80) q=q.eq('city',market)
   if (typeof input.category === 'string' && input.category.trim()) {
     q = q.ilike('category', `%${input.category.trim()}%`)
   }
@@ -330,15 +332,13 @@ export async function buildPlanTool(
 
   // Pull a candidate set near the user. 200 is well above any realistic
   // 2-4 stop plan but still bounded.
+  const market=ctx.userContext?.preferences?.city
+  let candidates=supa.from('venues')
+    .select('id, name, location_lat, location_lng, location_address, city, category, pulse_score, cover_charge_cents')
+    .is('deleted_at',null)
+  if(typeof market==='string' && market.length<=80) candidates=candidates.eq('city',market)
   const [venuesRes, pulsesRes] = await Promise.all([
-    supa
-      .from('venues')
-      .select(
-        'id, name, location_lat, location_lng, location_address, city, category, pulse_score, cover_charge_cents',
-      )
-      .is('deleted_at', null)
-      .order('pulse_score', { ascending: false })
-      .limit(200),
+    candidates.order('pulse_score', { ascending: false }).limit(200),
     supa
       .from('pulses')
       .select('id, venue_id, energy_rating, created_at, expires_at')

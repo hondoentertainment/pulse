@@ -5,7 +5,7 @@
  */
 
 import type { CoastCityKey } from './coast-cities'
-import { coastCityByKey } from './coast-cities'
+import { coastCityByKey, COAST_CITIES } from './coast-cities'
 import { coastCityKeyForLaunchShareId, findWritableVenue } from './coast-venue-ids'
 import { localLaunchVenueIdForShareId } from './seattle-launch-venues'
 import { partitionColdStartCatalog } from './cold-start'
@@ -46,6 +46,13 @@ export function mergeCuratedWithServer(curated: readonly Venue[], server: readon
 export function coastCityKeyForVenueId(id: string | null | undefined): CoastCityKey | null {
   const raw = (id ?? '').trim()
   if (!raw) return null
+  const prefix = raw.slice(0, 8)
+  if (raw.startsWith('f5')) {
+    const market = COAST_CITIES.find(c => prefix === 'f5' + c.key.split('').reduce(
+      (hash, char) => (hash * 31 + char.charCodeAt(0)) & 0xffffff, 0,
+    ).toString(16).padStart(6, '0'))
+    if (market) return market.key
+  }
   const launchCity = coastCityKeyForLaunchShareId(raw)
   if (launchCity) return launchCity
   if (raw.startsWith('sea-') || raw.startsWith('venue-') || localLaunchVenueIdForShareId(raw)) return 'seattle'
@@ -67,6 +74,17 @@ export async function loadCityCuratedCatalog(key: CoastCityKey): Promise<Venue[]
     case 'san-francisco': {
       const mod = await import('./san-francisco-launch-venues')
       return mod.getSanFranciscoLaunchVenues()
+    }
+    default: {
+      const city = coastCityByKey(key)
+      if (!city) return []
+      const { default: directory } = await import('./national-venues.json')
+      return directory.filter(row => row[0] === key).map(([, id, name, address, lat, lng, category]) => ({
+        id: String(id), name: String(name), category: String(category),
+        city: city.city, state: city.state, seeded: true, inventorySource: 'curated-seed',
+        location: { address: String(address), lat: Number(lat), lng: Number(lng) },
+        pulseScore: 0,
+      }))
     }
   }
 }

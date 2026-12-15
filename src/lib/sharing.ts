@@ -132,15 +132,18 @@ export function getPulseDeepLink(pulseId: string, baseUrl: string = 'https://pul
 /**
  * Generate a share card for a venue.
  */
-export function generateVenueShareCard(venue: Venue): ShareCard {
-  const label = getEnergyLabel(venue.pulseScore)
+export function generateVenueShareCard(venue: Venue, rating?:{score:number|null; label:string}): ShareCard {
+  const age=Date.now()-Date.parse(venue.lastPulseAt??'')
+  const score=rating ? rating.score : age>=0 && age<5400000 ? venue.pulseScore : null
+  const label=score===null ? 'Unknown' : rating?.label ?? getEnergyLabel(score).replace('Dead','Quiet')
+  const detail=score===null?'No live signal':label+' · '+score+'/100'
   return {
     title: venue.name,
-    description: `${venue.category ?? 'Venue'}${venue.city ? ` in ${venue.city}` : ''} — ${label} right now`,
-    imageText: `${venue.name}\n${label} ${venue.pulseScore}/100`,
+    description: [venue.category??'Venue',venue.city,detail].filter(Boolean).join(' · '),
+    imageText: venue.name+'\n'+detail,
     energyLabel: label,
     energyColor: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
-    score: venue.pulseScore,
+    score: score??0,
     url: getVenueSharePreviewUrl(venue.id),
   }
 }

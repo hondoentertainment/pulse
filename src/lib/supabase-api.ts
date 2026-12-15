@@ -154,6 +154,7 @@ export async function fetchVenuesForCity(city: string, state: string): Promise<V
     .select('*, venue_live_aggregates(*)')
     .eq('city', city)
     .eq('state', state)
+    .is('deleted_at',null)
     .order('pulse_score', { ascending: false })
   if (error || !data) {
     console.error('Error fetching venues for city:', error)

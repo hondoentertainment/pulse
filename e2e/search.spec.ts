@@ -34,9 +34,12 @@ test.describe('Search and filter', () => {
     await expect(filterControl).toBeVisible()
   })
 
-  // TODO: requires seeded venue data to exercise end-to-end filtering.
-  test.skip('filters results by category (requires seeded venues)', async () => {
-    // Intentionally unimplemented — waits for test fixtures/backend mocks
-    // that expose deterministic venue lists.
+  test('filters by live music and opens the matching listing', async ({page})=>{
+    await page.getByLabel(/What’s your scene/).selectOption('live-music')
+    await page.getByRole('searchbox').fill('Neumos')
+    await expect(page.locator('article')).toHaveCount(1)
+    await page.getByRole('button',{name:'Open Neumos'}).click()
+    await expect(page.getByRole('heading',{name:'Neumos'})).toBeVisible()
+    await expect(page.getByText('No live signal')).toBeVisible()
   })
 })

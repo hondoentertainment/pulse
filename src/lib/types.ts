@@ -234,10 +234,10 @@ export interface GroupedNotification extends NotificationWithData {
 
 export const ENERGY_CONFIG = {
   dead: {
-    label: 'Dead',
+    label: 'Quiet',
     value: 0,
     color: '#8c8c94',
-    emoji: '💀'
+    emoji: '🌙'
   },
   chill: {
     label: 'Chill',

@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { useCurrentTime } from '@/hooks/use-current-time'
 import { CoastCitySwitcher } from '@/components/CoastCitySwitcher'
-import type { CoastCity } from '@/lib/coast-cities'
+import {coastCityByKey, type CoastCity } from '@/lib/coast-cities'
 
 interface AppHeaderProps {
   locationName: string
@@ -29,6 +29,7 @@ export function AppHeader({
   onMarketChange,
 }: AppHeaderProps) {
   const currentTime = useCurrentTime()
+  const timeZone=coastCityByKey(selectedMarketKey)?.timeZone
 
   return (
     <div className="sticky top-0 z-40 border-b border-border bg-background/82 backdrop-blur-xl">
@@ -62,7 +63,7 @@ export function AppHeader({
               onChange={onMarketChange}
             />
           )}
-          {locationName && (
+          {locationName && !onMarketChange && (
             <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1">
               <MapPin size={14} weight="fill" className={cn(
                 "transition-colors",
@@ -91,7 +92,7 @@ export function AppHeader({
           )}
           <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1">
             <Clock size={14} weight="fill" className="text-accent" />
-            <span>{currentTime.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span>{currentTime.toLocaleDateString('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' })} · {currentTime.toLocaleTimeString('en-US', { timeZone,hour: '2-digit', minute: '2-digit', timeZoneName:'short' })}</span>
           </div>
           {queuedPulseCount > 0 && (
             <div className="flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent/15 px-2.5 py-1 text-accent" aria-live="polite">

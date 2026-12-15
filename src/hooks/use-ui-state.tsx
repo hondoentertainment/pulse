@@ -15,6 +15,7 @@ export type SubPage =
   | 'moderation'
   | 'challenges'
   | 'my-tickets'
+  | 'owner-dashboard'
   | 'night-planner'
   | null
 

@@ -6,6 +6,8 @@
  * can only be created against venues already in the visible catalog.
  */
 
+import { isOpenNow } from './open-now.js'
+import { US_CITIES } from './us-cities.js'
 import { CHECK_IN_RADIUS_MILES, COOLDOWN_MINUTES, ENERGY_CONFIG, type EnergyRating, type Pulse, type PulseKind, type Venue } from './types.js'
 import { canPostPulse, calculateDistance, formatTimeAgo, isWithinRadius } from './pulse-engine.js'
 import type { VenueClaim } from './venue-owner.js'
@@ -166,10 +168,10 @@ export function venueStatusLine(venue: Pick<Venue, 'neighborhood' | 'city' | 'ho
   const hours = venue.hours
   let status = ''
   if (hours) {
-    const day = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()
-    const today = hours[day as keyof typeof hours]
-    if (today && today !== 'Closed') status = 'Open now'
-    else if (today === 'Closed') status = 'Closed'
+    const zone=US_CITIES.find(c=>c.city===venue.city)?.timeZone??'America/Los_Angeles'
+    const today=new Date().toLocaleDateString('en-US',{timeZone:zone,weekday:'long'}).toLowerCase()
+    if(isOpenNow(venue,new Date(),zone)) status='Open now'
+    else if(hours[today as keyof typeof hours])status='Closed'
   }
   return [place, status].filter(Boolean).join(' · ')
 }

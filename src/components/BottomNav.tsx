@@ -1,20 +1,21 @@
-import { youTabAriaLabel } from '@/lib/in-app-notify'
+import { House, MapTrifold, Plus, UsersThree, UserCircle } from '@phosphor-icons/react'
 
 export type TabId = 'trending' | 'discover' | 'map' | 'notifications' | 'profile'
 
 interface BottomNavProps {
   activeTab: TabId
   onTabChange: (tab: TabId) => void
+  onPost?: () => void
   unreadNotifications?: number
 }
 
-export function BottomNav({ activeTab, onTabChange, unreadNotifications = 0 }: BottomNavProps) {
+export function BottomNav({ activeTab, onTabChange, onPost, unreadNotifications = 0 }: BottomNavProps) {
   const tabs = [
-    { id: 'map' as const, label: 'Map' },
-    { id: 'trending' as const, label: 'Tonight' },
-    { id: 'discover' as const, label: 'Pulse' },
-    { id: 'notifications' as const, label: 'Following' },
-    { id: 'profile' as const, label: 'You', badge: unreadNotifications },
+    { id: 'trending' as const, label: 'Tonight', Icon: House },
+    { id: 'map' as const, label: 'Map', Icon: MapTrifold },
+    { id: 'discover' as const, label: 'Pulse', Icon: Plus },
+    { id: 'notifications' as const, label: 'Friends', Icon: UsersThree, badge: unreadNotifications },
+    { id: 'profile' as const, label: 'Profile', Icon: UserCircle },
   ]
 
   return (
@@ -24,24 +25,33 @@ export function BottomNav({ activeTab, onTabChange, unreadNotifications = 0 }: B
     >
       <div className="mx-auto flex h-14 max-w-lg items-center justify-center rounded-2xl border-t border-border bg-[#0f0f12]">
         {tabs.map((tab) => {
-          const isActive = activeTab === tab.id
+          const isActive = activeTab === tab.id && tab.id !== 'discover'
 
           return (
             <button
               key={tab.id}
               type="button"
               data-testid={`tab-${tab.label}`}
-              onClick={() => onTabChange(tab.id)}
-              aria-label={tab.id === 'profile' ? youTabAriaLabel(tab.badge ?? 0) : tab.label}
+              onClick={() => (tab.id === 'discover' && onPost ? onPost() : onTabChange(tab.id))}
+              aria-label={
+                tab.id === 'discover'
+                  ? 'Create Pulse'
+                  : tab.label + (tab.badge ? ', ' + tab.badge + ' unread' : '')
+              }
               aria-current={isActive ? 'page' : undefined}
               className="relative flex h-full min-h-11 w-[70px] touch-manipulation flex-col items-center justify-center gap-1"
             >
               <span className="relative">
-                <span
-                  aria-hidden
-                  className={`block h-[5px] w-[5px] rounded-full ${
-                    isActive ? 'bg-foreground' : 'bg-[#3a3a40]'
-                  }`}
+                <tab.Icon
+                  size={24}
+                  weight={isActive ? 'fill' : 'regular'}
+                  className={
+                    tab.id === 'discover'
+                      ? 'rounded-full bg-primary text-primary-foreground'
+                      : isActive
+                        ? 'text-primary'
+                        : 'text-muted-foreground'
+                  }
                 />
                 {tab.badge !== undefined && tab.badge > 0 && (
                   <span className="absolute -top-2 -right-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
@@ -50,7 +60,7 @@ export function BottomNav({ activeTab, onTabChange, unreadNotifications = 0 }: B
                 )}
               </span>
               <span
-                className={`text-[10px] leading-none ${
+                className={`text-xs leading-none ${
                   isActive ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground'
                 }`}
               >

@@ -5,7 +5,7 @@ import type { SubPage } from '@/hooks/use-ui-state'
 import type { Venue } from '@/lib/types'
 
 const TAB_TO_PATH: Record<TabId, string> = {
-  map: '/',
+  map: '/map',
   trending: '/trending',
   discover: '/discover',
   notifications: '/notifications',
@@ -24,11 +24,12 @@ const SUBPAGE_TO_PATH: Record<NonNullable<SubPage>, string> = {
   moderation: '/moderation',
   challenges: '/challenges',
   'my-tickets': '/my-tickets',
+  'owner-dashboard': '/owner',
   'night-planner': '/night-planner',
 }
 
 const PATH_TO_TAB: Record<string, TabId> = {
-  '/': 'map',
+  '/': 'trending',
   '/map': 'map',
   '/trending': 'trending',
   '/discover': 'discover',
