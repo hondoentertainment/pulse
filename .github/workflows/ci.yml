@@ -200,7 +200,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-16 postgresql-16-postgis-3
-          sudo pg_createcluster --port 55432 --start 16 pulse-ci
+          sudo pg_createcluster --port 55432 16 pulse-ci
+          sudo pg_ctlcluster --skip-systemctl-redirect 16 pulse-ci start
           sudo -u postgres psql -p 55432 -v ON_ERROR_STOP=1 -c "ALTER USER postgres PASSWORD 'postgres';"
           sudo -u postgres createdb -p 55432 pulse
           pg_isready -h 127.0.0.1 -p 55432 -U postgres -d pulse
