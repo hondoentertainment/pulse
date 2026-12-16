@@ -11,6 +11,9 @@ create table if not exists public.night_votes (
  choice uuid not null,
  primary key(poll,voter)
 );
+create index if not exists night_polls_creator_idx on public.night_polls (creator);
+create index if not exists night_votes_voter_idx on public.night_votes (voter);
+
 alter table public.night_polls enable row level security;
 alter table public.night_votes enable row level security;
 revoke all on public.night_polls,public.night_votes from public,anon,authenticated;
