@@ -166,7 +166,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
   )
   const filtered = useMemo(() => {
     const results = rows.filter(({ v, tags, shows, info, distance }) => {
-      if (scene && !tags.includes(scene)) return false
+      if (!compose && scene && !tags.includes(scene)) return false
       if (
         q &&
         ![v.name, v.category, v.neighborhood, v.location.address, ...shows.map((e) => e.title)]
@@ -175,6 +175,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           .includes(q.trim().toLowerCase())
       )
         return false
+      if (compose) return true
       switch (mode) {
         case 'Live':
           return info.score != null
@@ -193,10 +194,10 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           return true
       }
     })
-    if (mode === 'Near me') results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
+    if (!compose && mode === 'Near me') results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
     if (focus) results.sort((a, b) => Number(b.v.id === focus) - Number(a.v.id === focus))
     return results
-  }, [q, scene, mode, rows, city.timeZone, now, saved, focus])
+  }, [q, scene, mode, rows, city.timeZone, now, saved, focus, compose])
   const liveFeed = useMemo(() => {
     const ids = new Set(filtered.map((r) => r.v.id))
     return mode === 'Live' ? getLiveNowReviews(pulsesWithUsers.filter((p) => ids.has(p.venueId))) : []
