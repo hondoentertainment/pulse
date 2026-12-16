@@ -14,6 +14,7 @@ describe('discovery occupancy', () => {
         report_count: 1,
         wait_time: 8,
         cover_charge: null,
+        cover_charge_note: null,
         crowd_level: crowd,
         dress_code: null,
         music_genre: null,
