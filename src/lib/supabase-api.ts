@@ -263,6 +263,7 @@ export function mapVenueLiveAggregate(row: VenueLiveAggregateRow): VenueLiveSumm
     coverCharge: row.cover_charge,
     coverChargeNote: row.cover_charge_note ?? undefined,
     crowdLevel: row.crowd_level ?? 0,
+    hasCrowdMeasurement: row.crowd_level != null,
     dressCode: row.dress_code,
     musicGenre: row.music_genre,
     nowPlaying: row.now_playing?.track && row.now_playing?.artist
