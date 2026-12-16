@@ -150,6 +150,7 @@ export interface VenueLiveSummary {
   coverCharge: number | null
   coverChargeNote?: string
   crowdLevel: number
+  hasCrowdMeasurement?: boolean
   dressCode: string | null
   musicGenre: string | null
   nowPlaying: { track: string; artist: string } | null
