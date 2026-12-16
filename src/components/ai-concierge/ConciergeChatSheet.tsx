@@ -15,6 +15,8 @@ interface ConciergeChatSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   sessionId: string
+  city?: string
+  shortlist?: string[]
   authToken?: string
   userLocation?: { lat: number; lng: number }
   onSavePlan?: (plan: ProposedPlan) => Promise<void>
@@ -53,13 +55,14 @@ export function ConciergeChatSheet({
   open,
   onOpenChange,
   sessionId,
+  city,shortlist,
   authToken,
   userLocation,
   onSavePlan,
   onShareWithCrew,
 }: ConciergeChatSheetProps) {
   const [messages, setMessages] = useState<UiMessage[]>([])
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(city ? 'Plan an evening in '+city+' using these stops: '+shortlist?.join(', ') : '')
   const [sending, setSending] = useState(false)
   const [savingPlan, setSavingPlan] = useState(false)
   const [plan, setPlan] = useState<ProposedPlan | null>(null)
@@ -68,7 +71,7 @@ export function ConciergeChatSheet({
 
   const samplePrompts = useMemo(
     () => [
-      'Plan 4 of us, $80pp, Williamsburg, end by 2am, one veg',
+      'Plan 4 of us, $80pp, end by 2am, one veg',
       'Quiet date night, under $150 total, wine-forward',
       'Low-key birthday for 6 — no club, ends by midnight',
     ],
@@ -111,7 +114,7 @@ export function ConciergeChatSheet({
         for await (const delta of streamConciergeChat({
           sessionId,
           messages: apiMessages,
-          userContext: userLocation ? { location: userLocation } : undefined,
+          userContext: userLocation ? { location: userLocation, preferences:{city,shortlist} } : undefined,
           authToken,
         })) {
           if (delta.kind === 'error') {
@@ -154,7 +157,7 @@ export function ConciergeChatSheet({
         setSending(false)
       }
     },
-    [messages, sending, sessionId, userLocation, authToken],
+    [messages, sending, sessionId, userLocation, authToken, city, shortlist],
   )
 
   const handleSavePlan = useCallback(async () => {

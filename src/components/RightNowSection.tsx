@@ -126,7 +126,8 @@ function RightNowCard({
   onToggleFollow?: (venueId: string) => void
 }) {
   const energyColor = getEnergyColor(item.venue.pulseScore)
-  const energyLabel = getEnergyLabel(item.venue.pulseScore)
+  const age=Date.now()-Date.parse(item.venue.lastPulseAt??'')
+  const energyLabel = age>=0 && age<5400000 ? getEnergyLabel(item.venue.pulseScore).replace('Dead','Quiet') : 'Unknown'
   const waitLabel = item.liveData.waitTime === null
     ? item.freshnessLabel
     : item.liveData.waitTime === 0

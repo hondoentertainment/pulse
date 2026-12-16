@@ -257,7 +257,7 @@ export function VenueRoute() {
     if (venueId) rememberOpenedVenue(venueId)
   }, [venueId])
 
-  if (!venueId) return <VenueNotFound onBack={() => navigate('/map')} />
+  if (!venueId) return <VenueNotFound onBack={() => location.state?.fromDiscovery ? navigate(-1) : navigate('/map')} />
   if (!currentUser) return <VenuePageSkeleton />
 
   const catalog = venues ?? []
@@ -283,7 +283,7 @@ export function VenueRoute() {
       </div>
     )
   }
-  if (!venue) return <VenueNotFound onBack={() => navigate('/map')} />
+  if (!venue) return <VenueNotFound onBack={() => location.state?.fromDiscovery ? navigate(-1) : navigate('/map')} />
 
   const cachedPulses = getPulsesWithUsers().filter(p => p.venueId === venue.id)
   const rawVenuePulses: PulseWithUser[] = serverPulseList !== null
@@ -364,7 +364,7 @@ export function VenueRoute() {
           isFavorite={isFavorite(venue.id)}
           isFollowed={isFollowed(venue.id)}
           currentUser={currentUser}
-          onBack={() => navigate('/map')}
+          onBack={() => location.state?.fromDiscovery ? navigate(-1) : navigate('/map')}
           onCreatePulse={handleCheckIn}
           onStartCrewCheckIn={() => handleStartCrewCheckIn(venue.id)}
           onReaction={handleReaction}

@@ -150,6 +150,7 @@ export interface VenueLiveSummary {
   coverCharge: number | null
   coverChargeNote?: string
   crowdLevel: number
+  hasCrowdMeasurement?: boolean
   dressCode: string | null
   musicGenre: string | null
   nowPlaying: { track: string; artist: string } | null
@@ -234,10 +235,10 @@ export interface GroupedNotification extends NotificationWithData {
 
 export const ENERGY_CONFIG = {
   dead: {
-    label: 'Dead',
+    label: 'Quiet',
     value: 0,
     color: '#8c8c94',
-    emoji: '💀'
+    emoji: '🌙'
   },
   chill: {
     label: 'Chill',

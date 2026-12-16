@@ -16,7 +16,7 @@ test.describe('Venue shell smoke', () => {
     const nav = page.getByRole('navigation', { name: 'Primary' })
     await expect(nav.getByRole('button', { name: 'Map' })).toBeVisible()
     await expect(nav.getByRole('button', { name: 'Tonight' })).toBeVisible()
-    await expect(nav.getByRole('button', { name: 'You' })).toBeVisible()
+    await expect(nav.getByRole('button', { name: 'Profile' })).toBeVisible()
     await expect(page.locator('text=/Error Boundary/i')).not.toBeVisible()
   })
 

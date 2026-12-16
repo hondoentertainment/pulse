@@ -42,17 +42,19 @@ export async function listEventsForVenue(venueId: string): Promise<TicketingEven
   return (data ?? []) as unknown as TicketingEventRow[]
 }
 
-export async function listCatalogEvents(): Promise<CatalogEvent[]> {
-  const wide = await supabase
-    .from('events')
-    .select('id, venue_id, title, starts_at, date')
-    .limit(200)
-  const rows = wide.error
-    ? (await supabase.from('events').select('id, venue_id, title, starts_at').limit(200)).data
-    : wide.data
-  return (rows ?? [])
-    .map((row) => mapEventRow(row as { id: string; venue_id?: string; title?: string | null; starts_at?: string | null; date?: string | null }))
-    .filter((row): row is CatalogEvent => row !== null)
+export async function listCatalogEvents(ids?:string[]): Promise<CatalogEvent[]> {
+  const batches = ids ? Array.from({length:Math.ceil(ids.length/80)},(_,i)=>ids.slice(i*80,i*80+80)) : [null]
+  const pages=await Promise.all(batches.map(async batch=>{
+    let query=supabase.from('events').select('id,venue_id,title,starts_at')
+      .in('status',['published','sold_out']).is('deleted_at',null)
+      .gte('starts_at',new Date(Date.now()-86400000).toISOString())
+      .order('starts_at',{ascending:true}).limit(200)
+    if(batch)query=query.in('venue_id',batch)
+    const {data,error}=await query
+    if(error) throw error
+    return data??[]
+  }))
+  return pages.flat().map(row=>mapEventRow(row)).filter((r):r is CatalogEvent=>!!r)
 }
 
 export async function getEvent(eventId: string): Promise<TicketingEventRow | null> {

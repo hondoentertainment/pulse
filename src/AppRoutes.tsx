@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { Plus } from '@phosphor-icons/react'
 import { Toaster } from 'sonner'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 
 import { useAppState } from '@/hooks/use-app-state'
 import {
@@ -22,12 +21,12 @@ import { VenueRoute } from '@/components/VenueRoute'
 import { VenueInboxRoute } from '@/components/VenueInboxRoute'
 import { PageSkeleton } from '@/components/PageSkeleton'
 import { MapHomeSkeleton } from '@/components/MapHomeSkeleton'
+import { OwnerWorkspace } from '@/components/OwnerWorkspace'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import type { OnboardingPreferences } from '@/components/OnboardingFlow'
 import { AUTH_PATH, isVenueDeepLinkPath, shouldBlockDiscoveryForAuth, shouldBypassFirstRunOnboarding } from '@/lib/guest-discovery'
 import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-intent'
-import { UX_FAB } from '@/lib/ux-chrome'
 
 // ── Lazy page imports ────────────────────────
 // Each of these is a heavy, rarely-used surface; React.lazy() emits a separate
@@ -91,9 +90,8 @@ export function AppRoutes() {
     socialDashboardEnabled,
     createDialogOpen, setCreateDialogOpen,
     venueForPulse,
-    locationName, isTracking, realtimeLocation, userLocation,
+    locationName, isTracking, realtimeLocation,
     locationPermissionDenied, queuedPulseCount,
-    sortedVenues,
     selectedMarketKey, setSelectedMarketKey,
     coastCities = [],
     unreadNotificationCount,
@@ -111,8 +109,12 @@ export function AppRoutes() {
   // so without this a direct load / refresh of /discover, /events, etc. would
   // show the default tab or a blank sub-page.
   const pathname = location.pathname
-  const shareArrival = /^\/venue\/[^/]+\/?$/.test(pathname)
-    && (location.search.includes('from=share') || location.search.includes('from=invite'))
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get('city')
+    if (requested && requested !== selectedMarketKey && coastCities.some(c=>c.key===requested)) {
+      setSelectedMarketKey(requested)
+    }
+  }, [location.search, coastCities, selectedMarketKey, setSelectedMarketKey])
   useEffect(() => {
     if (isTabPath(pathname)) {
       setActiveTab(deriveActiveTab(pathname))
@@ -138,7 +140,7 @@ export function AppRoutes() {
   }, [authLoading, location.search, navigate, pathname, session])
 
   const handlers = useAppHandlers()
-  const { handleCreatePulse, handleSubmitPulse, handleStoryReact } = handlers
+  const { handleSubmitPulse, handleStoryReact } = handlers
 
   const handleTabChange = (tab: Parameters<typeof navigateToTab>[0]) => {
     navigateToTab(tab)
@@ -162,6 +164,9 @@ export function AppRoutes() {
       <Suspense fallback={<PageSkeleton />}>
         <OnboardingFlow
           onComplete={(prefs: OnboardingPreferences) => {
+            try {
+              localStorage.setItem('pulse.taste', JSON.stringify({favoriteCategories:prefs.favoriteCategories,preferredTimes:prefs.preferredTimes}))
+            } catch { /* Optional local preferences */ }
             if (prefs.favoriteCategories.length > 0) {
               setCurrentUser((prev) =>
                 prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!,
@@ -247,7 +252,7 @@ export function AppRoutes() {
   // MainTabRouter / SubPageRouter read activeTab / subPage from app state.
   const wrapTab = () => (
     <>
-      {activeTab !== 'map' && <AppHeader {...headerProps} />}
+      {activeTab !== 'map' && activeTab !== 'trending' && <AppHeader {...headerProps} />}
       <MainTabRouter />
     </>
   )
@@ -315,13 +320,14 @@ export function AppRoutes() {
         <Route path="/my-tickets" element={<SubPageRouter />} />
         <Route path="/night-planner" element={<SubPageRouter />} />
 
-        {/* Main tabs — map is the production home */}
+        <Route path="/owner" element={<ProtectedRoute><OwnerWorkspace /></ProtectedRoute>} />
+        {/* Keep old invite links working, while defaulting to Tonight. */}
         <Route path="/discover" element={wrapTab()} />
         <Route path="/map" element={wrapTab()} />
         <Route path="/trending" element={wrapTab()} />
         <Route path="/notifications" element={wrapTab()} />
         <Route path="/profile" element={wrapTab()} />
-        <Route path="/" element={wrapTab()} />
+        <Route path="/" element={new URLSearchParams(location.search).has('here') ? <Navigate replace to={'/map'+location.search}/> : wrapTab()} />
 
         {/* Catch-all: redirect to home */}
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -343,6 +349,7 @@ export function AppRoutes() {
       <BottomNav
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        onPost={()=>state.sortedVenues.length===1 ? handlers.handleCreatePulse(state.sortedVenues[0].id) : navigate('/trending?post=1')}
         unreadNotifications={unreadNotificationCount}
       />
 
@@ -352,27 +359,12 @@ export function AppRoutes() {
             open={createDialogOpen}
             onClose={() => setCreateDialogOpen(false)}
             venue={venueForPulse}
-            userLocation={userLocation ?? realtimeLocation ?? null}
+            userLocation={realtimeLocation ?? null}
             onSubmit={handleSubmitPulse}
           />
         </Suspense>
       )}
 
-      {!shareArrival && (
-      <motion.button
-        type="button"
-        data-testid="create-pulse-fab"
-        aria-label="Create Pulse"
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        onClick={() => {
-          if (sortedVenues.length > 0) handleCreatePulse(sortedVenues[0].id)
-        }}
-        className={UX_FAB}
-      >
-        <Plus size={28} weight="bold" />
-      </motion.button>
-      )}
     </main>
   )
 }

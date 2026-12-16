@@ -3,20 +3,12 @@
  * If hours are missing, omit. Never invent or scrape hours.
  */
 
-import type { Venue } from './types'
+import type { Venue } from './types.js'
 
 export const OPEN_NOW_LABEL = 'Open now'
 export const OPEN_NOW_TZ = 'America/Los_Angeles'
 
-const WEEKDAYS = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-] as const
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 
 export function venueHasHours(venue: Pick<Venue, 'hours'> | null | undefined): boolean {
   const hours = venue?.hours
@@ -47,9 +39,9 @@ function parseHoursRange(value: string): { open: number; close: number; overnigh
   return { open, close, overnight: close <= open }
 }
 
-function seattleClock(now: Date): { weekday: (typeof WEEKDAYS)[number]; minutes: number } {
+function marketClock(now: Date, timeZone: string): { weekday: (typeof WEEKDAYS)[number]; minutes: number } {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: OPEN_NOW_TZ,
+    timeZone,
     weekday: 'long',
     hour: 'numeric',
     minute: '2-digit',
@@ -66,17 +58,15 @@ function seattleClock(now: Date): { weekday: (typeof WEEKDAYS)[number]; minutes:
 export function isOpenNow(
   venue: Pick<Venue, 'hours'> | null | undefined,
   now: Date = new Date(),
+  timeZone = OPEN_NOW_TZ,
 ): boolean {
   if (!venueHasHours(venue)) return false
-  const { weekday, minutes } = seattleClock(now)
-  const today = venue?.hours?.[weekday]
-  if (typeof today !== 'string' || !today.trim()) return false
-  const range = parseHoursRange(today)
-  if (!range) return false
-  if (range.overnight) {
-    return minutes >= range.open || minutes < range.close
-  }
-  return minutes >= range.open && minutes < range.close
+  const { weekday, minutes } = marketClock(now, timeZone)
+  const previous = WEEKDAYS[(WEEKDAYS.indexOf(weekday) + 6) % 7]
+  const yesterday = parseHoursRange(venue?.hours?.[previous] ?? '')
+  if (yesterday?.overnight && minutes < yesterday.close) return true
+  const range = parseHoursRange(venue?.hours?.[weekday] ?? '')
+  return !!range && minutes >= range.open && (range.overnight || minutes < range.close)
 }
 
 /** Chip label, or null when hours are missing / closed / unparseable. */

@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Card } from '@/components/ui/card'
 import { PulseCard } from '@/components/PulseCard'
-import { ScoreBreakdown } from '@/components/ScoreBreakdown'
+import { SignalDetails } from './SignalDetails'
 import { ShareSheet } from '@/components/ShareSheet'
 import { VenueLivePanel } from '@/components/VenueLivePanel'
 import { QuickReportSheet } from '@/components/QuickReportSheet'
 import { VenueActionPanel } from '@/components/VenueActionPanel'
 import { MapPin, ArrowLeft, Clock, Star, Phone, Globe, HeartStraight, CalendarCheck, ShareNetwork } from '@phosphor-icons/react'
 import { formatDistance } from '@/lib/units'
-import { formatTimeAgo, getEnergyLabel } from '@/lib/pulse-engine'
+import { formatTimeAgo } from '@/lib/pulse-engine'
 import { generateVenueShareCard, getVenueSharePreviewUrl, type ShareCard } from '@/lib/sharing'
 import { cn } from '@/lib/utils'
 import { motion } from 'framer-motion'
@@ -22,7 +22,8 @@ import { WhoIsHereRow } from './WhoIsHereRow'
 import type { ContentReport } from '@/lib/content-moderation'
 // Phase 2: Venue star moment
 import { LiveCrowdIndicator } from './LiveCrowdIndicator'
-import { VenueEnergyTimeline } from './VenueEnergyTimeline'
+import { useCurrentTime } from '@/hooks/use-current-time'
+import { signal } from '@/lib/discovery'
 import { VenueQuickActions } from './VenueQuickActions'
 import { VenueActivityStream } from './VenueActivityStream'
 // Phase 4: Personalization
@@ -36,10 +37,10 @@ import { listOwnerRepliesForVenue } from '@/lib/data/owner-replies'
 import type { OwnerInboxReply } from '@/lib/owner-inbox'
 import { VenueSurgeMuteButton } from '@/components/VenueSurgeMuteButton'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { energyScoreColor, getLiveNowReviews, venueStatusLine } from '@/lib/live-reviews'
+import { getLiveNowReviews, venueStatusLine } from '@/lib/live-reviews'
 import { LiveReviewFeedCard } from '@/components/LiveReviewFeedCard'
 import { authorHandle, venueHandle } from '@/lib/venue-handle'
-import { UX_CARD, UX_CTA } from '@/lib/ux-chrome'
+import { UX_CTA } from '@/lib/ux-chrome'
 import { FollowVenueButton } from '@/components/FollowVenueButton'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -337,6 +338,7 @@ export function VenuePage({
     return () => window.clearInterval(timer)
   }, [arrivalWatch])
 
+  const currentSignal=signal(venue,venuePulses,useCurrentTime(30000).getTime())
   const venueSignal = useMemo(
     () => computeVenueSignal({
       venue,
@@ -385,7 +387,7 @@ export function VenuePage({
   }, [liveNowReviews, venuePulses])
 
   const handleShare = () => {
-    const card = generateVenueShareCard(venue)
+    const card = generateVenueShareCard(venue,currentSignal)
     setShareCard(card)
     setShareOpen(true)
   }
@@ -530,11 +532,11 @@ export function VenuePage({
         <div>
           <button
             onClick={onBack}
-            aria-label="Back to Map"
+            aria-label="Back to discovery"
             className="mb-3 flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft size={18} />
-            Map
+            Back
           </button>
           {hopArrival && !fromShare && (
             <HeadingHereBanner
@@ -579,30 +581,9 @@ export function VenuePage({
         {fromShare && (
           <ShareArrivalCard venue={venue} pulses={venuePulses} userLocation={userLocation} />
         )}
-        {!fromShare && (() => {
-          const recent10m = venuePulses.filter(p => Date.now() - new Date(p.createdAt).getTime() < 10 * 60 * 1000).length
-          const delta = recent10m * 8
-          return (
-            <Card className={`${UX_CARD} p-3.5`}>
-              <div className="flex flex-nowrap items-center gap-3.5">
-                <p className="shrink-0 text-[40px] font-bold tabular-nums leading-[44px] text-foreground">
-                  {venue.pulseScore}
-                </p>
-                <div className="min-w-0">
-                  <p className="text-[16px] font-semibold" style={{ color: energyScoreColor(venue.pulseScore) }}>
-                    {getEnergyLabel(venue.pulseScore)}
-                  </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-                    {delta > 0 && <span>+{delta} / 10m ·</span>}
-                    <ScoreBreakdown venue={venue} pulses={venuePulses.map(p => ({ ...p }))} inline />
-                  </div>
-                </div>
-              </div>
-            </Card>
-          )
-        })()}
+        {!fromShare && <SignalDetails venue={venue} pulses={venuePulses} />}
 
-        {hereNow && (
+        {hereNow && hereNow.count > 0 && (
           <HereNowCount count={hereNow.count} friends={hereNow.friends} />
         )}
 
@@ -713,6 +694,7 @@ export function VenuePage({
           />
         )}
 
+        <Button variant="outline" onClick={()=>setReportSheetOpen(true)}>Report wait, cover or crowd</Button>
         <LiveNowStrip
           venueId={venue.id}
           pulses={venuePulses}
@@ -727,7 +709,7 @@ export function VenuePage({
             More venue details
           </summary>
           <div className="mt-4 space-y-6">
-            {venue.pulseScore >= 25 && getContextualLabel(venue) && (
+            {currentSignal.score!==null && currentSignal.score >= 25 && getContextualLabel(venue) && (
               <p className="text-sm font-medium italic text-accent">{getContextualLabel(venue)}</p>
             )}
             {distance !== undefined && (
@@ -783,7 +765,7 @@ export function VenuePage({
                 />
               </button>
             </div>
-        <WorthGoingSummary summary={worthGoing} />
+        {currentSignal.score!==null && currentSignal.confidence!=='Low' && <WorthGoingSummary summary={worthGoing} />}
 
         {showArrivalPrompt && arrivalWatch && (
           <ArrivalPrompt
@@ -890,12 +872,12 @@ export function VenuePage({
         )}
 
         {/* Phase 2: Live Crowd Indicator */}
-        <LiveCrowdIndicator
+        {hereNow && hereNow.count>0 && currentSignal.trend && <LiveCrowdIndicator
           count={hereNow?.count ?? presenceData?.friendsHereNowCount ?? 0}
-          trend={venue.pulseScore >= 70 ? 'rising' : venue.pulseScore >= 40 ? 'steady' : 'falling'}
+          trend={currentSignal.trend==='Rising'?'rising':currentSignal.trend==='Falling'?'falling':'steady'}
           friendCount={hereNow?.friends.length ?? presenceData?.friendsNearbyCount ?? 0}
           isEstimated={false}
-        />
+        />}
 
         {/* Phase 4: Venue Memory Card */}
         {currentUser && (
@@ -912,12 +894,6 @@ export function VenuePage({
             onClick={onOpenPresence}
           />
         )}
-
-        {/* Phase 2: Energy Timeline */}
-        <VenueEnergyTimeline
-          venueId={venue.id}
-          currentScore={venue.pulseScore}
-        />
 
         {venue.lastPulseAt && (
           <p className="text-sm text-muted-foreground">

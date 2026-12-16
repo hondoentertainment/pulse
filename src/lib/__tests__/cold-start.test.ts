@@ -28,10 +28,10 @@ function memoryStore(initial: Record<string, string> = {}): Storage {
 }
 
 describe('cold start', () => {
-  it('ships Launch 33 first + All Seattle tip copy', () => {
+  it('offers guest discovery without a location', () => {
     expect(COLD_START_HEADLINE).toBe('Where the energy is')
-    expect(COLD_START_SUBLINE).toContain('Launch 33 first')
-    expect(ALL_SEATTLE_TIP).toContain('All Seattle')
+    expect(COLD_START_SUBLINE).toContain('Find music')
+    expect(ALL_SEATTLE_TIP).toContain('without sharing')
     expect(START_EXPLORING_LABEL).toBe('Start Exploring')
   })
 

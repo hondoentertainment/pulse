@@ -7,8 +7,8 @@ import type { Venue } from '@/lib/types'
 
 export const COLD_START_TIP_STORAGE_KEY = 'pulse_cold_start_tip_v1'
 export const COLD_START_HEADLINE = 'Where the energy is'
-export const COLD_START_SUBLINE = 'Interactive map in under 2s · Launch 33 first'
-export const ALL_SEATTLE_TIP = 'Tip: zoom out for All Seattle when you’re ready'
+export const COLD_START_SUBLINE = 'Find music, dancing, sports and places to meet.'
+export const ALL_SEATTLE_TIP = 'Browse without sharing your location.'
 export const START_EXPLORING_LABEL = 'Start Exploring'
 
 export function shouldShowColdStartTip(store: Storage | null = typeof window === 'undefined' ? null : window.localStorage): boolean {

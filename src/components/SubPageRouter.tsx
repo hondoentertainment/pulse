@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { useAppState, ALL_USERS } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { BottomNav } from '@/components/BottomNav'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 const AchievementsPage = lazy(() => import('@/components/AchievementsPage').then(m => ({ default: m.AchievementsPage })))
@@ -21,10 +21,11 @@ const pageFallback = <div className="min-h-screen bg-background flex items-cente
 
 export function SubPageRouter() {
   const state = useAppState()
-  const { handleEventsUpdate, handleTabChange } = useAppHandlers()
+  const navigate=useNavigate()
+  const { handleEventsUpdate } = useAppHandlers()
   const { updateProfile } = useSupabaseAuth()
   const {
-    subPage, setSubPage, activeTab, unreadNotificationCount,
+    subPage, setSubPage,
     currentUser, moderatedPulses, venues, crews, crewCheckIns,
     events, playlists, pulses, contentReports,
     userLocation, integrationVenue, setIntegrationVenue,
@@ -35,85 +36,68 @@ export function SubPageRouter() {
 
   if (!subPage || !currentUser || !venues) return null
 
-  const nav = (
-    <BottomNav
-      activeTab={activeTab}
-      onTabChange={(tab) => { setSubPage(null); handleTabChange(tab) }}
-      unreadNotifications={unreadNotificationCount}
-    />
-  )
-
   const config: Record<string, () => ReactNode> = {
     achievements: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <AchievementsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} crews={crews || []} onBack={() => setSubPage(null)} />
+          <AchievementsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} crews={crews || []} onBack={() => navigate('/profile')} />
         </Suspense>
-        {nav}
       </>
     ),
     events: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <EventsPage venues={venues} events={events || []} currentUserId={currentUser.id} onBack={() => setSubPage(null)} onEventUpdate={handleEventsUpdate} onVenueClick={(venue) => { setSubPage(null); setSelectedVenue(venue) }} />
+          <EventsPage venues={venues} events={events || []} currentUserId={currentUser.id} onBack={() => navigate('/profile')} onEventUpdate={handleEventsUpdate} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
         </Suspense>
-        {nav}
       </>
     ),
     crews: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <CrewPage currentUser={currentUser} allUsers={ALL_USERS} crews={crews || []} crewCheckIns={crewCheckIns || []} venues={venues} onBack={() => setSubPage(null)} onCrewsUpdate={setCrews} onCheckInsUpdate={setCrewCheckIns} />
+          <CrewPage currentUser={currentUser} allUsers={ALL_USERS} crews={crews || []} crewCheckIns={crewCheckIns || []} venues={venues} onBack={() => navigate('/profile')} onCrewsUpdate={setCrews} onCheckInsUpdate={setCrewCheckIns} />
         </Suspense>
-        {nav}
       </>
     ),
     insights: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <InsightsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} onBack={() => setSubPage(null)} />
+          <InsightsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} onBack={() => navigate('/profile')} />
         </Suspense>
-        {nav}
       </>
     ),
     neighborhoods: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <NeighborhoodView venues={venues} pulses={moderatedPulses} onBack={() => setSubPage(null)} onVenueClick={(venue) => { setSubPage(null); setSelectedVenue(venue) }} />
+          <NeighborhoodView venues={venues} pulses={moderatedPulses} onBack={() => navigate('/profile')} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
         </Suspense>
-        {nav}
       </>
     ),
     playlists: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <PlaylistsPage currentUser={currentUser} playlists={playlists || []} pulses={pulses || []} venues={venues} onBack={() => setSubPage(null)} onPlaylistsUpdate={setPlaylists} />
+          <PlaylistsPage currentUser={currentUser} playlists={playlists || []} pulses={pulses || []} venues={venues} onBack={() => navigate('/profile')} onPlaylistsUpdate={setPlaylists} />
         </Suspense>
-        {nav}
       </>
     ),
     settings: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <SettingsPage currentUser={currentUser} onBack={() => setSubPage(null)} onUpdateUser={updateProfile} onCityChange={(loc) => { setSimulatedLocation(loc); toast.success('Location updated') }} />
+          <SettingsPage currentUser={currentUser} onBack={() => navigate('/profile')} onUpdateUser={updateProfile} onCityChange={(loc) => { setSimulatedLocation(loc); toast.success('Location updated') }} />
         </Suspense>
-        {nav}
       </>
     ),
     moderation: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <ModerationQueuePage reports={contentReports || []} onBack={() => setSubPage(null)} onUpdateReports={setContentReports} />
+          <ModerationQueuePage reports={contentReports || []} onBack={() => navigate('/profile')} onUpdateReports={setContentReports} />
         </Suspense>
-        {nav}
       </>
     ),
     'owner-dashboard': () => (
       <>
         <Suspense fallback={pageFallback}>
-          <OwnerDashboardPage currentUser={currentUser} venues={venues} pulses={pulses || []} onBack={() => setSubPage(null)} />
+          <OwnerDashboardPage currentUser={currentUser} venues={venues} pulses={pulses || []} onBack={() => navigate('/profile')} />
         </Suspense>
-        {nav}
       </>
     ),
     'night-planner': () => (
@@ -126,11 +110,10 @@ export function SubPageRouter() {
             pulses={pulses || []}
             crews={crews || []}
             userLocation={userLocation}
-            onBack={() => setSubPage(null)}
-            onVenueClick={(venue) => { setSubPage(null); setSelectedVenue(venue) }}
+            onBack={() => navigate('/profile')}
+            onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }}
           />
         </Suspense>
-        {nav}
       </>
     ),
     integrations: () => {
@@ -140,7 +123,6 @@ export function SubPageRouter() {
           <Suspense fallback={pageFallback}>
             <IntegrationHub venue={integrationVenue} userLocation={userLocation} venues={venues} currentUser={currentUser} pulses={pulses || []} onBack={() => { setSubPage(null); setIntegrationVenue(null) }} onVenueClick={(venue) => { setSubPage(null); setIntegrationVenue(null); setSelectedVenue(venue) }} />
           </Suspense>
-          <BottomNav activeTab={activeTab} onTabChange={(tab) => { setSubPage(null); setIntegrationVenue(null); handleTabChange(tab) }} unreadNotifications={unreadNotificationCount} />
         </>
       )
     },

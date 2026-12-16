@@ -2,17 +2,17 @@ import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Pulse, Venue } from '@/lib/types'
 import { buildShareOgCard, getImHereMapPath } from '@/lib/sharing'
-import { formatTimeAgo, getEnergyColor, getEnergyLabel } from '@/lib/pulse-engine'
-import { ENERGY_CONFIG } from '@/lib/types'
+import { formatTimeAgo } from '@/lib/pulse-engine'
+import { signal } from '@/lib/discovery'
 import { getVenueMapActivity } from '@/lib/map-live-reviews'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { AuthRequiredError } from '@/lib/auth/require-auth'
 import { AUTH_PATH } from '@/lib/guest-discovery'
 import { resolveImHereAction } from '@/lib/im-here'
 import { confirmImHere } from '@/lib/im-here-confirm'
-import { UX_CARD, UX_CTA } from '@/lib/ux-chrome'
+import { UX_CTA } from '@/lib/ux-chrome'
 import { InstallAffordance } from '@/components/InstallAffordance'
-import { ScoreBreakdown } from '@/components/ScoreBreakdown'
+import { SignalDetails } from './SignalDetails'
 
 interface ShareArrivalCardProps {
   venue: Venue
@@ -26,9 +26,7 @@ export function ShareArrivalCard({ venue, pulses, userLocation }: ShareArrivalCa
   const confirming = useRef(false)
   const [busy, setBusy] = useState(false)
   const activity = getVenueMapActivity(venue, pulses)
-  const energyLabel = activity.latest
-    ? ENERGY_CONFIG[activity.latest.energyRating].label
-    : getEnergyLabel(venue.pulseScore)
+  const energyLabel = signal(venue,pulses,Date.now()).label
   const freshness = activity.latest ? formatTimeAgo(activity.latest.createdAt) : undefined
   const card = buildShareOgCard({
     venueName: venue.name,
@@ -96,28 +94,7 @@ export function ShareArrivalCard({ venue, pulses, userLocation }: ShareArrivalCa
           </button>
         </div>
       </div>
-      <div className={`${UX_CARD} p-3.5`}>
-        <div className="flex flex-nowrap items-center gap-3.5">
-          <p className="shrink-0 text-[40px] font-bold leading-[44px] text-foreground">{venue.pulseScore}</p>
-          <div className="min-w-0">
-            <p className="text-[16px] font-semibold leading-[21px]" style={{ color: getEnergyColor(venue.pulseScore) }}>{energyLabel}</p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[12px] text-muted-foreground">
-              {(() => {
-                const recent = pulses.filter((pulse) => {
-                  const age = Date.now() - new Date(pulse.createdAt).getTime()
-                  return age >= 0 && age < 10 * 60 * 1000
-                }).length
-                const delta = recent * 8
-                return delta > 0 ? <span>+{delta} / 10m ·</span> : null
-              })()}
-              <ScoreBreakdown venue={venue} pulses={pulses} inline />
-            </div>
-          </div>
-        </div>
-      </div>
-      <p className="text-[12px] leading-4 text-muted-foreground">
-        OG preview matches this card. Install only when this browser can add Pulse. Guests can view the pin; posting goes to /auth.
-      </p>
+      <SignalDetails venue={venue} pulses={pulses}/>
       {card.caption && (
         <p className="text-[14px] text-foreground">{card.caption}</p>
       )}

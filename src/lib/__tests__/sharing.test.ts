@@ -27,6 +27,7 @@ const venue: Venue = {
   name: 'Test Bar',
   location: { lat: 40, lng: -74, address: '123 Main St' },
   pulseScore: 80,
+  lastPulseAt: new Date().toISOString(),
   category: 'Bar',
   city: 'New York',
 }

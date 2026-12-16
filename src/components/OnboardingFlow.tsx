@@ -144,6 +144,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 Get Started
                 <ArrowRight size={18} className="ml-2" />
               </Button>
+              <Button variant="ghost" className="h-12 w-full" onClick={handleComplete}>Explore as a guest</Button>
             </motion.div>
           )}
 

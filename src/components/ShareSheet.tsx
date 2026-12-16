@@ -67,7 +67,7 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
               className="text-xs font-bold px-2 py-0.5 rounded-full"
               style={{ color: card.energyColor, backgroundColor: `${card.energyColor}20` }}
             >
-              {card.energyLabel} {card.score}/100
+              {card.energyLabel === 'Unknown' ? 'No live signal' : card.energyLabel+' '+card.score+'/100'}
             </span>
           </div>
         </div>

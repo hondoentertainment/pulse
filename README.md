@@ -1,37 +1,23 @@
 # Pulse
 
-**Nightlife venue energy, on a map — where the night is alive right now.**
-
-Pulse is a venue + map PWA. Open the app, see surging rooms nearby, check in, and post a pulse (energy + optional photo/video). Scores decay. Friends and trending surfaces follow the live energy.
+Pulse helps people pick a place to go tonight, see recent crowd reports and share a plan with friends.
 
 Production: https://pulse-chi-nine.vercel.app/
 
 ## Product
 
-Pulse is **venue + map only**. The former Pulse Signal personal check-in product was removed — there is no `VITE_APP_MODE` switch and no Signal shell.
-
-See [PRD.md](PRD.md). The map opens one coast city at a time (Seattle by default, then Portland and San Francisco). Optional venue geo-gate: `VITE_LAUNCHED_CITIES=Seattle,WA;Portland,OR;San Francisco,CA` (empty = no gate). Staging notes: [docs/runbooks/venue-staging.md](docs/runbooks/venue-staging.md).
-
-**What to do next:** [RECOMMENDED_NEXT_STEPS.md](RECOMMENDED_NEXT_STEPS.md).
+Browse the 50 largest U.S. cities by population, one city at a time. Seattle remains the default. See the [national rollout guide](docs/national-discovery.md) for catalog sources, deployment settings and checks.
 
 ## How it works
 
-1. **Map** — home surface: search, Electric / Buzzing / Near me filters, heatmap, surging nearby
-2. **Venue** — live score, why-this-score, pulses, check in
-3. **Pulse** — energy rating, optional media and caption
-4. **Trending** — Just Popped / Trending / Gaining from live score and surge helpers
-
-## Working today
-
-- Venue shell as the only entry (`App.tsx` → `VenueApp` / `AppRoutes`)
-- Map, trending, social pulse feed, friends/notifications, profile
-- Check-in / create pulse with Dead → Electric energy
-- Auth + persistence via Supabase when `VITE_SUPABASE_*` is set; otherwise seeded fixtures
-- CI: lint, unit tests, venue smoke
+1. **Tonight** ranks listings by preferences, nearby events, saved places and current reports. Guests can browse, save places locally and compare up to four stops.
+2. **Map** plots venues on streets. Tap a group to zoom in, or choose an individual venue from the list.
+3. **Pulse** accepts a rating, optional photo or video, and caption. Quiet, Chill, Buzzing and Electric require a recent report. Unknown means there is no fresh rating.
+4. **Friends and Profile** provide social activity, account settings and access to the venue dashboard for verified operators.
 
 ## Still operations work (not product invention)
 
-- Apply Seattle venue migrations in the production Supabase project if those tables are used
+- Apply the required Supabase migrations in order, including the national directory and night polls
 - Set `VITE_SUPABASE_*` (and rebuild) so production is not fixture-only
 - Leftover Signal SQL tables (`signal_entries`, `signal_profiles`, `signal_pilot_signups`, `signal_push_subscriptions`) may still exist in shared databases — they are unused by the app and were not dropped in this cut
 

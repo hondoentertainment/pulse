@@ -154,6 +154,7 @@ export async function fetchVenuesForCity(city: string, state: string): Promise<V
     .select('*, venue_live_aggregates(*)')
     .eq('city', city)
     .eq('state', state)
+    .is('deleted_at',null)
     .order('pulse_score', { ascending: false })
   if (error || !data) {
     console.error('Error fetching venues for city:', error)
@@ -262,6 +263,7 @@ export function mapVenueLiveAggregate(row: VenueLiveAggregateRow): VenueLiveSumm
     coverCharge: row.cover_charge,
     coverChargeNote: row.cover_charge_note ?? undefined,
     crowdLevel: row.crowd_level ?? 0,
+    hasCrowdMeasurement: row.crowd_level != null,
     dressCode: row.dress_code,
     musicGenre: row.music_genre,
     nowPlaying: row.now_playing?.track && row.now_playing?.artist

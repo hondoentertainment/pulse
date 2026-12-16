@@ -100,7 +100,7 @@ export function PlanPreviewCard({ plan, onSave, onRefine, onShare, saving = fals
             Refine
           </Button>
           <Button size="sm" variant="ghost" onClick={onShare}>
-            Share with crew
+            Copy itinerary
           </Button>
         </div>
       </CardContent>
