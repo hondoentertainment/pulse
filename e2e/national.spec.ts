@@ -18,3 +18,13 @@ test('guest compares venues and opens a shared plan in another city', async ({ p
   await page.getByTestId('tab-Pulse').click()
   await expect(page.getByText('Post here').first()).toBeVisible()
 })
+
+test('posting venue picker ignores undisplayed browsing filters', async ({ page }) => {
+  await page.goto('/trending')
+  await page.getByRole('button', { name: 'Explore as a guest' }).click()
+  await page.getByLabel('Explore city').selectOption('el-paso')
+  await page.getByRole('button', { name: 'Saved', exact: true }).click()
+  await expect(page.getByText('No matches for these filters.')).toBeVisible()
+  await page.getByTestId('tab-Pulse').click()
+  await expect(page.getByRole('button', { name: 'Post here' }).first()).toBeVisible()
+})
