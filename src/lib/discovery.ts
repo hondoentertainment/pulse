@@ -103,7 +103,7 @@ export function signal(v: Venue, pulses: readonly Pulse[], now: number) {
     wait: door?.waitTime ?? null,
     cover: door?.coverCharge ?? null,
     doorAge: door ? Math.floor(age / 60000) : null,
-    crowd: door?.confidence?.crowdLevel || door?.confidence?.crowd_level ? door.crowdLevel : null,
+    crowd: door && (door.hasCrowdMeasurement ?? door.crowdLevel > 0) ? door.crowdLevel : null,
   }
 }
 
