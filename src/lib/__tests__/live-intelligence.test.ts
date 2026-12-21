@@ -48,6 +48,15 @@ describe('live-intelligence', () => {
     expect(liveData.confidenceDetails.crowdLevel.reportCount).toBe(5)
   })
 
+  it('does not invent guest-list or door copy when nobody has reported', () => {
+    const liveData = getVenueLiveData('quiet-venue')
+    expect(liveData.waitTime).toBeNull()
+    expect(liveData.crowdLevel).toBe(0)
+    expect(liveData.doorMode.guestListStatus).toBeNull()
+    expect(liveData.special).toBeUndefined()
+    expect(liveData.operatorNote).toBeUndefined()
+  })
+
   it('keeps prototype report helpers working for no-Supabase mode', () => {
     reportWaitTime('venue-1', 'user-1', 5)
     reportCrowdLevel('venue-1', 'user-1', 55)

@@ -7,6 +7,7 @@ import {
   getVenueTicketUrl,
   type IntegrationType,
 } from './integrations'
+import { isFeatureEnabled } from './feature-flags'
 import type { VenueLiveData } from './live-intelligence'
 import type { Venue } from './types'
 
@@ -50,18 +51,19 @@ export function getVenueActionCtas(
   const availability = getVenueIntegrationAvailability(venue, userLocation)
   const reservationLinks = getVenueReservationLinks(venue)
   const reservation = [...getAvailableReservations(reservationLinks)]
+    .filter((link) => link.kind === 'direct')
     .sort((a, b) => {
-      if (a.kind === 'direct' && b.kind !== 'direct') return -1
-      if (a.kind !== 'direct' && b.kind === 'direct') return 1
+      if (a.provider === 'resy' && b.provider !== 'resy') return -1
+      if (a.provider !== 'resy' && b.provider === 'resy') return 1
       return 0
-    })[0] ?? reservationLinks[0]
+    })[0]
   const ride = userLocation ? getBestRideshareOption(venue, userLocation.lat, userLocation.lng) : null
   const guestListStatus = liveData?.doorMode.guestListStatus ?? null
   const guestListDescription = guestListStatus
     ? `Guest list ${guestListStatus}${liveData?.operatorNote ? ` • ${liveData.operatorNote}` : ''}`
     : liveData?.operatorNote ?? 'No guest list update posted yet'
 
-  return [
+  const actions: VenueActionCta[] = [
     {
       id: 'directions',
       label: 'Directions',
@@ -87,24 +89,28 @@ export function getVenueActionCtas(
       tone: 'accent',
       kind: 'launch',
     },
-    {
+  ]
+
+  if (reservation) {
+    actions.push({
       id: 'reserve',
-      label: reservation?.provider === 'resy' ? 'Reserve on Resy' : 'Reserve a Table',
+      label: reservation.provider === 'resy' ? 'Reserve on Resy' : 'Reserve a Table',
       shortLabel: 'Reserve',
-      description: reservation
-        ? reservation.kind === 'direct'
-          ? `Linked ${reservation.provider === 'resy' ? 'Resy' : 'OpenTable'} page`
-          : 'Search results for this venue'
-        : 'No reservation link configured',
+      description: reservation.kind === 'direct'
+        ? `Linked ${reservation.provider === 'resy' ? 'Resy' : 'OpenTable'} page`
+        : 'Search results for this venue',
       integrationType: 'reservation',
-      provider: reservation?.provider,
-      href: reservation?.deepLink,
-      disabledReason: reservation ? undefined : availability.reservation.reason,
-      badge: reservation?.kind === 'direct' ? 'Direct' : reservation ? 'Search' : 'Unavailable',
+      provider: reservation.provider,
+      href: reservation.deepLink,
+      disabledReason: availability.reservation.available ? undefined : availability.reservation.reason,
+      badge: reservation.kind === 'direct' ? 'Direct' : 'Search',
       tone: 'success',
       kind: 'launch',
-    },
-    {
+    })
+  }
+
+  if (isFeatureEnabled('ticketing')) {
+    actions.push({
       id: 'tickets',
       label: 'Tickets & Events',
       shortLabel: 'Tickets',
@@ -115,31 +121,37 @@ export function getVenueActionCtas(
       badge: venue.website ? 'Venue site' : 'Search',
       tone: 'secondary',
       kind: 'launch',
-    },
-    {
-      id: 'surge_watch',
-      label: isWatchingSurge ? 'Watching Surge' : 'Notify on Surge',
-      shortLabel: isWatchingSurge ? 'Watching' : 'Watch',
-      description: isWatchingSurge
-        ? 'We will keep this venue on your radar when energy spikes.'
-        : 'Save this venue for future surge alerts.',
-      integrationType: 'shortcuts',
-      badge: isWatchingSurge ? 'Alert on' : 'Alert off',
-      tone: isWatchingSurge ? 'success' : 'secondary',
-      kind: 'toggle',
-      isActive: isWatchingSurge,
-    },
-    {
+    })
+  }
+
+  actions.push({
+    id: 'surge_watch',
+    label: isWatchingSurge ? 'Watching Surge' : 'Notify on Surge',
+    shortLabel: isWatchingSurge ? 'Watching' : 'Watch',
+    description: isWatchingSurge
+      ? 'We will keep this venue on your radar when energy spikes.'
+      : 'Save this venue for future surge alerts.',
+    integrationType: 'shortcuts',
+    badge: isWatchingSurge ? 'Alert on' : 'Alert off',
+    tone: isWatchingSurge ? 'success' : 'secondary',
+    kind: 'toggle',
+    isActive: isWatchingSurge,
+  })
+
+  if (guestListStatus) {
+    actions.push({
       id: 'guest_list',
-      label: guestListStatus ? `Guest List ${capitalizeLabel(guestListStatus)}` : 'Guest List Status',
+      label: `Guest List ${capitalizeLabel(guestListStatus)}`,
       shortLabel: 'Guest List',
       description: guestListDescription,
-      badge: guestListStatus ? capitalizeLabel(guestListStatus) : 'No post',
+      badge: capitalizeLabel(guestListStatus),
       tone: guestListStatus === 'open' ? 'success' : guestListStatus === 'limited' ? 'accent' : 'secondary',
       kind: 'status',
       isActive: guestListStatus === 'open',
-    },
-  ]
+    })
+  }
+
+  return actions
 }
 
 function capitalizeLabel(value: string): string {

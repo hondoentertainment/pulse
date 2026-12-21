@@ -8,6 +8,7 @@ describe('event ics', () => {
       venueId: 'neumos',
       title: 'DJ set',
       startsAt: '2026-09-14T04:00:00.000Z',
+      endsAt: null,
       date: '2026-09-13',
     }, 'Neumos')
     expect(ics).toContain('BEGIN:VCALENDAR')
@@ -19,6 +20,7 @@ describe('event ics', () => {
       venueId: 'neumos',
       title: 'DJ set',
       startsAt: null,
+      endsAt: null,
       date: null,
     })).toBe('dj-set.ics')
   })
@@ -29,6 +31,7 @@ describe('event ics', () => {
       venueId: 'neumos',
       title: '   ',
       startsAt: '2026-09-14T04:00:00.000Z',
+      endsAt: null,
       date: null,
     })).toBeNull()
     expect(buildEventIcs({
@@ -36,6 +39,7 @@ describe('event ics', () => {
       venueId: 'neumos',
       title: 'DJ',
       startsAt: null,
+      endsAt: null,
       date: null,
     })).toBeNull()
   })

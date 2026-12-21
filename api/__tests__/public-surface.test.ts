@@ -48,7 +48,7 @@ describe('public crawl and cache surface', () => {
     expect(html).toContain('https://pulse-chi-nine.vercel.app/og.png')
     expect(html).toContain('content="1200"')
     expect(html).toContain('content="630"')
-    expect(html).toContain('Seattle, Portland, and San Francisco')
+    expect(html).toContain('50 U.S. cities')
     expect(vercel).toContain('https://va.vercel-scripts.com')
     expect(vercel).toContain("connect-src 'self' https: wss:")
     expect(vercel.match(/Content-Security-Policy/g)).toHaveLength(1)

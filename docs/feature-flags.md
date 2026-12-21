@@ -17,13 +17,13 @@ Accepted falsy values: `0`, `false`, `no`, `off`
 | `weatherBoost` | `VITE_WEATHER_BOOST_ENABLED` | `true` | Weather-aware venue ranking (`useWeather`) |
 | `waitTime` | `VITE_WAIT_TIME_ENABLED` | `true` | Wait-time chip on venue cards |
 | `accessibilityFilter` | `VITE_ACCESSIBILITY_FILTER_ENABLED` | `true` | Accessibility section in map filters |
-| `safetyKit` | `VITE_SAFETY_KIT_ENABLED` | `true`* | Safety Kit UI (contacts, sessions) |
+| `safetyKit` | `VITE_SAFETY_KIT_ENABLED` | `false` | Safety Kit UI (contacts, sessions) |
 | `ticketing` | `VITE_TICKETING_ENABLED` | `false` | Ticket purchase, QR codes, staff scanner |
 | `aiConcierge` | `VITE_AI_CONCIERGE_ENABLED` | `false` | AI night-planning chat sheet |
 | `creatorEconomy` | `VITE_CREATOR_ECONOMY_ENABLED` | `false` | Creator tab, referrals, payouts |
 | `venueInbox` | `VITE_FF_VENUE_INBOX` | `true` | Read-only venue live-review inbox (`/venue/:id/inbox`) |
 
-\* Safety Kit defaults to on in dev (`.env.example`) but should stay **off in production** until Twilio and server env are configured. See [Safety Kit](safety-kit.md).
+Safety Kit stays off until Twilio and server env are configured. Enable it with `VITE_SAFETY_KIT_ENABLED=1`. See [Safety Kit](safety-kit.md).
 
 ### Usage in code
 

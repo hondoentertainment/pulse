@@ -11,6 +11,11 @@ export interface PushRegistrationResult {
   provisional?: boolean
 }
 
+export interface PushNotificationActionPayload {
+  actionId?: string
+  data: Record<string, unknown>
+}
+
 export interface GeolocationOptions {
   enableHighAccuracy?: boolean
   maximumAge?: number
@@ -52,3 +57,18 @@ export interface ShareOptions {
 }
 
 export type HapticStyle = 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection'
+
+/** Shared with ios/App/PulseWidget/PulseWidget.swift.template (key: "widget:trending"). */
+export interface IosWidgetVenue {
+  id: string
+  name: string
+  score: number
+  label: string
+}
+
+export interface IosWidgetTrendingPayload {
+  city: string
+  neighborhood: string
+  updatedAt: string
+  venues: IosWidgetVenue[]
+}

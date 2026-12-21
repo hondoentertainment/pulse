@@ -28,7 +28,7 @@ import type { MapHomeSurface } from '@/lib/ux-chrome'
 import { orderFollowingRowsPinnedFirst } from '@/lib/my-night'
 import { listFollowedPeoplePulses, mixFollowingFeed } from '@/lib/friends-follow'
 import { DoorChipRow } from '@/components/DoorChipRow'
-import { listEventsTonight, EVENTS_TONIGHT_EMPTY, EVENTS_TONIGHT_EMPTY_BODY, type CatalogEvent } from '@/lib/events-tonight'
+import { listEventsTonight, EVENTS_TONIGHT_EMPTY, eventsTonightEmptyBody, type CatalogEvent } from '@/lib/events-tonight'
 import { listNeighborhoodPages, neighborhoodPath } from '@/lib/neighborhood-pages'
 import { focusHoodDensityLabel } from '@/lib/focus-hood'
 import { Link } from 'react-router-dom'
@@ -579,10 +579,11 @@ export function TonightHomeHeader({
             {tonightEvents.length === 0 ? (
               <div className="pt-2">
                 <p className="text-[15px] font-semibold text-foreground">{EVENTS_TONIGHT_EMPTY}</p>
-                <p className="mt-1 text-[13px] text-muted-foreground">{EVENTS_TONIGHT_EMPTY_BODY}</p>
+                <p className="mt-1 text-[13px] text-muted-foreground">{eventsTonightEmptyBody(venues[0]?.city)}</p>
                 {onBeFirstPulse && (
                   <EmptySurgingStartHere
                     venues={venues}
+                    city={venues[0]?.city}
                     onVenueClick={onVenueClick}
                     onBeFirstPulse={onBeFirstPulse}
                   />

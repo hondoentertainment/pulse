@@ -35,7 +35,7 @@ export function PredictiveSurgePanel({ venues, pulses, events = [], onVenueClick
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Lightning size={20} weight="fill" className="text-yellow-400" />
-        <h3 className="font-bold text-sm">Predicted to Surge</h3>
+        <h3 className="font-bold text-sm">Based on recent pulses</h3>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
         {surgeVenues.map((prediction, i) => {

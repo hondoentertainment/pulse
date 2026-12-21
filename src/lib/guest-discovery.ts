@@ -77,6 +77,7 @@ export const AUTH_GATE_COPY = {
   emailPlaceholder: 'you@email.com',
   magicLink: 'Send magic link',
   browse: 'Keep browsing the map',
+  unconfigured: 'Sign-in is unavailable in this build. You can keep browsing listings without an account.',
 } as const
 
 export const WRITE_AUTH_COPY = {

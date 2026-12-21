@@ -42,13 +42,17 @@ Commit the generated `ios/` and `android/` folders in a follow-up PR once the de
    - **Background Modes** → *Location updates*, *Remote notifications*, *Background fetch*
    - **Associated Domains** → `applinks:app.pulse.nightlife`
    - **App Groups** → `group.com.pulse.nightlife.shared` (for widget/Live Activity data sharing)
-4. Add usage strings to `ios/App/App/Info.plist`:
+4. Merge usage strings and URL schemes from `ios/App/App/Info.plist.template` into `ios/App/App/Info.plist`, and entitlements from `ios/App/App/App.entitlements.template` into your App target:
    - `NSLocationWhenInUseUsageDescription`
-   - `NSLocationAlwaysAndWhenInUseUsageDescription`
    - `NSCameraUsageDescription`
    - `NSPhotoLibraryUsageDescription`
-   - `NSUserNotificationUsageDescription`
-5. For the widget + Live Activity targets, see `docs/native/live-activities.md` and the scaffolding under `ios/App/PulseWidget/`.
+   - `NSPhotoLibraryAddUsageDescription`
+   - `CFBundleURLSchemes`: `pulse`
+   - `UIUserInterfaceStyle`: `Dark`
+   - `NSSupportsLiveActivities`: `YES`
+5. Drag `public/icons/ios-app-icon-1024.png` into Xcode's `Assets.xcassets/AppIcon.appiconset` (single-size 1024×1024 iOS App Icon).
+6. For the widget + Live Activity targets, see `docs/native/live-activities.md` and the scaffolding under `ios/App/PulseWidget/`.
+7. Before shipping Universal Links, replace `TEAMID` in `public/.well-known/apple-app-site-association` with your Apple Developer Team ID.
 
 ## 5. Android-specific setup
 1. Open: `bun run cap:open:android`.

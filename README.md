@@ -17,7 +17,7 @@ Browse the 50 largest U.S. cities by population, one city at a time. Seattle rem
 
 ## Still operations work (not product invention)
 
-- Apply the required Supabase migrations in order, including the national directory and night polls
+- Apply the required Supabase migrations in order, including the national directory, night polls, and the OSM directory expansion
 - Set `VITE_SUPABASE_*` (and rebuild) so production is not fixture-only
 - Leftover Signal SQL tables (`signal_entries`, `signal_profiles`, `signal_pilot_signups`, `signal_push_subscriptions`) may still exist in shared databases — they are unused by the app and were not dropped in this cut
 

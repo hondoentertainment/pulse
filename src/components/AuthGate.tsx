@@ -10,7 +10,7 @@ import { motion } from 'framer-motion'
 import { UX_CTA, UX_HAIRLINE } from '@/lib/ux-chrome'
 
 export function AuthGate() {
-  const { signInWithOAuth, signInWithOtp, authError, isLoading } = useSupabaseAuth()
+  const { signInWithOAuth, signInWithOtp, authError, isLoading, isPlaceholder } = useSupabaseAuth()
   const location = useLocation()
 
   useEffect(() => {
@@ -67,13 +67,19 @@ export function AuthGate() {
           <p className="text-[15px] leading-5 text-muted-foreground">{AUTH_GATE_COPY.why}</p>
         </div>
 
-        {authError && (
+        {isPlaceholder && (
+          <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+            {AUTH_GATE_COPY.unconfigured}
+          </div>
+        )}
+
+        {authError && !isPlaceholder && (
           <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {authError}
           </div>
         )}
 
-        {otpSent && !authError && (
+        {otpSent && !authError && !isPlaceholder && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -83,6 +89,8 @@ export function AuthGate() {
           </motion.div>
         )}
 
+        {!isPlaceholder && (
+        <>
         <div className="space-y-3">
           <label className="sr-only" htmlFor="pulse-auth-email">Email</label>
           <input
@@ -145,6 +153,8 @@ export function AuthGate() {
           )}
           Continue with Google
         </button>
+        </>
+        )}
 
         <Link
           to="/"

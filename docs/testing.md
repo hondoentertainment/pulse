@@ -67,6 +67,8 @@ src/__tests__/integration/  # Cross-module integration
 api/_lib/__tests__/         # Server helper tests
 api/**/__tests__/           # Route handler tests
 e2e/smoke.spec.ts           # Browser smoke scenarios
+e2e/auth-login.spec.ts      # Signed-in pulse loop after /auth
+e2e/owner-events.spec.ts    # Owner event form after verified-claim seed
 ```
 
 ---

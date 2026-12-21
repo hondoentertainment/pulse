@@ -48,6 +48,7 @@ export function VenueRoute() {
     moderatedPulses: _moderatedPulses,
     unitSystem,
     locationName,
+    setSelectedMarketKey,
     isTracking,
     realtimeLocation,
     userLocation,
@@ -149,9 +150,14 @@ export function VenueRoute() {
       return
     }
     const key = coastCityKeyForVenueId(venueId)
+    if (key) setSelectedMarketKey(key)
     const already = findWritableVenue(venues ?? [], venueId)
     if (!key || already) {
-      if (already) setDurableVenueId(already.id)
+      if (already) {
+        setDurableVenueId(already.id)
+        const fromVenue = coastCityKeyForVenueId(already.id)
+        if (fromVenue) setSelectedMarketKey(fromVenue)
+      }
       setSeedVenue(null)
       setSeedLookupSettled(true)
       return
@@ -173,7 +179,7 @@ export function VenueRoute() {
     return () => {
       cancelled = true
     }
-  }, [pinWritableVenue, venueId, venues])
+  }, [pinWritableVenue, setSelectedMarketKey, venueId, venues])
 
   useEffect(() => {
     if (!pulseLookupId || !session?.user?.id) {

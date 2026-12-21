@@ -21,7 +21,7 @@ export function BottomNav({ activeTab, onTabChange, onPost, unreadNotifications 
   return (
     <nav
       aria-label="Primary"
-      className="fixed bottom-0 left-0 right-0 z-50 bg-background px-5 pb-[max(12px,env(safe-area-inset-bottom,0px))] pt-2"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-background pl-[max(20px,env(safe-area-inset-left,0px))] pr-[max(20px,env(safe-area-inset-right,0px))] pb-[max(12px,env(safe-area-inset-bottom,0px))] pt-2"
     >
       <div className="mx-auto flex h-14 max-w-lg items-center justify-center rounded-2xl border-t border-border bg-[#0f0f12]">
         {tabs.map((tab) => {

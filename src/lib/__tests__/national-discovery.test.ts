@@ -30,6 +30,11 @@ describe('national discovery', () => {
     for (const city of COAST_CITIES) {
       const rows = await loadCityCuratedCatalog(city.key)
       expect(rows.length).toBeGreaterThanOrEqual(3)
+      if (city.key === 'seattle') {
+        expect(rows.length).toBeGreaterThanOrEqual(400)
+      } else {
+        expect(rows.length).toBeGreaterThanOrEqual(15)
+      }
       for (const row of rows) {
         expect(row.city).toBe(city.city)
         expect(row.state).toBe(city.state)
@@ -44,7 +49,7 @@ describe('national discovery', () => {
     }
     expect(COAST_CITIES.map((c) => c.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1))
     expect(COAST_CITIES[49]?.name).toBe('Aurora, CO')
-  })
+  }, 20000)
   it('never treats stale, pending, hidden or future evidence as quiet', () => {
     expect(
       signal(
@@ -81,7 +86,7 @@ describe('national discovery', () => {
     const rows = rankCity(
       [{ ...v, id: 'b', name: 'A Club', category: 'Nightclub' }, v],
       [],
-      [{ id: 'event', title: 'Jazz', date: null, startsAt: now.toISOString(), venueId: 'a' }],
+      [{ id: 'event', title: 'Jazz', date: null, startsAt: now.toISOString(), endsAt: null, venueId: 'a' }],
       now,
       'America/Los_Angeles',
       { favoriteCategories: ['live-music'], preferredTimes: ['nightlife'] },
@@ -89,7 +94,7 @@ describe('national discovery', () => {
     )
     expect(rows[0]).toMatchObject({
       match: 'live-music',
-      prediction: 'Busier around showtime',
+      prediction: 'Show starts within an hour',
       info: { score: null },
     })
   })

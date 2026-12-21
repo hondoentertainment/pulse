@@ -5,7 +5,7 @@ import { generateNightRecap } from '@/lib/retention-engine'
 import { CaretLeft, ChartBar, Lightning, MapPin, Fire, Clock } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { NightRecapCard } from '@/components/NightRecapCard'
-import { ALL_USERS } from '@/hooks/use-app-state'
+import { placeholderPulseAuthor } from '@/hooks/use-app-state'
 
 interface InsightsPageProps {
   currentUser: User
@@ -46,7 +46,7 @@ export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPa
       currentUser.id,
       pulses,
       venues,
-      ALL_USERS.filter(user => currentUser.friends.includes(user.id)),
+      currentUser.friends.map((id) => placeholderPulseAuthor(id)),
       latestPulseDate
     )
   }, [currentUser.friends, currentUser.id, latestPulseDate, pulses, venues])

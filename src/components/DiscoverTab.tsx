@@ -63,7 +63,7 @@ export function DiscoverTab({
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Discover</p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight">Plan less. Move smarter.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Start with the right-now picks, then jump into events, crews, tickets, or your recap when you need more.
+              Start with the right-now picks, then jump into events, crews, or your recap when you need more.
             </p>
           </div>
         </div>
@@ -119,7 +119,7 @@ export function DiscoverTab({
         <Sparkle size={24} weight="fill" className="text-primary" />
         <div className="flex-1 text-left">
           <p className="font-medium text-sm">Plan Your Night</p>
-          <p className="text-xs text-muted-foreground">AI-powered multi-stop itinerary</p>
+          <p className="text-xs text-muted-foreground">Compare rooms and share a 2–4 stop plan</p>
         </div>
       </button>
 
@@ -168,7 +168,7 @@ export function DiscoverTab({
         <QuickAction
           icon={<Lightning size={24} weight="fill" />}
           label="Challenges"
-          sublabel="Earn rewards"
+          sublabel="Track your own progress"
           color="from-accent/14 to-card"
           borderColor="border-accent/20"
           onClick={() => onNavigate('challenges')}
@@ -176,7 +176,7 @@ export function DiscoverTab({
         <QuickAction
           icon={<Ticket size={24} weight="fill" />}
           label="My Tickets"
-          sublabel="Tickets & reservations"
+          sublabel="Not in this release"
           color="from-primary/14 to-card"
           borderColor="border-primary/20"
           onClick={() => onNavigate('my-tickets')}
@@ -199,7 +199,7 @@ export function DiscoverTab({
         <MapTrifold size={24} weight="fill" className="text-primary" />
         <div className="flex-1 text-left">
           <p className="font-medium text-sm">Neighborhood Scores</p>
-          <p className="text-xs text-muted-foreground">See which areas are hottest right now</p>
+          <p className="text-xs text-muted-foreground">See listing density by area</p>
         </div>
       </button>
 

@@ -11,6 +11,7 @@ import { getSeattleLaunchVenues, localLaunchVenueIdForShareId } from '../../src/
 import { getPortlandLaunchVenues } from '../../src/lib/portland-launch-venues.js'
 import { getSanFranciscoLaunchVenues } from '../../src/lib/san-francisco-launch-venues.js'
 import { launchVenueMatchesShareId } from '../../src/lib/coast-venue-ids.js'
+import { lookupNationalOgVenue } from '../../src/lib/national-og-lookup.js'
 
 export type ShareCatalogClient = Pick<SupabaseClient, 'from'>
 
@@ -46,12 +47,23 @@ export async function loadShareOgEnergy(
       ...getPortlandLaunchVenues(),
       ...getSanFranciscoLaunchVenues(),
     ].find((venue) => launchVenueMatchesShareId(venue, venueId) || venue.id === localId)
-    if (!curated) return null
+    if (curated) {
+      return buildShareOgEnergy({
+        venueName: curated.name,
+        neighborhood: curated.neighborhood,
+        city: curated.city,
+        category: curated.category,
+        pulseScore: 0,
+        nowMs: options.nowMs,
+      })
+    }
+    const national = lookupNationalOgVenue(venueId)
+    if (!national) return null
     return buildShareOgEnergy({
-      venueName: curated.name,
-      neighborhood: curated.neighborhood,
-      city: curated.city,
-      category: curated.category,
+      venueName: national.name,
+      neighborhood: null,
+      city: national.city,
+      category: national.category,
       pulseScore: 0,
       nowMs: options.nowMs,
     })

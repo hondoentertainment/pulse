@@ -1,13 +1,20 @@
+import { Platform, isNative } from '@/lib/platform'
+
 export type HapticIntensity = 'light' | 'medium' | 'heavy'
 
 export function triggerHapticFeedback(intensity: HapticIntensity = 'medium') {
+  if (isNative()) {
+    void Platform.haptics(intensity)
+    return
+  }
+
   if (typeof navigator === 'undefined') return
 
   if ('vibrate' in navigator) {
     const duration = {
       light: 10,
       medium: 20,
-      heavy: 40
+      heavy: 40,
     }[intensity]
 
     navigator.vibrate(duration)
@@ -17,14 +24,18 @@ export function triggerHapticFeedback(intensity: HapticIntensity = 'medium') {
     const type = {
       light: 'light',
       medium: 'medium',
-      heavy: 'heavy'
+      heavy: 'heavy',
     }[intensity]
-    
+
     ;(navigator as unknown as { hapticEngine: { impact: (type: string) => void } }).hapticEngine.impact(type)
   }
 }
 
 export function triggerHapticPattern(pattern: number[]) {
+  if (isNative()) {
+    void Platform.haptics(pattern.length > 1 ? 'success' : 'medium')
+    return
+  }
   if (typeof navigator === 'undefined') return
 
   if ('vibrate' in navigator) {
@@ -37,7 +48,7 @@ export function triggerEnergyChangeHaptic(fromIntensity: number, toIntensity: nu
     0: 'light',
     1: 'light',
     2: 'medium',
-    3: 'heavy'
+    3: 'heavy',
   }
 
   const hapticIntensity = intensityMap[toIntensity] || 'medium'

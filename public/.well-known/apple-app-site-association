@@ -1,0 +1,23 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "TEAMID.com.pulse.nightlife"
+        ],
+        "components": [
+          { "/": "/venue/*", "comment": "Open venue pages in Pulse" },
+          { "/": "/n/*", "comment": "Open neighborhood guides in Pulse" },
+          { "/": "/pulse/*", "comment": "Open shared pulses in Pulse" },
+          { "/": "/events*", "comment": "Open events in Pulse" },
+          { "/": "/crews*", "comment": "Open crews in Pulse" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "TEAMID.com.pulse.nightlife"
+    ]
+  }
+}

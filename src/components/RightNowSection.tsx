@@ -26,13 +26,13 @@ const SECTION_CONFIG: SectionConfig[] = [
   {
     id: 'surgingNow',
     title: 'Surging Now',
-    subtitle: 'The strongest live momentum in the city right now.',
+    subtitle: 'Rooms with a recent live pulse.',
     icon: <Lightning size={18} weight="fill" className="text-yellow-400" />,
   },
   {
     id: 'worthLeavingFor',
     title: 'Worth Leaving For',
-    subtitle: 'Good energy with a better-than-average shot at a smooth move.',
+    subtitle: 'Recent pulses, with door reports when people have posted them.',
     icon: <Compass size={18} weight="fill" className="text-primary" />,
   },
   {

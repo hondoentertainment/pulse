@@ -22,11 +22,10 @@ import { createVenueClaim, verifyVenueClaim, type VenueClaim } from '@/lib/venue
 import { USE_SUPABASE_BACKEND, VenueData } from '@/lib/data'
 import type { Venue } from '@/lib/types'
 import { isFeatureEnabled } from '@/lib/feature-flags'
-import { isE2EAuthBypassEnabled } from '@/lib/supabase'
 import { toast } from 'sonner'
+import { E2E_VERIFIED_CLAIM_KEY, readE2eVerifiedClaimVenueId } from '@/lib/e2e-claim-seed'
 
-/** Playwright-only: sessionStorage key to seed a verified mock claim (no admin invent). */
-export const E2E_VERIFIED_CLAIM_KEY = 'pulse:e2e:verified-claim'
+export { E2E_VERIFIED_CLAIM_KEY }
 
 export function VenueInboxRoute() {
   const { venueId } = useParams<{ venueId: string }>()
@@ -49,15 +48,10 @@ export function VenueInboxRoute() {
     const base = USE_SUPABASE_BACKEND ? serverClaims : (localClaims ?? [])
     // E2E-only: merge a verified claim from sessionStorage so smoke can prove
     // unlock without racing Spark KV hydration or inventing /ops admin creds.
-    if (!isE2EAuthBypassEnabled || USE_SUPABASE_BACKEND || !currentUser?.id || !venueId) {
+    if (!currentUser?.id || !venueId) {
       return base
     }
-    let seedVenueId: string | null
-    try {
-      seedVenueId = sessionStorage.getItem(E2E_VERIFIED_CLAIM_KEY)
-    } catch {
-      return base
-    }
+    const seedVenueId = readE2eVerifiedClaimVenueId()
     if (!seedVenueId || seedVenueId !== venueId) return base
     if (base.some((claim) => (
       claim.venueId === venueId

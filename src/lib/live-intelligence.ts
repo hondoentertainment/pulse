@@ -4,7 +4,6 @@ import {
   type GuestListStatus,
   formatGuestListStatus,
   getVenueOperatorStatus,
-  seedVenueOperatorStatus,
 } from './venue-operator-live'
 
 // --- Types ---
@@ -253,9 +252,9 @@ function mostReportedValue<T>(reports: LiveReport[]): T | null {
 
 function buildVenueLiveData(venueId: string, reports: LiveReport[] = reportStore): VenueLiveData {
   const now = new Date().toISOString()
-  seedVenueOperatorStatus(venueId, venueId)
   const operatorStatus = getVenueOperatorStatus(venueId)
   const hasVerifiedOperatorUpdate = !!operatorStatus && operatorStatus.updatedBy !== 'owner-demo'
+  const verifiedOperator = hasVerifiedOperatorUpdate ? operatorStatus : null
 
   const waitReports = getRecentReports(venueId, 'wait_time', reports)
   const coverReports = getRecentReports(venueId, 'cover_charge', reports)
@@ -335,16 +334,16 @@ function buildVenueLiveData(venueId: string, reports: LiveReport[] = reportStore
 
   const confidenceDetails: Record<string, SignalConfidenceDetail> = {
     waitTime: buildConfidenceDetail(waitReports, confidence.waitTime, {
-      operatorVerified: hasVerifiedOperatorUpdate && !!operatorStatus?.doorNote,
-      fallback: hasVerifiedOperatorUpdate && operatorStatus?.doorNote ? 'Owner shared a door update' : 'No recent line reports yet',
+      operatorVerified: !!verifiedOperator?.doorNote,
+      fallback: verifiedOperator?.doorNote ? 'Owner shared a door update' : 'No recent line reports yet',
     }),
     coverCharge: buildConfidenceDetail(coverReports, confidence.coverCharge, {
-      operatorVerified: hasVerifiedOperatorUpdate && operatorStatus?.tableMinimum !== null,
+      operatorVerified: verifiedOperator?.tableMinimum != null,
       fallback: 'No recent cover reports yet',
     }),
     musicGenre: buildConfidenceDetail(musicReports, confidence.musicGenre, {
-      operatorVerified: hasVerifiedOperatorUpdate && !!operatorStatus?.djStatus,
-      fallback: hasVerifiedOperatorUpdate && operatorStatus?.djStatus ? 'Owner shared a DJ update' : 'No recent music reports yet',
+      operatorVerified: !!verifiedOperator?.djStatus,
+      fallback: verifiedOperator?.djStatus ? 'Owner shared a DJ update' : 'No recent music reports yet',
     }),
     crowdLevel: buildConfidenceDetail(crowdReports, confidence.crowdLevel, {
       fallback: 'No recent crowd reports yet',
@@ -353,8 +352,8 @@ function buildVenueLiveData(venueId: string, reports: LiveReport[] = reportStore
       fallback: 'No recent dress code reports yet',
     }),
     nowPlaying: buildConfidenceDetail(nowPlayingReports, confidence.nowPlaying, {
-      operatorVerified: hasVerifiedOperatorUpdate && !!operatorStatus?.djStatus,
-      fallback: hasVerifiedOperatorUpdate && operatorStatus?.djStatus ? 'Owner shared a DJ update' : 'No recent track reports yet',
+      operatorVerified: !!verifiedOperator?.djStatus,
+      fallback: verifiedOperator?.djStatus ? 'Owner shared a DJ update' : 'No recent track reports yet',
     }),
     ageRange: buildConfidenceDetail(ageReports, confidence.ageRange, {
       fallback: 'No recent crowd demographic reports yet',
@@ -381,22 +380,22 @@ function buildVenueLiveData(venueId: string, reports: LiveReport[] = reportStore
   if (crowdLevel > 0) {
     reasons.push(`${crowdLevel}% crowd level reported in the last 30 minutes`)
   }
-  if (operatorStatus?.guestListStatus) {
-    const guestListLabel = formatGuestListStatus(operatorStatus.guestListStatus)
+  if (verifiedOperator?.guestListStatus) {
+    const guestListLabel = formatGuestListStatus(verifiedOperator.guestListStatus)
     if (guestListLabel) reasons.push(guestListLabel)
   }
-  if (operatorStatus?.doorNote) {
-    reasons.push(operatorStatus.doorNote)
+  if (verifiedOperator?.doorNote) {
+    reasons.push(verifiedOperator.doorNote)
   }
-  if (operatorStatus?.tableMinimum) {
-    reasons.push(`Tables starting around $${operatorStatus.tableMinimum}`)
+  if (verifiedOperator?.tableMinimum) {
+    reasons.push(`Tables starting around $${verifiedOperator.tableMinimum}`)
   }
 
   const entryConfidenceBase =
     45 +
     (crowdReports.length > 0 ? 10 : 0) +
     (waitReports.length > 0 ? 10 : 0) +
-    (operatorStatus ? 20 : 0) +
+    (verifiedOperator ? 20 : 0) +
     (confidence.waitTime === 'high' ? 10 : confidence.waitTime === 'medium' ? 5 : 0)
   const entryConfidence = Math.max(
     20,
@@ -404,7 +403,7 @@ function buildVenueLiveData(venueId: string, reports: LiveReport[] = reportStore
       95,
       entryConfidenceBase -
         (lineStatus === 'door-risk' ? 20 : lineStatus === 'slow' ? 10 : 0) -
-        (operatorStatus?.guestListStatus === 'closed' ? 15 : operatorStatus?.guestListStatus === 'limited' ? 5 : 0)
+        (verifiedOperator?.guestListStatus === 'closed' ? 15 : verifiedOperator?.guestListStatus === 'limited' ? 5 : 0)
     )
   )
 
@@ -426,13 +425,13 @@ function buildVenueLiveData(venueId: string, reports: LiveReport[] = reportStore
     doorMode: {
       lineStatus,
       entryConfidence,
-      guestListStatus: operatorStatus?.guestListStatus ?? null,
-      tableMinimum: operatorStatus?.tableMinimum ?? null,
+      guestListStatus: verifiedOperator?.guestListStatus ?? null,
+      tableMinimum: verifiedOperator?.tableMinimum ?? null,
       reasons,
     },
-    operatorNote: operatorStatus?.doorNote,
-    djStatus: operatorStatus?.djStatus,
-    special: operatorStatus?.special,
+    operatorNote: verifiedOperator?.doorNote,
+    djStatus: verifiedOperator?.djStatus,
+    special: verifiedOperator?.special,
   }
 }
 

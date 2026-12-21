@@ -5,6 +5,7 @@ import {
   coastCityKeyForVenueId,
   findWritableVenue,
   loadCityCatalog,
+  loadCityCuratedCatalog,
   mergeCuratedWithServer,
 } from '../city-catalog'
 import { indexedLaunchUuid, PORTLAND_LAUNCH_UUID_PREFIX, SAN_FRANCISCO_LAUNCH_UUID_PREFIX } from '../coast-venue-ids'
@@ -21,6 +22,15 @@ function venue(partial: Partial<Venue> & Pick<Venue, 'id' | 'name' | 'city' | 's
 }
 
 describe('loadCityCatalog', () => {
+  it('loads Seattle launch rooms plus the OSM directory when the server is absent', async () => {
+    const rows = await loadCityCuratedCatalog('seattle')
+    const launch = getSeattleLaunchVenues()
+    expect(rows.slice(0, launch.length).map((row) => row.id)).toEqual(launch.map((row) => row.id))
+    expect(rows.length).toBeGreaterThanOrEqual(launch.length + 400)
+    expect(rows.some((row) => row.inventorySource === 'osm')).toBe(true)
+    expect(rows.every((row) => row.city === 'Seattle' && row.pulseScore === 0)).toBe(true)
+  })
+
   it('opens on Seattle curated rooms and does not ask for Portland or San Francisco', async () => {
     const seen: string[] = []
     const result = await loadCityCatalog('seattle', {

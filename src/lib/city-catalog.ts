@@ -61,31 +61,90 @@ export function coastCityKeyForVenueId(id: string | null | undefined): CoastCity
 
 export { findWritableVenue }
 
+type NationalVenueRow = [
+  string,
+  string,
+  string,
+  string,
+  number,
+  number,
+  string,
+  Venue['hours']?,
+]
+
+type SeattleOsmRow = [string, string, string, number, number, string, string?]
+
+const nationalDirectoryModules = import.meta.glob('./national-directory/*.json')
+
+function mapNationalRows(key: CoastCityKey, rows: NationalVenueRow[]): Venue[] {
+  const city = coastCityByKey(key)
+  if (!city) return []
+  return rows.filter((row) => row[0] === key).map((row) => {
+    const [, id, name, address, lat, lng, category, hours] = row
+    return {
+      id: String(id),
+      name: String(name),
+      category: String(category),
+      city: city.city,
+      state: city.state,
+      seeded: true,
+      inventorySource: 'curated-seed' as const,
+      location: { address: String(address), lat: Number(lat), lng: Number(lng) },
+      pulseScore: 0,
+      ...(hours && typeof hours === 'object' ? { hours } : {}),
+    }
+  })
+}
+
+async function loadNationalDirectory(key: CoastCityKey): Promise<Venue[]> {
+  const city = coastCityByKey(key)
+  if (!city) return []
+  const loader = nationalDirectoryModules[`./national-directory/${key}.json`]
+  if (!loader) return []
+  const mod = await loader() as { default: NationalVenueRow[] }
+  return mapNationalRows(key, mod.default)
+}
+
+async function loadSeattleOsmCatalog(): Promise<Venue[]> {
+  const { default: rows } = await import('./seattle-osm-venues.json')
+  return (rows as SeattleOsmRow[]).map((row) => {
+    const [id, name, address, lat, lng, category, neighborhood] = row
+    return {
+      id: String(id),
+      name: String(name),
+      category: String(category),
+      city: 'Seattle',
+      state: 'WA',
+      seeded: true,
+      inventorySource: 'osm' as const,
+      location: { address: String(address), lat: Number(lat), lng: Number(lng) },
+      pulseScore: 0,
+      ...(neighborhood ? { neighborhood: String(neighborhood) } : {}),
+    }
+  })
+}
+
+function mergeLaunchWithDirectory(launch: Venue[], extras: Venue[]): Venue[] {
+  const names = new Set(launch.map((venue) => normalizeName(venue.name)))
+  return [...launch, ...extras.filter((venue) => !names.has(normalizeName(venue.name)))]
+}
+
 export async function loadCityCuratedCatalog(key: CoastCityKey): Promise<Venue[]> {
   switch (key) {
     case 'seattle': {
       const mod = await import('./seattle-launch-venues')
-      return mod.getSeattleLaunchVenues()
+      return mergeLaunchWithDirectory(mod.getSeattleLaunchVenues(), await loadSeattleOsmCatalog())
     }
     case 'portland': {
       const mod = await import('./portland-launch-venues')
-      return mod.getPortlandLaunchVenues()
+      return mergeLaunchWithDirectory(mod.getPortlandLaunchVenues(), await loadNationalDirectory(key))
     }
     case 'san-francisco': {
       const mod = await import('./san-francisco-launch-venues')
-      return mod.getSanFranciscoLaunchVenues()
+      return mergeLaunchWithDirectory(mod.getSanFranciscoLaunchVenues(), await loadNationalDirectory(key))
     }
-    default: {
-      const city = coastCityByKey(key)
-      if (!city) return []
-      const { default: directory } = await import('./national-venues.json')
-      return directory.filter(row => row[0] === key).map(([, id, name, address, lat, lng, category]) => ({
-        id: String(id), name: String(name), category: String(category),
-        city: city.city, state: city.state, seeded: true, inventorySource: 'curated-seed',
-        location: { address: String(address), lat: Number(lat), lng: Number(lng) },
-        pulseScore: 0,
-      }))
-    }
+    default:
+      return loadNationalDirectory(key)
   }
 }
 

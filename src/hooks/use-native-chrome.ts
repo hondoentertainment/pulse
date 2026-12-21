@@ -1,8 +1,8 @@
 /**
  * use-native-chrome — configure native status bar + dismiss splash screen.
  *
- * Web is a no-op. On native, sets the status bar style to match Pulse's
- * dark theme and hides the splash once React has rendered.
+ * Web is a no-op. On native iOS/Android, sets the status bar style to match
+ * Pulse's dark theme (#0a0a0d) and hides the splash screen once React renders.
  */
 import { useEffect } from 'react'
 import { isNative, loadNativeModule } from '@/lib/platform'
@@ -11,6 +11,7 @@ interface StatusBarModule {
   StatusBar: {
     setStyle: (opts: { style: string }) => Promise<void>
     setBackgroundColor?: (opts: { color: string }) => Promise<void>
+    setOverlaysWebView?: (opts: { overlay: boolean }) => Promise<void>
   }
   Style: { Dark: string; Light: string; Default: string }
 }
@@ -32,9 +33,10 @@ export function useNativeChrome(): void {
         if (!cancelled && sbMod) {
           try {
             await sbMod.StatusBar.setStyle({ style: sbMod.Style.Dark })
-            await sbMod.StatusBar.setBackgroundColor?.({ color: '#0B0B10' })
+            await sbMod.StatusBar.setOverlaysWebView?.({ overlay: true })
+            await sbMod.StatusBar.setBackgroundColor?.({ color: '#0a0a0d' })
           } catch {
-            /* some platforms (iOS) ignore backgroundColor */
+            /* iOS ignores backgroundColor when overlay is enabled */
           }
         }
 

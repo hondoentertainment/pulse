@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Venue } from '@/lib/types'
-import { VenueEvent, getUserEvents, rsvpToEvent, predictEventSurge, getEventsSoon, RSVPStatus } from '@/lib/events'
+import { VenueEvent, getUserEvents, rsvpToEvent, getEventsSoon, RSVPStatus } from '@/lib/events'
 import { EventCard } from '@/components/EventCard'
 import { EmptySurgingStartHere } from '@/components/EmptySurgingStartHere'
-import { EVENTS_TONIGHT_EMPTY, EVENTS_TONIGHT_EMPTY_BODY } from '@/lib/events-tonight'
+import { EVENTS_TONIGHT_EMPTY, eventsTonightEmptyBody } from '@/lib/events-tonight'
 import { CaretLeft, CalendarBlank } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -75,7 +75,6 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
         {filteredEvents.map((event, i) => {
           const venue = venues.find(v => v.id === event.venueId)
-          const prediction = predictEventSurge(event)
           return (
             <motion.div
               key={event.id}
@@ -87,7 +86,6 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
                 event={event}
                 venueName={venue?.name || 'Unknown Venue'}
                 currentUserId={currentUserId}
-                prediction={prediction}
                 onRSVP={(_eventId, status) => handleRSVP(event.id, status)}
                 onShare={() => {
                   if (venue) onVenueClick(venue)
@@ -101,9 +99,10 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
           <div className="text-center py-12 space-y-3">
             <CalendarBlank size={48} className="mx-auto text-muted-foreground/50" />
             <p className="text-muted-foreground">{EVENTS_TONIGHT_EMPTY}</p>
-            <p className="text-sm text-muted-foreground/70">{EVENTS_TONIGHT_EMPTY_BODY}</p>
+            <p className="text-sm text-muted-foreground/70">{eventsTonightEmptyBody(venues[0]?.city)}</p>
             <EmptySurgingStartHere
               venues={venues}
+              city={venues[0]?.city}
               onVenueClick={onVenueClick}
               onBeFirstPulse={onVenueClick}
             />

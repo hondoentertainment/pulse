@@ -62,11 +62,13 @@ function getTrustSummary(liveData: VenueLiveData): {
   const guestSignalCount = details.filter(detail => detail.reportCount > 0).length
   const highConfidenceCount = details.filter(detail => detail.level === 'high').length
 
-  let sourceLabel = 'Fresh signal'
+  let sourceLabel = 'No live signal'
   if (ownerConfirmedCount > 0) {
     sourceLabel = 'Venue verified'
   } else if (guestSignalCount >= 2) {
     sourceLabel = 'Guest reports'
+  } else if (guestSignalCount === 1) {
+    sourceLabel = 'Guest report'
   }
 
   let trustLabel = 'No strong live proof yet'
@@ -103,7 +105,10 @@ function buildHeadline(venue: Venue, liveData: VenueLiveData, trust: ReturnType<
   if (liveData.waitTime !== null && liveData.waitTime <= 10) {
     return 'Easy door reports make this a low-friction move'
   }
-  return 'Strong live signals make this worth checking right now'
+  if (venue.pulseScore > 0) {
+    return 'Recent pulses put this on the board'
+  }
+  return 'No live signal yet'
 }
 
 function buildDetail(venue: Venue, liveData: VenueLiveData, freshnessLabel: string): string {
@@ -184,8 +189,11 @@ export function getRightNowDecisionSections(
   limitPerSection: number = 3
 ): RightNowDecisionSections {
   const ranked = venues.map(venue => rankVenue(venue, user, userLocation))
+  const hasFreshPulse = (item: RankedRightNowVenue) =>
+    item.freshnessMinutes !== null && item.freshnessMinutes <= 90 && item.venue.pulseScore > 0
 
   const surgingNow = ranked
+    .filter(item => hasFreshPulse(item) && item.venue.pulseScore >= 70)
     .map(item => {
       const score =
         item.pulseMomentumScore +
@@ -201,7 +209,7 @@ export function getRightNowDecisionSections(
   const used = new Set(surgingNow.map(item => item.venue.id))
 
   const worthLeavingFor = ranked
-    .filter(item => !used.has(item.venue.id))
+    .filter(item => !used.has(item.venue.id) && hasFreshPulse(item))
     .map(item => {
       const waitBonus =
         item.liveData.waitTime === null

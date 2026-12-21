@@ -28,9 +28,9 @@ This folder is a **placeholder**. It contains `.template` files that describe th
 
 ## Shared data contract
 
-The React app writes JSON to `UserDefaults(suiteName: "group.com.pulse.nightlife.shared")` via `@capacitor/preferences`. Keys:
+The React app writes JSON to `UserDefaults(suiteName: "group.com.pulse.nightlife.shared")` via `@capacitor/preferences` (`src/lib/ios-widget-bridge.ts`). Keys:
 
-- `widget:trending` → `{ neighborhood: string, venues: Array<{ name: string, score: number }> }`
-- `liveactivity:safety` → `{ sessionId: string, elapsedSeconds: number, crewCount: number, lastPing: string }`
+- `widget:trending` → `{ city: string, neighborhood: string, updatedAt: string, venues: Array<{ id: string, name: string, score: number, label: string }> }` (only venues with real live pulses inside the 90-minute freshness window; empty array when no live signal exists)
+- `liveactivity:safety` → `{ sessionId: string, elapsedSeconds: number, crewCount: number, lastPing: string }` (parked with Safety Kit)
 
-Keep these schemas in sync with `src/lib/platform/types.ts` when widget bridging ships.
+Keep these schemas in sync with `src/lib/platform/types.ts` and `src/lib/ios-widget-bridge.ts`.

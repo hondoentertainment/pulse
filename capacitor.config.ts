@@ -1,17 +1,28 @@
-import type { CapacitorConfig } from '@capacitor/cli';
+import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.hondoentertainment.pulse',
+  appId: 'com.pulse.nightlife',
   appName: 'Pulse',
   webDir: 'dist',
+  backgroundColor: '#0a0a0d',
   server: {
     androidScheme: 'https',
+    iosScheme: 'https',
+  },
+  ios: {
+    scheme: 'Pulse',
+    contentInset: 'never',
+    backgroundColor: '#0a0a0d',
+    allowsLinkPreview: false,
+    preferredContentMode: 'mobile',
+    scrollEnabled: true,
+    limitsNavigationsToAppBoundDomains: false,
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 2000,
-      launchAutoHide: true,
-      backgroundColor: '#0a0a0f',
+      launchShowDuration: 1500,
+      launchAutoHide: false,
+      backgroundColor: '#0a0a0d',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
       splashFullScreen: true,
@@ -19,16 +30,19 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#0a0a0f',
+      backgroundColor: '#0a0a0d',
+      overlaysWebView: true,
     },
     PushNotifications: {
       presentationOptions: ['badge', 'sound', 'alert'],
     },
+    Preferences: {
+      group: 'group.com.pulse.nightlife.shared',
+    },
     Geolocation: {
-      // Enable background location on iOS
-      // Requires NSLocationAlwaysUsageDescription in Info.plist
+      // iOS usage strings live in ios/App/App/Info.plist.template
     },
   },
-};
+}
 
-export default config;
+export default config

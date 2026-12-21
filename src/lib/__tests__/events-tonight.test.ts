@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventIsTonight, EVENTS_TONIGHT_EMPTY, listEventsTonight, mapEventRow } from '../events-tonight'
+import { catalogEventsToVenueEvents, eventIsTonight, EVENTS_TONIGHT_EMPTY, listEventsTonight, mapEventRow } from '../events-tonight'
 
 describe('events tonight', () => {
   it('maps existing events table rows and never invents a show', () => {
@@ -11,10 +11,19 @@ describe('events tonight', () => {
   it('keeps only tonight’s real rows', () => {
     const now = new Date('2026-09-14T03:00:00.000Z')
     const rows = [
-      { id: 'e1', venueId: 'neumos', title: 'Tonight', startsAt: '2026-09-14T02:00:00.000Z', date: null },
-      { id: 'e2', venueId: 'neumos', title: 'Tomorrow', startsAt: '2026-09-16T02:00:00.000Z', date: null },
+      { id: 'e1', venueId: 'neumos', title: 'Tonight', startsAt: '2026-09-14T02:00:00.000Z', endsAt: null, date: null },
+      { id: 'e2', venueId: 'neumos', title: 'Tomorrow', startsAt: '2026-09-16T02:00:00.000Z', endsAt: null, date: null },
     ]
     expect(eventIsTonight(rows[0], now)).toBe(true)
     expect(listEventsTonight(rows, now).map((row) => row.id)).toEqual(['e1'])
+  })
+
+  it('keeps a listed end time and does not invent a duration', () => {
+    const [withEnd, withoutEnd] = catalogEventsToVenueEvents([
+      { id: 'e1', venueId: 'neumos', title: 'Late set', startsAt: '2026-09-14T04:00:00.000Z', endsAt: '2026-09-14T06:00:00.000Z', date: null },
+      { id: 'e2', venueId: 'neumos', title: 'Open jam', startsAt: '2026-09-14T05:00:00.000Z', endsAt: null, date: null },
+    ])
+    expect(withEnd.endTime).toBe('2026-09-14T06:00:00.000Z')
+    expect(withoutEnd.endTime).toBe('2026-09-14T05:00:00.000Z')
   })
 })

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { useAppState, ALL_USERS } from '@/hooks/use-app-state'
+import { useAppState } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useNavigate } from 'react-router-dom'
@@ -16,6 +16,8 @@ const IntegrationHub = lazy(() => import('@/components/IntegrationHub').then(m =
 const ModerationQueuePage = lazy(() => import('@/components/ModerationQueuePage').then(m => ({ default: m.ModerationQueuePage })))
 const NightPlannerPage = lazy(() => import('@/components/NightPlannerPage').then(m => ({ default: m.NightPlannerPage })))
 const OwnerDashboardPage = lazy(() => import('@/components/OwnerDashboardPage').then(m => ({ default: m.OwnerDashboardPage })))
+const PersonalChallengesPage = lazy(() => import('@/components/PersonalChallengesPage').then(m => ({ default: m.PersonalChallengesPage })))
+const ParkedTicketsPage = lazy(() => import('@/components/ParkedTicketsPage').then(m => ({ default: m.ParkedTicketsPage })))
 
 const pageFallback = <div className="min-h-screen bg-background flex items-center justify-center"><p className="text-muted-foreground">Loading...</p></div>
 
@@ -26,15 +28,20 @@ export function SubPageRouter() {
   const { updateProfile } = useSupabaseAuth()
   const {
     subPage, setSubPage,
-    currentUser, moderatedPulses, venues, crews, crewCheckIns,
-    events, playlists, pulses, contentReports,
-    userLocation, integrationVenue, setIntegrationVenue,
+    currentUser, moderatedPulses, venues, visibleVenues, crews, crewCheckIns,
+    events, playlists, pulses, pulsesWithUsers, contentReports,
+    userLocation, followedVenues, integrationVenue, setIntegrationVenue,
     integrationsEnabled, setSelectedVenue, setSimulatedLocation,
     setCrews, setCrewCheckIns, setPlaylists,
     setContentReports,
   } = state
 
   if (!subPage || !currentUser || !venues) return null
+
+  const catalogVenues = visibleVenues.length > 0 ? visibleVenues : venues
+  const people = Array.from(
+    new Map((pulsesWithUsers || []).map((pulse) => [pulse.user.id, pulse.user])).values(),
+  )
 
   const config: Record<string, () => ReactNode> = {
     achievements: () => (
@@ -47,14 +54,14 @@ export function SubPageRouter() {
     events: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <EventsPage venues={venues} events={events || []} currentUserId={currentUser.id} onBack={() => navigate('/profile')} onEventUpdate={handleEventsUpdate} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
+          <EventsPage venues={catalogVenues} events={events || []} currentUserId={currentUser.id} onBack={() => navigate('/profile')} onEventUpdate={handleEventsUpdate} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
         </Suspense>
       </>
     ),
     crews: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <CrewPage currentUser={currentUser} allUsers={ALL_USERS} crews={crews || []} crewCheckIns={crewCheckIns || []} venues={venues} onBack={() => navigate('/profile')} onCrewsUpdate={setCrews} onCheckInsUpdate={setCrewCheckIns} />
+          <CrewPage currentUser={currentUser} allUsers={people} crews={crews || []} crewCheckIns={crewCheckIns || []} venues={catalogVenues} onBack={() => navigate('/profile')} onCrewsUpdate={setCrews} onCheckInsUpdate={setCrewCheckIns} />
         </Suspense>
       </>
     ),
@@ -68,7 +75,7 @@ export function SubPageRouter() {
     neighborhoods: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <NeighborhoodView venues={venues} pulses={moderatedPulses} onBack={() => navigate('/profile')} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
+          <NeighborhoodView venues={catalogVenues} pulses={moderatedPulses} onBack={() => navigate('/profile')} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
         </Suspense>
       </>
     ),
@@ -96,7 +103,7 @@ export function SubPageRouter() {
     'owner-dashboard': () => (
       <>
         <Suspense fallback={pageFallback}>
-          <OwnerDashboardPage currentUser={currentUser} venues={venues} pulses={pulses || []} onBack={() => navigate('/profile')} />
+          <OwnerDashboardPage currentUser={currentUser} venues={catalogVenues} pulses={pulses || []} onBack={() => navigate('/profile')} />
         </Suspense>
       </>
     ),
@@ -105,14 +112,34 @@ export function SubPageRouter() {
         <Suspense fallback={pageFallback}>
           <NightPlannerPage
             currentUser={currentUser}
-            allUsers={ALL_USERS}
-            venues={venues}
+            allUsers={people}
+            venues={catalogVenues}
             pulses={pulses || []}
             crews={crews || []}
             userLocation={userLocation}
             onBack={() => navigate('/profile')}
             onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }}
           />
+        </Suspense>
+      </>
+    ),
+    challenges: () => (
+      <>
+        <Suspense fallback={pageFallback}>
+          <PersonalChallengesPage
+            currentUserId={currentUser.id}
+            pulses={pulses || []}
+            followedVenueIds={followedVenues.map((venue) => venue.id)}
+            venues={catalogVenues}
+            onBack={() => navigate('/profile')}
+          />
+        </Suspense>
+      </>
+    ),
+    'my-tickets': () => (
+      <>
+        <Suspense fallback={pageFallback}>
+          <ParkedTicketsPage onBack={() => navigate('/profile')} />
         </Suspense>
       </>
     ),
