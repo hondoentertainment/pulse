@@ -7,11 +7,12 @@ import {
   generateNightPlan,
   getTotalEstimatedSpend,
   PLANNER_VIBES,
+  resolvePlannerStartLocation,
   VENUE_TYPES,
 } from '@/lib/night-planner'
 import type { NightPlan, PlanStop, PlanPreferences } from '@/lib/night-planner'
 import { LivePlanTracker } from '@/components/LivePlanTracker'
-import { CaretLeft, UsersThree, Sparkle, CurrencyDollar, Clock, ArrowsClockwise, LockSimple, ShareNetwork, Car, PersonSimpleWalk, ChatCircleDots, ShieldCheck } from '@phosphor-icons/react'
+import { CaretLeft, UsersThree, Sparkle, CurrencyDollar, Clock, ArrowsClockwise, LockSimple, ShareNetwork, Car, PersonSimpleWalk, ShieldCheck } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Slider } from '@/components/ui/slider'
 import { Separator } from '@/components/ui/separator'
@@ -51,6 +52,7 @@ export function NightPlannerPage({
   const [generatedPlan, setGeneratedPlan] = useState<NightPlan | null>(null)
   const [lockedStops, setLockedStops] = useState<Set<number>>(new Set())
   const [showTracker, setShowTracker] = useState(false)
+  const [startedFromCatalog, setStartedFromCatalog] = useState(false)
 
   const userCrews = useMemo(
     () => getUserCrews(crews, currentUser.id),
@@ -105,7 +107,12 @@ export function NightPlannerPage({
   }
 
   const handleGenerate = () => {
-    const location = userLocation ?? { lat: 40.7128, lng: -74.006 }
+    const location = resolvePlannerStartLocation(userLocation, venues)
+    if (!location) return
+    const usedCatalogStart = !userLocation
+      || location.lat !== userLocation.lat
+      || location.lng !== userLocation.lng
+    setStartedFromCatalog(usedCatalogStart)
 
     const preferences: PlanPreferences = {
       vibes: selectedVibes,
@@ -486,6 +493,11 @@ export function NightPlannerPage({
                   <p className="text-muted-foreground text-sm">
                     {generatedPlan.stops.length} stops &middot; {groupSize} people &middot; ~${getTotalEstimatedSpend(generatedPlan)}/person
                   </p>
+                  {startedFromCatalog && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      ETAs start from this city because your location is outside it.
+                    </p>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <motion.button
@@ -519,6 +531,7 @@ export function NightPlannerPage({
                     <StopCard
                       stop={stop}
                       index={i}
+                      venues={venues}
                       isLocked={lockedStops.has(i)}
                       onToggleLock={() => handleToggleLock(i)}
                       onVenueClick={() => {
@@ -572,6 +585,7 @@ export function NightPlannerPage({
 function StopCard({
   stop,
   index,
+  venues,
   isLocked,
   onToggleLock,
   onVenueClick,
@@ -579,6 +593,7 @@ function StopCard({
 }: {
   stop: PlanStop
   index: number
+  venues: Venue[]
   isLocked: boolean
   onToggleLock: () => void
   onVenueClick: () => void
@@ -598,7 +613,10 @@ function StopCard({
     latenight: 'from-indigo-500/20 to-violet-500/20 border-indigo-500/20',
   }
 
-  const energyConfig = ENERGY_CONFIG[stop.energyPrediction]
+  const venue = venues.find((row) => row.id === stop.venueId)
+  const energyConfig = (venue?.pulseScore ?? 0) > 0
+    ? ENERGY_CONFIG[stop.energyPrediction]
+    : { color: '#94a3b8', label: 'No live forecast', emoji: '' }
 
   return (
     <motion.div
@@ -645,7 +663,7 @@ function StopCard({
             </span>
             <span className="flex items-center gap-1">
               <CurrencyDollar size={14} />
-              ~${stop.estimatedSpend}
+              Budget ~${stop.estimatedSpend}
             </span>
           </div>
 
@@ -665,10 +683,6 @@ function StopCard({
               </span>
             )}
             <span className="inline-flex items-center gap-1 rounded-full bg-card/60 px-2 py-0.5 text-xs text-muted-foreground">
-              <ChatCircleDots size={12} />
-              {stop.groupVote.yes} yes{stop.groupVote.maybe > 0 ? ` • ${stop.groupVote.maybe} maybe` : ''}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-card/60 px-2 py-0.5 text-xs text-muted-foreground">
               <Car size={12} />
               ETA {stop.etaMinutes}m
             </span>
@@ -680,7 +694,7 @@ function StopCard({
             )}
             <span className="inline-flex items-center gap-1 rounded-full bg-card/60 px-2 py-0.5 text-xs text-muted-foreground">
               <ShieldCheck size={12} />
-              Entry {stop.entryConfidence}%
+              {stop.entryConfidence == null ? 'Door unknown' : `Entry ${stop.entryConfidence}%`}
             </span>
           </div>
         </div>

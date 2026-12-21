@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { PickRow } from '@/lib/discovery'
+import { markMapInteractive } from '@/lib/cold-start'
 
 export default function StreetMap({
   rows,
@@ -38,6 +39,7 @@ export default function StreetMap({
       .on('tileload', () => {
         errors = 0
         setFailed(false)
+        markMapInteractive()
       })
       .addTo(m)
     const observer = new ResizeObserver(() => m.invalidateSize())

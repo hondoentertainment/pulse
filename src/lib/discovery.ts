@@ -173,11 +173,11 @@ export function rankCity(
         (e) => e.startsAt && Math.abs(Date.parse(e.startsAt) - now.getTime()) <= 3600000,
       )
       const prediction = soon
-        ? 'Busier around showtime'
+        ? 'Show starts within an hour'
         : peak && local.weekend
-          ? 'Higher demand'
+          ? 'Weekend peak hours'
           : peak
-            ? 'Moderate demand'
+            ? 'Peak hours'
             : 'Off peak'
       const rank =
         (match ? 60 : 0) +

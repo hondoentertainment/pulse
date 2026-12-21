@@ -14,6 +14,7 @@ import type {
   GeolocationOptions,
   GeolocationPosition,
   HapticStyle,
+  PushNotificationActionPayload,
   PushRegistrationResult,
   ShareOptions,
 } from './types'
@@ -31,8 +32,8 @@ interface PushModule {
 
 interface GeolocationModule {
   Geolocation: {
-    checkPermissions: () => Promise<{ location: string }>
-    requestPermissions: () => Promise<{ location: string }>
+    checkPermissions: () => Promise<{ location: string; coarseLocation?: string }>
+    requestPermissions: () => Promise<{ location: string; coarseLocation?: string }>
     getCurrentPosition: (opts: {
       enableHighAccuracy?: boolean
       maximumAge?: number
@@ -68,9 +69,28 @@ interface HapticsModule {
     impact: (opts: { style: string }) => Promise<void>
     notification: (opts: { type: string }) => Promise<void>
     selectionStart: () => Promise<void>
+    selectionChanged?: () => Promise<void>
   }
   ImpactStyle: { Light: string; Medium: string; Heavy: string }
   NotificationType: { Success: string; Warning: string; Error: string }
+}
+
+interface PreferencesModule {
+  Preferences: {
+    set: (opts: { key: string; value: string }) => Promise<void>
+    get: (opts: { key: string }) => Promise<{ value: string | null }>
+    remove: (opts: { key: string }) => Promise<void>
+  }
+}
+
+interface AppModule {
+  App: {
+    getLaunchUrl: () => Promise<{ url?: string } | undefined>
+    addListener: (
+      evt: string,
+      cb: (event: Record<string, unknown>) => void,
+    ) => Promise<{ remove?: () => void }>
+  }
 }
 
 // ── Push ─────────────────────────────────────────────────────────────
@@ -101,19 +121,20 @@ async function pushRegister(): Promise<PushRegistrationResult> {
         }
       }, 10000)
 
-      PushNotifications.addListener('registration', (t: { value: string }) => {
+      void PushNotifications.addListener('registration', (t: unknown) => {
         if (resolved) return
         resolved = true
         clearTimeout(timeout)
-        resolve(t.value)
+        const val = (t as { value?: string } | null)?.value ?? null
+        resolve(val)
       })
-      PushNotifications.addListener('registrationError', () => {
+      void PushNotifications.addListener('registrationError', () => {
         if (resolved) return
         resolved = true
         clearTimeout(timeout)
         resolve(null)
       })
-      PushNotifications.register()
+      void PushNotifications.register()
     })
 
     return {
@@ -137,15 +158,59 @@ async function pushUnregister(): Promise<void> {
   }
 }
 
+async function addPushNotificationActionListener(
+  cb: (payload: PushNotificationActionPayload) => void,
+): Promise<() => void> {
+  if (!isNative()) return () => undefined
+  try {
+    const { PushNotifications } = await loadNativeModule<PushModule>('@capacitor/push-notifications')
+    const handle = await PushNotifications.addListener('pushNotificationActionPerformed', (event: unknown) => {
+      const action = event as { actionId?: string; notification?: { data?: Record<string, unknown> } } | null
+      cb({
+        actionId: action?.actionId,
+        data: action?.notification?.data ?? {},
+      })
+    })
+    return () => {
+      handle.remove?.()
+    }
+  } catch (err) {
+    console.warn('[platform] push action listener failed', err)
+    return () => undefined
+  }
+}
+
 // ── Geolocation ──────────────────────────────────────────────────────
+async function requestLocationPermission(): Promise<boolean> {
+  if (!isNative()) {
+    if (typeof navigator === 'undefined') return false
+    try {
+      const result = await navigator.permissions?.query({ name: 'geolocation' as PermissionName })
+      return result ? result.state !== 'denied' : true
+    } catch {
+      return true
+    }
+  }
+  try {
+    const { Geolocation } = await loadNativeModule<GeolocationModule>('@capacitor/geolocation')
+    const current = await Geolocation.checkPermissions()
+    if (current.location === 'granted' || current.coarseLocation === 'granted') return true
+    const req = await Geolocation.requestPermissions()
+    return req.location === 'granted' || req.coarseLocation === 'granted'
+  } catch (err) {
+    console.warn('[platform] requestLocationPermission failed', err)
+    return false
+  }
+}
+
 async function getCurrentPosition(opts: GeolocationOptions = {}): Promise<GeolocationPosition | null> {
   if (isNative()) {
     try {
       const { Geolocation } = await loadNativeModule<GeolocationModule>('@capacitor/geolocation')
       const perm = await Geolocation.checkPermissions()
-      if (perm.location !== 'granted') {
+      if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') {
         const req = await Geolocation.requestPermissions()
-        if (req.location !== 'granted') return null
+        if (req.location !== 'granted' && req.coarseLocation !== 'granted') return null
       }
       const pos = await Geolocation.getCurrentPosition({
         enableHighAccuracy: opts.enableHighAccuracy ?? true,
@@ -341,8 +406,6 @@ async function share(opts: ShareOptions): Promise<boolean> {
 async function haptics(style: HapticStyle = 'light'): Promise<void> {
   if (isNative()) {
     try {
-      // Capacitor's Haptics plugin is optional — we fall back to Web Vibration
-      // if not present on the device.
       const mod = await loadNativeModule<HapticsModule>('@capacitor/haptics').catch(() => null)
       if (!mod) throw new Error('haptics plugin missing')
       const { Haptics, ImpactStyle, NotificationType } = mod
@@ -360,6 +423,9 @@ async function haptics(style: HapticStyle = 'light'): Promise<void> {
         case 'error':
           return Haptics.notification({ type: NotificationType.Error })
         case 'selection':
+          if (typeof Haptics.selectionChanged === 'function') {
+            return Haptics.selectionChanged()
+          }
           return Haptics.selectionStart()
       }
     } catch {
@@ -369,12 +435,105 @@ async function haptics(style: HapticStyle = 'light'): Promise<void> {
 
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
     const pattern: number | number[] =
-      style === 'heavy' ? 50 : style === 'medium' ? 25 : style === 'success' ? [10, 50, 20] : 10
+      style === 'heavy'
+        ? 50
+        : style === 'medium'
+          ? 25
+          : style === 'success'
+            ? [10, 50, 20]
+            : style === 'error'
+              ? [50, 30, 50]
+              : style === 'selection'
+                ? 5
+                : 10
     try {
       navigator.vibrate(pattern)
     } catch {
       /* no-op */
     }
+  }
+}
+
+// ── Preferences (App Group bridge on iOS) ────────────────────────────
+async function preferencesSet(key: string, value: string): Promise<boolean> {
+  if (!isNative()) return false
+  try {
+    const { Preferences } = await loadNativeModule<PreferencesModule>('@capacitor/preferences')
+    await Preferences.set({ key, value })
+    return true
+  } catch (err) {
+    console.warn('[platform] preferencesSet failed', err)
+    return false
+  }
+}
+
+async function preferencesGet(key: string): Promise<string | null> {
+  if (!isNative()) return null
+  try {
+    const { Preferences } = await loadNativeModule<PreferencesModule>('@capacitor/preferences')
+    const res = await Preferences.get({ key })
+    return res.value ?? null
+  } catch {
+    return null
+  }
+}
+
+async function preferencesRemove(key: string): Promise<void> {
+  if (!isNative()) return
+  try {
+    const { Preferences } = await loadNativeModule<PreferencesModule>('@capacitor/preferences')
+    await Preferences.remove({ key })
+  } catch {
+    /* no-op */
+  }
+}
+
+// ── App lifecycle ────────────────────────────────────────────────────
+async function getLaunchUrl(): Promise<string | null> {
+  if (!isNative()) return null
+  try {
+    const { App } = await loadNativeModule<AppModule>('@capacitor/app')
+    const launch = await App.getLaunchUrl()
+    return typeof launch?.url === 'string' && launch.url ? launch.url : null
+  } catch {
+    return null
+  }
+}
+
+async function addUrlOpenListener(cb: (url: string) => void): Promise<() => void> {
+  if (!isNative()) return () => undefined
+  try {
+    const { App } = await loadNativeModule<AppModule>('@capacitor/app')
+    const handle = await App.addListener('appUrlOpen', (event) => {
+      if (typeof event.url === 'string' && event.url) cb(event.url)
+    })
+    return () => {
+      handle.remove?.()
+    }
+  } catch (err) {
+    console.warn('[platform] addUrlOpenListener failed', err)
+    return () => undefined
+  }
+}
+
+async function addStateChangeListener(cb: (state: { isActive: boolean }) => void): Promise<() => void> {
+  if (!isNative()) {
+    if (typeof document === 'undefined') return () => undefined
+    const handler = () => cb({ isActive: document.visibilityState === 'visible' })
+    document.addEventListener('visibilitychange', handler)
+    return () => document.removeEventListener('visibilitychange', handler)
+  }
+  try {
+    const { App } = await loadNativeModule<AppModule>('@capacitor/app')
+    const handle = await App.addListener('appStateChange', (event) => {
+      cb({ isActive: Boolean(event.isActive) })
+    })
+    return () => {
+      handle.remove?.()
+    }
+  } catch (err) {
+    console.warn('[platform] addStateChangeListener failed', err)
+    return () => undefined
   }
 }
 
@@ -385,13 +544,25 @@ export const Platform = {
   push: {
     register: pushRegister,
     unregister: pushUnregister,
+    addNotificationActionListener: addPushNotificationActionListener,
   },
   geolocation: {
+    requestPermission: requestLocationPermission,
     getCurrentPosition,
     watchPosition,
   },
   camera: {
     pick: cameraPick,
+  },
+  preferences: {
+    set: preferencesSet,
+    get: preferencesGet,
+    remove: preferencesRemove,
+  },
+  app: {
+    getLaunchUrl,
+    addUrlOpenListener,
+    addStateChangeListener,
   },
   share,
   haptics,

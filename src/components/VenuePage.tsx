@@ -90,7 +90,6 @@ import {
   type VenueLiveData,
   type LiveReport,
 } from '@/lib/live-intelligence'
-import { seedVenueOperatorStatus } from '@/lib/venue-operator-live'
 import { hasSupabaseConfig } from '@/lib/supabase'
 import { fetchVenueLiveReportsFromSupabase, submitVenueLiveReportToSupabase } from '@/lib/supabase-api'
 import { queryClient } from '@/lib/query-client'
@@ -191,7 +190,7 @@ export function VenuePage({
   hereNow,
   presenceData,
   onOpenPresence,
-  onOpenIntegrations,
+  onOpenIntegrations: _onOpenIntegrations,
   onLoadMoreVenuePulses,
   hasMoreVenuePulses,
   isLoadingMoreVenuePulses,
@@ -296,11 +295,9 @@ export function VenuePage({
   }, [serverLiveReports, venue.id])
 
   useEffect(() => {
-    // Seed demo data on first load for this venue
     if (!hasSupabaseConfig) seedDemoReports([venue.id])
-    seedVenueOperatorStatus(venue.id, venue.name)
     refreshLiveData()
-  }, [venue.id, venue.name, refreshLiveData])
+  }, [venue.id, refreshLiveData])
 
   useEffect(() => {
     refreshLiveData()
@@ -410,7 +407,6 @@ export function VenuePage({
   const directionsAction = actionCtas.find(action => action.id === 'directions')
   const rideAction = actionCtas.find(action => action.id === 'ride')
   const reserveAction = actionCtas.find(action => action.id === 'reserve')
-  const ticketAction = actionCtas.find(action => action.id === 'tickets')
 
   const launchVenueAction = (action: VenueActionCta) => {
     if (action.kind === 'status') {
@@ -521,13 +517,13 @@ export function VenuePage({
 
   return (
     <div className={fromShare
-      ? 'min-h-screen bg-background pb-[calc(16rem+env(safe-area-inset-bottom,0px))]'
-      : 'min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'}>
+      ? 'min-h-[100dvh] bg-background pb-[calc(16rem+env(safe-area-inset-bottom,0px))]'
+      : 'min-h-[100dvh] bg-background pb-[calc(5rem+env(safe-area-inset-bottom,0px))]'}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="mx-auto max-w-2xl space-y-3 px-4 pb-6 pt-6"
+        className="mx-auto max-w-2xl space-y-3 px-4 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))]"
       >
         <div>
           <button
@@ -718,9 +714,9 @@ export function VenuePage({
                 {formatDistance(distance, unitSystem)} away
               </p>
             )}
-            {locationName && (
+            {(venue.city || locationName) && (
               <p className="text-xs text-muted-foreground">
-                {locationName}
+                {[venue.city, venue.state].filter(Boolean).join(', ') || locationName}
                 {hasRealtimeLocation ? ' · LIVE' : ''}
               </p>
             )}
@@ -790,20 +786,18 @@ export function VenuePage({
           />
         )}
 
-        {(venue.location.address || venue.phone || venue.website || venue.hours) && (
+        {(
           <>
             <Card className="p-4 space-y-4 bg-card border-border">
               <h3 className="text-lg font-bold">Venue Details</h3>
 
-              {venue.location.address && (
-                <div className="flex items-start gap-3">
-                  <MapPin size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-muted-foreground">Address</p>
-                    <p className="text-sm">{venue.location.address}</p>
-                  </div>
+              <div className="flex items-start gap-3">
+                <MapPin size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-muted-foreground">Address</p>
+                  <p className="text-sm">{venue.location.address || 'Street address not listed'}</p>
                 </div>
-              )}
+              </div>
 
               {venue.phone && (
                 <div className="flex items-start gap-3">
@@ -837,11 +831,11 @@ export function VenuePage({
                 </div>
               )}
 
-              {venue.hours && (
-                <div className="flex items-start gap-3">
-                  <Clock size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-muted-foreground mb-2">Hours</p>
+              <div className="flex items-start gap-3">
+                <Clock size={20} weight="fill" className="text-accent mt-0.5 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-muted-foreground mb-2">Hours</p>
+                  {venue.hours ? (
                     <div className="space-y-1.5">
                       {Object.entries(venue.hours).map(([day, hours]) => {
                         const currentDay = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase()
@@ -862,9 +856,11 @@ export function VenuePage({
                         )
                       })}
                     </div>
-                  </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Hours not listed</p>
+                  )}
                 </div>
-              )}
+              </div>
             </Card>
 
             <Separator />
@@ -924,16 +920,6 @@ export function VenuePage({
 
         <VenueActionPanel actions={actionCtas} onAction={launchVenueAction} />
 
-        {onOpenIntegrations && (
-          <Button
-            variant="outline"
-            onClick={onOpenIntegrations}
-            className="w-full border-border text-muted-foreground hover:border-primary/30 hover:text-foreground"
-          >
-            More Partner Links
-          </Button>
-        )}
-
         {/* Live Venue Intelligence Panel */}
         {liveData && (
           <VenueLivePanel
@@ -954,13 +940,7 @@ export function VenuePage({
           }}
           onRide={() => rideAction && launchVenueAction(rideAction)}
           onReserve={() => {
-            if (reserveAction) {
-              launchVenueAction(reserveAction)
-              return
-            }
-            if (ticketAction) {
-              launchVenueAction(ticketAction)
-            }
+            if (reserveAction) launchVenueAction(reserveAction)
           }}
           onWatchSurge={() => {
             const watchAction = actionCtas.find(action => action.id === 'surge_watch')
@@ -969,13 +949,14 @@ export function VenuePage({
           onSave={onToggleFavorite}
           isSaved={isFavorite}
           isWatchingSurge={isWatchingSurge}
-          canReserve={Boolean(reserveAction || ticketAction)}
+          canReserve={Boolean(reserveAction)}
         />
 
         {/* Phase 2: Activity Stream */}
         <VenueActivityStream
           venueId={venue.id}
           venueName={venue.name}
+          pulses={venuePulses}
         />
 
         <Separator />

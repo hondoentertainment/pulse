@@ -12,6 +12,10 @@ import { dirname, join, relative, resolve } from 'node:path'
 
 const NODE_EXT = /\.(?:js|mjs|cjs|json|node|wasm)$/
 
+function toPosix(value) {
+  return String(value).split('\\').join('/')
+}
+
 export function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 }
@@ -103,7 +107,7 @@ export function collectApiEsmGraph(root) {
     const file = queue.pop()
     if (!file || seen.has(file)) continue
     seen.add(file)
-    const from = relative(root, file)
+    const from = toPosix(relative(root, file))
     for (const spec of relativeImportSpecifiers(readFileSync(file, 'utf8'))) {
       edges.push({ from, spec })
       if (specifierNeedsNodeExtension(spec)) offenders.push(`${from} → ${spec}`)
@@ -119,8 +123,8 @@ export function collectApiEsmGraph(root) {
   }
 
   return {
-    files: [...seen].map((file) => relative(root, file)).sort(),
-    entries: starts.filter((file) => isApiFunctionEntry(apiRoot, file)).map((file) => relative(root, file)).sort(),
+    files: [...seen].map((file) => toPosix(relative(root, file))).sort(),
+    entries: starts.filter((file) => isApiFunctionEntry(apiRoot, file)).map((file) => toPosix(relative(root, file))).sort(),
     edges,
     offenders,
     unresolved,

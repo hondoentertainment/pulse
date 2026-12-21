@@ -47,7 +47,7 @@ export interface PlanStop {
   groupVote: { yes: number; maybe: number; no: number }
   etaMinutes: number
   rideSplitEstimate: number
-  entryConfidence: number
+  entryConfidence: number | null
   pivotRisk: 'low' | 'medium' | 'high'
   locked?: boolean
 }
@@ -114,6 +114,24 @@ const VIBE_CATEGORY_MAP: Record<string, string[]> = {
   birthday: ['nightclub', 'bar', 'restaurant', 'karaoke'],
   lowkey: ['brewery', 'lounge', 'cafe', 'bar'],
   rooftop: ['bar', 'lounge', 'restaurant'],
+}
+
+/** Same radius the map uses: GPS outside this city is not a local start. */
+export const PLANNER_NEAR_MILES = 30
+
+export function resolvePlannerStartLocation(
+  userLocation: { lat: number; lng: number } | null | undefined,
+  venues: Array<Pick<Venue, 'location'>>,
+): { lat: number; lng: number } | null {
+  const catalogAnchor = venues[0]
+    ? { lat: venues[0].location.lat, lng: venues[0].location.lng }
+    : null
+  if (!catalogAnchor) return userLocation ?? null
+  if (!userLocation) return catalogAnchor
+  const nearCatalog = venues.slice(0, 40).some((venue) => (
+    haversine(userLocation.lat, userLocation.lng, venue.location.lat, venue.location.lng) <= PLANNER_NEAR_MILES
+  ))
+  return nearCatalog ? userLocation : catalogAnchor
 }
 
 /**
@@ -203,7 +221,7 @@ export function generateNightPlan(
       ? estimateRideCost(transit.duration, transit.mode) / Math.max(1, groupSize)
       : 0
     const entryConfidence = estimateEntryConfidence(venue, prediction.predictedEnergyLevel)
-    const pivotRisk = entryConfidence < 45 ? 'high' : entryConfidence < 65 ? 'medium' : 'low'
+    const pivotRisk = entryConfidence == null ? 'medium' : entryConfidence < 45 ? 'high' : entryConfidence < 65 ? 'medium' : 'low'
 
     return {
       venueId: venue.id,
@@ -484,7 +502,8 @@ function estimateGroupVote(
   return { yes, maybe, no }
 }
 
-function estimateEntryConfidence(venue: Venue, predictedEnergy: EnergyRating): number {
+function estimateEntryConfidence(venue: Venue, predictedEnergy: EnergyRating): number | null {
+  if ((venue.pulseScore ?? 0) <= 0) return null
   const energyValue = ENERGY_VALUES[predictedEnergy]
   const velocity = Math.max(0, venue.scoreVelocity ?? 0)
   return Math.max(

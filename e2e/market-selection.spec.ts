@@ -15,6 +15,7 @@ test('selects one U.S. city and preserves it across refresh and tabs', async ({ 
   await expect(page.getByRole('region', { name: 'Street map' })).toBeVisible()
   await expect(city).toHaveValue('portland')
   await city.selectOption('aurora')
+  await page.getByRole('searchbox', { name: /Search venues and events/i }).fill('Aurora Fox')
   await expect(page.getByRole('button', {name:/Open Aurora Fox/})).toBeVisible()
   await page.getByTestId('tab-Tonight').click()
   await expect(city).toHaveValue('aurora')

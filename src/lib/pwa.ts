@@ -4,6 +4,7 @@
  * Service worker registration, install prompt management,
  * push notification helpers, and camera/media picker integration.
  */
+import { getPlatformName, isNative } from './platform/detect'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
@@ -63,18 +64,26 @@ export async function showInstallPrompt(): Promise<boolean> {
  * Detect current install state.
  */
 export function getInstallState(): InstallPromptState {
+  const native = isNative()
   const isInstalled =
+    native ||
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as unknown as { standalone?: boolean }).standalone === true
 
+  const nativeName = native ? getPlatformName() : null
   const ua = navigator.userAgent.toLowerCase()
+  const isIpadOs =
+    /macintosh/.test(ua) &&
+    typeof navigator.maxTouchPoints === 'number' &&
+    navigator.maxTouchPoints > 1
+
   let platform: InstallPromptState['platform'] = 'unknown'
-  if (/iphone|ipad|ipod/.test(ua)) platform = 'ios'
-  else if (/android/.test(ua)) platform = 'android'
+  if (nativeName === 'ios' || /iphone|ipad|ipod/.test(ua) || isIpadOs) platform = 'ios'
+  else if (nativeName === 'android' || /android/.test(ua)) platform = 'android'
   else if (/win|mac|linux/.test(ua)) platform = 'desktop'
 
   return {
-    canInstall: !!deferredPrompt,
+    canInstall: !native && !!deferredPrompt,
     isInstalled,
     platform,
   }

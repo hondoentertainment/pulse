@@ -25,6 +25,16 @@ const GENERIC_NAMES = new Set([
   'unnamed',
 ])
 
+const CHAIN_NAME =
+  /\b(applebee'?s|olive garden|chili'?s|ihop|denny'?s|buffalo wild wings|tgi friday'?s?|outback steakhouse|red lobster|applebee)\b/i
+
+const NON_NIGHTLIFE_NAME = /\b(museum|aquarium|zoo|library|church|hospital|diner|pizza|fitness|yoga|pilates)\b/i
+const DANCE_SCHOOL_NAME = /\b(dance school|school of dance|dance academy|dance studios?|dancing school|dance cent(?:er|re)|dancer'?s studio|dance conservatory|flamenco conservatory|conservatory of flamenco|academia de arte|dance company|dance project|dance directions|dance makers|dance with me|northwest dance|art of dance|vip dance|k&r dance|performing arts studio|performance arts studio|hula studio|studio of movemint|studio gaga|kast academy|balance dance|ballet)\b/i
+const NIGHTLIFE_EXCEPTION = /\b(bar|saloon|pub|club|theatre|theater|ballroom|lounge|brewery|brewing|beer|disco|nightclub)\b/i
+const DANCE_HALL_EXCEPTION = /\b(bar|saloon|pub|club|ballroom|lounge|brewery|brewing|beer|disco|nightclub|dancehall|dance hall|emporium|cabaret)\b/i
+const NIGHTCLUB_DANCE_SCHOOL = /\b(dance|dancing|ballet|flamenco|academy)\b/i
+const NON_NIGHTLIFE_CATEGORY = /^(restaurant|museum|aquarium|zoo|library)$/i
+
 export function hasValidSeattleCoords(venue: Pick<Venue, 'location'>): boolean {
   const lat = venue.location?.lat
   const lng = venue.location?.lng
@@ -60,7 +70,7 @@ export function hasValidCatalogCoords(
     return lat >= box.minLat && lat <= box.maxLat && lng >= box.minLng && lng <= box.maxLng
   }
   if (!city) return hasValidSeattleCoords(venue)
-  return false
+  return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
 }
 
 export function isGenericVenueName(name: string | undefined): boolean {
@@ -92,9 +102,38 @@ export function neighborhoodTag(venue: Pick<Venue, 'neighborhood' | 'city'>): st
   return city || null
 }
 
+export function isNightlifeLeftover(venue: Pick<Venue, 'name' | 'category'>): boolean {
+  const name = (venue.name ?? '').trim()
+  const category = (venue.category ?? '').trim()
+  if (CHAIN_NAME.test(name)) return true
+  if (NON_NIGHTLIFE_CATEGORY.test(category) && !NIGHTLIFE_EXCEPTION.test(name)) return true
+  if (NON_NIGHTLIFE_NAME.test(name) && !NIGHTLIFE_EXCEPTION.test(name)) return true
+  if (DANCE_SCHOOL_NAME.test(name) && !DANCE_HALL_EXCEPTION.test(name)) return true
+  if (/^nightclub$/i.test(category) && NIGHTCLUB_DANCE_SCHOOL.test(name) && !DANCE_HALL_EXCEPTION.test(name)) return true
+  return false
+}
+
+/** Hand-picked Launch rooms stay rankable even when tagged Restaurant. */
+export function isHandPickedLaunchRoom(
+  venue: Pick<Venue, 'id'> & { catalogSlug?: string },
+): boolean {
+  const keys = [venue.id, venue.catalogSlug ?? '']
+  return keys.some((key) => (
+    key.startsWith('venue-')
+    || key.startsWith('sea-')
+    || key.startsWith('pdx-')
+    || key.startsWith('sf-')
+    || key.startsWith('a0000000-0000-4000-8000-')
+    || key.startsWith('c0000000-0000-4000-8000-')
+    || key.startsWith('d0000000-0000-4000-8000-')
+    || key.startsWith('e0000000-0000-4000-8000-')
+  ))
+}
+
 export function isObviouslyBadPin(venue: Venue): boolean {
   if (!hasValidCatalogCoords(venue)) return true
   if (isGenericVenueName(venue.name)) return true
+  if (isNightlifeLeftover(venue) && !isHandPickedLaunchRoom(venue)) return true
   return false
 }
 
@@ -125,13 +164,38 @@ export function isSoftDuplicateOfCurated(
   })
 }
 
+export function isSoftDuplicateName(
+  venue: Venue,
+  kept: Venue[],
+  maxMiles: number = OSM_DEDUPE_MILES,
+): boolean {
+  const name = normalizeName(venue.name)
+  if (!name) return false
+  return kept.some((other) => {
+    if (other.id === venue.id) return false
+    const otherName = normalizeName(other.name)
+    if (!otherName) return false
+    const closeName = name === otherName || name.includes(otherName) || otherName.includes(name)
+    if (!closeName) return false
+    return calculateDistance(
+      venue.location.lat,
+      venue.location.lng,
+      other.location.lat,
+      other.location.lng,
+    ) <= maxMiles
+  })
+}
+
 export function filterTonightCatalog(venues: Venue[]): Venue[] {
   const curated = venues.filter((venue) => isCuratedVenue(venue) && hasValidCatalogCoords(venue))
-  return venues.filter((venue) => {
-    if (isObviouslyBadPin(venue)) return false
-    if (isSoftDuplicateOfCurated(venue, curated)) return false
-    return true
-  })
+  const kept: Venue[] = []
+  for (const venue of venues) {
+    if (isObviouslyBadPin(venue)) continue
+    if (isSoftDuplicateOfCurated(venue, curated)) continue
+    if (isSoftDuplicateName(venue, kept)) continue
+    kept.push(venue)
+  }
+  return kept
 }
 
 export interface CatalogQualityReport {

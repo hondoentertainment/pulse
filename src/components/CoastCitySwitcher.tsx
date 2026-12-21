@@ -16,7 +16,7 @@ export function CoastCitySwitcher({
       data-testid="coast-city-switcher"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-11 max-w-full rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
+      className="h-11 max-w-full rounded-xl border border-border bg-card px-3 text-base font-semibold text-foreground sm:text-sm"
     >
       {[...cities]
         .sort((a, b) => a.city.localeCompare(b.city))

@@ -20,10 +20,10 @@ How users move through Pulse. The app is venue + map only.
 
 | Path | Tab ID | Nav label | Component |
 |------|--------|-----------|-----------|
-| `/` or `/map` | `map` | Map | `InteractiveMap` + surging nearby |
-| `/trending` | `trending` | Trending | `TrendingTab` |
+| `/` or `/trending` | `trending` | Tonight | `CityDiscovery` |
+| `/map` | `map` | Map | `CityDiscovery` |
 | `/discover` | `discover` | Pulse | `DiscoverTab` |
-| `/notifications` | `notifications` | Friends | `NotificationFeed` |
+| `/notifications` | `notifications` | Friends | `FriendsTab` |
 | `/profile` | `profile` | You | `ProfileTab` |
 
 ### Sub-pages
@@ -39,8 +39,8 @@ How users move through Pulse. The app is venue + map only.
 | `/settings` | `settings` | `SettingsPage` |
 | `/integrations` | `integrations` | `IntegrationHub` |
 | `/moderation` | `moderation` | `ModerationQueuePage` |
-| `/challenges` | `challenges` | `ChallengeFeed` |
-| `/my-tickets` | `my-tickets` | `MyTicketsPage` |
+| `/challenges` | `challenges` | `PersonalChallengesPage` |
+| `/my-tickets` | `my-tickets` | `ParkedTicketsPage` |
 | `/night-planner` | `night-planner` | `NightPlannerPage` |
 
 ### Entity routes
@@ -52,6 +52,7 @@ How users move through Pulse. The app is venue + map only.
 | `/venue/:venueId/inbox` | `VenueInboxRoute` → `VenueInboxPage` (read-only tonight’s live reviews) |
 | `/admin/venues/:id/metadata` | `VenueMetadataRoute` |
 | `/ops` | `OpsQueuePage` (admin claims + report triage; ProtectedRoute) |
+| `/owner` | `OwnerWorkspace` (verified claim or staff; event publish) |
 | `/?here=:venueId` | Map tab focuses that pin (I’m here). Signed-in may open create. |
 
 ### Deep links (native)

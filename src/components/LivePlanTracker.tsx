@@ -3,7 +3,7 @@ import type { Venue, Pulse, User, EnergyRating } from '@/lib/types'
 import { ENERGY_CONFIG } from '@/lib/types'
 import type { NightPlan, SwapSuggestion } from '@/lib/night-planner'
 import { getCurrentStopIndex, adaptPlan, swapStop } from '@/lib/night-planner'
-import { CaretLeft, MapPin, Clock, Lightning, Warning, CheckCircle, Car, PersonSimpleWalk, ChatCircleDots, CurrencyDollar, ShieldCheck } from '@phosphor-icons/react'
+import { CaretLeft, MapPin, Clock, Lightning, Warning, CheckCircle, Car, PersonSimpleWalk, CurrencyDollar, ShieldCheck } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 
@@ -292,7 +292,9 @@ export function LivePlanTracker({
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <EnergyDot energy={liveEnergyScores[stop.venueId]?.energy ?? stop.energyPrediction} />
+                    {liveEnergyScores[stop.venueId]?.energy
+                      ? <EnergyDot energy={liveEnergyScores[stop.venueId].energy} />
+                      : <span className="text-[10px] text-muted-foreground">Unknown</span>}
                   </div>
                 </div>
               )
@@ -319,8 +321,8 @@ function TrackerStopCard({
   formatTime: (iso: string) => string
   onVenueClick: () => void
 }) {
-  const energy = liveEnergy?.energy ?? stop.energyPrediction
-  const energyConfig = ENERGY_CONFIG[energy]
+  const energy = liveEnergy?.energy
+  const energyConfig = energy ? ENERGY_CONFIG[energy] : { color: '#94a3b8', label: 'No live forecast', emoji: '' }
 
   const purposeLabels: Record<string, string> = {
     dinner: 'Dinner',
@@ -369,7 +371,7 @@ function TrackerStopCard({
       {/* Live Energy Indicator */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">
-          {liveEnergy ? 'Live Vibe:' : 'Predicted:'}
+          {liveEnergy ? 'Live Vibe:' : 'Status:'}
         </span>
         <div
           className="px-2.5 py-1 rounded-full text-xs font-medium"
@@ -386,12 +388,8 @@ function TrackerStopCard({
           </span>
         )}
         <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-muted-foreground">
-          <ChatCircleDots size={12} />
-          {stop.groupVote.yes} yes
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-muted-foreground">
           <ShieldCheck size={12} />
-          Entry {stop.entryConfidence}%
+          {stop.entryConfidence == null ? 'Door unknown' : `Entry ${stop.entryConfidence}%`}
         </span>
         {stop.rideSplitEstimate > 0 && (
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-muted-foreground">

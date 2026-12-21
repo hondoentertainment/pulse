@@ -17,13 +17,16 @@ vi.mock('@phosphor-icons/react', () => ({
   CircleNotch: () => <span />,
 }))
 
+const authState = {
+  signInWithOAuth: vi.fn(),
+  signInWithOtp: vi.fn(),
+  authError: null as string | null,
+  isLoading: false,
+  isPlaceholder: false,
+}
+
 vi.mock('@/hooks/use-supabase-auth', () => ({
-  useSupabaseAuth: () => ({
-    signInWithOAuth: vi.fn(),
-    signInWithOtp: vi.fn(),
-    authError: null,
-    isLoading: false,
-  }),
+  useSupabaseAuth: () => authState,
 }))
 
 vi.mock('@/lib/observability/analytics', () => ({
@@ -31,7 +34,21 @@ vi.mock('@/lib/observability/analytics', () => ({
 }))
 
 describe('AuthGate', () => {
+  it('hides sign-in actions when the backend is not configured', () => {
+    authState.isPlaceholder = true
+    render(
+      <MemoryRouter>
+        <AuthGate />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(AUTH_GATE_COPY.unconfigured)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: AUTH_GATE_COPY.magicLink })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: AUTH_GATE_COPY.browse })).toHaveAttribute('href', '/')
+    authState.isPlaceholder = false
+  })
+
   it('puts email first, explains why sign in, and keeps a map browse escape', () => {
+    authState.isPlaceholder = false
     render(
       <MemoryRouter>
         <AuthGate />

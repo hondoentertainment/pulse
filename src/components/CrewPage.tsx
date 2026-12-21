@@ -105,6 +105,11 @@ export function CrewPage({
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Select friends:</p>
               <div className="flex flex-wrap gap-2">
+                {friendUsers.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Friends appear after they pulse and you add them. You can still create a crew and invite later.
+                  </p>
+                )}
                 {friendUsers.map(u => (
                   <button
                     key={u.id}

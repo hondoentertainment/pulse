@@ -400,7 +400,7 @@ export function CreatePulseDialog({
               onChange={(e) => setCaption(e.target.value.slice(0, QUICK_PULSE_CAPTION_MAX))}
               maxLength={QUICK_PULSE_CAPTION_MAX}
               rows={3}
-              className="min-h-[72px] resize-none border-0 bg-transparent p-0 text-[14px] leading-5 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-0"
+              className="min-h-[72px] resize-none border-0 bg-transparent p-0 text-base leading-6 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-0 sm:text-[14px] sm:leading-5"
               aria-required="true"
               aria-describedby="create-pulse-caption-count create-pulse-location-proof"
             />

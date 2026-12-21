@@ -1,3 +1,5 @@
+import { getPlatformName } from './platform/detect'
+
 /**
  * Maps CTA — Apple Maps on iOS, Google Maps otherwise.
  * Uses existing venue lat/lng. No Mapbox key.
@@ -6,10 +8,18 @@
 export const MAPS_CTA = 'Open maps'
 
 export function isAppleMapsPlatform(
-  userAgent: string | null | undefined = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  userAgent?: string | null,
+  maxTouchPoints?: number,
 ): boolean {
-  const ua = userAgent ?? ''
-  return /iPhone|iPad|iPod/i.test(ua) || (/\bMacintosh\b/i.test(ua) && /Mobile/i.test(ua))
+  if (userAgent === undefined && getPlatformName() === 'ios') return true
+  const ua = userAgent ?? (typeof navigator === 'undefined' ? '' : navigator.userAgent)
+  if (/iPhone|iPad|iPod/i.test(ua)) return true
+  if (/\bMacintosh\b/i.test(ua)) {
+    if (/Mobile/i.test(ua)) return true
+    const touchPoints = maxTouchPoints ?? (typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0)
+    if (touchPoints > 1) return true
+  }
+  return false
 }
 
 export function appleMapsHref(input: {

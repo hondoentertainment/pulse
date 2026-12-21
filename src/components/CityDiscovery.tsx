@@ -23,6 +23,7 @@ import { venueMapsHref } from '@/lib/venue-maps'
 import { isOpenNow } from '@/lib/open-now'
 import { buildAuthPath } from '@/lib/auth-return-intent'
 import { resolveSelectedCoastCity } from '@/lib/coast-cities'
+import { isFeatureEnabled } from '@/lib/feature-flags'
 import { hasSupabaseConfig, supabase } from '@/lib/supabase'
 import { listCatalogEvents } from '@/lib/data/events'
 import { CoastCitySwitcher } from './CoastCitySwitcher'
@@ -84,6 +85,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     currentUser,
     isFavorite,
     setSelectedVenue,
+    catalogReady,
   } = useAppState()
   const { handleToggleFavorite, handleCreatePulse } = useAppHandlers()
   const { session, isPlaceholder } = useSupabaseAuth()
@@ -255,7 +257,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     setLimit(15)
   }, [mode, q, scene])
   return (
-    <div className="mx-auto max-w-2xl space-y-4 px-4 pb-14 pt-5">
+    <div className="mx-auto max-w-2xl space-y-4 px-4 pb-14 pt-[calc(1.25rem+env(safe-area-inset-top,0px))]">
       <header className="flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-bold tracking-wider text-primary">PULSE</p>
@@ -291,7 +293,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             {live.length ? <strong>{live.length} with live reports</strong> : 'No live ratings yet'}
             <br />
             <span className="text-xs text-muted-foreground">
-              {rows.length} listings · {city.city}
+              {catalogReady ? `${rows.length} listings · ${city.city}` : `Loading listings · ${city.city}`}
             </span>
           </p>
           <button
@@ -366,12 +368,14 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                 {user ? 'Start group vote' : 'Sign in to vote'}
               </button>
             )}
-            <button
-              className={primary}
-              onClick={() => (user ? setChat(true) : navigate(buildAuthPath(pickUrl)))}
-            >
-              {user ? 'Ask AI to refine' : 'Sign in for AI planning'}
-            </button>
+            {isFeatureEnabled('aiConcierge') && (
+              <button
+                className={primary}
+                onClick={() => (user ? setChat(true) : navigate(buildAuthPath(pickUrl)))}
+              >
+                {user ? 'Ask AI to refine' : 'Sign in for AI planning'}
+              </button>
+            )}
           </div>
         </section>
       )}
@@ -393,7 +397,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           </button>
         </section>
       )}
-      {chat && (
+      {chat && isFeatureEnabled('aiConcierge') && (
         <Suspense fallback={<p>Opening planner…</p>}>
           <Concierge
             open
@@ -427,7 +431,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
       </label>
       {!compose && (
         <>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-wrap gap-2 pb-1">
             {modes.map((m) => (
               <button key={m} className={chip} aria-pressed={m === mode} onClick={() => setMode(m)}>
                 {m}
@@ -439,7 +443,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             <select
               value={scene}
               onChange={(e) => setScene(e.target.value as Scene | '')}
-              className="h-11 rounded-xl border bg-card px-3"
+              className="h-11 rounded-xl border bg-card px-3 text-base sm:text-sm"
             >
               <option value="">All scenes</option>
               {Object.entries(scenes).map(([k, [name]]) => (
@@ -551,7 +555,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                 </p>
               ))}
               <p className="text-xs text-muted-foreground">
-                Forecast · {prediction} · Based on local time, venue type and listings
+                Typical · {prediction} · Time and venue type only, not a live report
               </p>
               <div className="flex flex-wrap gap-2">
                 <button

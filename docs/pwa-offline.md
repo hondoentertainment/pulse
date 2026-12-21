@@ -30,6 +30,7 @@ The service worker precaches:
 - App shell (HTML, JS, CSS chunks)
 - Static assets from `public/`
 - PWA manifest and icons
+- Catalog chunks up to 3 MiB so the expanded national directory can install offline
 
 **Update strategy:** New deployments activate on next visit (standard cache-bust via hashed filenames).
 

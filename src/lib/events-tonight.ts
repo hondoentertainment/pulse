@@ -4,18 +4,26 @@
  */
 
 import type { Venue } from './types'
+import type { VenueEvent } from './events'
 import { listEmptySurgingStartHere } from './empty-surging'
 import { localDateKey } from './tonight-digest'
 
 export const EVENTS_TONIGHT_EMPTY = 'No events in Pulse tonight.'
 export const EVENTS_TONIGHT_EMPTY_BODY =
-  'We only show rows already in the events table. Start at a real Seattle room.'
+  'We only show rows already in the events table. Start at a real room in this city.'
+
+export function eventsTonightEmptyBody(city?: string | null): string {
+  const place = city?.trim()
+  if (!place) return EVENTS_TONIGHT_EMPTY_BODY
+  return `We only show rows already in the events table. Start at a real ${place} room.`
+}
 
 export interface CatalogEvent {
   id: string
   venueId: string
   title: string
   startsAt: string | null
+  endsAt: string | null
   date: string | null
 }
 
@@ -47,6 +55,8 @@ export function mapEventRow(row: {
   title?: string | null
   starts_at?: string | null
   startsAt?: string | null
+  ends_at?: string | null
+  endsAt?: string | null
   date?: string | null
 }): CatalogEvent | null {
   const venueId = row.venue_id ?? row.venueId
@@ -57,10 +67,33 @@ export function mapEventRow(row: {
     venueId,
     title,
     startsAt: row.starts_at ?? row.startsAt ?? null,
+    endsAt: row.ends_at ?? row.endsAt ?? null,
     date: typeof row.date === 'string' ? row.date : null,
   }
 }
 
 export function eventsTonightEmptyStartHere(venues: readonly Venue[]): Venue[] {
   return listEmptySurgingStartHere(venues)
+}
+
+export function catalogEventsToVenueEvents(events: readonly CatalogEvent[]): VenueEvent[] {
+  return events.flatMap((event) => {
+    if (!event.startsAt) return []
+    const startTime = event.startsAt
+    const startMs = new Date(startTime).getTime()
+    if (!Number.isFinite(startMs)) return []
+    const endMs = event.endsAt ? new Date(event.endsAt).getTime() : NaN
+    return [{
+      id: event.id,
+      venueId: event.venueId,
+      createdByUserId: 'catalog',
+      title: event.title,
+      description: '',
+      category: 'other' as const,
+      startTime,
+      endTime: Number.isFinite(endMs) ? event.endsAt! : startTime,
+      rsvps: {},
+      createdAt: startTime,
+    }]
+  })
 }

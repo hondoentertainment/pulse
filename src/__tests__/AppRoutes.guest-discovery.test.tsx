@@ -201,7 +201,10 @@ describe('guest map discovery vs auth-gated create', () => {
   it('keeps Follow / write /auth on AuthGate even in placeholder mode', async () => {
     authState.isPlaceholder = true
     renderAt('/auth')
-    expect(await screen.findByRole('button', { name: /Continue with Google/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in to Pulse' })).toBeInTheDocument()
+    expect(screen.getByText(/Sign-in is unavailable in this build/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Keep browsing the map/i })).toHaveAttribute('href', '/')
+    expect(screen.queryByRole('button', { name: /Continue with Google/i })).not.toBeInTheDocument()
     expect(screen.queryByTestId('map-browse')).not.toBeInTheDocument()
   })
 

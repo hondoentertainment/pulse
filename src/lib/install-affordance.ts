@@ -14,7 +14,7 @@ export interface InstallAffordanceCopy {
 
 export const INSTALL_AFFORDANCE_COPY: InstallAffordanceCopy = {
   headline: 'Add Pulse to your home screen',
-  body: 'Open the map in one tap — works offline with last known energy.',
+  body: 'Open Pulse in one tap. Last loaded listings stay available offline.',
   cta: 'Install Pulse',
   iosHint: 'Share → Add to Home Screen',
   menuHint: 'Use your browser menu to Install app or Add to Home Screen.',

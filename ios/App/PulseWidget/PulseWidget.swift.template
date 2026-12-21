@@ -1,29 +1,44 @@
 // PulseWidget.swift — TEMPLATE
-// "Tonight's trending" home-screen widget.
-// Rename to .swift AFTER creating the Widget Extension target.
+// "Tonight on Pulse" home-screen widget.
+// Rename to .swift AFTER creating the Widget Extension target in Xcode.
+// Mirrors src/lib/ios-widget-bridge.ts (key: "widget:trending").
 
 import WidgetKit
 import SwiftUI
 
 struct TrendingEntry: TimelineEntry {
     let date: Date
+    let city: String
     let neighborhood: String
+    let updatedAt: Date?
     let venues: [TrendingVenue]
 }
 
-struct TrendingVenue: Codable, Hashable {
+struct TrendingVenue: Codable, Hashable, Identifiable {
+    let id: String
     let name: String
-    let score: Double
+    let score: Int
+    let label: String
+}
+
+struct TrendingPayload: Codable {
+    let city: String
+    let neighborhood: String
+    let updatedAt: String?
+    let venues: [TrendingVenue]
 }
 
 struct TrendingProvider: TimelineProvider {
     let appGroup = "group.com.pulse.nightlife.shared"
+    private static let isoFormatter = ISO8601DateFormatter()
 
     func placeholder(in context: Context) -> TrendingEntry {
         TrendingEntry(
             date: Date(),
-            neighborhood: "Your area",
-            venues: [TrendingVenue(name: "Loading…", score: 0)]
+            city: "Pulse",
+            neighborhood: "Tonight",
+            updatedAt: nil,
+            venues: []
         )
     }
 
@@ -32,7 +47,6 @@ struct TrendingProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TrendingEntry>) -> Void) {
-        // TODO(widget): refresh every 15 min; Capacitor prefs are the source of truth.
         let next = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date()
         completion(Timeline(entries: [currentEntry()], policy: .after(next)))
     }
@@ -42,35 +56,90 @@ struct TrendingProvider: TimelineProvider {
         if let raw = defaults?.string(forKey: "widget:trending"),
            let data = raw.data(using: .utf8),
            let payload = try? JSONDecoder().decode(TrendingPayload.self, from: data) {
-            return TrendingEntry(date: Date(), neighborhood: payload.neighborhood, venues: payload.venues)
+            let parsedUpdated = payload.updatedAt.flatMap { Self.isoFormatter.date(from: $0) }
+            // Treat reports older than 90 minutes as stale (matches web honesty window).
+            let freshVenues: [TrendingVenue]
+            if let updated = parsedUpdated, Date().timeIntervalSince(updated) > 90 * 60 {
+                freshVenues = []
+            } else {
+                freshVenues = payload.venues
+            }
+            return TrendingEntry(
+                date: Date(),
+                city: payload.city,
+                neighborhood: payload.neighborhood,
+                updatedAt: parsedUpdated,
+                venues: freshVenues
+            )
         }
-        return TrendingEntry(date: Date(), neighborhood: "Nearby", venues: [])
+        return TrendingEntry(
+            date: Date(),
+            city: "Pulse",
+            neighborhood: "Tonight",
+            updatedAt: nil,
+            venues: []
+        )
     }
-}
-
-struct TrendingPayload: Codable {
-    let neighborhood: String
-    let venues: [TrendingVenue]
 }
 
 struct PulseWidgetEntryView: View {
     var entry: TrendingProvider.Entry
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Trending in \(entry.neighborhood)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    private let bgColor = Color(red: 0.039, green: 0.039, blue: 0.051)       // #0a0a0d
+    private let cardColor = Color(red: 0.090, green: 0.090, blue: 0.102)     // #17171a
+    private let accentColor = Color(red: 0.451, green: 0.820, blue: 1.000)   // #73d1ff
 
-            ForEach(entry.venues.prefix(3), id: \.self) { venue in
-                HStack {
-                    Text(venue.name).font(.subheadline).bold()
-                    Spacer()
-                    Text(String(format: "%.0f", venue.score)).font(.caption).monospacedDigit()
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("PULSE")
+                    .font(.caption2)
+                    .fontWeight(.bold)
+                    .tracking(1.2)
+                    .foregroundStyle(accentColor)
+                Spacer()
+                Text(entry.city)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            if entry.venues.isEmpty {
+                Spacer(minLength: 2)
+                Text("No live signal yet")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.white)
+                Text("Open Pulse to browse tonight's venues or drop the first live pulse.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                Spacer(minLength: 2)
+            } else {
+                ForEach(entry.venues.prefix(3)) { venue in
+                    Link(destination: URL(string: "pulse://venue/\(venue.id)") ?? URL(string: "pulse://")!) {
+                        HStack(spacing: 6) {
+                            Text(venue.name)
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Spacer()
+                            Text("\(venue.label) · \(venue.score)")
+                                .font(.caption2)
+                                .monospacedDigit()
+                                .foregroundStyle(accentColor)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(cardColor, in: Capsule())
+                        }
+                    }
                 }
+                Spacer(minLength: 0)
             }
         }
-        .padding()
+        .padding(12)
+        .containerBackground(bgColor, for: .widget)
     }
 }
 
@@ -81,8 +150,8 @@ struct PulseWidget: Widget {
         StaticConfiguration(kind: kind, provider: TrendingProvider()) { entry in
             PulseWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Pulse — Trending")
-        .description("Live nightlife pulse near you.")
+        .configurationDisplayName("Pulse — Tonight")
+        .description("Live nightlife energy from recent pulses near you.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

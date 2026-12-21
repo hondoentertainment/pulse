@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useAppState, ALL_USERS } from '@/hooks/use-app-state'
+import { useAppState } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
@@ -19,10 +19,9 @@ import {
 } from '@/lib/im-here'
 import { funnelActor, trackFunnel } from '@/lib/funnel-events'
 import { markNavigationStart } from '@/lib/cold-start'
-import { Link } from 'react-router-dom'
 const CityDiscovery = lazy(() => import('./CityDiscovery'))
-const NotificationFeed = lazy(() =>
-  import('@/components/NotificationFeed').then((m) => ({ default: m.NotificationFeed })),
+const FriendsTab = lazy(() =>
+  import('@/components/FriendsTab').then((m) => ({ default: m.FriendsTab })),
 )
 const ProfileTab = lazy(() => import('@/components/ProfileTab').then((m) => ({ default: m.ProfileTab })))
 const DiscoverTab = lazy(() => import('@/components/DiscoverTab').then((m) => ({ default: m.DiscoverTab })))
@@ -57,7 +56,9 @@ export function MainTabRouter() {
     stories,
     events,
     favoriteVenues,
+    followedVenues,
     userLocation,
+    unitSystem,
     setSelectedVenue,
     socialDashboardEnabled,
     setShowAdminDashboard,
@@ -68,7 +69,7 @@ export function MainTabRouter() {
     notifications,
     setNotifications,
   } = useAppState()
-  const { handleReaction, handleToggleFollow, handleNotificationClick, handleAddFriend, handleCreatePulse } =
+  const { handleReaction, handleToggleFollow, handleNotificationClick, handleAddFriend, handleToggleFriendFollow, handleCreatePulse } =
     useAppHandlers()
   const navigate = useNavigate()
   const location = useLocation()
@@ -158,7 +159,7 @@ export function MainTabRouter() {
               pulses={visiblePulses}
               pulsesWithUsers={visiblePulsesWithUsers}
               currentUser={currentUser}
-              allUsers={ALL_USERS}
+              allUsers={visiblePulsesWithUsers.map((pulse) => pulse.user)}
               stories={stories || []}
               events={events || []}
               userLocation={userLocation}
@@ -177,17 +178,22 @@ export function MainTabRouter() {
 
         {activeTab === 'notifications' && (
           <motion.div key="notifications" {...tabMotion}>
-            <div className="mx-auto flex max-w-2xl justify-between p-4">
-              <Link to="/crews">My groups →</Link>
-              <Link to="/discover">Find friends →</Link>
-            </div>
-            <NotificationFeed
+            <FriendsTab
               currentUser={currentUser}
+              followedVenues={followedVenues}
               pulses={visiblePulses}
+              pulsesWithUsers={visiblePulsesWithUsers}
               venues={visibleVenues}
+              userLocation={userLocation}
+              unitSystem={unitSystem}
               notifications={notifications}
               onNotificationsChange={setNotifications}
               onNotificationClick={handleNotificationClick}
+              onVenueClick={handleVenueClick}
+              onToggleFollow={handleToggleFollow}
+              onReaction={handleReaction}
+              onAddFriend={handleAddFriend}
+              onToggleFriend={handleToggleFriendFollow}
             />
           </motion.div>
         )}

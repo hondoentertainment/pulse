@@ -189,15 +189,24 @@
 }
 
 @layer base {
+  html {
+    background-color: var(--background);
+    overscroll-behavior-y: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
   button,
   a,
   [role='button'] {
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
   }
   
   h1, h2, h3, h4, h5, h6 {

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Plus } from '@phosphor-icons/react'
 import { toast, Toaster } from 'sonner'
 
-import { useAppState, ALL_USERS } from '@/hooks/use-app-state'
+import { useAppState } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useNativeAppBootstrap } from '@/hooks/use-native-app-bootstrap'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
@@ -91,16 +91,15 @@ export function AppShell() {
       ? calculateDistance(userLocation.lat, userLocation.lng, selectedVenue.location.lat, selectedVenue.location.lng)
       : undefined
 
+    const presenceAuthors = Array.from(
+      new Map(pulsesWithUsers.map((pulse) => [pulse.user.id, pulse.user])).values(),
+    )
     const presenceData = calculatePresence(selectedVenue.id, {
       currentUser,
-      allUsers: ALL_USERS,
+      allUsers: presenceAuthors,
       allPulses: pulses || [],
       venueLocation: selectedVenue.location,
-      userLocations: {
-        'user-2': { lat: selectedVenue.location.lat + 0.00001, lng: selectedVenue.location.lng - 0.00001, lastUpdate: new Date().toISOString() },
-        'user-3': { lat: selectedVenue.location.lat - 0.00001, lng: selectedVenue.location.lng + 0.00001, lastUpdate: new Date().toISOString() },
-        'user-5': { lat: selectedVenue.location.lat + 0.00002, lng: selectedVenue.location.lng + 0.00002, lastUpdate: new Date().toISOString() },
-      },
+      userLocations: {},
     })
 
     return (

@@ -373,11 +373,12 @@ describe('VenueLivePanel', () => {
 // ── 5. VenueActivityStream ───────────────────────────────────────────
 
 describe('VenueActivityStream', () => {
-  it('renders venue name in heading', async () => {
+  it('shows an honest empty state when the venue has no pulses', async () => {
     render(
       <VenueActivityStream venueId="venue-1" venueName="Test Venue" />
     )
-    expect(screen.getByText('Live Activity')).toBeDefined()
+    expect(screen.getByText('Recent pulses')).toBeDefined()
+    expect(screen.getByText('No pulses at this venue yet.')).toBeDefined()
   })
 })
 

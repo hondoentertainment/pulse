@@ -1,9 +1,9 @@
 import type { Venue } from '@/lib/types'
 import {
-  EMPTY_SURGING_BODY,
   EMPTY_SURGING_CTA,
   EMPTY_SURGING_HEADLINE,
   EMPTY_SURGING_START_HERE,
+  emptySurgingBody,
   listEmptySurgingStartHere,
 } from '@/lib/empty-surging'
 import { venueHandle } from '@/lib/venue-handle'
@@ -11,12 +11,14 @@ import { UX_PILL_IDLE } from '@/lib/ux-chrome'
 
 interface EmptySurgingStartHereProps {
   venues: readonly Venue[]
+  city?: string | null
   onVenueClick: (venue: Venue) => void
   onBeFirstPulse: (venue: Venue) => void
 }
 
 export function EmptySurgingStartHere({
   venues,
+  city,
   onVenueClick,
   onBeFirstPulse,
 }: EmptySurgingStartHereProps) {
@@ -25,7 +27,7 @@ export function EmptySurgingStartHere({
   return (
     <div className="border-y border-border py-5">
       <p className="text-[15px] font-semibold text-foreground">{EMPTY_SURGING_HEADLINE}</p>
-      <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{EMPTY_SURGING_BODY}</p>
+      <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{emptySurgingBody(city ?? venues[0]?.city)}</p>
       {startHere.length > 0 && (
         <div className="pt-4">
           <h3 className="pb-1 text-[13px] font-semibold text-muted-foreground">

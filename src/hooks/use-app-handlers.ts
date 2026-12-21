@@ -443,15 +443,6 @@ export function useAppHandlers() {
     setActiveTab('trending')
   }, [navigate, setActiveTab, setSelectedVenue])
 
-  const handleAddFriend = useCallback((userId: string) => {
-    if (!currentUser) return
-    trackEvent({ type: 'friend_add', timestamp: Date.now(), method: 'suggestion' })
-    if (currentUser.friends.includes(userId)) return
-    void updateProfile({ friends: [...currentUser.friends, userId] })
-    toast.success('Friend added!')
-    if (navigator.vibrate) navigator.vibrate([30])
-  }, [currentUser, updateProfile])
-
   const handleStoryReact = useCallback((_storyId: string, emoji: string) => { toast.success(`Reacted ${emoji}`) }, [])
 
   const handleEventsUpdate = useCallback((updatedEvents: VenueEvent[]) => {
@@ -578,17 +569,28 @@ export function useAppHandlers() {
     if (!currentUser || currentUser.id === userId) return
     try {
       const following = (currentUser.friends ?? []).includes(userId)
-      if (following) {
-        await FollowData.unfollowUser(userId)
-        updateProfile({ friends: (currentUser.friends ?? []).filter((id) => id !== userId) })
-      } else {
-        await FollowData.followUser(userId)
-        updateProfile({ friends: [...(currentUser.friends ?? []), userId] })
+      if (USE_SUPABASE_BACKEND) {
+        if (following) await FollowData.unfollowUser(userId)
+        else await FollowData.followUser(userId)
       }
+      updateProfile({
+        friends: following
+          ? (currentUser.friends ?? []).filter((id) => id !== userId)
+          : [...(currentUser.friends ?? []), userId],
+      })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not follow')
     }
   }, [currentUser, isPlaceholder, navigate, session, updateProfile])
+
+  const handleAddFriend = useCallback((userId: string) => {
+    if (!currentUser) return
+    trackEvent({ type: 'friend_add', timestamp: Date.now(), method: 'suggestion' })
+    if (currentUser.friends.includes(userId)) return
+    void handleToggleFriendFollow(userId)
+    toast.success('Following')
+    if (navigator.vibrate) navigator.vibrate([30])
+  }, [currentUser, handleToggleFriendFollow])
 
   const handlePinMyNight = useCallback(async (venueId: string) => {
     const writeRedirect = getWriteAuthRedirect({

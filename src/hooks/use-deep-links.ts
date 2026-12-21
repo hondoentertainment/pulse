@@ -1,30 +1,22 @@
 /**
- * use-deep-links — handle `pulse://` custom-scheme opens and Universal Links.
+ * use-deep-links — handle `pulse://` custom-scheme opens and iOS Universal Links.
  *
- * Web is a no-op. On native, listens to Capacitor's App plugin for url-open
- * events and routes via react-router.
+ * Web is a no-op. On native, checks cold-start `getLaunchUrl()` and listens to
+ * Capacitor's `appUrlOpen` event, routing via react-router.
  *
  * Supported paths:
  *   pulse://venue/:id          → /venue/:id
- *   pulse://pulse/:id          → /?pulse=:id (trending tab highlighted)
+ *   pulse://n/:slug            → /n/:slug
+ *   pulse://city/:key          → /?city=:key
+ *   pulse://pulse/:id          → /?pulse=:id
  *   pulse://crew/:id           → /crews?crew=:id
  *   pulse://event/:id          → /events?event=:id
  *   pulse://safety/session/:id → /?safety=:id
+ *   https://<host>/venue/:id   → /venue/:id (Universal Links)
  */
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { isNative, loadNativeModule } from '@/lib/platform'
-
-interface AppModule {
-  App: {
-    addListener: (
-      evt: string,
-      cb: (event: { url: string }) => void,
-    ) => Promise<{ remove?: () => void }>
-  }
-}
-
-type UnsubscribeFn = () => void
+import { Platform, isNative } from '@/lib/platform'
 
 export function useDeepLinks(): void {
   const navigate = useNavigate()
@@ -32,23 +24,26 @@ export function useDeepLinks(): void {
   useEffect(() => {
     if (!isNative()) return
 
-    let cleanup: UnsubscribeFn | null = null
+    let cleanup: (() => void) | null = null
     let cancelled = false
 
     ;(async () => {
       try {
-        const { App } = await loadNativeModule<AppModule>('@capacitor/app')
-        const handler = await App.addListener('appUrlOpen', (event) => {
-          const target = resolveDeepLink(event.url)
+        const launchUrl = await Platform.app.getLaunchUrl()
+        if (!cancelled && launchUrl) {
+          const initialTarget = resolveDeepLink(launchUrl)
+          if (initialTarget) navigate(initialTarget, { replace: false })
+        }
+
+        const unsub = await Platform.app.addUrlOpenListener((url) => {
+          const target = resolveDeepLink(url)
           if (target) navigate(target, { replace: false })
         })
         if (cancelled) {
-          handler.remove?.()
+          unsub()
           return
         }
-        cleanup = () => {
-          handler.remove?.()
-        }
+        cleanup = unsub
       } catch (err) {
         console.warn('[deep-links] listener setup failed', err)
       }
@@ -78,6 +73,12 @@ export function resolveDeepLink(rawUrl: string): string | null {
       ? [host, ...url.pathname.split('/').filter(Boolean)]
       : url.pathname.split('/').filter(Boolean)
 
+    if (!isCustomScheme && segments.length === 0) {
+      const city = url.searchParams.get('city')
+      if (city) return `/?city=${encodeURIComponent(city)}`
+      return null
+    }
+
     const [root, ...rest] = segments
     switch (root) {
       case 'venue': {
@@ -85,20 +86,30 @@ export function resolveDeepLink(rawUrl: string): string | null {
         if (!id) return null
         return `/venue/${encodeURIComponent(id)}`
       }
+      case 'n': {
+        const slug = rest[0]
+        if (!slug) return null
+        return `/n/${encodeURIComponent(slug)}`
+      }
+      case 'city': {
+        const key = rest[0]
+        if (!key) return null
+        return `/?city=${encodeURIComponent(key)}`
+      }
       case 'pulse': {
         const id = rest[0]
         if (!id) return null
         return `/?pulse=${encodeURIComponent(id)}`
       }
-      case 'crew': {
+      case 'crew':
+      case 'crews': {
         const id = rest[0]
-        if (!id) return null
-        return `/crews?crew=${encodeURIComponent(id)}`
+        return id ? `/crews?crew=${encodeURIComponent(id)}` : '/crews'
       }
-      case 'event': {
+      case 'event':
+      case 'events': {
         const id = rest[0]
-        if (!id) return null
-        return `/events?event=${encodeURIComponent(id)}`
+        return id ? `/events?event=${encodeURIComponent(id)}` : '/events'
       }
       case 'safety': {
         if (rest[0] !== 'session' || !rest[1]) return null
@@ -110,4 +121,33 @@ export function resolveDeepLink(rawUrl: string): string | null {
   } catch {
     return null
   }
+}
+
+/**
+ * Resolve an APNs / FCM push notification data payload into a route path.
+ */
+export function resolvePushNotificationPath(
+  data: Record<string, unknown> | null | undefined,
+): string | null {
+  if (!data || typeof data !== 'object') return null
+  if (typeof data.url === 'string' && data.url) {
+    const resolved = resolveDeepLink(data.url)
+    if (resolved) return resolved
+  }
+  if (typeof data.path === 'string' && data.path.startsWith('/')) {
+    return data.path
+  }
+  if (typeof data.venueId === 'string' && data.venueId) {
+    return `/venue/${encodeURIComponent(data.venueId)}`
+  }
+  if (typeof data.venue_id === 'string' && data.venue_id) {
+    return `/venue/${encodeURIComponent(data.venue_id)}`
+  }
+  if (typeof data.eventId === 'string' && data.eventId) {
+    return `/events?event=${encodeURIComponent(data.eventId)}`
+  }
+  if (typeof data.crewId === 'string' && data.crewId) {
+    return `/crews?crew=${encodeURIComponent(data.crewId)}`
+  }
+  return null
 }

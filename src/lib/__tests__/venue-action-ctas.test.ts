@@ -85,7 +85,6 @@ describe('getVenueActionCtas', () => {
       'directions',
       'ride',
       'reserve',
-      'tickets',
       'surge_watch',
       'guest_list',
     ])
@@ -109,7 +108,9 @@ describe('getVenueActionCtas', () => {
     })
 
     expect(actions.find(action => action.id === 'ride')?.disabledReason).toMatch(/Enable location/i)
-    expect(actions.find(action => action.id === 'guest_list')?.description).toMatch(/No guest list update/i)
+    expect(actions.find(action => action.id === 'guest_list')).toBeUndefined()
+    expect(actions.find(action => action.id === 'tickets')).toBeUndefined()
+    expect(actions.find(action => action.id === 'reserve')).toBeUndefined()
   })
 })
 

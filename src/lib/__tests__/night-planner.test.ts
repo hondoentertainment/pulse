@@ -3,6 +3,7 @@ import {
   generateNightPlan,
   allocateBudget,
   estimateTransit,
+  resolvePlannerStartLocation,
   mergeCrewPreferences,
   adaptPlan,
   swapStop,
@@ -101,6 +102,34 @@ describe('allocateBudget', () => {
 
   it('returns the whole budget for a single-purpose plan', () => {
     expect(allocateBudget(80, ['dinner'])).toEqual([80])
+  })
+})
+
+describe('resolvePlannerStartLocation', () => {
+  const elPaso = makeVenue({
+    id: 'elp-1',
+    name: 'Three Pints Pub',
+    location: { lat: 31.7619, lng: -106.485, address: 'El Paso, TX' },
+  })
+
+  it('uses the catalog city when GPS is in another city', () => {
+    const seattle = { lat: 47.6145, lng: -122.3205 }
+    expect(resolvePlannerStartLocation(seattle, [elPaso])).toEqual({
+      lat: elPaso.location.lat,
+      lng: elPaso.location.lng,
+    })
+  })
+
+  it('keeps GPS when it is already near the catalog', () => {
+    const nearby = { lat: 31.762, lng: -106.486 }
+    expect(resolvePlannerStartLocation(nearby, [elPaso])).toEqual(nearby)
+  })
+
+  it('falls back to the first catalog venue when GPS is missing', () => {
+    expect(resolvePlannerStartLocation(null, [elPaso])).toEqual({
+      lat: elPaso.location.lat,
+      lng: elPaso.location.lng,
+    })
   })
 })
 

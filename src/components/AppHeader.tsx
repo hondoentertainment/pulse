@@ -32,7 +32,7 @@ export function AppHeader({
   const timeZone=coastCityByKey(selectedMarketKey)?.timeZone
 
   return (
-    <div className="sticky top-0 z-40 border-b border-border bg-background/82 backdrop-blur-xl">
+    <div className="sticky top-0 z-40 border-b border-border bg-background/82 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
       <div className="max-w-2xl mx-auto px-4 py-4">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -42,7 +42,7 @@ export function AppHeader({
               </span>
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Where the energy is — right now
+              Where the energy is
             </p>
           </div>
           {onSearchClick && (

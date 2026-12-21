@@ -13,6 +13,9 @@ import {
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useCurrentTime } from '@/hooks/use-current-time'
+import { useIosNativeRuntime } from '@/hooks/use-ios-native-runtime'
+import { Platform } from '@/lib/platform'
+import { coastCityByKey } from '@/lib/coast-cities'
 import { BottomNav } from '@/components/BottomNav'
 import { AppHeader } from '@/components/AppHeader'
 import { MainTabRouter } from '@/components/MainTabRouter'
@@ -26,6 +29,7 @@ import { OfflineBanner } from '@/components/OfflineBanner'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import type { OnboardingPreferences } from '@/components/OnboardingFlow'
 import { AUTH_PATH, isVenueDeepLinkPath, shouldBlockDiscoveryForAuth, shouldBypassFirstRunOnboarding } from '@/lib/guest-discovery'
+import { coastCityKeyForVenueId } from '@/lib/city-catalog'
 import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-intent'
 
 // ── Lazy page imports ────────────────────────
@@ -110,11 +114,18 @@ export function AppRoutes() {
   // show the default tab or a blank sub-page.
   const pathname = location.pathname
   useEffect(() => {
+    if (/^\/venue\//.test(pathname)) return
     const requested = new URLSearchParams(location.search).get('city')
     if (requested && requested !== selectedMarketKey && coastCities.some(c=>c.key===requested)) {
       setSelectedMarketKey(requested)
     }
-  }, [location.search, coastCities, selectedMarketKey, setSelectedMarketKey])
+  }, [location.search, pathname, coastCities, selectedMarketKey, setSelectedMarketKey])
+  useEffect(() => {
+    const venueMatch = pathname.match(/^\/venue\/([^/]+)/)
+    if (!venueMatch) return
+    const key = coastCityKeyForVenueId(venueMatch[1])
+    if (key && key !== selectedMarketKey) setSelectedMarketKey(key)
+  }, [pathname, selectedMarketKey, setSelectedMarketKey])
   useEffect(() => {
     if (isTabPath(pathname)) {
       setActiveTab(deriveActiveTab(pathname))
@@ -142,9 +153,17 @@ export function AppRoutes() {
   const handlers = useAppHandlers()
   const { handleSubmitPulse, handleStoryReact } = handlers
 
+  const activeCityName = coastCityByKey(selectedMarketKey)?.city ?? 'Seattle'
+  useIosNativeRuntime({
+    userId: isPlaceholder ? null : session?.user?.id ?? null,
+    city: activeCityName,
+    venues: state.visibleVenues ?? venues,
+    pulses,
+  })
+
   const handleTabChange = (tab: Parameters<typeof navigateToTab>[0]) => {
     navigateToTab(tab)
-    if (navigator.vibrate) navigator.vibrate([15])
+    void Platform.haptics('selection')
   }
 
   // Share /venue/:id deep links skip first-run onboarding. Plain `/` does not.
@@ -259,7 +278,7 @@ export function AppRoutes() {
 
   // ── Main shell with routes ───────────────────────
   return (
-    <main className="min-h-screen bg-background pb-20">
+    <main className="min-h-[100dvh] bg-background pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
       <OfflineBanner />
       <Toaster position="top-center" theme="dark" />
 

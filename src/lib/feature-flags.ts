@@ -29,9 +29,8 @@ const defaults: FeatureFlagMap = {
   weatherBoost: true,
   waitTime: true,
   accessibilityFilter: true,
-  // Safety kit — default on in dev via env.example; in prod it's gated on
-  // having Twilio env vars.
-  safetyKit: true,
+  // Safety kit stays off until Twilio and server env are configured.
+  safetyKit: false,
   // Ticketing & AI concierge — default OFF (require env configuration).
   ticketing: false,
   aiConcierge: false,

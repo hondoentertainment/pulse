@@ -91,6 +91,7 @@ describe('guest discovery policy', () => {
     expect(AUTH_GATE_COPY.why).toMatch(/pulse/i)
     expect(AUTH_GATE_COPY.why).toMatch(/follow a room/i)
     expect(AUTH_GATE_COPY.magicLink).toBe('Send magic link')
+    expect(AUTH_GATE_COPY.unconfigured).toMatch(/unavailable/i)
     expect(WRITE_AUTH_COPY.create.description).toContain('Post a pulse or follow a room')
     expect(AUTH_GATE_COPY.why.toLowerCase()).not.toContain('signal')
   })

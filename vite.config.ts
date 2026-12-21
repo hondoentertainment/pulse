@@ -93,6 +93,7 @@ export default defineConfig(({ command }) => {
         manifest: false, // Utilizing existing public/manifest.json
         workbox: {
           importScripts: ['/push-sw.js'],
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           globIgnores: [
             '**/proxy.js',

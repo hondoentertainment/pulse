@@ -148,7 +148,7 @@ async function main() {
     console.log('api esm: NodeNext reported 0 relative-specifier errors')
   }
 
-  const selected = args.entries.length > 0 ? args.entries : graph.entries
+  const selected = (args.entries.length > 0 ? args.entries : graph.entries).map((entry) => entry.split('\\').join('/'))
   const unknown = selected.filter((entry) => !graph.entries.includes(entry))
   if (unknown.length > 0) {
     console.error(`not an api function entry: ${unknown.join(', ')}`)

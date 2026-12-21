@@ -12,7 +12,7 @@ import { PulseStory } from '@/lib/stories'
 import { VenueEvent } from '@/lib/events'
 import { Crew, CrewCheckIn } from '@/lib/crew-mode'
 import { PulsePlaylist } from '@/lib/playlists'
-import { PromotedVenue, createPromotedVenue } from '@/lib/promoted-discoveries'
+import type { PromotedVenue } from '@/lib/promoted-discoveries'
 import { ContentReport, UserBlock, UserMute, filterModeratedPulses } from '@/lib/content-moderation'
 import {
   calculatePulseScore,
@@ -28,6 +28,8 @@ import { isFeatureEnabled } from '@/lib/feature-flags'
 import { initializeSeededHashtags, applyHashtagDecay } from '@/lib/seeded-hashtags'
 import { calculateScoreVelocity, TRENDING_THRESHOLDS } from '@/lib/venue-trending'
 import { fetchEventsFromApi } from '@/lib/server-api'
+import { listCatalogEvents } from '@/lib/data/events'
+import { catalogEventsToVenueEvents } from '@/lib/events-tonight'
 import { fetchPulsesFromSupabase } from '@/lib/supabase-api'
 import { hasSupabaseConfig, supabase } from '@/lib/supabase'
 import { trackEvent, trackError, trackPerformance } from '@/lib/analytics'
@@ -39,6 +41,7 @@ import { useRealtimeSubscription } from '@/hooks/use-realtime-subscription'
 import { loadSimulatedLocation } from '@/lib/prototype-catalog'
 import { filterVenuesByLaunchedMarkets, parseLaunchedCities } from '@/lib/geo-launch'
 import { loadCityCatalog } from '@/lib/city-catalog'
+import { filterTonightCatalog } from '@/lib/catalog-quality'
 import {
   listSelectableCoastCities,
   resolveSelectedCoastCity,
@@ -79,13 +82,8 @@ export function placeholderPulseAuthor(userId: string): User {
   }
 }
 
-export const ALL_USERS: User[] = [
-  { id: 'user-2', username: 'sarah_j', profilePhoto: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop', friends: ['user-1'], createdAt: new Date().toISOString() },
-  { id: 'user-3', username: 'mike_v', profilePhoto: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop', friends: ['user-1'], createdAt: new Date().toISOString() },
-  { id: 'user-4', username: 'alex_k', profilePhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&h=400&fit=crop', friends: ['user-1'], createdAt: new Date().toISOString() },
-  { id: 'user-5', username: 'jess_m', profilePhoto: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop', friends: [], createdAt: new Date().toISOString() },
-  { id: 'user-6', username: 'tom_b', profilePhoto: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop', friends: [], createdAt: new Date().toISOString() },
-]
+/** Live presence uses real pulse authors. Demo people are not injected. */
+export const ALL_USERS: User[] = []
 
 export interface AppState {
   // Navigation
@@ -184,6 +182,7 @@ export interface AppState {
   favoriteVenues: Venue[]
   followedVenues: Venue[]
   unreadNotificationCount: number
+  catalogReady: boolean
   isFavorite: (venueId: string) => boolean
   isFollowed: (venueId: string) => boolean
   getPulsesWithUsers: () => PulseWithUser[]
@@ -362,7 +361,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const { data: serverEvents } = useQuery({
     queryKey: ['events'],
-    queryFn: fetchEventsFromApi,
+    queryFn: async () => {
+      if (hasSupabaseConfig) {
+        const rows = await listCatalogEvents()
+        return catalogEventsToVenueEvents(rows)
+      }
+      return fetchEventsFromApi()
+    },
     staleTime: 30_000,
     refetchInterval: 60_000,
   })
@@ -375,21 +380,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     refetchInterval: 60_000,
   })
 
-  // Never seed fake events. Promotions stay local demo-only.
-  useEffect(() => {
-    if (!promotions || promotions.length === 0) {
-      if (venues && venues.length > 2) {
-        setPromotions([
-          createPromotedVenue(venues[0].id, 'Weekend Spotlight', 200, 'cpc', 0.5, 7),
-          createPromotedVenue(venues[2]?.id || venues[0].id, 'Happy Hour Boost', 100, 'cpm', 2, 14),
-        ])
-      }
-    }
-  }, [promotions, venues])
-
   // Hydrate local KV state from React Query
   useEffect(() => {
-    if (Array.isArray(serverEvents) && serverEvents.length > 0) setEvents(serverEvents)
+    if (Array.isArray(serverEvents)) setEvents(serverEvents)
   }, [serverEvents, setEvents])
 
   useEffect(() => {
@@ -634,7 +627,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   )
 
   const visibleVenues = useMemo(
-    () => getVenuesForMarket(venues || [], selectedMarket),
+    () => filterTonightCatalog(getVenuesForMarket(venues || [], selectedMarket)),
     [selectedMarket, venues]
   )
 
@@ -727,7 +720,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     presenceSheetOpen, setPresenceSheetOpen,
     queuedPulseCount, setQueuedPulseCount,
     moderatedPulses, sortedVenues, visibleVenues, favoriteVenues, followedVenues,
-    unreadNotificationCount, isFavorite, isFollowed, getPulsesWithUsers, pulsesWithUsers,
+    unreadNotificationCount, catalogReady: Boolean(hasFetchedCityCatalog && cityCatalog?.key === coastCity.key), isFavorite, isFollowed, getPulsesWithUsers, pulsesWithUsers,
     resolvePulseUser,
   }), [
     activeTab,
@@ -782,6 +775,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     favoriteVenues,
     followedVenues,
     unreadNotificationCount,
+    hasFetchedCityCatalog,
+    cityCatalog,
+    coastCity.key,
     isFavorite,
     isFollowed,
     getPulsesWithUsers,

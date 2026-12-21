@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { watchPosition as nativeWatch, isNative, requestLocationPermission } from '@/lib/native-bridge'
+import { Platform, isNative } from '@/lib/platform'
 
 export interface LocationState {
   lat: number
@@ -22,7 +22,7 @@ export function useRealtimeLocation(options: UseRealtimeLocationOptions = {}) {
     enableHighAccuracy = true,
     maximumAge = 0,
     timeout = 5000,
-    distanceFilter = 0
+    distanceFilter = 0,
   } = options
 
   const [location, setLocation] = useState<LocationState | null>(null)
@@ -35,45 +35,54 @@ export function useRealtimeLocation(options: UseRealtimeLocationOptions = {}) {
     let isMounted = true
 
     const startTracking = async () => {
-      if (isNative) {
-        const granted = await requestLocationPermission()
+      if (isNative()) {
+        const granted = await Platform.geolocation.requestPermission()
         if (!isMounted) return
         if (!granted) {
           setError('Location permission denied')
           return
         }
-      } else if (!('geolocation' in navigator)) {
+      } else if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
         setError('Geolocation is not supported')
         return
       }
 
-      cleanup = nativeWatch((pos) => {
-        if (!isMounted) return
+      const unsub = await Platform.geolocation.watchPosition(
+        (pos) => {
+          if (!isMounted) return
 
-        const newLocation: LocationState = {
-          lat: pos.lat,
-          lng: pos.lng,
-          accuracy: 0,
-          heading: null,
-          speed: null,
-          timestamp: Date.now()
-        }
+          const newLocation: LocationState = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy ?? 0,
+            heading: pos.coords.heading ?? null,
+            speed: pos.coords.speed ?? null,
+            timestamp: pos.timestamp || Date.now(),
+          }
 
-        if (distanceFilter > 0 && lastLocationRef.current) {
-          const distance = calculateDistance(
-            lastLocationRef.current.lat,
-            lastLocationRef.current.lng,
-            newLocation.lat,
-            newLocation.lng
-          )
-          if (distance < distanceFilter) return
-        }
+          if (distanceFilter > 0 && lastLocationRef.current) {
+            const distance = calculateDistance(
+              lastLocationRef.current.lat,
+              lastLocationRef.current.lng,
+              newLocation.lat,
+              newLocation.lng,
+            )
+            if (distance < distanceFilter) return
+          }
 
-        lastLocationRef.current = newLocation
-        setLocation(newLocation)
-        setError(null)
-        setIsTracking(true)
-      })
+          lastLocationRef.current = newLocation
+          setLocation(newLocation)
+          setError(null)
+          setIsTracking(true)
+        },
+        { enableHighAccuracy, maximumAge, timeout },
+      )
+
+      if (!isMounted) {
+        unsub()
+        return
+      }
+      cleanup = unsub
     }
 
     void startTracking()
@@ -92,7 +101,7 @@ function calculateDistance(
   lat1: number,
   lon1: number,
   lat2: number,
-  lon2: number
+  lon2: number,
 ): number {
   const earthRadiusMiles = 3958.8
   const phi1 = (lat1 * Math.PI) / 180

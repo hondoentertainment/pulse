@@ -6,6 +6,7 @@ import {
 } from '@phosphor-icons/react'
 import type { ShareCard } from '@/lib/sharing'
 import { buildNativeShareData, buildClipboardShareText } from '@/lib/sharing'
+import { Platform, isNative } from '@/lib/platform'
 import { toast } from 'sonner'
 
 interface ShareSheetProps {
@@ -20,9 +21,15 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
   if (!card) return null
 
   const handleNativeShare = async () => {
+    const payload = buildNativeShareData(card)
+    if (isNative()) {
+      const ok = await Platform.share(payload)
+      if (!ok) handleCopyLink()
+      return
+    }
     if (navigator.share) {
       try {
-        await navigator.share(buildNativeShareData(card))
+        await navigator.share(payload)
       } catch {
         // User cancelled
       }

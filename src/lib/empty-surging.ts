@@ -9,7 +9,13 @@ import { densityRankBoost } from './seattle-density.js'
 
 export const EMPTY_SURGING_HEADLINE = 'Quiet nearby — no live reviews in the last hour.'
 export const EMPTY_SURGING_BODY =
-  'We never invent a surge. Start at a real Seattle room, then I’m here · Pulse when you’re there.'
+  'We never invent a surge. Start at a real room in this city, then I’m here · Pulse when you’re there.'
+
+export function emptySurgingBody(city?: string | null): string {
+  const place = city?.trim()
+  if (!place) return EMPTY_SURGING_BODY
+  return `We never invent a surge. Start at a real ${place} room, then I’m here · Pulse when you’re there.`
+}
 export const EMPTY_SURGING_CTA = 'Be the first · Pulse'
 export const EMPTY_SURGING_START_HERE = 'Start here'
 export const EMPTY_SURGING_MIN = 3

@@ -1,5 +1,6 @@
 import type { Venue, Pulse } from './types'
 import { getEnergyLabel } from './pulse-engine'
+import { Platform, isNative } from './platform'
 
 /**
  * Sharing & Virality Engine
@@ -289,6 +290,10 @@ export async function shareVenueFromSurface(
 ): Promise<ShareVenueResult> {
   const card = generateVenueShareCard(venue)
   const payload = buildNativeShareData(card)
+  if (!extras.share && extras.canShare === undefined && isNative()) {
+    const shared = await Platform.share(payload)
+    if (shared) return 'shared'
+  }
   const shareFn = extras.share
     ?? (typeof navigator !== 'undefined' && typeof navigator.share === 'function'
       ? (data: ShareData) => navigator.share(data)

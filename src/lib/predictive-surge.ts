@@ -174,7 +174,9 @@ function getSocialSignal(venue: Venue): PredictionSignal {
     ? 'Fast pulse velocity right now'
     : venue.pulseScore >= 70
     ? 'Already drawing real-time energy'
-    : 'Steady live activity'
+    : venue.pulseScore > 0
+    ? 'Recent pulses on the board'
+    : 'No live pulse yet'
 
   return {
     source: 'social',
@@ -292,7 +294,13 @@ export function getVenuesThatWillSurge(
       const base = { ...predictSurge(venue.id, patterns, currentHour, dayOfWeek), venueName: venue.name }
       return mergeSignals(venue, base, events, currentHour, now)
     })
-    .filter(prediction => prediction.confidence > 0.15)
+    .filter((prediction) => {
+      const hasHistory = patterns.some((pattern) => (
+        pattern.venueId === prediction.venueId
+        && Object.keys(pattern.hourDistribution).length > 0
+      ))
+      return hasHistory && prediction.confidence > 0.15
+    })
     .sort((a, b) => b.momentumScore - a.momentumScore)
     .slice(0, limit)
 }
