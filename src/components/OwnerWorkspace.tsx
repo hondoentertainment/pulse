@@ -21,7 +21,7 @@ export function OwnerWorkspace() {
   const now = useCurrentTime()
   const { data, isLoading, isError } = useQuery({
     queryKey: ['my-managed-venues', id],
-    enabled: !!id,
+    enabled: !!id && hasSupabaseConfig,
     queryFn: async () => {
       const [claims, staff] = await Promise.all([listMyVenueClaims(id!), listMyVenueStaffRoles(id!)])
       return new Set([

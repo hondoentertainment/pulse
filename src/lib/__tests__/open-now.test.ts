@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isOpenNow, openNowChip, venueHasHours } from '../open-now'
+import { isOpenNow, openNowChip, openStatus, venueHasHours } from '../open-now'
 
 describe('open now', () => {
   it('omits the chip when hours are null or missing', () => {
@@ -14,5 +14,33 @@ describe('open now', () => {
     expect(openNowChip({
       hours: { monday: 'Closed' },
     }, new Date('2026-09-14T20:00:00.000Z'))).toBeNull()
+  })
+
+  // 2026-09-14 is a Monday. Times below are UTC for a UTC market.
+  const at = (time: string) => new Date(`2026-09-14T${time}:00.000Z`)
+  const label = (hours: Record<string, string>, time: string) => {
+    const status = openStatus({ hours }, at(time), 'UTC')
+    return status.state === 'unknown' ? 'unknown' : status.label
+  }
+
+  it('reads split ranges and joins hours that continue past midnight', () => {
+    const split = {
+      monday: '12:00 AM - 2:00 AM, 7:00 AM - 11:59 PM',
+      tuesday: '12:00 AM - 2:00 AM, 7:00 AM - 11:59 PM',
+    }
+    expect(label(split, '01:00')).toBe('Open until 2 AM')
+    expect(label(split, '03:00')).toBe('Closed tonight')
+    expect(label(split, '05:00')).toBe('Opens at 7 AM')
+    expect(label(split, '21:00')).toBe('Open until 2 AM')
+    expect(label({ monday: '5:00 PM - 11:59 PM' }, '21:00')).toBe('Open until midnight')
+  })
+
+  it('reports later openings, closed days, all-day places and unreadable hours', () => {
+    expect(label({ monday: '8:30 PM - 2:00 AM' }, '18:00')).toBe('Opens at 8:30 PM')
+    expect(label({ tuesday: '10:00 AM - 2:00 PM' }, '18:00')).toBe('Closed tonight')
+    expect(label({ sunday: '8:00 PM - 2:00 AM' }, '01:00')).toBe('Open until 2 AM')
+    const day = '12:00 AM - 11:59 PM'
+    expect(label({ sunday: day, monday: day, tuesday: day, wednesday: day }, '21:00')).toBe('Open 24 hours')
+    expect(label({ monday: 'call ahead' }, '21:00')).toBe('unknown')
   })
 })

@@ -154,4 +154,17 @@ describe('loadCityCatalog', () => {
       [venue({ id: 'b', name: 'Crystal Ballroom', city: 'Portland', state: 'OR', pulseScore: 4 })],
     ).map((row) => row.id)).toEqual(['b'])
   })
+
+  it('fills missing server hours from the catalog, but never guesses between branches', () => {
+    const hours = { friday: '5:00 PM - 2:00 AM' }
+    const row = (id: string, name: string, extra = {}) =>
+      venue({ id, name, city: 'Portland', state: 'OR', ...extra })
+    const merged = mergeCuratedWithServer(
+      [row('a', 'Solo', { hours }), row('b', 'Chain', { hours }), row('c', 'Chain'), row('d', 'Kept', { hours })],
+      [row('x', 'Solo'), row('y', 'Chain'), row('z', 'Kept', { hours: { friday: 'Closed' } })],
+    )
+    expect(merged.map((r) => [r.id, r.hours?.friday])).toEqual([
+      ['x', '5:00 PM - 2:00 AM'], ['y', undefined], ['z', 'Closed'],
+    ])
+  })
 })

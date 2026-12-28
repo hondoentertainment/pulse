@@ -67,3 +67,17 @@ test('posting venue picker ignores undisplayed browsing filters', async ({ page 
   await page.getByTestId('tab-Pulse').click()
   await expect(page.getByRole('button', { name: 'Post here' }).first()).toBeVisible()
 })
+
+test('plans a walkable night from open places when nobody has reported', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.clock.setFixedTime(new Date('2026-12-12T05:15:00Z')) // Friday 9:15 PM in Seattle
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore as a guest' }).click()
+  await expect(page.getByRole('article').first().getByText(/^Open until/)).toBeVisible()
+  await page.getByRole('button', { name: 'Plan my night' }).click()
+  await expect(page.getByRole('heading', { name: 'My night · 3/4' })).toBeVisible()
+  const plan = page.locator('#night-plan')
+  await expect(plan.getByText(/^Open until/)).toHaveCount(3)
+  await expect(plan.getByText(/^About \d+ min walk$/)).toHaveCount(2)
+  await expect(plan.getByRole('link', { name: 'Walking route' })).toHaveAttribute('href', /travelmode=walking/)
+})

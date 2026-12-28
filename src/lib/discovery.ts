@@ -2,6 +2,8 @@ import type { Pulse, Venue } from './types'
 import type { CatalogEvent } from './events-tonight'
 import { eventIsTonight } from './events-tonight'
 import { calculateDistance } from './pulse-engine'
+import { openStatus } from './open-now'
+import { walkableCounts } from './walkable'
 
 export const scenes = {
   'live-music': ['Live music', /music|concert|theat[er]+|jazz|ballroom|amphitheat/i],
@@ -144,6 +146,7 @@ export function rankCity(
 ) {
   const local = clock(now, timeZone)
   const tonight = events.filter((e) => eventIsTonight(e, now, timeZone))
+  const nearbyCounts = walkableCounts(venues)
   const byVenue = new Map<string, Pulse[]>()
   for (const p of pulses) {
     const group = byVenue.get(p.venueId) ?? []
@@ -179,14 +182,38 @@ export function rankCity(
           : peak
             ? 'Peak hours'
             : 'Off peak'
+      const hours = openStatus(v, now, timeZone)
+      const nearby = nearbyCounts.get(v.id) ?? 0
+      // With no fresh report, listed hours and walkable company decide the order.
+      // A fresh report is stronger evidence than a listing, so it cancels "closed".
+      const openRank =
+        hours.state === 'open'
+          ? hours.closesIn >= 120
+            ? 14
+            : hours.closesIn >= 60
+              ? 8
+              : 0
+          : hours.state === 'later'
+            ? hours.opensIn <= 120
+              ? 6
+              : 0
+            : hours.state === 'closed' && info.score == null
+              ? -40
+              : 0
       const rank =
+        openRank +
+        Math.min(8, Math.log2(1 + nearby) * 1.5) +
+        (/\d/.test(v.location.address) ? 2 : 0) +
+        (v.website || v.phone ? 3 : 0) +
         (match ? 60 : 0) +
         (saved.includes(v.id) ? 20 : 0) +
         (shows.length ? 12 : 0) +
         (peak ? (taste.preferredTimes.includes(local.slot) ? 16 : 6) : 0) +
-        (info.score == null ? 0 : 10 + info.score * (info.confidence === 'Low' ? 0.08 : 0.22)) +
+        (info.score == null
+          ? 0
+          : (info.score >= 50 ? 22 : 8) + info.score * (info.confidence === 'Low' ? 0.08 : 0.22)) +
         (distance == null ? 0 : Math.max(0, 10 - distance * 2))
-      return { v, info, shows, tags, match, distance, prediction, rank }
+      return { v, info, shows, tags, match, distance, prediction, hours, nearby, rank }
     })
     .sort((a, b) => b.rank - a.rank || a.v.name.localeCompare(b.v.name))
 }

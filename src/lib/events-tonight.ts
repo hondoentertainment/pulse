@@ -10,12 +10,12 @@ import { localDateKey } from './tonight-digest'
 
 export const EVENTS_TONIGHT_EMPTY = 'No events in Pulse tonight.'
 export const EVENTS_TONIGHT_EMPTY_BODY =
-  'We only show rows already in the events table. Start at a real room in this city.'
+  'Venues have not listed anything for tonight yet. Here are places to start instead.'
 
 export function eventsTonightEmptyBody(city?: string | null): string {
   const place = city?.trim()
   if (!place) return EVENTS_TONIGHT_EMPTY_BODY
-  return `We only show rows already in the events table. Start at a real ${place} room.`
+  return `${place} venues have not listed anything for tonight yet. Here are places to start instead.`
 }
 
 export interface CatalogEvent {
