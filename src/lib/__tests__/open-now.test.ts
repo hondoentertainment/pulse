@@ -40,7 +40,12 @@ describe('open now', () => {
     expect(label({ tuesday: '10:00 AM - 2:00 PM' }, '18:00')).toBe('Closed tonight')
     expect(label({ sunday: '8:00 PM - 2:00 AM' }, '01:00')).toBe('Open until 2 AM')
     const day = '12:00 AM - 11:59 PM'
-    expect(label({ sunday: day, monday: day, tuesday: day, wednesday: day }, '21:00')).toBe('Open 24 hours')
+    const everyDay = Object.fromEntries(
+      ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].map((d) => [d, day]),
+    )
+    expect(label(everyDay, '21:00')).toBe('Open 24 hours')
+    expect(label({ monday: day, tuesday: day }, '21:00')).toBe('Open until Tuesday midnight')
+    expect(label({ ...everyDay, thursday: '12:00 AM - 3:00 AM' }, '21:00')).toBe('Open until Thursday 3 AM')
     expect(label({ monday: day, tuesday: day, wednesday: '12:00 AM - 2:00 AM' }, '21:00')).toBe(
       'Open until Wednesday 2 AM',
     )

@@ -93,8 +93,8 @@ export function openStatus(
   const spans: { open: number; close: number }[] = []
   let parsed = false
   let unparsed = false
-  // Day offsets cover last night's close and two days of continuous opening.
-  for (let offset = -1; offset <= 2; offset += 1) {
+  // Last night's close, then a full week so continuous opening is proven, not assumed.
+  for (let offset = -1; offset <= 7; offset += 1) {
     const value = venue?.hours?.[WEEKDAYS[(today + offset + 7) % 7]]?.trim() ?? ''
     if (!value) continue
     const ranges = parseDayRanges(value)
@@ -115,9 +115,9 @@ export function openStatus(
   const current = joined.find((span) => span.open <= minutes && minutes < span.close)
   if (current) {
     const closesIn = current.close - minutes
-    // The last span looked at ends at the close of day +2.
-    const allDay = current.close >= 3 * DAY
-    const closingDay = WEEKDAYS[(today + Math.floor(current.close / DAY)) % 7]
+    const allDay = closesIn >= 7 * DAY
+    // Midnight belongs to the evening it ends, so step back a minute.
+    const closingDay = WEEKDAYS[(today + Math.floor((current.close - 1) / DAY)) % 7]
     const day = closesIn > DAY ? closingDay[0].toUpperCase() + closingDay.slice(1) + ' ' : ''
     return {
       state: 'open',
