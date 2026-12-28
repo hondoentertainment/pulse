@@ -51,6 +51,9 @@ describe('open now', () => {
     )
     expect(label({ monday: '10:00 AM - 2:00 PM, 6pm til late' }, '21:00')).toBe('unknown')
     expect(label({ monday: '10:00 AM - 2:00 PM, 6pm til late' }, '11:00')).toBe('Open until 2 PM')
+    // A listing typo, not a 24-hour bar. Midnight to midnight is a real all-day entry.
+    expect(label({ monday: '11:00 AM - 11:00 AM' }, '21:00')).toBe('unknown')
+    expect(label({ monday: '12:00 AM - 12:00 AM' }, '21:00')).toBe('Open until midnight')
     expect(label({ monday: 'call ahead' }, '21:00')).toBe('unknown')
   })
 })

@@ -41,6 +41,8 @@ function parseDayRanges(value: string): { open: number; close: number }[] {
     const open = minutesFromMidnight(ends[0])
     let close = minutesFromMidnight(ends[1])
     if (open === null || close === null) return []
+    // "11 AM - 11 AM" is a listing typo. Only midnight to midnight means all day.
+    if (open === close && open !== 0) return []
     // Catalogs write midnight as 11:59 PM. Treat it as the end of the day so
     // it joins up with a range that continues after midnight.
     if (close === DAY - 1) close = DAY
