@@ -30,7 +30,10 @@ function minutesFromMidnight(raw: string): number | null {
 
 const DAY = 24 * 60
 
-/** Every range in a day's value, e.g. "12:00 AM - 2:00 AM, 7:00 AM - 11:59 PM". */
+/**
+ * Every range in a day's value, e.g. "12:00 AM - 2:00 AM, 7:00 AM - 11:59 PM".
+ * Compare the length with the comma count to notice segments that did not parse.
+ */
 function parseDayRanges(value: string): { open: number; close: number }[] {
   return value.split(',').flatMap((part) => {
     const ends = part.trim().split(/\s*[-–]\s*/)
@@ -95,7 +98,8 @@ export function openStatus(
     const value = venue?.hours?.[WEEKDAYS[(today + offset + 7) % 7]]?.trim() ?? ''
     if (!value) continue
     const ranges = parseDayRanges(value)
-    if (ranges.length || /^closed$/i.test(value)) parsed = true
+    const complete = ranges.length === value.split(',').length || /^closed$/i.test(value)
+    if (complete) parsed = true
     else if (offset <= 0) unparsed = true
     for (const { open, close } of ranges) {
       spans.push({ open: open + offset * DAY, close: close + offset * DAY })
@@ -111,10 +115,14 @@ export function openStatus(
   const current = joined.find((span) => span.open <= minutes && minutes < span.close)
   if (current) {
     const closesIn = current.close - minutes
+    // The last span looked at ends at the close of day +2.
+    const allDay = current.close >= 3 * DAY
+    const closingDay = WEEKDAYS[(today + Math.floor(current.close / DAY)) % 7]
+    const day = closesIn > DAY ? closingDay[0].toUpperCase() + closingDay.slice(1) + ' ' : ''
     return {
       state: 'open',
       closesIn,
-      label: closesIn > DAY ? 'Open 24 hours' : `Open until ${clockLabel(current.close)}`,
+      label: allDay ? 'Open 24 hours' : `Open until ${day}${clockLabel(current.close)}`,
     }
   }
   if (unparsed) return { state: 'unknown' }

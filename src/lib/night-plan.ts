@@ -5,7 +5,7 @@ import { calculateDistance } from './pulse-engine'
 const DETOUR = 1.25
 const WALK_MPH = 3
 const MAX_LEG_MILES = 0.6
-const SEEDS = 20
+const MIN_SEEDS = 20
 
 type Point = { lat: number; lng: number }
 
@@ -40,7 +40,9 @@ export function planNight(rows: readonly PickRow[], stops = 3): PickRow[] {
   if (!usable.length) return []
   let best: PickRow[] = []
   let bestValue = Number.NEGATIVE_INFINITY
-  for (const seed of usable.slice(0, SEEDS)) {
+  for (const [index, seed] of usable.entries()) {
+    // Past the top rows, keep looking only until some complete crawl exists.
+    if (index >= MIN_SEEDS && best.length >= stops) break
     const crawl = [seed]
     let value = seed.rank
     while (crawl.length < stops) {
@@ -68,10 +70,8 @@ export function planNight(rows: readonly PickRow[], stops = 3): PickRow[] {
       bestValue = value
     }
   }
-  for (const row of usable) {
-    if (best.length >= stops) break
-    if (!best.includes(row)) best.push(row)
-  }
+  // A walkable pair stays a pair. Only a lone stop is padded with ranked places.
+  if (best.length === 1) best = usable.slice(0, stops)
   // Visit whichever closes first, first. Unlisted hours go last.
   return best.sort((a, b) => minutesLeft(a) - minutesLeft(b))
 }

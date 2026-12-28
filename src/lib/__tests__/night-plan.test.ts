@@ -76,6 +76,19 @@ describe('planNight', () => {
     expect(planNight(rank([venue('a', 'A', 47.5), venue('b', 'B', 47.6), venue('c', 'C', 47.7)]))).toHaveLength(3)
   })
 
+  it('keeps a walkable pair instead of padding it with a distant stop', () => {
+    const plan = planNight(rank([venue('a', 'A', 47.61), venue('b', 'B', 47.611), venue('far', 'Far', 47.8)]))
+    expect(plan.map((r) => r.v.id).sort()).toEqual(['a', 'b'])
+  })
+
+  it('finds a cluster ranked below many isolated places', () => {
+    const lone = Array.from({ length: 25 }, (_, i) =>
+      venue('lone' + i, 'Lone ' + i, 40 + i / 10, '5:00 PM - 2:00 AM'),
+    )
+    const cluster = ['x', 'y', 'z'].map((id, i) => venue(id, id, 47.61 + i / 1000))
+    expect(planNight(rank([...lone, ...cluster])).map((r) => r.v.id).sort()).toEqual(['x', 'y', 'z'])
+  })
+
   it('labels legs and builds a walking route', () => {
     expect(legLabel({ lat: 47.61, lng: -122.32 }, { lat: 47.614, lng: -122.32 })).toBe('About 7 min walk')
     expect(legLabel({ lat: 47.61, lng: -122.32 }, { lat: 47.7, lng: -122.32 })).toBe('About 6.2 mi away')

@@ -41,6 +41,11 @@ describe('open now', () => {
     expect(label({ sunday: '8:00 PM - 2:00 AM' }, '01:00')).toBe('Open until 2 AM')
     const day = '12:00 AM - 11:59 PM'
     expect(label({ sunday: day, monday: day, tuesday: day, wednesday: day }, '21:00')).toBe('Open 24 hours')
+    expect(label({ monday: day, tuesday: day, wednesday: '12:00 AM - 2:00 AM' }, '21:00')).toBe(
+      'Open until Wednesday 2 AM',
+    )
+    expect(label({ monday: '10:00 AM - 2:00 PM, 6pm til late' }, '21:00')).toBe('unknown')
+    expect(label({ monday: '10:00 AM - 2:00 PM, 6pm til late' }, '11:00')).toBe('Open until 2 PM')
     expect(label({ monday: 'call ahead' }, '21:00')).toBe('unknown')
   })
 })
