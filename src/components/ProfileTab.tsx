@@ -99,7 +99,7 @@ export function ProfileTab({
         <div className="flex-1">
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-semibold">{currentUser.username}</h2>
-            {currentUser.postStreak && currentUser.postStreak >= 2 && (
+            {(currentUser.postStreak ?? 0) >= 2 && (
               <Badge className="bg-[#F77737]/20 text-[#F77737] hover:bg-[#F77737]/30 border-[#F77737]/30 text-xs py-0 h-5">
                 🔥 {currentUser.postStreak} Day Streak
               </Badge>

@@ -10,6 +10,7 @@ import { coastCityKeyForLaunchShareId, findWritableVenue } from './coast-venue-i
 import { localLaunchVenueIdForShareId } from './seattle-launch-venues'
 import { partitionColdStartCatalog } from './cold-start'
 import type { Venue } from './types'
+import { venueHasHours } from './open-now'
 import { hasSupabaseConfig } from './supabase'
 import { fetchVenuesForCity, fetchVenuesFromSupabase } from './supabase-api'
 
@@ -36,11 +37,31 @@ function sameMarket(venue: Pick<Venue, 'city' | 'state'>, city: string, state: s
     && (venue.state ?? '').trim().toLowerCase() === state.trim().toLowerCase()
 }
 
-/** Server rows win on name so live scores stay. Curated rooms the server lacks are added. */
+function countBy(keys: readonly string[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1)
+  return counts
+}
+
+/**
+ * Server rows win on name so live scores stay. Curated rooms the server lacks are added.
+ * A server row without hours borrows the catalog's, matched by id, or by name when
+ * that name is unique on both sides (a chain's branches keep different hours).
+ */
 export function mergeCuratedWithServer(curated: readonly Venue[], server: readonly Venue[]): Venue[] {
-  const keys = new Set(server.map((venue) => `${normalizeName(venue.name)}|${(venue.city ?? '').toLowerCase()}`))
-  const extras = curated.filter((venue) => !keys.has(`${normalizeName(venue.name)}|${(venue.city ?? '').toLowerCase()}`))
-  return [...server, ...extras]
+  const keyOf = (venue: Venue) => `${normalizeName(venue.name)}|${(venue.city ?? '').toLowerCase()}`
+  const serverNames = countBy(server.map(keyOf))
+  const curatedNames = countBy(curated.map(keyOf))
+  const curatedById = new Map(curated.map((venue) => [venue.id, venue]))
+  const curatedByName = new Map(curated.map((venue) => [keyOf(venue), venue]))
+  const merged = server.map((venue) => {
+    if (venueHasHours(venue)) return venue
+    const key = keyOf(venue)
+    const unique = serverNames.get(key) === 1 && curatedNames.get(key) === 1
+    const hours = (curatedById.get(venue.id) ?? (unique ? curatedByName.get(key) : undefined))?.hours
+    return hours ? { ...venue, hours } : venue
+  })
+  return [...merged, ...curated.filter((venue) => !serverNames.has(keyOf(venue)))]
 }
 
 export function coastCityKeyForVenueId(id: string | null | undefined): CoastCityKey | null {
@@ -72,7 +93,7 @@ type NationalVenueRow = [
   Venue['hours']?,
 ]
 
-type SeattleOsmRow = [string, string, string, number, number, string, string?]
+type SeattleOsmRow = [string, string, string, number, number, string, string?, Venue['hours']?]
 
 const nationalDirectoryModules = import.meta.glob('./national-directory/*.json')
 
@@ -108,7 +129,7 @@ async function loadNationalDirectory(key: CoastCityKey): Promise<Venue[]> {
 async function loadSeattleOsmCatalog(): Promise<Venue[]> {
   const { default: rows } = await import('./seattle-osm-venues.json')
   return (rows as SeattleOsmRow[]).map((row) => {
-    const [id, name, address, lat, lng, category, neighborhood] = row
+    const [id, name, address, lat, lng, category, neighborhood, hours] = row
     return {
       id: String(id),
       name: String(name),
@@ -120,6 +141,7 @@ async function loadSeattleOsmCatalog(): Promise<Venue[]> {
       location: { address: String(address), lat: Number(lat), lng: Number(lng) },
       pulseScore: 0,
       ...(neighborhood ? { neighborhood: String(neighborhood) } : {}),
+      ...(hours && typeof hours === 'object' ? { hours } : {}),
     }
   })
 }

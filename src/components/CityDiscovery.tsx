@@ -20,7 +20,7 @@ import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useCurrentTime } from '@/hooks/use-current-time'
 import { rankCity, readTaste, scenes, type Scene, type PickRow } from '@/lib/discovery'
 import { venueMapsHref } from '@/lib/venue-maps'
-import { isOpenNow } from '@/lib/open-now'
+import { legLabel, planNight, routeHref } from '@/lib/night-plan'
 import { buildAuthPath } from '@/lib/auth-return-intent'
 import { resolveSelectedCoastCity } from '@/lib/coast-cities'
 import { isFeatureEnabled } from '@/lib/feature-flags'
@@ -46,8 +46,8 @@ const Concierge = lazy(() =>
 const chip =
   'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary'
 const primary =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground'
-const modes = ['For you', 'Live', 'Scheduled', 'Saved', 'Open now', 'Near me', 'Buzzing', 'Electric'] as const
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground'
+const modes = ['For you', 'Open now', 'Near me', 'Live', 'Scheduled', 'Saved', 'Buzzing', 'Electric'] as const
 
 async function copy(value: string) {
   try {
@@ -59,15 +59,31 @@ async function copy(value: string) {
 }
 
 function Door({ info }: { info: PickRow['info'] }) {
+  const facts = [
+    info.wait != null && info.wait + ' min wait',
+    info.cover != null && (info.cover === 0 ? 'No cover' : '$' + info.cover + ' cover'),
+    info.crowd != null && info.crowd + '% full',
+    info.doorAge != null && 'Door update ' + info.doorAge + 'm ago',
+  ].filter(Boolean)
+  if (!facts.length) return null
+  return <p className="text-xs text-muted-foreground">{facts.join(' · ')}</p>
+}
+
+function Hours({ hours }: { hours: PickRow['hours'] }) {
+  if (hours.state === 'unknown') return <span className="text-muted-foreground">Hours not listed</span>
+  const closingSoon = hours.state === 'open' && hours.closesIn < 60
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <span>{info.wait == null ? 'Wait unknown' : info.wait + ' min wait'}</span>
-      <span>
-        {info.cover == null ? 'Cover unknown' : info.cover === 0 ? 'No cover' : '$' + info.cover + ' cover'}
-      </span>
-      {info.crowd != null && <span>{info.crowd}% full</span>}
-      {info.doorAge != null && <span>Door update {info.doorAge}m ago</span>}
-    </div>
+    <span
+      className={
+        hours.state !== 'open'
+          ? 'text-muted-foreground'
+          : closingSoon
+            ? 'font-semibold text-amber-300'
+            : 'font-semibold text-emerald-300'
+      }
+    >
+      {closingSoon ? hours.label.replace('Open until', 'Closing at') : hours.label}
+    </span>
   )
 }
 
@@ -167,7 +183,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     [visibleVenues, moderatedPulses, events, now, city.timeZone, taste, currentUser, saved, realtimeLocation],
   )
   const filtered = useMemo(() => {
-    const results = rows.filter(({ v, tags, shows, info, distance }) => {
+    const results = rows.filter(({ v, tags, shows, info, distance, hours }) => {
       if (!compose && scene && !tags.includes(scene)) return false
       if (
         q &&
@@ -186,7 +202,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
         case 'Saved':
           return saved.includes(v.id)
         case 'Open now':
-          return isOpenNow(v, now, city.timeZone)
+          return hours.state === 'open'
         case 'Near me':
           return distance != null && distance < 10
         case 'Electric':
@@ -199,7 +215,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     if (!compose && mode === 'Near me') results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
     if (focus) results.sort((a, b) => Number(b.v.id === focus) - Number(a.v.id === focus))
     return results
-  }, [q, scene, mode, rows, city.timeZone, now, saved, focus, compose])
+  }, [q, scene, mode, rows, saved, focus, compose])
   const liveFeed = useMemo(() => {
     const ids = new Set(filtered.map((r) => r.v.id))
     return mode === 'Live' ? getLiveNowReviews(pulsesWithUsers.filter((p) => ids.has(p.venueId))) : []
@@ -246,6 +262,8 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     }
   }
   const live = rows.filter((r) => r.info.score != null)
+  const openCount = rows.filter((r) => r.hours.state === 'open').length
+  const suggested = useMemo(() => planNight(filtered), [filtered])
   const pickUrl = location.pathname + location.search
   const displayTime = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', {
@@ -290,6 +308,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
       ) : (
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm">
+            {openCount > 0 && <strong>{openCount} open now · </strong>}
             {live.length ? <strong>{live.length} with live reports</strong> : 'No live ratings yet'}
             <br />
             <span className="text-xs text-muted-foreground">
@@ -301,9 +320,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             onClick={() =>
               choices.length
                 ? document.getElementById('night-plan')?.scrollIntoView()
-                : select(filtered.slice(0, 3).map((r) => r.v.id))
+                : select(suggested.map((r) => r.v.id))
             }
-            disabled={!filtered.length && !choices.length}
+            disabled={!suggested.length && !choices.length}
           >
             <Sparkle />
             {choices.length ? 'View plan' : 'Plan my night'}
@@ -322,44 +341,50 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
               Clear
             </button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr>
-                  {['Stop', 'Energy', 'Wait', 'Cover'].map((t) => (
-                    <th className="pr-3 text-xs text-muted-foreground" key={t}>
-                      {t}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {choices.map(({ v, info }, i) => (
-                  <tr key={v.id} className="border-b border-border">
-                    <td className="py-2 pr-3">
-                      <button className="text-left font-semibold" onClick={() => open(v.id)}>
-                        {i + 1}. {v.name}
-                      </button>
-                      <br />
-                      <button
-                        className="min-h-9 text-xs text-primary"
-                        onClick={() => select(picked.filter((id) => id !== v.id))}
-                      >
-                        Remove
-                      </button>
-                    </td>
-                    <td className="pr-3">{info.label}</td>
-                    <td className="pr-3">{info.wait == null ? '—' : info.wait + 'm'}</td>
-                    <td>{info.cover == null ? '—' : '$' + info.cover}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ol className="divide-y divide-border">
+            {choices.map(({ v, info, hours }, i) => (
+              <li key={v.id} className="flex items-start justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  {i > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      {legLabel(choices[i - 1].v.location, v.location)}
+                    </p>
+                  )}
+                  <button className="min-h-9 text-left font-semibold" onClick={() => open(v.id)}>
+                    {i + 1}. {v.name}
+                  </button>
+                  <p className="text-xs">
+                    {v.category ? v.category + ' · ' : ''}
+                    <Hours hours={hours} />
+                    {info.score != null && ' · Live · ' + info.label}
+                  </p>
+                  <Door info={info} />
+                </div>
+                <button
+                  className="min-h-11 shrink-0 px-2 text-xs text-primary"
+                  aria-label={'Remove ' + v.name}
+                  onClick={() => select(picked.filter((id) => id !== v.id))}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ol>
           <p className="text-xs text-muted-foreground">
-            Suggested stops · Check hours before heading out. A dash means no current report.
+            Hours come from public listings. Check with the venue before heading out.
           </p>
           <div className="flex flex-wrap gap-2">
+            {choices.length >= 2 && (
+              <a
+                className={primary}
+                href={routeHref(choices.map((r) => r.v.location))}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MapPin />
+                Walking route
+              </a>
+            )}
             <button className={chip} onClick={() => copy(location.href)}>
               Copy plan link
             </button>
@@ -494,7 +519,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           Compare {choices.length} · View plan ↑
         </button>
       )}
-      {filtered.slice(0, limit).map(({ v, info, shows, match, distance, prediction }) => (
+      {filtered.slice(0, limit).map(({ v, info, shows, match, distance, prediction, hours, nearby }) => (
         <article key={v.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
           <div className="flex items-start justify-between gap-2">
             <button aria-label={'Open ' + v.name} className="flex-1 text-left" onClick={() => open(v.id)}>
@@ -535,11 +560,19 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                 <p className="text-xs font-semibold text-primary">Matches your taste · {scenes[match][0]}</p>
               )}
               <div data-testid={'trust-pin-chips-' + v.id} className="rounded-xl bg-background/70 p-3">
-                <p className="font-semibold">
-                  {info.score == null
-                    ? 'No live signal'
-                    : 'Live · ' + info.label + ' · ' + info.score + '/100'}
+                {info.score != null && (
+                  <p className="font-semibold">
+                    {'Live · ' + info.label + ' · ' + info.score + '/100'}
+                  </p>
+                )}
+                <p className="text-sm">
+                  <Hours hours={hours} />
                 </p>
+                {nearby > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {nearby} more {nearby === 1 ? 'place' : 'places'} within a 10 min walk
+                  </p>
+                )}
                 {info.score != null && (
                   <p className="text-xs">
                     {info.confidence} confidence · {info.count} reporters · {info.verified} verified ·{' '}
@@ -547,6 +580,12 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                   </p>
                 )}
                 <Door info={info} />
+                {info.score == null && (
+                  <p className="text-xs text-muted-foreground">
+                    No live signal · Usually {prediction === 'Off peak' ? 'quieter' : 'busier'} at this hour
+                    (estimate)
+                  </p>
+                )}
               </div>
               {shows.map((e) => (
                 <p key={e.id} className="text-sm font-medium">
@@ -554,9 +593,6 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                   {e.title}
                 </p>
               ))}
-              <p className="text-xs text-muted-foreground">
-                Typical · {prediction} · Time and venue type only, not a live report
-              </p>
               <div className="flex flex-wrap gap-2">
                 <button
                   className={chip}
