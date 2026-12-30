@@ -9,7 +9,7 @@
  * Body: { venue_id: uuid, refresh_url: string, return_url: string }
  */
 
-import { authenticate } from '../_lib/auth.js'
+import { verifySupabaseJwt } from '../_lib/auth.js'
 import {
   badRequest,
   forbidden,
@@ -32,8 +32,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   if (handlePreflight(req, res)) return
   if (req.method !== 'POST') return methodNotAllowed(res)
 
-  const auth = await authenticate(req)
-  if (!auth) return unauthorized(res)
+  const auth = await verifySupabaseJwt(req)
+  if (!auth.ok || !auth.user) return unauthorized(res)
 
   const errors = requireFields(req.body, {
     venue_id: isUuid,
@@ -56,7 +56,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     const { data: staff } = await supabase
       .from('venue_staff')
       .select('role')
-      .eq('user_id', auth.userId)
+      .eq('user_id', auth.user.id)
       .eq('venue_id', venue_id)
       .maybeSingle()
     if (!staff || !['owner', 'admin'].includes(staff.role)) return forbidden(res)
@@ -70,7 +70,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     let accountId = existing?.stripe_account_id ?? null
 
     if (!accountId) {
-      const acct = await createConnectedAccount(auth.email ?? 'owner@example.com')
+      const acct = await createConnectedAccount(auth.user.email ?? 'owner@example.com')
       accountId = acct.id
       await supabase.from('venue_payout_accounts').upsert({
         venue_id,

@@ -29,6 +29,7 @@ export interface AuthedUser {
   id: string
   email?: string
   role?: string
+  app_metadata?: Record<string, unknown>
   isAdmin: boolean
 }
 
@@ -90,6 +91,7 @@ export async function verifySupabaseJwt(req: RequestLike): Promise<AuthResult> {
       id?: string
       email?: string
       role?: string
+      app_metadata?: Record<string, unknown>
     }
 
     if (!payload?.id) return { ok: false, error: 'Invalid auth payload' }
@@ -100,6 +102,10 @@ export async function verifySupabaseJwt(req: RequestLike): Promise<AuthResult> {
         id: payload.id,
         email: payload.email,
         role: payload.role,
+        app_metadata:
+          payload.app_metadata && typeof payload.app_metadata === 'object'
+            ? payload.app_metadata
+            : undefined,
         isAdmin: isAdminEmail(payload.email),
       },
     }
@@ -156,6 +162,11 @@ const decodeBase64Url = (input: string): string => {
   return ''
 }
 
+/**
+ * @deprecated Decodes JWT claims locally WITHOUT verifying the cryptographic
+ * signature. Never trust decoded claims for authorization decisions or
+ * service-role queries. Use `verifySupabaseJwt(req)` instead.
+ */
 export const decodeJwt = (token: string): AuthClaims | null => {
   const parts = token.split('.')
   if (parts.length !== 3) return null
@@ -177,6 +188,11 @@ const extractBearerViaReadHeader = (req: RequestLike): string | null => {
   return match ? match[1].trim() : null
 }
 
+/**
+ * @deprecated Performs unverified local JWT decoding only. Must NEVER be
+ * paired with service-role clients (`createAdminClient` / `getServiceSupabase`)
+ * or authorization decisions. Use `verifySupabaseJwt(req)` instead.
+ */
 export const requireAuth = (req: RequestLike): AuthSuccess | AuthError => {
   const token = extractBearerViaReadHeader(req)
   if (!token) {
@@ -210,32 +226,6 @@ export const requireAuth = (req: RequestLike): AuthSuccess | AuthError => {
   return {
     ok: true,
     context: { token, claims, userId: claims.sub },
-  }
-}
-
-/**
- * Convenience wrapper that returns just the user id (or null) for endpoints
- * that only need to key a row by user and don't want to dispatch on an
- * AuthError object. Used by push register/unregister and other scaffolding.
- */
-export function getAuthenticatedUserId(req: RequestLike): string | null {
-  const result = requireAuth(req)
-  return result.ok ? result.context.userId : null
-}
-
-export type AuthenticatedRequestUser = {
-  userId: string
-  email?: string
-  token: string
-}
-
-export async function authenticate(req: RequestLike): Promise<AuthenticatedRequestUser | null> {
-  const result = requireAuth(req)
-  if (!result.ok) return null
-  return {
-    userId: result.context.userId,
-    email: result.context.claims.email,
-    token: result.context.token,
   }
 }
 

@@ -5,13 +5,13 @@
  *   - Mock `../../_lib/supabase-server` so `buildSupabaseClient` returns a
  *     chainable stub that records the `.update(...).eq(...).select(...)`
  *     calls, and we can assert the handler wrote the right row.
- *   - Build real Supabase-style JWTs (base64url-encoded header/payload) so
- *     `requireAuth` + `decodeJwt` read `app_metadata.role` correctly.
+ *   - Mock `/auth/v1/user` via `globalThis.fetch` so `verifySupabaseJwt`
+ *     authoritatively validates tokens and returns verified user metadata.
  *
  * The validateBody / buildUpdateRow helpers are also unit-tested directly
  * so we can cover the validation lattice without going through auth.
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 
 // ──────────────────────────────────────────────────────────────
 // Mocks — declared before the import under test.
@@ -48,12 +48,6 @@ vi.mock('../../_lib/supabase-server', () => {
     getSupabaseConfig: () => ({ url: 'http://localhost', anonKey: 'anon' }),
   }
 })
-
-// Stub @supabase/supabase-js ONLY for the service-role fallback path. The
-// user-JWT path goes through the mocked `createUserClient` above.
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => buildStubClient(),
-}))
 
 function buildStubClient() {
   const call: MockCallLog = {}
@@ -96,25 +90,19 @@ import handler, {
 // Helpers
 // ──────────────────────────────────────────────────────────────
 
-function b64url(s: string): string {
-  return Buffer.from(s, 'utf8')
-    .toString('base64')
-    .replace(/=+$/, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
+let authResponse: { status: number; body: Record<string, unknown> } = {
+  status: 200,
+  body: { id: 'user_abc', email: 'admin@example.com', app_metadata: { role: 'admin' } },
 }
 
-function buildJwt(payload: Record<string, unknown>): string {
-  const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const body = b64url(
-    JSON.stringify({
-      sub: 'user_abc',
-      exp: Math.floor(Date.now() / 1000) + 600,
-      ...payload,
-    }),
-  )
-  // Signature is irrelevant for our local decode.
-  return `${header}.${body}.sig`
+const originalEnv = {
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+  SUPABASE_ADMIN_EMAILS: process.env.SUPABASE_ADMIN_EMAILS,
+}
+
+function mockAuthUser(body: Record<string, unknown>, status = 200) {
+  authResponse = { status, body }
 }
 
 function buildRequest(
@@ -155,6 +143,32 @@ function buildResponse() {
 beforeEach(() => {
   mockCalls.length = 0
   mockDbResponse = { data: { id: 'venue_1' }, error: null }
+  authResponse = {
+    status: 200,
+    body: { id: 'user_abc', email: 'admin@example.com', app_metadata: { role: 'admin' } },
+  }
+  process.env.SUPABASE_URL = 'https://test.supabase.co'
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key'
+  delete process.env.SUPABASE_ADMIN_EMAILS
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: authResponse.status >= 200 && authResponse.status < 300,
+      status: authResponse.status,
+      json: async () => authResponse.body,
+    })),
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  if (originalEnv.SUPABASE_URL === undefined) delete process.env.SUPABASE_URL
+  else process.env.SUPABASE_URL = originalEnv.SUPABASE_URL
+  if (originalEnv.SUPABASE_ANON_KEY === undefined) delete process.env.SUPABASE_ANON_KEY
+  else process.env.SUPABASE_ANON_KEY = originalEnv.SUPABASE_ANON_KEY
+  if (originalEnv.SUPABASE_ADMIN_EMAILS === undefined) delete process.env.SUPABASE_ADMIN_EMAILS
+  else process.env.SUPABASE_ADMIN_EMAILS = originalEnv.SUPABASE_ADMIN_EMAILS
 })
 
 // ──────────────────────────────────────────────────────────────
@@ -257,43 +271,48 @@ describe('POST /api/admin/venue-metadata — handler', () => {
     const { res, captured } = buildResponse()
     await handler(buildRequest({ venue_id: 'v1' }), res)
     expect(captured.status).toBe(401)
+    expect(mockCalls).toHaveLength(0)
+  })
+
+  it('rejects unsigned or invalid token rejected by /auth/v1/user with 401', async () => {
+    mockAuthUser({ message: 'invalid JWT' }, 401)
+    const { res, captured } = buildResponse()
+    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, 'forged.jwt.sig'), res)
+    expect(captured.status).toBe(401)
+    expect(mockCalls).toHaveLength(0)
   })
 
   it('rejects non-admin with 403', async () => {
-    const token = buildJwt({ app_metadata: { role: 'user' } })
+    mockAuthUser({ id: 'user_abc', app_metadata: { role: 'user' } })
     const { res, captured } = buildResponse()
-    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, token), res)
+    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, 'valid-token'), res)
     expect(captured.status).toBe(403)
     expect(mockCalls).toHaveLength(0)
   })
 
   it('rejects methods other than POST', async () => {
-    const token = buildJwt({ app_metadata: { role: 'admin' } })
     const { res, captured } = buildResponse()
     await handler(
-      { method: 'GET', headers: { authorization: `Bearer ${token}` }, body: {} },
+      { method: 'GET', headers: { authorization: 'Bearer valid-token' }, body: {} },
       res,
     )
     expect(captured.status).toBe(405)
   })
 
   it('rejects invalid payload with 400 and does not call Supabase', async () => {
-    const token = buildJwt({ app_metadata: { role: 'admin' } })
     const { res, captured } = buildResponse()
-    await handler(buildRequest({ venue_id: 'v1', dress_code: 'foo' }, token), res)
+    await handler(buildRequest({ venue_id: 'v1', dress_code: 'foo' }, 'valid-token'), res)
     expect(captured.status).toBe(400)
     expect(mockCalls).toHaveLength(0)
   })
 
   it('returns 400 when no updatable fields are supplied', async () => {
-    const token = buildJwt({ app_metadata: { role: 'admin' } })
     const { res, captured } = buildResponse()
-    await handler(buildRequest({ venue_id: 'v1' }, token), res)
+    await handler(buildRequest({ venue_id: 'v1' }, 'valid-token'), res)
     expect(captured.status).toBe(400)
   })
 
   it('writes the row on a valid admin payload', async () => {
-    const token = buildJwt({ app_metadata: { role: 'admin' } })
     const { res, captured } = buildResponse()
     mockDbResponse = {
       data: {
@@ -319,7 +338,7 @@ describe('POST /api/admin/venue-metadata — handler', () => {
           indoor_outdoor: 'both',
           capacity_hint: 120,
         },
-        token,
+        'valid-token',
       ),
       res,
     )
@@ -341,11 +360,10 @@ describe('POST /api/admin/venue-metadata — handler', () => {
   })
 
   it('surfaces a 500 when Supabase returns an error', async () => {
-    const token = buildJwt({ app_metadata: { role: 'admin' } })
     const { res, captured } = buildResponse()
     mockDbResponse = { data: null, error: { message: 'rls denied' } }
 
-    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, token), res)
+    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, 'valid-token'), res)
     expect(captured.status).toBe(500)
     expect(captured.body).toMatchObject({
       error: { code: 'persist_failed', details: 'rls denied' },
@@ -353,9 +371,17 @@ describe('POST /api/admin/venue-metadata — handler', () => {
   })
 
   it('accepts top-level role=admin (no nested app_metadata) as a fallback', async () => {
-    const token = buildJwt({ role: 'admin' })
+    mockAuthUser({ id: 'user_abc', role: 'admin' })
     const { res, captured } = buildResponse()
-    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, token), res)
+    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, 'valid-token'), res)
+    expect(captured.status).toBe(200)
+  })
+
+  it('accepts verified user whose email is in SUPABASE_ADMIN_EMAILS', async () => {
+    process.env.SUPABASE_ADMIN_EMAILS = 'ops@pulse.app'
+    mockAuthUser({ id: 'user_ops', email: 'ops@pulse.app', role: 'authenticated' })
+    const { res, captured } = buildResponse()
+    await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, 'valid-token'), res)
     expect(captured.status).toBe(200)
   })
 })

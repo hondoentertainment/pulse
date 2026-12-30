@@ -14,15 +14,13 @@
  * Updates the structured metadata columns added in
  * `supabase/migrations/20260417000006_venue_structured_metadata.sql`.
  *
- * Auth: requires an authed Supabase JWT whose `app_metadata.role === 'admin'`.
- * We decode + validate locally (`requireAuth`) to fail fast with a 401/403 and
- * then write via the user JWT so RLS (`Admins can update venue structured
- * metadata.`) provides defense-in-depth. Service-role fallback is supported
- * for restricted environments where RLS needs to be bypassed deliberately.
+ * Auth: requires a Supabase JWT verified via `/auth/v1/user` whose verified
+ * user record carries admin privileges (`app_metadata.role === 'admin'`,
+ * `role === 'admin'`, or `isAdmin` email allowlist). Writes always use the
+ * caller's JWT via `createUserClient` so RLS remains enforced.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createClient } from '@supabase/supabase-js'
 
 import {
   fail,
@@ -32,9 +30,9 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth, decodeJwt } from '../_lib/auth.js'
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
 import { asEnum, asNumber, asString, isPlainObject } from '../_lib/validate.js'
-import { createUserClient, getSupabaseConfig } from '../_lib/supabase-server.js'
+import { createUserClient } from '../_lib/supabase-server.js'
 
 const DRESS_CODES = [
   'casual',
@@ -182,24 +180,12 @@ export function buildUpdateRow(body: VenueMetadataBody): Record<string, unknown>
 }
 
 /**
- * Build the Supabase client to use for the write. Honors the service-role
- * key when it's configured (for ops / cron / restricted RLS environments);
- * otherwise forwards the user JWT so RLS remains the source of truth.
+ * Build the user-scoped Supabase client for the write so RLS remains the
+ * source of truth.
  *
  * Exported for test injection.
  */
 export function buildSupabaseClient(userJwt: string): SupabaseClient {
-  const serviceKey =
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ((globalThis as any).process?.env?.SUPABASE_SERVICE_ROLE_KEY as string | undefined) ??
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ((globalThis as any).process?.env?.SUPABASE_SERVICE_KEY as string | undefined)
-  if (serviceKey) {
-    const { url } = getSupabaseConfig()
-    return createClient(url, serviceKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    })
-  }
   return createUserClient(userJwt)
 }
 
@@ -213,22 +199,19 @@ export default async function handler(
     return
   }
 
-  const auth = requireAuth(req)
-  if (!auth.ok) {
-    fail(res, auth.status, auth.code, auth.message)
+  const auth = await verifySupabaseJwt(req)
+  const token = extractBearer(req)
+  if (!auth.ok || !auth.user || !token) {
+    fail(res, 401, 'unauthenticated', auth.error ?? 'Unauthorized')
     return
   }
 
-  // Admin role gate — decode the JWT to check `app_metadata.role`.
-  // RLS on `venues` also enforces this, but a local check gives a clean 403.
-  const claims = decodeJwt(auth.context.token) as
-    | (Record<string, unknown> & { app_metadata?: { role?: string }; role?: string })
-    | null
+  // Admin role gate — use the verified Supabase Auth user record.
   const role =
-    (claims?.app_metadata && typeof claims.app_metadata.role === 'string'
-      ? claims.app_metadata.role
-      : undefined) ?? (typeof claims?.role === 'string' ? claims.role : undefined)
-  if (role !== 'admin') {
+    (typeof auth.user.app_metadata?.role === 'string'
+      ? auth.user.app_metadata.role
+      : undefined) ?? (typeof auth.user.role === 'string' ? auth.user.role : undefined)
+  if (role !== 'admin' && !auth.user.isAdmin) {
     fail(res, 403, 'forbidden', 'Admin role required')
     return
   }
@@ -246,7 +229,7 @@ export default async function handler(
   }
 
   try {
-    const client = buildSupabaseClient(auth.context.token)
+    const client = buildSupabaseClient(token)
     const { data, error } = await client
       .from('venues')
       .update(updateRow)

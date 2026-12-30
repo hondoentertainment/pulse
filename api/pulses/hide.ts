@@ -11,21 +11,10 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth, decodeJwt } from '../_lib/auth.js'
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
 import { isPlainObject } from '../_lib/validate.js'
 import { createAdminClient, createUserClient } from '../_lib/supabase-server.js'
 import { hidePulseDecision, undoHideDecision } from '../../src/lib/pulse-hide.js'
-
-function isAdminToken(token: string): boolean {
-  const claims = decodeJwt(token) as
-    | (Record<string, unknown> & { app_metadata?: { role?: string }; role?: string })
-    | null
-  const role =
-    (claims?.app_metadata && typeof claims.app_metadata.role === 'string'
-      ? claims.app_metadata.role
-      : undefined) ?? (typeof claims?.role === 'string' ? claims.role : undefined)
-  return role === 'admin'
-}
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
@@ -33,12 +22,17 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     methodNotAllowed(res, ['POST'])
     return
   }
-  const auth = requireAuth(req)
-  if (!auth.ok) {
-    fail(res, auth.status, auth.code, auth.message)
+  const auth = await verifySupabaseJwt(req)
+  const token = extractBearer(req)
+  if (!auth.ok || !auth.user || !token) {
+    fail(res, 401, 'unauthenticated', auth.error ?? 'Unauthorized')
     return
   }
-  if (!isAdminToken(auth.context.token)) {
+  const role =
+    (typeof auth.user.app_metadata?.role === 'string'
+      ? auth.user.app_metadata.role
+      : undefined) ?? (typeof auth.user.role === 'string' ? auth.user.role : undefined)
+  if (role !== 'admin' && !auth.user.isAdmin) {
     fail(res, 403, 'forbidden', 'Admin role required to hide a post')
     return
   }
@@ -52,7 +46,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
   const undo = req.body.undo === true
-  const client = createUserClient(auth.context.token)
+  const client = createUserClient(token)
   const { data: existing, error: readError } = await client
     .from('pulses')
     .select('id, user_id, hidden_at')
@@ -104,7 +98,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     .update({
       hidden_at: decision.hiddenAt,
       hidden_note: decision.note,
-      hidden_by: auth.context.userId,
+      hidden_by: auth.user.id,
     })
     .eq('id', pulseId)
   if (error) {

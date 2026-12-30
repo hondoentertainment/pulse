@@ -9,7 +9,7 @@
  * Body: { reservation_id: uuid, status: string, note?: string }
  */
 
-import { authenticate, isVenueStaff } from '../_lib/auth.js'
+import { isVenueStaff, verifySupabaseJwt } from '../_lib/auth.js'
 import {
   badRequest,
   forbidden,
@@ -37,8 +37,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   if (handlePreflight(req, res)) return
   if (req.method !== 'POST') return methodNotAllowed(res)
 
-  const auth = await authenticate(req)
-  if (!auth) return unauthorized(res)
+  const auth = await verifySupabaseJwt(req)
+  if (!auth.ok || !auth.user) return unauthorized(res)
 
   const errors = requireFields(req.body, {
     reservation_id: isUuid,
@@ -63,7 +63,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       .maybeSingle()
     if (!reservation) return notFound(res, 'reservation_not_found')
 
-    const staff = await isVenueStaff(auth.userId, reservation.venue_id)
+    const staff = await isVenueStaff(auth.user.id, reservation.venue_id)
     if (!staff) return forbidden(res)
 
     const allowed = TRANSITIONS[reservation.status] ?? []

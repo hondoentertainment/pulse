@@ -3,7 +3,8 @@
  * Remove a push token for the authenticated user.
  * Body: { token: string }
  */
-import { getAuthenticatedUserId } from '../_lib/auth.js'
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
+import { createUserClient } from '../_lib/supabase-server.js'
 
 type RequestLike = {
   method?: string
@@ -37,8 +38,9 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     return
   }
 
-  const userId = getAuthenticatedUserId(req)
-  if (!userId) {
+  const auth = await verifySupabaseJwt(req)
+  const token = extractBearer(req)
+  if (!auth.ok || !auth.user || !token) {
     res.status(401).json({ error: 'Unauthorized' })
     return
   }
@@ -49,31 +51,16 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     return
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE
-
-  if (!supabaseUrl || !supabaseKey) {
-    console.info('[push/unregister] log-only (Supabase env missing)', { userId })
-    res.status(200).json({ data: { unregistered: true, logOnly: true } })
-    return
-  }
-
   try {
-    const del = await fetch(
-      `${supabaseUrl}/rest/v1/push_tokens?user_id=eq.${encodeURIComponent(userId)}&token=eq.${encodeURIComponent(
-        body.token,
-      )}`,
-      {
-        method: 'DELETE',
-        headers: {
-          apikey: supabaseKey,
-          Authorization: `Bearer ${supabaseKey}`,
-        },
-      },
-    )
+    const supabase = createUserClient(token)
+    const { error } = await supabase
+      .from('push_tokens')
+      .delete()
+      .eq('user_id', auth.user.id)
+      .eq('token', body.token)
 
-    if (!del.ok) {
-      console.error('[push/unregister] delete failed', del.status, await del.text())
+    if (error) {
+      console.error('[push/unregister] delete failed', error.message)
       res.status(502).json({ error: 'Upstream error' })
       return
     }

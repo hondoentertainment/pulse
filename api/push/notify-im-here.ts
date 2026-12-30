@@ -11,7 +11,7 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth } from '../_lib/auth.js'
+import { verifySupabaseJwt } from '../_lib/auth.js'
 import { asString, isPlainObject } from '../_lib/validate.js'
 import { notifyImHere } from '../_lib/web-push-im-here.js'
 
@@ -22,9 +22,9 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  const auth = requireAuth(req)
-  if (!auth.ok) {
-    fail(res, auth.status, auth.code, auth.message)
+  const auth = await verifySupabaseJwt(req)
+  if (!auth.ok || !auth.user) {
+    fail(res, 401, 'unauthenticated', auth.error ?? 'Unauthorized')
     return
   }
 
@@ -41,7 +41,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   }
 
   const result = await notifyImHere({
-    userId: auth.context.userId,
+    userId: auth.user.id,
     venueId,
     venueName,
   })
