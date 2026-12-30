@@ -30,7 +30,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
 
-  const authed = requireAuth(req, res)
+  const authed = await requireAuth(req, res)
   if (!authed) return
 
   const store = getStore()

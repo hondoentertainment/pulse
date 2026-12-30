@@ -7,6 +7,8 @@
  * relies on globalThis.crypto on Edge.
  */
 
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
+
 export type RequestLike = {
   method?: string
   body?: unknown
@@ -28,74 +30,43 @@ export function setCors(res: ResponseLike) {
 }
 
 export function readBearerToken(req: RequestLike): string | null {
-  const header = req.headers?.authorization || req.headers?.Authorization
-  if (!header || typeof header !== 'string') return null
-  const match = /^Bearer\s+(.+)$/i.exec(header)
-  return match?.[1] ?? null
+  return extractBearer(req)
 }
 
-type JwtShape = {
-  sub?: string
-  app_metadata?: { role?: string }
-}
-
-/**
- * Minimal JWT decoder (no signature verification — Supabase validates).
- * We rely on the Supabase client's RLS for auth-gated queries; this is just
- * to read the uid / role out of the access token.
- */
-export function decodeJwt(token: string): JwtShape | null {
-  try {
-    const parts = token.split('.')
-    if (parts.length < 2) return null
-    const payload = parts[1]
-      .replace(/-/g, '+')
-      .replace(/_/g, '/')
-      .padEnd(Math.ceil(parts[1].length / 4) * 4, '=')
-    const json =
-      typeof atob === 'function'
-        ? atob(payload)
-        : Buffer.from(payload, 'base64').toString('utf8')
-    return JSON.parse(json) as JwtShape
-  } catch {
+export async function requireAuth(
+  req: RequestLike,
+  res: ResponseLike
+): Promise<{
+  userId: string
+  role: string | null
+  isAdmin: boolean
+  token: string
+} | null> {
+  const token = extractBearer(req)
+  if (!token) {
+    res.status(401).json({ error: 'Unauthorized' })
     return null
   }
-}
-
-export function getAuthedUser(req: RequestLike): {
-  userId: string | null
-  role: string | null
-  token: string | null
-} {
-  const token = readBearerToken(req)
-  if (!token) return { userId: null, role: null, token: null }
-  const jwt = decodeJwt(token)
+  const auth = await verifySupabaseJwt(req)
+  if (!auth.ok || !auth.user) {
+    res.status(401).json({ error: 'Unauthorized' })
+    return null
+  }
   return {
-    userId: jwt?.sub ?? null,
-    role: jwt?.app_metadata?.role ?? null,
+    userId: auth.user.id,
+    role: auth.user.role ?? null,
+    isAdmin: auth.user.isAdmin,
     token,
   }
 }
 
-export function requireAuth(
+export async function requireAdmin(
   req: RequestLike,
   res: ResponseLike
-): { userId: string; role: string | null; token: string } | null {
-  const { userId, role, token } = getAuthedUser(req)
-  if (!userId || !token) {
-    res.status(401).json({ error: 'Unauthorized' })
-    return null
-  }
-  return { userId, role, token }
-}
-
-export function requireAdmin(
-  req: RequestLike,
-  res: ResponseLike
-): { userId: string; token: string } | null {
-  const authed = requireAuth(req, res)
+): Promise<{ userId: string; token: string } | null> {
+  const authed = await requireAuth(req, res)
   if (!authed) return null
-  if (authed.role !== 'admin') {
+  if (!authed.isAdmin) {
     res.status(403).json({ error: 'Forbidden' })
     return null
   }

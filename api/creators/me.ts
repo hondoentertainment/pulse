@@ -13,12 +13,12 @@ import {
 } from './_shared.js'
 import { getStore } from './_store.js'
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'GET') return jsonError(res, 405, 'Method not allowed')
 
-  const authed = requireAuth(req, res)
+  const authed = await requireAuth(req, res)
   if (!authed) return
 
   const store = getStore()
