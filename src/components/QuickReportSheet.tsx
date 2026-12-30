@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
+import { FormFieldRow } from '@/components/ui/form-field-row'
 import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { Label } from '@/components/ui/label'
@@ -72,6 +73,7 @@ export function QuickReportSheet({
   onSubmitDressCode,
   onSubmitNowPlaying,
 }: QuickReportSheetProps) {
+  const freeEntryId = useId()
   const [activeSection, setActiveSection] = useState<ReportSection>(null)
   const [submitted, setSubmitted] = useState<Set<string>>(new Set())
 
@@ -297,13 +299,16 @@ export function QuickReportSheet({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <Switch checked={isFree} onCheckedChange={setIsFree} />
-                  <Label className="text-sm">Free entry</Label>
+                  <Switch id={freeEntryId} checked={isFree} onCheckedChange={setIsFree} />
+                  <Label htmlFor={freeEntryId} className="text-sm cursor-pointer">Free entry</Label>
                 </div>
 
                 {!isFree && (
-                  <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Amount ($)</Label>
+                  <FormFieldRow
+                    label="Amount ($)"
+                    labelClassName="text-xs text-muted-foreground"
+                    className="space-y-2"
+                  >
                     <Input
                       type="number"
                       placeholder="20"
@@ -311,18 +316,21 @@ export function QuickReportSheet({
                       onChange={e => setCoverAmount(e.target.value)}
                       className="bg-secondary"
                     />
-                  </div>
+                  </FormFieldRow>
                 )}
 
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Note (optional)</Label>
+                <FormFieldRow
+                  label="Note (optional)"
+                  labelClassName="text-xs text-muted-foreground"
+                  className="space-y-2"
+                >
                   <Input
                     placeholder="e.g. Free before 11pm"
                     value={coverNote}
                     onChange={e => setCoverNote(e.target.value)}
                     className="bg-secondary"
                   />
-                </div>
+                </FormFieldRow>
 
                 <div className="flex gap-2">
                   <Button
@@ -445,18 +453,22 @@ export function QuickReportSheet({
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">Now Playing (optional)</Label>
                   <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      placeholder="Track name"
-                      value={trackName}
-                      onChange={e => setTrackName(e.target.value)}
-                      className="bg-secondary"
-                    />
-                    <Input
-                      placeholder="Artist"
-                      value={artistName}
-                      onChange={e => setArtistName(e.target.value)}
-                      className="bg-secondary"
-                    />
+                    <FormFieldRow label="Track name" srOnlyLabel>
+                      <Input
+                        placeholder="Track name"
+                        value={trackName}
+                        onChange={e => setTrackName(e.target.value)}
+                        className="bg-secondary"
+                      />
+                    </FormFieldRow>
+                    <FormFieldRow label="Artist" srOnlyLabel>
+                      <Input
+                        placeholder="Artist"
+                        value={artistName}
+                        onChange={e => setArtistName(e.target.value)}
+                        className="bg-secondary"
+                      />
+                    </FormFieldRow>
                   </div>
                   {trackName && artistName && (
                     <Button

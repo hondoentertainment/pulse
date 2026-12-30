@@ -11,9 +11,12 @@ import {
 } from '@/lib/playlists'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, IconButton } from '@/components/ui/button'
+import { FormFieldRow } from '@/components/ui/form-field-row'
+import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-import { ArrowLeft, Heart, MusicNotes, Plus, ShareNetwork } from '@phosphor-icons/react'
+import { SubPageHeader } from '@/components/ui/sub-page-header'
+import { Heart, MusicNotes, Plus, ShareNetwork } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 
@@ -67,19 +70,20 @@ export function PlaylistsPage({
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-secondary">
-            <ArrowLeft size={20} />
-          </button>
-          <MusicNotes size={24} weight="fill" className="text-primary" />
-          <h1 className="text-lg font-bold flex-1">Playlists & Mood Boards</h1>
+      <SubPageHeader
+        title="Playlists & Mood Boards"
+        titleClassName="text-lg"
+        icon={<MusicNotes size={24} weight="fill" className="text-primary" />}
+        onBack={onBack}
+        backButtonClassName="rounded-full hover:bg-secondary"
+        className="z-10 bg-background/95 backdrop-blur-md"
+        rightSlot={
           <Button size="sm" onClick={() => setShowCreate(!showCreate)}>
-            <Plus size={16} className="mr-1" />
+            <Plus size={16} className="mr-1" aria-hidden="true" />
             New
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-5">
         {/* Create Form */}
@@ -87,20 +91,24 @@ export function PlaylistsPage({
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
             <Card className="p-4 space-y-3 border-primary/30">
               <h3 className="font-bold text-sm">Create New Playlist</h3>
-              <input
-                type="text"
-                placeholder="Playlist name..."
-                value={newTitle}
-                onChange={e => setNewTitle(e.target.value)}
-                className="w-full bg-secondary/50 rounded-lg px-3 py-2 text-sm border border-border focus:border-primary outline-none"
-              />
-              <input
-                type="text"
-                placeholder="Description (optional)"
-                value={newDescription}
-                onChange={e => setNewDescription(e.target.value)}
-                className="w-full bg-secondary/50 rounded-lg px-3 py-2 text-sm border border-border focus:border-primary outline-none"
-              />
+              <FormFieldRow label="Playlist name">
+                <Input
+                  type="text"
+                  placeholder="Playlist name..."
+                  value={newTitle}
+                  onChange={e => setNewTitle(e.target.value)}
+                  className="bg-secondary/50 rounded-lg border-border"
+                />
+              </FormFieldRow>
+              <FormFieldRow label="Description (optional)">
+                <Input
+                  type="text"
+                  placeholder="Description (optional)"
+                  value={newDescription}
+                  onChange={e => setNewDescription(e.target.value)}
+                  className="bg-secondary/50 rounded-lg border-border"
+                />
+              </FormFieldRow>
               <div className="flex gap-2">
                 <Button size="sm" onClick={handleCreate} disabled={!newTitle.trim()}>
                   Create
@@ -252,27 +260,30 @@ function PlaylistCardUI({
               <span>{playlist.likes.length} like{playlist.likes.length !== 1 ? 's' : ''}</span>
             </div>
             <div className="flex items-center gap-2">
-              <button
+              <IconButton
+                aria-label={`Share ${card.title}`}
                 onClick={() => {
                   if (navigator.clipboard) {
                     navigator.clipboard.writeText(card.shareText)
                     toast.success('Share text copied!')
                   }
                 }}
-                className="p-1.5 rounded-full hover:bg-secondary"
+                className="size-8 rounded-full hover:bg-secondary"
               >
                 <ShareNetwork size={16} className="text-muted-foreground" />
-              </button>
-              <button
+              </IconButton>
+              <IconButton
+                aria-label={isLiked ? `Unlike ${card.title}` : `Like ${card.title}`}
+                aria-pressed={isLiked}
                 onClick={onLike}
-                className="p-1.5 rounded-full hover:bg-secondary"
+                className="size-8 rounded-full hover:bg-secondary"
               >
                 <Heart
                   size={16}
                   weight={isLiked ? 'fill' : 'regular'}
                   className={isLiked ? 'text-red-500' : 'text-muted-foreground'}
                 />
-              </button>
+              </IconButton>
             </div>
           </div>
         </div>

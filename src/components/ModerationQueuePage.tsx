@@ -6,6 +6,9 @@ import { REPORT_REASONS } from '@/lib/content-moderation'
 import type { ContentReport } from '@/lib/content-moderation'
 import { listModerationPulseReports } from '@/lib/data/pulses'
 import { USE_SUPABASE_BACKEND } from '@/lib/data'
+import { FormFieldRow, NativeSelect } from '@/components/ui/form-field-row'
+import { Input } from '@/components/ui/input'
+import { SubPageHeader } from '@/components/ui/sub-page-header'
 
 interface ModerationQueuePageProps {
   reports: ContentReport[]
@@ -136,17 +139,13 @@ export function ModerationQueuePage({ reports, onBack, onUpdateReports }: Modera
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="flex items-center gap-3 px-4 py-3 max-w-2xl mx-auto">
-          <button onClick={onBack} className="p-2 -ml-2 hover:bg-muted rounded-lg">
-            <CaretLeft size={24} />
-          </button>
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={24} weight="fill" className="text-primary" />
-            <h1 className="text-xl font-bold">Moderation Queue</h1>
-          </div>
-        </div>
-      </div>
+      <SubPageHeader
+        title="Moderation Queue"
+        icon={<ShieldCheck size={24} weight="fill" className="text-primary" />}
+        onBack={onBack}
+        backIcon={<CaretLeft size={24} />}
+        className="bg-background/80"
+      />
 
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
         <div className="bg-card rounded-xl border border-border p-3 space-y-2">
@@ -160,33 +159,39 @@ export function ModerationQueuePage({ reports, onBack, onUpdateReports }: Modera
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
-              className="bg-background border border-border rounded px-2 py-1.5 text-xs"
-            >
-              <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="reviewed">Reviewed</option>
-              <option value="actioned">Actioned</option>
-              <option value="dismissed">Dismissed</option>
-            </select>
-            <select
-              value={reasonFilter}
-              onChange={(event) => setReasonFilter(event.target.value as typeof reasonFilter)}
-              className="bg-background border border-border rounded px-2 py-1.5 text-xs"
-            >
-              <option value="all">All reasons</option>
-              {REPORT_REASONS.map((reason) => (
-                <option key={reason.value} value={reason.value}>{reason.label}</option>
-              ))}
-            </select>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search target/reporter"
-              className="bg-background border border-border rounded px-2 py-1.5 text-xs"
-            />
+            <FormFieldRow label="Filter by status" srOnlyLabel>
+              <NativeSelect
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
+                className="h-auto rounded border-border bg-background px-2 py-1.5 text-xs"
+              >
+                <option value="all">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="reviewed">Reviewed</option>
+                <option value="actioned">Actioned</option>
+                <option value="dismissed">Dismissed</option>
+              </NativeSelect>
+            </FormFieldRow>
+            <FormFieldRow label="Filter by reason" srOnlyLabel>
+              <NativeSelect
+                value={reasonFilter}
+                onChange={(event) => setReasonFilter(event.target.value as typeof reasonFilter)}
+                className="h-auto rounded border-border bg-background px-2 py-1.5 text-xs"
+              >
+                <option value="all">All reasons</option>
+                {REPORT_REASONS.map((reason) => (
+                  <option key={reason.value} value={reason.value}>{reason.label}</option>
+                ))}
+              </NativeSelect>
+            </FormFieldRow>
+            <FormFieldRow label="Search reports" srOnlyLabel>
+              <Input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search target/reporter"
+                className="h-auto rounded border-border bg-background px-2 py-1.5 text-xs md:text-xs"
+              />
+            </FormFieldRow>
           </div>
           <p className="text-xs text-muted-foreground">
             Showing {filtered.length} of {sorted.length} reports
