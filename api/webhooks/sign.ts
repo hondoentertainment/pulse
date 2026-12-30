@@ -3,6 +3,11 @@
  *
  * POST /api/webhooks/sign
  *   body: { event: string, data: object, subscriptionId?: string }
+ *   headers: Authorization: Bearer <supabase-jwt>
+ *
+ * Requires the caller to be:
+ *   (a) an authenticated Supabase user, AND
+ *   (b) listed in SUPABASE_ADMIN_EMAILS (server-side env var).
  *
  * Returns a signed WebhookPayload. The secret never leaves the server —
  * callers used to do this with `createHmac` in the browser using a
@@ -17,6 +22,7 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import {
   badRequest,
+  forbidden,
   handleOptions,
   methodNotAllowed,
   readJson,
@@ -75,9 +81,10 @@ export default async function handler(
   const rl = rateLimit(clientKey(req, 'webhook-sign'), 60, 60_000)
   if (!rl.allowed) return tooManyRequests(res, 'Too many signing requests', rl.retryAfterSeconds)
 
-  // Signing is sensitive; require an authenticated Supabase user.
+  // Signing is sensitive; require an authenticated admin Supabase user.
   const auth = await verifySupabaseJwt(req)
-  if (!auth.ok) return unauthorized(res, auth.error ?? 'Unauthorized')
+  if (!auth.ok || !auth.user) return unauthorized(res, auth.error ?? 'Unauthorized')
+  if (!auth.user.isAdmin) return forbidden(res, 'Admin access required')
 
   let body: SignRequest | null
   try {
