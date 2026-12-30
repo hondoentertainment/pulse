@@ -82,6 +82,9 @@ vi.mock('@/components/ui/drawer', () => ({
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+  CardPrimaryAction: ({ children, ...props }: React.ComponentProps<'button'>) => (
+    <button type="button" {...props}>{children}</button>
+  ),
 }))
 
 vi.mock('@/components/ui/button', () => ({

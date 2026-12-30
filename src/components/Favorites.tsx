@@ -1,6 +1,6 @@
 import { Venue } from '@/lib/types'
 import { PulseScore } from '@/components/PulseScore'
-import { Card } from '@/components/ui/card'
+import { Card, CardPrimaryAction } from '@/components/ui/card'
 import { Star, MapPin } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { formatDistance } from '@/lib/units'
@@ -67,16 +67,16 @@ export function Favorites({
             transition={{ delay: index * 0.1 }}
           >
             <Card
-              className="relative p-4 cursor-pointer hover:bg-card/80 transition-colors border-border/50 bg-gradient-to-br from-card to-card/50"
-              onClick={() => onVenueClick(venue)}
+              className="relative p-4 hover:bg-card/80 transition-colors border-border/50 bg-gradient-to-br from-card to-card/50"
             >
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation()
                   onToggleFavorite(venue.id)
                 }}
                 aria-label={`Remove ${venue.name} from favorites`}
-                className="absolute top-2 right-2 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-background/80 backdrop-blur-sm transition-colors hover:bg-background"
+                className="absolute top-2 right-2 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-background/80 backdrop-blur-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Star size={16} weight="fill" className="text-accent" />
               </button>
@@ -84,7 +84,14 @@ export function Favorites({
               <div className="space-y-3">
                 <div className="flex items-start justify-between pr-6">
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-sm truncate">{venue.name}</h3>
+                    <h3 className="font-bold text-sm truncate">
+                      <CardPrimaryAction
+                        onClick={() => onVenueClick(venue)}
+                        className="block w-full truncate text-left"
+                      >
+                        {venue.name}
+                      </CardPrimaryAction>
+                    </h3>
                     {venue.category && (
                       <p className="text-xs text-muted-foreground font-mono uppercase mt-0.5">
                         {venue.category}

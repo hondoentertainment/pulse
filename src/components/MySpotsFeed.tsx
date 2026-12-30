@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Venue, PulseWithUser } from '@/lib/types'
 import { PulseCard } from '@/components/PulseCard'
-import { Card } from '@/components/ui/card'
+import { Card, CardPrimaryAction } from '@/components/ui/card'
 import { PulseScore } from '@/components/PulseScore'
 import { MapPin, HeartStraight, Buildings } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
@@ -96,20 +96,28 @@ export function MySpotsFeed({
                 className="flex-shrink-0"
               >
                 <Card
-                  className="w-36 p-3 cursor-pointer hover:bg-card/80 transition-colors border-border/50 relative group"
-                  onClick={() => onVenueClick(venue)}
+                  className="w-36 p-3 hover:bg-card/80 transition-colors border-border/50 relative group"
                 >
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       onToggleFollow(venue.id)
                     }}
-                    className="absolute top-1.5 right-1.5 p-1 rounded-full bg-background/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                    aria-label={`Unfollow ${venue.name}`}
+                    className="absolute top-1.5 right-1.5 p-1 rounded-full bg-background/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-opacity z-10"
                   >
                     <HeartStraight size={12} weight="fill" className="text-primary" />
                   </button>
                   <div className="space-y-2">
-                    <p className="text-sm font-bold truncate">{venue.name}</p>
+                    <p className="text-sm font-bold truncate">
+                      <CardPrimaryAction
+                        onClick={() => onVenueClick(venue)}
+                        className="block w-full truncate text-left"
+                      >
+                        {venue.name}
+                      </CardPrimaryAction>
+                    </p>
                     {venue.category && (
                       <p className="text-[10px] text-muted-foreground font-mono uppercase">{venue.category}</p>
                     )}

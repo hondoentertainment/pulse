@@ -1,6 +1,6 @@
 import type { Recommendation } from '@/lib/venue-recommendations'
 import { memo } from 'react'
-import { Card } from '@/components/ui/card'
+import { Card, CardPrimaryAction } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Sparkle, Users, Clock, TrendUp, Compass, MapPin, Broadcast, HeartStraight } from '@phosphor-icons/react'
 import { getEnergyLabel, getEnergyColor } from '@/lib/pulse-engine'
@@ -44,8 +44,7 @@ export const RecommendationCard = memo(function RecommendationCard({
       whileTap={{ scale: 0.98 }}
     >
       <Card
-        className="relative p-3 bg-card/80 border-border hover:border-accent/40 cursor-pointer transition-colors"
-        onClick={onClick}
+        className="relative p-3 bg-card/80 border-border hover:border-accent/40 transition-colors"
       >
         {onToggleFollow && (
           <button
@@ -55,7 +54,7 @@ export const RecommendationCard = memo(function RecommendationCard({
               onToggleFollow(venue.id)
             }}
             aria-label={isFollowed ? `Unfollow ${venue.name}` : `Follow ${venue.name}`}
-            className="absolute top-2 right-2 z-10 flex min-h-9 min-w-9 items-center justify-center rounded-full bg-background/85 backdrop-blur-sm transition-colors hover:bg-background"
+            className="absolute top-2 right-2 z-10 flex min-h-9 min-w-9 items-center justify-center rounded-full bg-background/85 backdrop-blur-sm transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <HeartStraight
               size={16}
@@ -66,7 +65,14 @@ export const RecommendationCard = memo(function RecommendationCard({
         )}
         <div className="flex items-start justify-between gap-2 pr-10">
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm text-foreground truncate">{venue.name}</p>
+            <p className="font-semibold text-sm text-foreground truncate">
+              <CardPrimaryAction
+                onClick={onClick}
+                className="block w-full truncate text-left"
+              >
+                {venue.name}
+              </CardPrimaryAction>
+            </p>
             <p className="text-xs text-muted-foreground truncate">
               {venue.category}{venue.city ? ` · ${venue.city}` : ''}
             </p>

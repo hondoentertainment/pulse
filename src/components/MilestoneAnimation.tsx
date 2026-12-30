@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Trophy, UsersThree, MapTrifold, Lightning, Fire } from '@phosphor-icons/react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { MilestoneType } from '@/lib/retention-engine'
 import { MILESTONE_CONFIGS } from '@/lib/retention-engine'
 
@@ -32,14 +33,10 @@ export function MilestoneAnimation({ milestone, onDismiss }: MilestoneAnimationP
   }, [onDismiss])
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.3 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
-        onClick={onDismiss}
+    <Dialog open onOpenChange={(nextOpen) => { if (!nextOpen) onDismiss() }}>
+      <DialogContent
+        hideClose
+        className="w-auto max-w-xs border-0 bg-transparent p-0 shadow-none overflow-visible"
       >
         {/* Confetti particles */}
         <ConfettiBurst />
@@ -48,10 +45,8 @@ export function MilestoneAnimation({ milestone, onDismiss }: MilestoneAnimationP
         <motion.div
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.8, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.1 }}
           className="relative z-10 flex flex-col items-center text-center px-8 py-10 max-w-xs"
-          onClick={(e) => e.stopPropagation()}
         >
           {/* Glow ring behind icon */}
           <div className="relative mb-6">
@@ -75,40 +70,43 @@ export function MilestoneAnimation({ milestone, onDismiss }: MilestoneAnimationP
           </div>
 
           {/* Title */}
-          <motion.h2
+          <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.4 }}
-            className="text-2xl font-bold text-white mb-2"
           >
-            {config.title}
-          </motion.h2>
+            <DialogTitle className="text-2xl font-bold text-white mb-2">
+              {config.title}
+            </DialogTitle>
+          </motion.div>
 
           {/* Description */}
-          <motion.p
+          <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45, duration: 0.4 }}
-            className="text-sm text-zinc-400 leading-relaxed mb-8"
           >
-            {config.description}
-          </motion.p>
+            <DialogDescription className="text-sm text-zinc-400 leading-relaxed mb-8">
+              {config.description}
+            </DialogDescription>
+          </motion.div>
 
           {/* Dismiss button */}
           <motion.button
+            type="button"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6, duration: 0.3 }}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onDismiss}
-            className="px-8 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-sm font-semibold transition-colors"
+            className="px-8 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             Amazing!
           </motion.button>
         </motion.div>
-      </motion.div>
-    </AnimatePresence>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -132,7 +130,7 @@ function ConfettiBurst() {
   })
 
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+    <div className="fixed inset-0 pointer-events-none overflow-hidden">
       {particles.map(p => (
         <motion.div
           key={p.id}

@@ -32,9 +32,33 @@ export default tseslint.config(
       'jsx-a11y/role-has-required-aria-props': 'warn',
       'jsx-a11y/role-supports-aria-props': 'warn',
       'jsx-a11y/tabindex-no-positive': 'warn',
-      // Intentionally OFF (project uses motion.button + custom gestures):
+      // Intentionally OFF globally (project uses motion.button + custom gestures);
+      // enabled below on migrated card and dialog component files:
       //   no-static-element-interactions, click-events-have-key-events,
       //   no-noninteractive-element-interactions, label-has-associated-control
+    },
+  },
+  {
+    files: [
+      'src/components/ui/card.tsx',
+      'src/components/VenueCard.tsx',
+      'src/components/MySpotsFeed.tsx',
+      'src/components/Favorites.tsx',
+      'src/components/RecommendationCard.tsx',
+      'src/components/PromotedVenueCard.tsx',
+      'src/components/VenueCompareSheet.tsx',
+      'src/components/GuestCRM.tsx',
+      'src/components/ai-concierge/SessionHistoryPage.tsx',
+      'src/components/PulseMediaCarousel.tsx',
+      'src/components/GlobalSearch.tsx',
+      'src/components/TipSheet.tsx',
+      'src/components/ShareableVenueCard.tsx',
+      'src/components/MilestoneAnimation.tsx',
+      'src/components/StreakBadge.tsx',
+    ],
+    rules: {
+      'jsx-a11y/click-events-have-key-events': 'warn',
+      'jsx-a11y/no-static-element-interactions': 'warn',
     },
   },
 )

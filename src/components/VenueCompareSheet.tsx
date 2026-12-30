@@ -3,7 +3,7 @@ import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { Card, CardPrimaryAction } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import {
@@ -159,12 +159,18 @@ export function VenueCompareSheet({
             >
               <Card
                 className={cn(
-                  'p-3 text-center cursor-pointer hover:border-primary/30 transition-colors',
+                  'relative p-3 text-center hover:border-primary/30 transition-colors',
                   bestOverall === idx && 'border-primary/30 bg-primary/5'
                 )}
-                onClick={() => { onClose(); onVenueClick(d.venue) }}
               >
-                <p className="text-sm font-bold truncate">{d.venue.name}</p>
+                <p className="text-sm font-bold truncate">
+                  <CardPrimaryAction
+                    onClick={() => { onClose(); onVenueClick(d.venue) }}
+                    className="block w-full truncate text-center"
+                  >
+                    {d.venue.name}
+                  </CardPrimaryAction>
+                </p>
                 <div className="flex items-center justify-center gap-1 mt-1">
                   <PulseScore score={d.venue.pulseScore} size="sm" showLabel={false} />
                   {bestOverall === idx && (

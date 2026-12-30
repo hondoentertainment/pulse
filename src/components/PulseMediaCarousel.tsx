@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Play, X } from '@phosphor-icons/react'
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 
 interface PulseMediaCarouselProps {
@@ -100,37 +101,43 @@ export function PulseMediaCarousel({
         )}
       </div>
 
-      <AnimatePresence>
-        {expanded && (
-          <motion.div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/95 p-3"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
+      <Dialog open={expanded} onOpenChange={setExpanded}>
+        <DialogContent
+          fullscreen
+          hideClose
+          aria-describedby={undefined}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setExpanded(false)
+            }
+          }}
+          className="z-[80] flex items-center justify-center bg-black/95 p-3"
+        >
+          <DialogTitle className="sr-only">
+            {`${altPrefix} ${activeIndex + 1}`}
+          </DialogTitle>
+          <DialogClose asChild>
             <button
               type="button"
-              onClick={() => setExpanded(false)}
-              className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur"
+              className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               aria-label="Close media"
             >
               <X size={24} weight="bold" />
             </button>
-            <motion.div
-              className="max-h-full w-full max-w-3xl overflow-hidden rounded-lg"
-              initial={{ scale: 0.96 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.96 }}
-            >
-              {active.type === 'video' ? (
-                <video src={active.src} controls autoPlay playsInline className="max-h-[88vh] w-full object-contain" />
-              ) : (
-                <img src={active.src} alt={`${altPrefix} expanded`} className="max-h-[88vh] w-full object-contain" />
-              )}
-            </motion.div>
+          </DialogClose>
+          <motion.div
+            className="max-h-full w-full max-w-3xl overflow-hidden rounded-lg"
+            initial={{ scale: 0.96, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+          >
+            {active.type === 'video' ? (
+              <video src={active.src} controls autoPlay playsInline className="max-h-[88vh] w-full object-contain" />
+            ) : (
+              <img src={active.src} alt={`${altPrefix} expanded`} className="max-h-[88vh] w-full object-contain" />
+            )}
           </motion.div>
-        )}
-      </AnimatePresence>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
