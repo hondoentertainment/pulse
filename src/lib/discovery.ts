@@ -2,7 +2,7 @@ import type { Pulse, Venue } from './types'
 import type { CatalogEvent } from './events-tonight'
 import { eventIsTonight } from './events-tonight'
 import { calculateDistance } from './pulse-engine'
-import { openStatus } from './open-now'
+import { marketClock, openStatus } from './open-now'
 import { walkableCounts } from './walkable'
 
 export const scenes = {
@@ -109,13 +109,24 @@ export function signal(v: Venue, pulses: readonly Pulse[], now: number) {
   }
 }
 
+const clockFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function getClockFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = clockFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      weekday: 'short',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    })
+    clockFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
 export function clock(now: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'short',
-    hour: 'numeric',
-    hourCycle: 'h23',
-  }).formatToParts(now)
+  const parts = getClockFormatter(timeZone).formatToParts(now)
   const h = Number(parts.find((p) => p.type === 'hour')?.value)
   const day = parts.find((p) => p.type === 'weekday')?.value ?? ''
   return {
@@ -145,6 +156,7 @@ export function rankCity(
   origin?: { lat: number; lng: number } | null,
 ) {
   const local = clock(now, timeZone)
+  const openClock = marketClock(now, timeZone)
   const tonight = events.filter((e) => eventIsTonight(e, now, timeZone))
   const nearbyCounts = walkableCounts(venues)
   const byVenue = new Map<string, Pulse[]>()
@@ -182,7 +194,7 @@ export function rankCity(
           : peak
             ? 'Peak hours'
             : 'Off peak'
-      const hours = openStatus(v, now, timeZone)
+      const hours = openStatus(v, now, timeZone, openClock)
       const nearby = nearbyCounts.get(v.id) ?? 0
       // With no fresh report, listed hours and walkable company decide the order.
       // A fresh report is stronger evidence than a listing, so it cancels "closed".

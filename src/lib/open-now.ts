@@ -50,14 +50,48 @@ function parseDayRanges(value: string): { open: number; close: number }[] {
   })
 }
 
-function marketClock(now: Date, timeZone: string): { weekday: (typeof WEEKDAYS)[number]; minutes: number } {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'long',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(now)
+type ParsedDayRange = Readonly<{ open: number; close: number }>
+type ParsedDayEntry = Readonly<{ ranges: readonly ParsedDayRange[]; complete: boolean }>
+
+const MAX_PARSED_DAY_CACHE_SIZE = 1024
+const parsedDayCache = new Map<string, ParsedDayEntry>()
+
+function getParsedDay(raw: string): ParsedDayEntry {
+  const key = raw.trim()
+  const cached = parsedDayCache.get(key)
+  if (cached) return cached
+  const ranges: ParsedDayRange[] = parseDayRanges(key)
+  const complete = ranges.length === key.split(',').length || /^closed$/i.test(key)
+  const entry: ParsedDayEntry = { ranges, complete }
+  if (parsedDayCache.size >= MAX_PARSED_DAY_CACHE_SIZE) {
+    const oldestKey = parsedDayCache.keys().next().value
+    if (oldestKey !== undefined) parsedDayCache.delete(oldestKey)
+  }
+  parsedDayCache.set(key, entry)
+  return entry
+}
+
+const marketClockFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function getMarketClockFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = marketClockFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      weekday: 'long',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: false,
+    })
+    marketClockFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+export type MarketClock = { weekday: (typeof WEEKDAYS)[number]; minutes: number }
+
+export function marketClock(now: Date, timeZone: string): MarketClock {
+  const parts = getMarketClockFormatter(timeZone).formatToParts(now)
   const weekdayRaw = (parts.find((part) => part.type === 'weekday')?.value ?? '').toLowerCase()
   const weekday = WEEKDAYS.find((day) => day === weekdayRaw) ?? 'sunday'
   const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0')
@@ -88,9 +122,10 @@ export function openStatus(
   venue: Pick<Venue, 'hours'> | null | undefined,
   now: Date = new Date(),
   timeZone = OPEN_NOW_TZ,
+  precomputedClock?: MarketClock,
 ): OpenStatus {
   if (!venueHasHours(venue)) return { state: 'unknown' }
-  const { weekday, minutes } = marketClock(now, timeZone)
+  const { weekday, minutes } = precomputedClock ?? marketClock(now, timeZone)
   const today = WEEKDAYS.indexOf(weekday)
   const spans: { open: number; close: number }[] = []
   let parsed = false
@@ -99,8 +134,7 @@ export function openStatus(
   for (let offset = -1; offset <= 7; offset += 1) {
     const value = venue?.hours?.[WEEKDAYS[(today + offset + 7) % 7]]?.trim() ?? ''
     if (!value) continue
-    const ranges = parseDayRanges(value)
-    const complete = ranges.length === value.split(',').length || /^closed$/i.test(value)
+    const { ranges, complete } = getParsedDay(value)
     if (complete) parsed = true
     else if (offset <= 0) unparsed = true
     for (const { open, close } of ranges) {
@@ -132,7 +166,13 @@ export function openStatus(
   const tonightEnds = minutes < 4 * 60 ? 4 * 60 : DAY + 4 * 60
   const next = joined.find((span) => span.open > minutes && span.open < tonightEnds)
   if (next) return { state: 'later', opensIn: next.open - minutes, label: `Opens at ${clockLabel(next.open)}` }
-  if (!parsed && !Object.values(venue?.hours ?? {}).some((v) => v && parseDayRanges(v).length)) {
+  if (
+    !parsed &&
+    !Object.values(venue?.hours ?? {}).some((v) => {
+      const trimmed = typeof v === 'string' ? v.trim() : ''
+      return trimmed.length > 0 && getParsedDay(trimmed).ranges.length > 0
+    })
+  ) {
     return { state: 'unknown' }
   }
   return { state: 'closed', label: 'Closed tonight' }
