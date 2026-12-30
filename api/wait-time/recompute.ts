@@ -63,6 +63,25 @@ interface ActiveVenueRow {
   checkIns: WaitTimeInputRow[]
 }
 
+const PRESENCE_CHUNK_SIZE = 100
+const INSERT_CHUNK_SIZE = 200
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = []
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size))
+  }
+  return chunks
+}
+
+function encodePostgrestInValue(value: string): string {
+  if (/[,()"\\\s]/.test(value)) {
+    const escaped = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    return encodeURIComponent(`"${escaped}"`)
+  }
+  return encodeURIComponent(value)
+}
+
 async function fetchActiveVenues(): Promise<ActiveVenueRow[]> {
   const supabaseUrl = process.env.SUPABASE_URL
   const serviceKey =
@@ -97,20 +116,32 @@ async function fetchActiveVenues(): Promise<ActiveVenueRow[]> {
     })
   }
 
-  // Also pull presence check-ins for those venues (best-effort, individually).
+  if (byVenue.size === 0) return []
+
+  // Pull presence check-ins for active venues in bounded batches (best-effort).
+  const venueIdChunks = chunk(Array.from(byVenue.keys()), PRESENCE_CHUNK_SIZE)
   await Promise.all(
-    Array.from(byVenue.values()).map(async (row) => {
+    venueIdChunks.map(async (venueIds) => {
       try {
+        const inList = venueIds.map(encodePostgrestInValue).join(',')
         const r = await fetch(
-          `${supabaseUrl}/rest/v1/presence?venue_id=eq.${row.venue_id}&last_seen_at=gte.${sinceIso}&select=last_seen_at`,
+          `${supabaseUrl}/rest/v1/presence?venue_id=in.(${inList})&last_seen_at=gte.${sinceIso}&select=venue_id,last_seen_at`,
           { headers },
         )
         if (r.ok) {
-          const data = (await r.json()) as Array<{ last_seen_at: string }>
-          row.checkIns = data.map((d) => ({ createdAt: d.last_seen_at }))
+          const data = (await r.json()) as Array<{
+            venue_id: string
+            last_seen_at: string
+          }>
+          for (const d of data) {
+            const venue = byVenue.get(d.venue_id)
+            if (venue) {
+              venue.checkIns.push({ createdAt: d.last_seen_at })
+            }
+          }
         }
       } catch {
-        // Ignore per-venue fetch errors; the pulse sample is enough.
+        // Ignore chunk fetch errors; the pulse sample is enough.
       }
     }),
   )
@@ -118,32 +149,46 @@ async function fetchActiveVenues(): Promise<ActiveVenueRow[]> {
   return Array.from(byVenue.values())
 }
 
-async function persist(row: VenueWaitTime): Promise<void> {
-  getCache().set(row.venueId, row)
+async function persistBatch(rows: VenueWaitTime[]): Promise<void> {
+  const cache = getCache()
+  for (const row of rows) {
+    cache.set(row.venueId, row)
+  }
+
+  if (rows.length === 0) return
+
   const supabaseUrl = process.env.SUPABASE_URL
   const serviceKey =
     process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_KEY
   if (!supabaseUrl || !serviceKey) return
-  try {
-    await fetch(`${supabaseUrl}/rest/v1/venue_wait_times`, {
-      method: 'POST',
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify({
-        venue_id: row.venueId,
-        estimated_minutes: row.estimatedMinutes,
-        confidence: row.confidence,
-        sample_size: row.sampleSize,
-        computed_at: row.computedAt,
-      }),
-    })
-  } catch {
-    // fall-through — cache still serves
-  }
+
+  const rowChunks = chunk(rows, INSERT_CHUNK_SIZE)
+  await Promise.all(
+    rowChunks.map(async (batch) => {
+      try {
+        await fetch(`${supabaseUrl}/rest/v1/venue_wait_times`, {
+          method: 'POST',
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal',
+          },
+          body: JSON.stringify(
+            batch.map((row) => ({
+              venue_id: row.venueId,
+              estimated_minutes: row.estimatedMinutes,
+              confidence: row.confidence,
+              sample_size: row.sampleSize,
+              computed_at: row.computedAt,
+            })),
+          ),
+        })
+      } catch {
+        // fall-through — cache still serves
+      }
+    }),
+  )
 }
 
 export default async function handler(req: RequestLike, res: ResponseLike) {
@@ -163,17 +208,15 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
 
   try {
     const active = await fetchActiveVenues()
-    let updated = 0
-    for (const v of active) {
+    const rows: VenueWaitTime[] = active.map((v) => {
       const result = estimateWaitTime({
         checkIns: v.checkIns,
         pulses: v.pulses,
       })
-      const row = toWaitTimeRow(v.venue_id, result)
-      await persist(row)
-      updated++
-    }
-    res.status(200).json({ ok: true, updated })
+      return toWaitTimeRow(v.venue_id, result)
+    })
+    await persistBatch(rows)
+    res.status(200).json({ ok: true, updated: rows.length })
   } catch (err) {
     console.error('[wait-time] recompute failed', err)
     res.status(500).json({
