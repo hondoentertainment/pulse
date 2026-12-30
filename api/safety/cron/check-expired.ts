@@ -11,15 +11,16 @@
  *   2. Purge `safety_pings` older than 30 days.
  *   3. Purge expired OTP rows.
  *
- * Authentication: Vercel provides a CRON_SECRET header on scheduled invocations
- * (or the classic `Authorization: Bearer <CRON_SECRET>`). We check it.
+ * Authentication: Requires `CRON_SECRET` to be configured and supplied via
+ * `Authorization: Bearer <CRON_SECRET>` or `x-cron-secret`. Fails closed when
+ * `CRON_SECRET` is unset or empty.
  */
 
+import { isCronAuthorized } from '../../_lib/cron-auth.js'
 import { sendPush, sendSms } from '../../_lib/notify.js'
 import {
   getServiceClient,
   methodNotAllowed,
-  readHeader,
   serverError,
   setCors,
   type RequestLike,
@@ -35,21 +36,6 @@ interface ContactSnapshotEntry {
 
 const PING_RETENTION_DAYS = 30
 
-function isAuthorized(req: RequestLike): boolean {
-  const processEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
-  const expected = processEnv.CRON_SECRET
-  if (!expected) {
-    // If CRON_SECRET isn't set we only allow requests coming with the classic
-    // Vercel cron header. Locally anyone can hit the endpoint.
-    return true
-  }
-  const auth = readHeader(req, 'authorization')
-  if (auth === `Bearer ${expected}`) return true
-  const direct = readHeader(req, 'x-cron-secret')
-  if (direct === expected) return true
-  return false
-}
-
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   setCors(res)
   if (req.method === 'OPTIONS') {
@@ -61,7 +47,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  if (!isAuthorized(req)) {
+  if (!isCronAuthorized(req)) {
     res.status(401).json({ error: 'unauthorized' })
     return
   }

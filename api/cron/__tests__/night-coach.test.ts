@@ -50,6 +50,13 @@ describe('authorizeCronNightCoach', () => {
     expect(authorizeCronNightCoach({ authorization: 'Bearer already-there' }, env).authorized).toBe(true)
     expect(authorizeCronNightCoach({ cronSecretHeader: 'already-there' }, env).authorized).toBe(true)
     expect(authorizeCronNightCoach({ authorization: 'Bearer nope' }, env).reason).toBe('unauthorized')
+    expect(authorizeCronNightCoach({ authorization: 'Bearer already-there-longer' }, env).reason).toBe('unauthorized')
+    expect(authorizeCronNightCoach({ cronSecretHeader: 'short' }, env).reason).toBe('unauthorized')
+    expect(authorizeCronNightCoach({ authorization: 'Bearer x' }, { CRON_SECRET: '   ' })).toEqual({
+      authorized: false,
+      noop: true,
+      reason: 'missing_secret',
+    })
   })
 
   it('does not treat missing VAPID as a reason to invent keys', () => {
