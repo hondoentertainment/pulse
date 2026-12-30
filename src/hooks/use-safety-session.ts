@@ -206,7 +206,7 @@ export function useSafetySession(options: SafetySessionControllerOptions = {}): 
         kind: input.kind,
         expectedDurationMinutes: input.expectedDurationMinutes,
         destination: input.destination,
-        contacts: input.contacts,
+        contactIds: input.contacts.map(contact => contact.id),
         notes: input.notes,
       })
       setIsStarting(false)
