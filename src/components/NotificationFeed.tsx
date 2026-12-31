@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 import { Notification, GroupedNotification, NotificationWithData, Pulse, User, Venue } from '@/lib/types'
 import { NotificationCard } from '@/components/NotificationCard'
 import { groupNotifications } from '@/lib/notification-grouping'
@@ -25,7 +25,7 @@ export function NotificationFeed({
   notifications: notificationsProp,
   onNotificationsChange,
 }: NotificationFeedProps) {
-  const [storedNotifications, setStoredNotifications] = useKV<Notification[]>('notifications', [])
+  const [storedNotifications, setStoredNotifications] = useLocalKV<Notification[]>('notifications', [])
   const notifications = notificationsProp ?? storedNotifications
   const setNotifications = onNotificationsChange ?? setStoredNotifications
   const [filter, setFilter] = useState<'all' | 'unread'>('all')

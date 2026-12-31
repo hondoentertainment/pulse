@@ -80,8 +80,8 @@ vi.mock('@phosphor-icons/react', () => ({
   PencilSimple: (p: any) => <span data-testid="icon-PencilSimple" {...p} />,
 }))
 
-vi.mock('@github/spark/hooks', () => ({
-  useKV: (_k: string, defaultValue: any) => [defaultValue, vi.fn()],
+vi.mock('@/hooks/use-local-kv', () => ({
+  useLocalKV: (_k: string, defaultValue: any) => [defaultValue, vi.fn()],
 }))
 
 vi.mock('sonner', () => ({

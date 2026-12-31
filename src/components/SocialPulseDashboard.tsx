@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAppState } from '@/hooks/use-app-state'
 import Tilt from 'react-parallax-tilt'
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 import { TrackedHashtag, Venue, Pulse } from '@/lib/types'
 import { getEvents, getIntegrationActionSummary } from '@/lib/analytics'
 import { Button } from '@/components/ui/button'
@@ -71,8 +71,8 @@ function toOptionalString(value: string): string | undefined {
 }
 
 export function SocialPulseDashboard({ venues, pulses, onBack }: SocialPulseDashboardProps) {
-  const [trackedHashtags, setTrackedHashtags] = useKV<TrackedHashtag[]>('trackedHashtags', [])
-  const [, setStoredVenues] = useKV<Venue[]>('venues', [])
+  const [trackedHashtags, setTrackedHashtags] = useLocalKV<TrackedHashtag[]>('trackedHashtags', [])
+  const [, setStoredVenues] = useLocalKV<Venue[]>('venues', [])
   const [selectedHashtag, setSelectedHashtag] = useState<string>('all')
   const [selectedVenue, setSelectedVenue] = useState<string>('all')
   const [editorVenueId, setEditorVenueId] = useState<string>(venues[0]?.id ?? 'all')

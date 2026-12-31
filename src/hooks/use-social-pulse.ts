@@ -1,4 +1,4 @@
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 import { useEffect, useRef } from 'react'
 import { 
   SocialPost, 
@@ -23,7 +23,7 @@ export function useSocialPulseIngestion(
   venues: Venue[],
   pollingIntervalMs: number = 60000
 ) {
-  const [socialPosts, setSocialPosts] = useKV<SocialPost[]>('socialPosts', [])
+  const [socialPosts, setSocialPosts] = useLocalKV<SocialPost[]>('socialPosts', [])
   const twitterService = useRef(new TwitterIngestionService())
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export function useSocialPulseWindows(
   socialPosts: SocialPost[],
   trackedHashtags: TrackedHashtag[]
 ) {
-  const [windows, setWindows] = useKV<SocialPulseWindow[]>('socialPulseWindows', [])
+  const [windows, setWindows] = useLocalKV<SocialPulseWindow[]>('socialPulseWindows', [])
 
   useEffect(() => {
     if (!socialPosts || socialPosts.length === 0) return
@@ -134,7 +134,7 @@ export function useVenuePulseWindows(
   pulses: Pulse[],
   venues: Venue[]
 ) {
-  const [windows, setWindows] = useKV<VenuePulseWindow[]>('venuePulseWindows', [])
+  const [windows, setWindows] = useLocalKV<VenuePulseWindow[]>('venuePulseWindows', [])
 
   useEffect(() => {
     if (!pulses || !venues || venues.length === 0) return
@@ -188,7 +188,7 @@ export function usePulseCorrelations(
   venueWindows: VenuePulseWindow[],
   trackedHashtags: TrackedHashtag[]
 ) {
-  const [correlations, setCorrelations] = useKV<PulseCorrelation[]>('pulseCorrelations', [])
+  const [correlations, setCorrelations] = useLocalKV<PulseCorrelation[]>('pulseCorrelations', [])
 
   useEffect(() => {
     if (!socialWindows || !venueWindows || !trackedHashtags) return

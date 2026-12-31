@@ -1,4 +1,4 @@
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 import { Venue, Pulse, VenueAnalytics } from '@/lib/types'
 import { Card } from './ui/card'
 import { Badge } from './ui/badge'
@@ -8,8 +8,8 @@ import { ChartBar, Clock } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 
 export function AnalyticsDashboard() {
-  const [venues] = useKV<Venue[]>('venues', [])
-  const [pulses] = useKV<Pulse[]>('pulses', [])
+  const [venues] = useLocalKV<Venue[]>('venues', [])
+  const [pulses] = useLocalKV<Pulse[]>('pulses', [])
   const [analytics, setAnalytics] = useState<VenueAnalytics[]>([])
 
   useEffect(() => {

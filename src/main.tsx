@@ -14,11 +14,6 @@ if (typeof document !== 'undefined') {
   document.title = 'Pulse — where the energy is right now'
 }
 
-// Spark workbench runtime is serve-only. Venue persist lives in AppProviders.
-if (import.meta.env.DEV) {
-  void import('@github/spark/spark')
-}
-
 const Analytics = lazy(() =>
   import('@vercel/analytics/react').then((module) => ({ default: module.Analytics })),
 )

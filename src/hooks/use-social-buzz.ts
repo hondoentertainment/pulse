@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 import { PulseCorrelation } from '@/lib/types'
 
 export function useSocialBuzzVenues() {
-  const [correlations] = useKV<PulseCorrelation[]>('pulseCorrelations', [])
+  const [correlations] = useLocalKV<PulseCorrelation[]>('pulseCorrelations', [])
 
   const socialBuzzVenues = useMemo(() => {
     if (!correlations || correlations.length === 0) return new Set<string>()
