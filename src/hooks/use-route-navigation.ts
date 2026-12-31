@@ -62,6 +62,21 @@ export function isTabPath(pathname: string): boolean {
   return pathname in PATH_TO_TAB
 }
 
+/**
+ * Returns true when React Router has in-app history behind the current entry.
+ * Uses `window.history.state.idx` in BrowserRouter and falls back to checking
+ * `location.key !== 'default'` when history state idx is unavailable (e.g. MemoryRouter).
+ */
+export function hasInAppHistory(
+  locationKey: string,
+  historyIdx: unknown = typeof window !== 'undefined' ? window.history.state?.idx : undefined,
+): boolean {
+  if (typeof historyIdx === 'number') {
+    return historyIdx > 0
+  }
+  return locationKey !== 'default'
+}
+
 export function useRouteNavigation() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -90,9 +105,16 @@ export function useRouteNavigation() {
     [navigate],
   )
 
-  const navigateBack = useCallback(() => {
-    navigate(-1)
-  }, [navigate])
+  const navigateBack = useCallback(
+    (fallbackPath = '/discover') => {
+      if (hasInAppHistory(location.key)) {
+        navigate(-1)
+        return
+      }
+      navigate(fallbackPath, { replace: true })
+    },
+    [location.key, navigate],
+  )
 
   return {
     activeTab,
