@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useKV } from '@github/spark/hooks'
 
 export interface NotificationSettings {
@@ -28,7 +29,7 @@ export function useNotificationSettings() {
     DEFAULT_SETTINGS
   )
 
-  const updateSetting = (key: keyof NotificationSettings, value: boolean) => {
+  const updateSetting = useCallback((key: keyof NotificationSettings, value: boolean) => {
     setSettings((current) => {
       if (!current) return DEFAULT_SETTINGS
       return {
@@ -36,10 +37,37 @@ export function useNotificationSettings() {
         [key]: value
       }
     })
-  }
+  }, [setSettings])
+
+  const applyOnboardingNotificationPreference = useCallback((enabled: boolean) => {
+    setSettings((current) => {
+      const base = current ?? DEFAULT_SETTINGS
+      if (enabled) {
+        return {
+          ...base,
+          friendPulses: true,
+          friendNearbyVenues: true,
+          trendingVenues: true,
+          pulseReactions: true,
+        }
+      }
+      return {
+        ...base,
+        friendPulses: false,
+        friendNearbyVenues: false,
+        trendingVenues: false,
+        pulseReactions: false,
+        weeklyDigest: false,
+        groupReactions: false,
+        groupFriendPulses: false,
+        groupTrendingVenues: false,
+      }
+    })
+  }, [setSettings])
 
   return {
     settings,
-    updateSetting
+    updateSetting,
+    applyOnboardingNotificationPreference,
   }
 }
