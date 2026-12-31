@@ -39,7 +39,7 @@ import type { TabId } from '@/components/BottomNav'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useRealtimeSubscription } from '@/hooks/use-realtime-subscription'
 import { loadSimulatedLocation } from '@/lib/prototype-catalog'
-import { filterVenuesByLaunchedMarkets, parseLaunchedCities } from '@/lib/geo-launch'
+import { filterVenuesByLaunchedMarkets, getLaunchedMarketsFromEnv } from '@/lib/geo-launch'
 import { loadCityCatalog } from '@/lib/city-catalog'
 import { filterTonightCatalog } from '@/lib/catalog-quality'
 import {
@@ -308,7 +308,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const launchedCitiesRaw = import.meta.env.VITE_LAUNCHED_CITIES ?? ''
   const launchedMarkets = useMemo(
-    () => parseLaunchedCities(launchedCitiesRaw),
+    () => getLaunchedMarketsFromEnv(launchedCitiesRaw),
     [launchedCitiesRaw],
   )
   const coastCities = useMemo(

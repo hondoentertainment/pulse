@@ -1,7 +1,8 @@
 /// <reference types="vitest" />
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react-swc";
-import { defineConfig, PluginOption } from "vite";
+import { defineConfig, loadEnv, PluginOption } from "vite";
+import { validateProductionStreetTiles } from './src/lib/street-tiles';
 
 import sparkPlugin from "@github/spark/spark-vite-plugin";
 import createIconImportProxy from "@github/spark/vitePhosphorIconProxyPlugin";
@@ -13,9 +14,27 @@ import { sparkKvLocalPlugin } from './vite-plugins/spark-kv-local'
 const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname
 
 // https://vite.dev/config/
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   const isVitest = process.env.VITEST === 'true'
   const isDev = command === 'serve' && !isVitest
+
+  if (command === 'build' && !isVitest) {
+    const fileEnv = loadEnv(mode, projectRoot, 'VITE_')
+    const streetTiles = process.env.VITE_STREET_TILES ?? fileEnv.VITE_STREET_TILES
+    const isVercelProd = process.env.VERCEL_ENV === 'production'
+    const allowNonProdFallback =
+      !isVercelProd &&
+      (process.env.VITE_VISUAL_PREVIEW === 'true' ||
+        process.env.VITE_E2E_AUTH_BYPASS === 'true' ||
+        process.env.VITE_ALLOW_DEV_TILE_FALLBACK === 'true')
+
+    if (!allowNonProdFallback) {
+      const tileCheck = validateProductionStreetTiles(streetTiles)
+      if (!tileCheck.valid) {
+        throw new Error(`[build] ${tileCheck.error}`)
+      }
+    }
+  }
 
   return {
     // Spark workbench normally injects this in `vite serve`. Preview / CI builds

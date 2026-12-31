@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOsmHours } from './osm-hours.mjs'
+import { validateNationalVenueLocation } from './national-geo-validation.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SKIP_FETCH = process.argv.includes('--skip-fetch')
@@ -308,19 +309,34 @@ const summary = []
 
 for (const city of CITIES) {
   if (city.key === 'seattle') continue
+  const existingForCity = previousByCity.get(city.key) ?? []
+  const validExisting = existingForCity.filter((row) =>
+    validateNationalVenueLocation(
+      { lat: Number(row[4]), lng: Number(row[5]), address: row[3] },
+      city,
+    ).valid,
+  )
+  let excludedExisting = existingForCity.length - validExisting.length
   let dump
   try {
     dump = await loadCityDump(city)
   } catch (error) {
-    console.warn(`Keeping existing ${city.key} listings after OSM miss: ${error.message}`)
-    const kept = [...(previousByCity.get(city.key) ?? [])]
+    console.warn(`Keeping valid existing ${city.key} listings after OSM miss: ${error.message}`)
+    const kept = [...validExisting]
     next.push(...kept)
-    summary.push({ city: city.key, before: kept.length, after: kept.length, osm: 'miss' })
+    summary.push({
+      city: city.key,
+      before: existingForCity.length,
+      after: kept.length,
+      excludedWrongState: excludedExisting,
+      osm: 'miss',
+    })
     continue
   }
-  const kept = [...(previousByCity.get(city.key) ?? [])]
+  const kept = [...validExisting]
   const usedNames = new Set(kept.map((row) => normalizeName(row[2])))
   const candidates = []
+  let excludedOsm = 0
 
   for (const element of dump.elements ?? []) {
     const tags = element.tags ?? {}
@@ -330,12 +346,21 @@ for (const city of CITIES) {
     if (isDanceSchool(tags, name)) continue
     const coords = coordsFor(element)
     if (!coords) continue
+    const address = addressFor(tags, city)
+    const geoCheck = validateNationalVenueLocation(
+      { lat: coords.lat, lng: coords.lng, address, tags },
+      city,
+    )
+    if (!geoCheck.valid) {
+      excludedOsm += 1
+      continue
+    }
     const hours = parseOsmHours(tags.opening_hours)
     candidates.push({
       name,
       lat: coords.lat,
       lng: coords.lng,
-      address: addressFor(tags, city),
+      address,
       category: categoryFor(tags),
       hours,
       osmType: element.type,
@@ -374,8 +399,13 @@ for (const city of CITIES) {
 
   kept.sort((a, b) => String(a[2]).localeCompare(String(b[2])))
   next.push(...kept)
-  summary.push({ city: city.key, before: (previousByCity.get(city.key) ?? []).length, after: kept.length })
-  console.log(`${city.key}: ${(previousByCity.get(city.key) ?? []).length} → ${kept.length}`)
+  summary.push({
+    city: city.key,
+    before: existingForCity.length,
+    after: kept.length,
+    excludedWrongState: excludedExisting + excludedOsm,
+  })
+  console.log(`${city.key}: ${existingForCity.length} → ${kept.length} (excluded ${excludedExisting + excludedOsm} wrong-state/out-of-bounds)`)
 }
 
 writeFileSync(DIRECTORY_PATH, JSON.stringify(next) + '\n')

@@ -118,6 +118,8 @@ export function collectApiEsmGraph(root) {
       }
       if ((resolved.endsWith('.ts') || resolved.endsWith('.tsx')) && !seen.has(resolved)) {
         queue.push(resolved)
+      } else if (resolved.endsWith('.json')) {
+        seen.add(resolved)
       }
     }
   }

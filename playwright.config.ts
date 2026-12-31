@@ -31,6 +31,7 @@ export default defineConfig({
       ...process.env,
       VITE_E2E_AUTH_BYPASS: 'true',
       VITE_VISUAL_PREVIEW: 'true',
+      VITE_ALLOW_STAGED_MARKETS: 'true',
       VITE_SUPABASE_URL: '',
       VITE_SUPABASE_ANON_KEY: '',
     },

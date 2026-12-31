@@ -5,8 +5,16 @@
  * `Seattle,WA` is one market, not two tokens. Multiple markets are
  * separated by `;` or `|`.
  *
- * Empty / unset = no geo-gate (all catalog venues stay visible).
+ * Empty / unset = fail closed to `live` markets in `market-rollout-manifest.json`.
+ * Non-production environments (dev or Playwright preview) can opt into all 50
+ * markets via `VITE_ALLOW_STAGED_MARKETS=true`.
  */
+
+import {
+  getAllManifestMarkets,
+  getLiveManifestMarkets,
+  MARKET_ROLLOUT_MANIFEST,
+} from './market-rollout.js'
 
 export interface LaunchedMarket {
   city: string
@@ -14,7 +22,18 @@ export interface LaunchedMarket {
   label: string
 }
 
+export interface StagedOverrideEnv {
+  VITE_ALLOW_STAGED_MARKETS?: string
+  VITE_VISUAL_PREVIEW?: string
+  VITE_E2E_AUTH_BYPASS?: string
+  DEV?: boolean
+}
+
 const STATE_RE = /^[a-z]{2}$/i
+
+function readImportMetaEnv(): Record<string, unknown> {
+  return (import.meta as { env?: Record<string, unknown> }).env ?? {}
+}
 
 function normalizeToken(value: string): string {
   return value.trim().toLowerCase().replace(/\./g, '')
@@ -26,6 +45,16 @@ function titleCaseCity(city: string): string {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
     .join(' ')
+}
+
+export function isStagedMarketsOverrideEnabled(env?: StagedOverrideEnv): boolean {
+  const source = env ?? (readImportMetaEnv() as StagedOverrideEnv)
+  if (source.VITE_ALLOW_STAGED_MARKETS !== 'true') return false
+  const isNonProdContext =
+    Boolean(source.DEV) ||
+    source.VITE_VISUAL_PREVIEW === 'true' ||
+    source.VITE_E2E_AUTH_BYPASS === 'true'
+  return isNonProdContext
 }
 
 export function parseLaunchedCities(raw: string | undefined | null): LaunchedMarket[] {
@@ -62,27 +91,41 @@ export function parseLaunchedCities(raw: string | undefined | null): LaunchedMar
   return markets
 }
 
+export function getDefaultLaunchedMarkets(env?: StagedOverrideEnv): LaunchedMarket[] {
+  if (isStagedMarketsOverrideEnabled(env)) {
+    return getAllManifestMarkets()
+  }
+  return getLiveManifestMarkets()
+}
+
 export function getLaunchedMarketsFromEnv(
-  raw: string | undefined | null = import.meta.env.VITE_LAUNCHED_CITIES,
+  raw: string | undefined | null = readImportMetaEnv().VITE_LAUNCHED_CITIES as string | undefined,
+  env?: StagedOverrideEnv,
 ): LaunchedMarket[] {
-  return parseLaunchedCities(raw)
+  const parsed = parseLaunchedCities(raw)
+  if (parsed.length > 0) return parsed
+  return getDefaultLaunchedMarkets(env)
 }
 
 export function isGeoGateEnabled(markets: LaunchedMarket[] = getLaunchedMarketsFromEnv()): boolean {
-  return markets.length > 0
+  return markets.length > 0 && markets.length < MARKET_ROLLOUT_MANIFEST.markets.length
+}
+
+function resolveEffectiveMarkets(markets: readonly LaunchedMarket[]): readonly LaunchedMarket[] {
+  return markets.length > 0 ? markets : getLiveManifestMarkets()
 }
 
 export function matchesLaunchedMarket(
   venue: { city?: string | null; state?: string | null },
   markets: readonly LaunchedMarket[],
 ): boolean {
-  if (markets.length === 0) return true
+  const effectiveMarkets = resolveEffectiveMarkets(markets)
 
   const city = normalizeToken(venue.city ?? '')
   const state = normalizeToken(venue.state ?? '')
   if (!city) return false
 
-  return markets.some((market) => {
+  return effectiveMarkets.some((market) => {
     const marketCity = normalizeToken(market.city)
     if (city !== marketCity) return false
     if (!market.state) return true
@@ -94,17 +137,17 @@ export function filterVenuesByLaunchedMarkets<T extends { city?: string | null; 
   venues: T[],
   markets: LaunchedMarket[],
 ): T[] {
-  if (markets.length === 0) return venues
-  return venues.filter((venue) => matchesLaunchedMarket(venue, markets))
+  const effectiveMarkets = resolveEffectiveMarkets(markets)
+  return venues.filter((venue) => matchesLaunchedMarket(venue, effectiveMarkets))
 }
 
 export function isPointInLaunchedMarket(
   nearestCityName: string | null | undefined,
   markets: LaunchedMarket[],
 ): boolean {
-  if (markets.length === 0) return true
+  const effectiveMarkets = resolveEffectiveMarkets(markets)
   if (!nearestCityName) return false
 
   const [city, state] = nearestCityName.split(',').map((part) => part.trim())
-  return matchesLaunchedMarket({ city, state }, markets)
+  return matchesLaunchedMarket({ city, state }, effectiveMarkets)
 }
