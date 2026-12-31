@@ -4,7 +4,7 @@ import { completeOnboarding } from './fixtures/onboarding'
 async function selectCity(page: Page, query: string, optionName: string) {
   await page.getByTestId('coast-city-switcher').click()
   await page.getByRole('searchbox', { name: /Search cities/i }).fill(query)
-  await page.getByRole('option', { name: optionName }).click()
+  await page.getByRole('listbox', { name: 'Supported cities' }).getByRole('option', { name: optionName }).click()
 }
 
 test('selects one U.S. city and preserves it across refresh and tabs', async ({ page }) => {
@@ -13,9 +13,10 @@ test('selects one U.S. city and preserves it across refresh and tabs', async ({ 
   const city = page.getByTestId('coast-city-switcher')
   await expect(city).toHaveAttribute('data-city-key', 'seattle')
   await city.click()
-  await expect(page.getByRole('option')).toHaveCount(50)
+  const citiesList = page.getByRole('listbox', { name: 'Supported cities' })
+  await expect(citiesList.getByRole('option')).toHaveCount(50)
   await page.getByRole('searchbox', { name: /Search cities/i }).fill('Portland')
-  await page.getByRole('option', { name: 'Portland, OR' }).click()
+  await citiesList.getByRole('option', { name: 'Portland, OR' }).click()
   await expect(city).toHaveAttribute('data-city-key', 'portland')
   await page.reload()
   await expect(city).toHaveAttribute('data-city-key', 'portland')
