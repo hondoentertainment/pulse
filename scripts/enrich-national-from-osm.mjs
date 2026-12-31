@@ -11,7 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
 const CITY_DIR = resolve(ROOT, 'src/lib/national-directory')
 const DIRECTORY_PATH = resolve(ROOT, 'src/lib/national-venues.json')
-const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261220160000_national_directory_enrich.sql')
+const MIGRATIONS_DIR = resolve(ROOT, 'supabase/migrations')
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
 
 const citiesSource = readFileSync(CITIES_PATH, 'utf8')
@@ -58,6 +58,33 @@ function sqlEscape(value) {
   return String(value).replace(/'/g, "''")
 }
 
+function nextMigrationTimestamp() {
+  const formatUtc = (date) => [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    String(date.getUTCDate()).padStart(2, '0'),
+    String(date.getUTCHours()).padStart(2, '0'),
+    String(date.getUTCMinutes()).padStart(2, '0'),
+    String(date.getUTCSeconds()).padStart(2, '0'),
+  ].join('')
+
+  const nowTs = formatUtc(new Date())
+  let maxExisting = ''
+  for (const file of readdirSync(MIGRATIONS_DIR)) {
+    const match = file.match(/^(\d{14})_.*\.sql$/)
+    if (match && match[1] > maxExisting) maxExisting = match[1]
+  }
+  if (!maxExisting || nowTs > maxExisting) return nowTs
+
+  const year = Number(maxExisting.slice(0, 4))
+  const month = Number(maxExisting.slice(4, 6)) - 1
+  const day = Number(maxExisting.slice(6, 8))
+  const hour = Number(maxExisting.slice(8, 10))
+  const minute = Number(maxExisting.slice(10, 12))
+  const second = Number(maxExisting.slice(12, 14))
+  return formatUtc(new Date(Date.UTC(year, month, day, hour, minute, second + 1)))
+}
+
 const next = []
 const summary = []
 const addressUpdates = []
@@ -100,39 +127,45 @@ for (const city of CITIES) {
     if (match?.address && !hasStreet(row[3])) {
       row[3] = match.address
       filledAddress += 1
+      addressUpdates.push(row)
     }
     if (match?.hours && !row[7]) {
       row[7] = match.hours
       filledHours += 1
+      hourUpdates.push(row)
     }
   }
   writeFileSync(catalogPath, JSON.stringify(rows) + '\n')
   next.push(...rows)
-  for (const row of rows) {
-    if (hasStreet(row[3])) addressUpdates.push(row)
-    if (row[7]) hourUpdates.push(row)
-  }
   summary.push({ city: city.key, rows: rows.length, filledAddress, filledHours })
 }
 
 writeFileSync(DIRECTORY_PATH, JSON.stringify(next) + '\n')
 
-const lines = [
-  '-- Enrich existing national directory rows with OSM street addresses and parseable hours.',
-  '-- Existing IDs stay. No live energy, events, or door status is seeded.',
-  '',
-]
-for (const row of addressUpdates) {
-  lines.push(
-    `UPDATE public.venues SET location_address = '${sqlEscape(row[3])}' WHERE id = '${sqlEscape(row[1])}' AND (location_address IS NULL OR location_address !~ '[0-9]');`,
-  )
+if (addressUpdates.length === 0 && hourUpdates.length === 0) {
+  console.log('No new national venue enrichments found; historical migrations untouched.')
+} else {
+  const lines = [
+    '-- Additive enrichment for existing national directory rows with OSM street addresses and parseable hours.',
+    '-- Existing IDs, live scores, owner-edited fields, and curated-seed records stay untouched.',
+    '-- No live energy, events, or door status is seeded.',
+    '',
+  ]
+  for (const row of addressUpdates) {
+    lines.push(
+      `UPDATE public.venues SET location_address = '${sqlEscape(row[3])}' WHERE id = '${sqlEscape(row[1])}' AND (location_address IS NULL OR location_address !~ '[0-9]');`,
+    )
+  }
+  for (const row of hourUpdates) {
+    lines.push(
+      `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
+    )
+  }
+  const timestamp = nextMigrationTimestamp()
+  const migrationPath = resolve(MIGRATIONS_DIR, `${timestamp}_national_directory_enrich.sql`)
+  writeFileSync(migrationPath, lines.join('\n') + '\n')
+  console.log(`Wrote additive enrichment migration ${migrationPath}`)
 }
-for (const row of hourUpdates) {
-  lines.push(
-    `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
-  )
-}
-writeFileSync(MIGRATION_PATH, lines.join('\n') + '\n')
 console.table(summary)
-console.log(`Filled ${addressUpdates.length} addresses and ${hourUpdates.length} hour rows`)
+console.log(`Filled ${addressUpdates.length} new addresses and ${hourUpdates.length} new hour rows`)
 console.log(`Wrote ${readdirSync(CITY_DIR).length} city files`)

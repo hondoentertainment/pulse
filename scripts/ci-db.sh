@@ -21,4 +21,5 @@ done
 
 echo "verifying"
 "${PSQL[@]}" -f "$ROOT/supabase/verify/security_indexes_and_write_rate_limit.sql"
+node "$ROOT/scripts/verify-national-venue-parity.mjs"
 echo "local database verify passed"
