@@ -10,9 +10,13 @@ concurrency:
   group: pulse-checks-${{ github.ref }}
   cancel-in-progress: false
 
+permissions: {}
+
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
 
