@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase'
 import { fromAlive, unwrap, unwrapMaybe } from '@/lib/auth/rls-helpers'
 import type { Venue } from '@/lib/types'
 import { overlayClaimVerified } from './venue-claims'
+import { calculateDistance } from '@/lib/geo'
 
 // ── Row <-> Domain mapping ───────────────────────────────────────────────
 // Keeping a single mapper here so the column renames live in one place.
@@ -142,7 +143,7 @@ export async function listNearby(
   // Fallback: naive load + client filter. Fine for scaffolding.
   const all = await listVenues(limit * 4)
   return all
-    .filter((v) => haversineMiles(lat, lng, v.location.lat, v.location.lng) <= radiusMi)
+    .filter((v) => calculateDistance(lat, lng, v.location.lat, v.location.lng) <= radiusMi)
     .slice(0, limit)
 }
 
@@ -159,17 +160,4 @@ export async function searchVenues(query: string, limit = 25): Promise<Venue[]> 
     .limit(limit)
   const rows = unwrap<VenueRow[]>(result)
   return overlayClaimVerified(rows.map(rowToVenue))
-}
-
-// ── Local helpers ────────────────────────────────────────────────────────
-
-function haversineMiles(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 3958.8
-  const toRad = (x: number) => (x * Math.PI) / 180
-  const dLat = toRad(lat2 - lat1)
-  const dLng = toRad(lng2 - lng1)
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
 }

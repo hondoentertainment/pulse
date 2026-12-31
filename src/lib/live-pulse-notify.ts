@@ -3,6 +3,8 @@
  * subscribers who shared a nearby lat/lng.
  */
 
+import { calculateDistance } from './geo.js'
+
 export const LIVE_PULSE_NEARBY_MILES = 1.5
 
 export interface NotifySubscriber {
@@ -15,20 +17,6 @@ export interface NotifySubscriber {
 export interface LivePulseNotifyTarget {
   userId: string
   reason: 'followed' | 'nearby'
-}
-
-function haversineMiles(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  const R = 3958.8
-  const toRad = (x: number) => (x * Math.PI) / 180
-  const dLat = toRad(b.lat - a.lat)
-  const dLng = toRad(b.lng - a.lng)
-  const h =
-    Math.sin(dLat / 2) ** 2
-    + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)))
 }
 
 export function selectLivePulseNotifyTargets(input: {
@@ -60,7 +48,7 @@ export function selectLivePulseNotifyTargets(input: {
       && typeof sub.lat === 'number'
       && typeof sub.lng === 'number'
     ) {
-      const miles = haversineMiles(input.venueLocation, { lat: sub.lat, lng: sub.lng })
+      const miles = calculateDistance(input.venueLocation.lat, input.venueLocation.lng, sub.lat, sub.lng)
       if (miles <= nearbyMiles) {
         seen.add(sub.userId)
         targets.push({ userId: sub.userId, reason: 'nearby' })

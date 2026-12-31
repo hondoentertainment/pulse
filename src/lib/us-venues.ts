@@ -1,4 +1,5 @@
 import type { Venue } from './types'
+import { calculateDistance } from './geo'
 
 /**
  * Prod-safe wrapper around the full US venue fixtures.
@@ -72,15 +73,7 @@ export function getNearestCity(lat: number, lng: number): { key: string; name: s
   let nearest = { key: 'seattle', name: 'Seattle, WA', distance: Infinity }
 
   for (const [key, city] of Object.entries(US_CITY_LOCATIONS)) {
-    const R = 3958.8
-    const dLat = ((city.lat - lat) * Math.PI) / 180
-    const dLng = ((city.lng - lng) * Math.PI) / 180
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat * Math.PI) / 180) * Math.cos((city.lat * Math.PI) / 180) *
-      Math.sin(dLng / 2) * Math.sin(dLng / 2)
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-    const distance = R * c
+    const distance = calculateDistance(lat, lng, city.lat, city.lng)
 
     if (distance < nearest.distance) {
       nearest = { key, name: city.name, distance }

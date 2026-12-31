@@ -3,6 +3,8 @@
  * GPS-denied posts stay allowed and unverified.
  */
 
+import { calculateDistance } from '../../src/lib/geo.js'
+
 export const CHECK_IN_RADIUS_MILES = 0.062
 
 export type LocationProofReason = 'verified' | 'outside_radius' | 'location_unavailable'
@@ -13,24 +15,6 @@ export interface LocationProof {
   reason: LocationProofReason
 }
 
-function haversineMiles(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const earthRadiusMiles = 3958.8
-  const phi1 = (lat1 * Math.PI) / 180
-  const phi2 = (lat2 * Math.PI) / 180
-  const deltaPhi = ((lat2 - lat1) * Math.PI) / 180
-  const deltaLambda = ((lon2 - lon1) * Math.PI) / 180
-  const a =
-    Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
-    Math.cos(phi1) * Math.cos(phi2) * Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2)
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-  return earthRadiusMiles * c
-}
-
 export function evaluateLocationProof(
   userLocation: { lat: number; lng: number } | null | undefined,
   venueLocation: { lat: number; lng: number } | null | undefined,
@@ -39,7 +23,7 @@ export function evaluateLocationProof(
   if (!userLocation || !venueLocation) {
     return { locationVerified: false, reason: 'location_unavailable' }
   }
-  const distanceMi = haversineMiles(
+  const distanceMi = calculateDistance(
     userLocation.lat,
     userLocation.lng,
     venueLocation.lat,

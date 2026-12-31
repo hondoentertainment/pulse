@@ -1,4 +1,5 @@
 import type { Venue, User, Pulse, EnergyRating } from './types'
+import { calculateDistance } from './geo'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -24,26 +25,6 @@ export interface ScoredVenue {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/** Haversine distance in miles between two lat/lng points. */
-function haversineDistance(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  const R = 3958.8 // Earth radius in miles
-  const dLat = toRad(b.lat - a.lat)
-  const dLng = toRad(b.lng - a.lng)
-  const sinLat = Math.sin(dLat / 2)
-  const sinLng = Math.sin(dLng / 2)
-  const h =
-    sinLat * sinLat +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng
-  return 2 * R * Math.asin(Math.sqrt(h))
-}
-
-function toRad(deg: number): number {
-  return (deg * Math.PI) / 180
-}
 
 /** Clamp a number between 0 and 1. */
 function clamp01(n: number): number {
@@ -175,10 +156,12 @@ function scoreProximity(
 ): { score: number; reason: string | null; distance?: number } {
   if (!userLocation) return { score: 0.5, reason: null }
 
-  const dist = haversineDistance(userLocation, {
-    lat: venue.location.lat,
-    lng: venue.location.lng,
-  })
+  const dist = calculateDistance(
+    userLocation.lat,
+    userLocation.lng,
+    venue.location.lat,
+    venue.location.lng,
+  )
 
   // Decay: 1.0 at 0 miles, ~0 at 5+ miles
   const score = clamp01(1 - dist / 5)
