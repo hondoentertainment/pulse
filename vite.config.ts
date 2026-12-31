@@ -56,12 +56,6 @@ export default defineConfig(({ command }) => {
             if (normalizedId.includes('/@supabase/')) {
               return 'supabase'
             }
-            if (normalizedId.includes('/mapbox-gl/')) {
-              return 'mapbox-gl'
-            }
-            if (normalizedId.includes('/recharts/') || normalizedId.includes('/d3-')) {
-              return 'charts-vendor'
-            }
             if (
               normalizedId.includes('/node_modules/react/') ||
               normalizedId.includes('/node_modules/react-dom/') ||
@@ -98,7 +92,6 @@ export default defineConfig(({ command }) => {
           globIgnores: [
             '**/proxy.js',
             '**/package.json',
-            '**/*mapbox-gl*.js',
             '**/*maplibre-gl*.js',
             '**/*.map',
           ],

@@ -28,7 +28,6 @@ const mocks = vi.hoisted(() => {
     fetchPulsesFromSupabase: vi.fn<() => Promise<unknown[] | null>>(),
     loadMockVenueFixtures: vi.fn(async () => ({ MOCK_VENUES: [] })),
     loadUSVenueFixtures: vi.fn(async () => []),
-    loadGlobalVenueFixtures: vi.fn(async () => ({ GLOBAL_EXPANSION_VENUES: [] })),
   }
 })
 
@@ -52,10 +51,6 @@ vi.mock('@/lib/us-venues', () => ({
   loadUSVenueFixtures: mocks.loadUSVenueFixtures,
 }))
 
-vi.mock('@/lib/global-venues', () => ({
-  loadGlobalVenueFixtures: mocks.loadGlobalVenueFixtures,
-}))
-
 // ── Import after mocks ───────────────────────────────────────────────────
 import { USE_SUPABASE_BACKEND, VenueData, PulseData } from '@/lib/data'
 import { AuthRequiredError } from '@/lib/auth/require-auth'
@@ -66,7 +61,6 @@ import {
 } from '@/lib/supabase-api'
 import { loadMockVenueFixtures } from '@/lib/mock-data'
 import { loadUSVenueFixtures } from '@/lib/us-venues'
-import { loadGlobalVenueFixtures } from '@/lib/global-venues'
 
 // Mirror the branching from `use-app-state.tsx`. Keeping this inline in the
 // test guarantees we test the exact same resolution logic even if the hook
@@ -93,15 +87,13 @@ function useVenuesQuery(opts: { supabaseReadsEnabled: boolean; userId?: string }
       }
       const legacy = await fetchVenuesFromSupabase().catch(() => null)
       if (legacy && legacy.length > 0) return legacy
-      const [mockRes, usMock, globalRes] = await Promise.all([
+      const [mockRes, usMock] = await Promise.all([
         loadMockVenueFixtures(),
         loadUSVenueFixtures(),
-        loadGlobalVenueFixtures(),
       ])
       const devMock = [
         ...mockRes.MOCK_VENUES,
         ...usMock,
-        ...globalRes.GLOBAL_EXPANSION_VENUES,
       ]
       return devMock.length > 0 ? devMock : null
     },

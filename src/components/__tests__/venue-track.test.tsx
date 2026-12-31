@@ -3,10 +3,8 @@ import type { ButtonHTMLAttributes, JSX } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ArrivalPrompt } from '@/components/ArrivalPrompt'
-import { GeoLaunchGate } from '@/components/GeoLaunchGate'
 import { ScoutProgramCard } from '@/components/ScoutProgramCard'
 import { WorthGoingSummary } from '@/components/WorthGoingSummary'
-import { parseLaunchedCities } from '@/lib/geo-launch'
 import { clearScoutProgram } from '@/lib/scout-program'
 import { DEFAULT_VENUE_SIGNAL_MODEL } from '@/lib/venue-signal'
 import { buildWorthGoingSummary } from '@/lib/worth-going'
@@ -98,17 +96,5 @@ describe('ScoutProgramCard', () => {
     expect(onSubmitted).toHaveBeenCalledTimes(1)
     expect(onSubmitted.mock.calls[0][0].city).toBe('Seattle,WA')
     expect(screen.getByText('Application in review')).toBeDefined()
-  })
-})
-
-describe('GeoLaunchGate', () => {
-  it('states the Seattle,WA geo-gate and curated inventory', () => {
-    render(
-      <GeoLaunchGate markets={parseLaunchedCities('Seattle,WA')} venueCount={32} />,
-    )
-
-    expect(screen.getByTestId('geo-launch-gate')).toBeDefined()
-    expect(screen.getByText(/Launch cities: Seattle,WA/)).toBeDefined()
-    expect(screen.getByText(/32 curated Seattle listings/)).toBeDefined()
   })
 })
