@@ -25,6 +25,8 @@ jobs:
         run: npm ci
 
       - name: Build production bundle
+        env:
+          VITE_ALLOW_DEV_TILE_FALLBACK: 'true'
         run: npm run build
 
       - name: Install serve
