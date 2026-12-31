@@ -4,10 +4,14 @@
  */
 
 import type { Pulse, Venue } from './types'
-import { localDateKey } from './tonight-digest'
+import {
+  DEFAULT_MARKET_TIME_ZONE,
+  localDateKey,
+  resolveMarketTimeZone,
+} from './market-timezone.js'
 import { buildAuthPath } from './auth-return-intent'
 
-export const LAST_NIGHT_TZ = 'America/Los_Angeles'
+export const LAST_NIGHT_TZ = DEFAULT_MARKET_TIME_ZONE
 export const LAST_NIGHT_CTA = 'Last night'
 export const LAST_NIGHT_EMPTY = 'No rooms last night.'
 export const LAST_NIGHT_EMPTY_BODY =
@@ -28,9 +32,8 @@ export interface LastNightRoom {
 export function lastNightDateKey(now: Date = new Date(), timeZone = LAST_NIGHT_TZ): string {
   const today = localDateKey(now, timeZone)
   const [year, month, day] = today.split('-').map(Number)
-  const utcNoon = Date.UTC(year, month - 1, day, 20, 0, 0)
-  const yesterday = new Date(utcNoon - 24 * 60 * 60 * 1000)
-  return localDateKey(yesterday, timeZone)
+  const yesterdayUtc = new Date(Date.UTC(year, month - 1, day - 1, 12, 0, 0))
+  return localDateKey(yesterdayUtc, 'UTC')
 }
 
 function isOnLastNight(iso: string, lastNightKey: string, timeZone = LAST_NIGHT_TZ): boolean {
@@ -46,8 +49,10 @@ export function listLastNightRooms(input: {
   pinnedVenueIds?: readonly string[]
   presence?: readonly LastNightPresence[]
   now?: Date
+  timeZone?: string
 }): LastNightRoom[] {
-  const lastNightKey = lastNightDateKey(input.now)
+  const timeZone = input.timeZone ?? resolveMarketTimeZone({ venues: input.venues }, LAST_NIGHT_TZ)
+  const lastNightKey = lastNightDateKey(input.now, timeZone)
   const venueById = new Map(input.venues.map((venue) => [venue.id, venue]))
   const reasons = new Map<string, Set<LastNightRoom['reasons'][number]>>()
 
@@ -60,7 +65,7 @@ export function listLastNightRooms(input: {
 
   for (const pulse of input.pulses) {
     if (pulse.userId !== input.userId) continue
-    if (!isOnLastNight(pulse.createdAt, lastNightKey)) continue
+    if (!isOnLastNight(pulse.createdAt, lastNightKey, timeZone)) continue
     add(pulse.venueId, 'pulsed')
   }
 
@@ -70,7 +75,7 @@ export function listLastNightRooms(input: {
 
   for (const row of input.presence ?? []) {
     if (row.userId !== input.userId) continue
-    if (!isOnLastNight(row.checkedInAt, lastNightKey)) continue
+    if (!isOnLastNight(row.checkedInAt, lastNightKey, timeZone)) continue
     add(row.venueId, 'here')
   }
 

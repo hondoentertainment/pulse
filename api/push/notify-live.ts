@@ -44,6 +44,12 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const energyRating = typeof req.body.energyRating === 'string' ? req.body.energyRating : undefined
   const lat = typeof req.body.lat === 'number' ? req.body.lat : undefined
   const lng = typeof req.body.lng === 'number' ? req.body.lng : undefined
+  const venueCity = typeof req.body.venueCity === 'string'
+    ? req.body.venueCity
+    : typeof req.body.city === 'string'
+      ? req.body.city
+      : undefined
+  const timeZone = typeof req.body.timeZone === 'string' ? req.body.timeZone : undefined
 
   const result = await notifyLivePulse({
     venueId,
@@ -52,6 +58,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     energyRating,
     authorUserId: auth.context.userId,
     venueLocation: lat !== undefined && lng !== undefined ? { lat, lng } : null,
+    venueCity,
+    timeZone,
   })
 
   ok(res, { notify: result })

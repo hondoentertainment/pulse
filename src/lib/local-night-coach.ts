@@ -16,6 +16,7 @@ import {
   shouldShowQuietNight,
   type QuietNightNote,
 } from './quiet-night'
+import { resolveMarketTimeZone } from './market-timezone.js'
 import type { Pulse, Venue } from './types'
 
 export interface LocalNightCoachNote {
@@ -47,16 +48,23 @@ export function evaluateLocalNightCoach(input: {
   followedVenueIds: readonly string[]
   now?: Date
   store?: Pick<Storage, 'getItem' | 'setItem'> | null
+  timeZone?: string
 }): LocalNightCoachNote | null {
   const now = input.now ?? new Date()
   const store = input.store ?? (typeof window === 'undefined' ? null : window.localStorage)
+  const followedSet = new Set(input.followedVenueIds)
+  const followedVenues = input.venues.filter((venue) => followedSet.has(venue.id))
+  const timeZone = input.timeZone ?? resolveMarketTimeZone({
+    venues: followedVenues.length > 0 ? followedVenues : input.venues,
+  })
 
-  if (shouldShowTonightDigest({ now, lastShownDateKey: readKey(store, TONIGHT_DIGEST_STORAGE_KEY) })) {
+  if (shouldShowTonightDigest({ now, lastShownDateKey: readKey(store, TONIGHT_DIGEST_STORAGE_KEY), timeZone })) {
     const digest: TonightDigestResult = buildTonightDigest({
       venues: input.venues,
       pulses: input.pulses,
       followedVenueIds: input.followedVenueIds,
       now,
+      timeZone,
     })
     writeKey(store, TONIGHT_DIGEST_STORAGE_KEY, digest.localDateKey)
     return {
@@ -72,12 +80,14 @@ export function evaluateLocalNightCoach(input: {
     now,
     lastShownDateKey: readKey(store, QUIET_NIGHT_STORAGE_KEY),
     surgingEmpty,
+    timeZone,
   })) {
     const note: QuietNightNote | null = buildQuietNightNote({
       venues: input.venues,
       pulses: input.pulses,
       followedVenueIds: input.followedVenueIds,
       now,
+      timeZone,
     })
     if (!note) return null
     writeKey(store, QUIET_NIGHT_STORAGE_KEY, note.localDateKey)

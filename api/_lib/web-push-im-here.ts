@@ -18,7 +18,8 @@ import {
   selectImHereDeliveries,
   type ImHereTokenRow,
 } from '../../src/lib/im-here-notify.js'
-import { parseQuietHour, seattleHour } from '../../src/lib/venue-surge-notify.js'
+import { marketHour, parseQuietHour } from '../../src/lib/venue-surge-notify.js'
+import { resolveMarketTimeZone } from '../../src/lib/market-timezone.js'
 
 export const IM_HERE_FOLLOWER_CAP = 40
 
@@ -28,6 +29,10 @@ export interface ImHereNotifyInput {
   userId: string
   venueId: string
   venueName: string
+  venueCity?: string | null
+  venueLocation?: { lat: number; lng: number } | null
+  timeZone?: string | null
+  now?: Date
 }
 
 export interface ImHereNotifyResult {
@@ -165,9 +170,30 @@ export async function notifyImHere(
     .map((row) => asToken(row as Record<string, unknown>))
     .filter((row): row is ImHereTokenRow => row !== null)
 
+  let resolvedCity = input.venueCity ?? null
+  let resolvedLocation = input.venueLocation ?? null
+  if (!input.timeZone && !resolvedCity && !resolvedLocation && venueIsUuid) {
+    const { data: venueMeta } = await admin
+      .from('venues')
+      .select('city, location_lat, location_lng')
+      .eq('id', input.venueId)
+      .maybeSingle()
+    if (venueMeta) {
+      if (typeof venueMeta.city === 'string') resolvedCity = venueMeta.city
+      if (typeof venueMeta.location_lat === 'number' && typeof venueMeta.location_lng === 'number') {
+        resolvedLocation = { lat: venueMeta.location_lat, lng: venueMeta.location_lng }
+      }
+    }
+  }
+  const timeZone = resolveMarketTimeZone({
+    timeZone: input.timeZone,
+    city: resolvedCity,
+    location: resolvedLocation,
+  })
+
   const deliveries = selectImHereDeliveries({
     actorUserId: input.userId,
-    hour: seattleHour(new Date()),
+    hour: marketHour(input.now ?? new Date(), timeZone),
     rateLimitOpen,
     notifyFollowers: notifyFollowers && followerIds.size > 0,
     followerIds,

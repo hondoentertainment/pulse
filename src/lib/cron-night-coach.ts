@@ -5,6 +5,7 @@
 
 import { buildTonightDigest, isTonightDigestHour, type TonightDigestResult } from './tonight-digest.js'
 import { buildQuietNightNote, isQuietNightHour, isSurgingEmpty, type QuietNightNote } from './quiet-night.js'
+import { resolveMarketTimeZone } from './market-timezone.js'
 import type { Pulse, Venue } from './types.js'
 
 export interface CronNightCoachEnv {
@@ -45,28 +46,37 @@ export function planNightCoachJob(input: {
   venues: readonly Venue[]
   pulses: readonly Pulse[]
   followedVenueIds: readonly string[]
+  timeZone?: string
 }): {
   digest: TonightDigestResult | null
   quiet: QuietNightNote | null
+  timeZone: string
 } {
   const now = input.now ?? new Date()
-  const digest = isTonightDigestHour(now)
+  const followedSet = new Set(input.followedVenueIds)
+  const followedVenues = input.venues.filter((venue) => followedSet.has(venue.id))
+  const timeZone = input.timeZone ?? resolveMarketTimeZone({
+    venues: followedVenues.length > 0 ? followedVenues : input.venues,
+  })
+  const digest = isTonightDigestHour(now, timeZone)
     ? buildTonightDigest({
       venues: input.venues,
       pulses: input.pulses,
       followedVenueIds: input.followedVenueIds,
       now,
+      timeZone,
     })
     : null
-  const quiet = isQuietNightHour(now) && isSurgingEmpty(input.pulses, now.getTime())
+  const quiet = isQuietNightHour(now, timeZone) && isSurgingEmpty(input.pulses, now.getTime())
     ? buildQuietNightNote({
       venues: input.venues,
       pulses: input.pulses,
       followedVenueIds: input.followedVenueIds,
       now,
+      timeZone,
     })
     : null
-  return { digest, quiet }
+  return { digest, quiet, timeZone }
 }
 
 export function cronNightCoachNoopPayload(reason: 'missing_secret' | 'missing_admin' | 'off_hour') {

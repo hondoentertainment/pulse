@@ -61,6 +61,7 @@ import type { PulseAgree } from '@/lib/pulse-same'
 import type { VenueClaim } from '@/lib/venue-owner'
 import { VenueCoverPhoto } from '@/components/VenueCoverPhoto'
 import { OpenNowChip } from '@/components/OpenNowChip'
+import { resolveVenueTimeZone } from '@/lib/market-timezone'
 import { TextInviteButton } from '@/components/TextInviteButton'
 import { HeadingHereBanner } from '@/components/HeadingHereBanner'
 import { HeadingThereSheet } from '@/components/HeadingThereSheet'
@@ -549,7 +550,7 @@ export function VenuePage({
           )}
           {!fromShare && (
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <OpenNowChip venue={venue} />
+            <OpenNowChip venue={venue} timeZone={resolveVenueTimeZone(venue)} />
             {doorRollupLabel(venuePulses, venue.id) && (
               <span className="inline-flex min-h-7 items-center rounded-full border border-border px-2.5 text-[11px] font-semibold">
                 {doorRollupLabel(venuePulses, venue.id)}

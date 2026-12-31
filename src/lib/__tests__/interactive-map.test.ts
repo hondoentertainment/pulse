@@ -45,12 +45,51 @@ describe('calculateBearing and getHeadingDelta', () => {
 })
 
 describe('getTimeAwareCategoryBoost', () => {
-  it('boosts nightlife venues at night', () => {
-    const club = makeVenue({ category: 'Nightclub' })
-    const cafe = makeVenue({ category: 'Cafe' })
-    const night = new Date('2026-03-13T22:00:00.000Z')
+  it('boosts nightlife venues at local night instead of UTC', () => {
+    const club = makeVenue({ category: 'Nightclub', city: 'San Francisco' })
+    const cafe = makeVenue({ category: 'Cafe', city: 'San Francisco' })
+    // 2026-03-14T05:00:00Z = 10 PM PDT in San Francisco
+    const sfNight = new Date('2026-03-14T05:00:00.000Z')
 
-    expect(getTimeAwareCategoryBoost(club, night)).toBeGreaterThan(getTimeAwareCategoryBoost(cafe, night))
+    expect(getTimeAwareCategoryBoost(club, sfNight)).toBeGreaterThan(getTimeAwareCategoryBoost(cafe, sfNight))
+  })
+
+  it('evaluates boosts in each venue’s IANA timezone across January (ST), July (DST), and Phoenix non-DST', () => {
+    const nyClub = makeVenue({
+      category: 'Nightclub',
+      city: 'New York',
+      location: { lat: 40.736, lng: -73.99, address: 'NYC' },
+    })
+    const laClub = makeVenue({
+      category: 'Nightclub',
+      city: 'Los Angeles',
+      location: { lat: 34.052, lng: -118.244, address: 'LA' },
+    })
+    const phoenixCafe = makeVenue({
+      category: 'Cafe',
+      city: 'Phoenix',
+      location: { lat: 33.45, lng: -112.07, address: 'PHX' },
+    })
+    const denverCafe = makeVenue({
+      category: 'Cafe',
+      city: 'Denver',
+      location: { lat: 39.74, lng: -104.99, address: 'DEN' },
+    })
+
+    // January: 02:00 UTC = 9 PM EST in NY (night boost 16), 6 PM PST in LA (0)
+    const janEvening = new Date('2026-01-16T02:00:00.000Z')
+    expect(getTimeAwareCategoryBoost(nyClub, janEvening)).toBe(16)
+    expect(getTimeAwareCategoryBoost(laClub, janEvening)).toBe(0)
+
+    // July: 00:30 UTC = 8:30 PM EDT in NY (night boost 16), 5:30 PM PDT in LA (0)
+    const julEvening = new Date('2026-07-16T00:30:00.000Z')
+    expect(getTimeAwareCategoryBoost(nyClub, julEvening)).toBe(16)
+    expect(getTimeAwareCategoryBoost(laClub, julEvening)).toBe(0)
+
+    // July: 12:30 UTC = 6:30 AM MDT in Denver (morning boost 14), 5:30 AM MST in Phoenix (0, no DST)
+    const julDawn = new Date('2026-07-16T12:30:00.000Z')
+    expect(getTimeAwareCategoryBoost(denverCafe, julDawn)).toBe(14)
+    expect(getTimeAwareCategoryBoost(phoenixCafe, julDawn)).toBe(0)
   })
 })
 

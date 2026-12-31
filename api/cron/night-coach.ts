@@ -1,9 +1,11 @@
 /**
  * GET /api/cron/night-coach
  *
- * Hourly Vercel cron. At 8pm America/Los_Angeles sends a tonight digest
- * (followed venues that went live, else “quiet — be first”). At 9pm, if
- * Surging is empty, sends a quiet-night “be the first at {venue}” note.
+ * Hourly Vercel cron. At 8pm local market time sends a tonight digest
+ * (followed venues that went live, else “quiet — be first”). At 9pm local
+ * market time, if Surging is empty, sends a quiet-night “be the first at
+ * {venue}” note. At Sunday 10am local market time sends verified owners a
+ * weekly summary without duplicate sends.
  *
  * Auth: existing CRON_SECRET only. Missing secret = honest no-op (no new keys).
  * Web Push only when VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY already exist.
@@ -22,8 +24,12 @@ import {
 } from '../../src/lib/cron-night-coach.js'
 import {
   buildOwnerWeeklyNote,
-  isSundayInSeattle,
+  isOwnerWeeklySendHour,
 } from '../../src/lib/owner-weekly.js'
+import {
+  ALL_MARKET_TIME_ZONES,
+  resolveVenueTimeZone,
+} from '../../src/lib/market-timezone.js'
 
 interface RequestLike {
   method?: string
@@ -92,7 +98,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const [{ data: followRows }, { data: pulseRows }, { data: venueRows }] = await Promise.all([
     admin.from('follows').select('follower_id, target_venue_id, target_kind').is('deleted_at', null).eq('target_kind', 'venue'),
     admin.from('pulses').select('id, user_id, venue_id, created_at, energy_rating, photos, expires_at, reactions, views').gte('created_at', since).is('deleted_at', null),
-    admin.from('venues').select('id, name, neighborhood, city, state, inventory_source, seeded, claim_verified').limit(800),
+    admin.from('venues').select('id, name, neighborhood, city, state, location_lat, location_lng, inventory_source, seeded, claim_verified').limit(800),
   ])
 
   const venues = (venueRows ?? []).map((row: {
@@ -101,6 +107,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     neighborhood?: string | null
     city?: string | null
     state?: string | null
+    location_lat?: number | null
+    location_lng?: number | null
     inventory_source?: string | null
     seeded?: boolean | null
     claim_verified?: boolean | null
@@ -110,7 +118,11 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     neighborhood: row.neighborhood ?? undefined,
     city: row.city ?? undefined,
     state: row.state ?? undefined,
-    location: { lat: 0, lng: 0, address: '' },
+    location: {
+      lat: typeof row.location_lat === 'number' ? row.location_lat : 0,
+      lng: typeof row.location_lng === 'number' ? row.location_lng : 0,
+      address: '',
+    },
     pulseScore: 0,
     inventorySource: row.inventory_source === 'curated-seed' || row.inventory_source === 'user' || row.inventory_source === 'import' || row.inventory_source === 'osm'
       ? row.inventory_source
@@ -175,7 +187,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     }
   }
 
-  if (isSundayInSeattle(now)) {
+  const anyOwnerWeeklyMarketDue = ALL_MARKET_TIME_ZONES.some((tz) => isOwnerWeeklySendHour(now, tz))
+  if (anyOwnerWeeklyMarketDue) {
     const { data: claimRows } = await admin
       .from('venue_claims')
       .select('venue_id, user_id, status')
@@ -197,12 +210,15 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       if (!venueId || !ownerId) continue
       const venue = venues.find((row) => row.id === venueId)
       if (!venue) continue
+      const venueTimeZone = resolveVenueTimeZone(venue)
+      if (!isOwnerWeeklySendHour(now, venueTimeZone)) continue
       const note = buildOwnerWeeklyNote({
         venueId,
         venueName: venue.name,
         pulses,
         hereNowCount: hereByVenue.get(venueId) ?? 0,
         now,
+        timeZone: venueTimeZone,
       })
       const { error } = await admin.from('notifications').insert({
         user_id: ownerId,

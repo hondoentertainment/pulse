@@ -40,10 +40,22 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
+  const venueCity = typeof req.body.venueCity === 'string'
+    ? req.body.venueCity
+    : typeof req.body.city === 'string'
+      ? req.body.city
+      : undefined
+  const lat = typeof req.body.lat === 'number' ? req.body.lat : undefined
+  const lng = typeof req.body.lng === 'number' ? req.body.lng : undefined
+  const timeZone = typeof req.body.timeZone === 'string' ? req.body.timeZone : undefined
+
   const result = await notifyImHere({
     userId: auth.context.userId,
     venueId,
     venueName,
+    venueCity,
+    venueLocation: lat !== undefined && lng !== undefined ? { lat, lng } : null,
+    timeZone,
   })
 
   ok(res, { notify: result })

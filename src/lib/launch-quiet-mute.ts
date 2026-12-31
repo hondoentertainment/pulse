@@ -27,7 +27,7 @@ export async function muteLaunchQuiet(cityKey: string): Promise<{ ok: boolean; m
     return { ok: false, message: '' }
   }
   rememberLaunchQuietMute(city.key)
-  const weekday = weekdayName(new Date())
+  const weekday = weekdayName(new Date(), city.timeZone)
   try {
     const mod = await import('./supabase')
     if (!mod.hasSupabaseConfig) {

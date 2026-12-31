@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   decideVenueSurgeNotify,
   isWithinQuietHours,
+  marketHour,
   parseQuietHour,
   shouldDeliverSurgePush,
   surgeRateLimitOpen,
@@ -82,6 +83,25 @@ describe('quiet hours and mute', () => {
       quietStart: 22,
       quietEnd: 7,
       hour: 21,
+    })).toBe(true)
+  })
+
+  it('enforces quiet hours using the target market IANA timezone', () => {
+    // 2026-07-15T04:15:00Z = 11:15 PM CDT in Chicago (quiet 23..7), 9:15 PM PDT in Seattle (active)
+    const now = new Date('2026-07-15T04:15:00.000Z')
+    expect(marketHour(now, 'America/Chicago')).toBe(23)
+    expect(marketHour(now, 'America/Los_Angeles')).toBe(21)
+    expect(shouldDeliverSurgePush({
+      muted: false,
+      quietStart: 23,
+      quietEnd: 7,
+      hour: marketHour(now, 'America/Chicago'),
+    })).toBe(false)
+    expect(shouldDeliverSurgePush({
+      muted: false,
+      quietStart: 23,
+      quietEnd: 7,
+      hour: marketHour(now, 'America/Los_Angeles'),
     })).toBe(true)
   })
 })

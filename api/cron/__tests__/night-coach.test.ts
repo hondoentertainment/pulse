@@ -100,4 +100,63 @@ describe('planNightCoachJob', () => {
     })
     expect(busy.quiet).toBeNull()
   })
+
+  it('plans digests at 8pm and quiet-night notes at 9pm in each followed venue’s IANA market timezone', () => {
+    const chicagoVenue = venue({
+      id: 'chi-smartbar',
+      name: 'Smartbar',
+      city: 'Chicago',
+      state: 'IL',
+      neighborhood: 'Wrigleyville',
+      location: { lat: 41.948, lng: -87.654, address: 'Clark St' },
+    })
+    const nyVenue = venue({
+      id: 'ny-elsewhere',
+      name: 'Elsewhere',
+      city: 'New York',
+      state: 'NY',
+      neighborhood: 'Bushwick',
+      location: { lat: 40.709, lng: -73.923, address: 'Johnson Ave' },
+    })
+    const denverVenue = venue({
+      id: 'den-cervantes',
+      name: 'Cervantes',
+      city: 'Denver',
+      state: 'CO',
+      neighborhood: 'Five Points',
+      location: { lat: 39.754, lng: -104.978, address: 'Welton St' },
+    })
+
+    // 2026-07-15T01:10:00Z = 9:10 PM EDT (NY quiet), 8:10 PM CDT (Chicago digest), 7:10 PM MDT (Denver off-hour)
+    const now = new Date('2026-07-15T01:10:00.000Z')
+    const nyPlan = planNightCoachJob({
+      now,
+      venues: [chicagoVenue, nyVenue, denverVenue],
+      pulses: [],
+      followedVenueIds: ['ny-elsewhere'],
+    })
+    expect(nyPlan.timeZone).toBe('America/New_York')
+    expect(nyPlan.digest).toBeNull()
+    expect(nyPlan.quiet?.venueId).toBe('ny-elsewhere')
+
+    const chiPlan = planNightCoachJob({
+      now,
+      venues: [chicagoVenue, nyVenue, denverVenue],
+      pulses: [],
+      followedVenueIds: ['chi-smartbar'],
+    })
+    expect(chiPlan.timeZone).toBe('America/Chicago')
+    expect(chiPlan.digest?.kind).toBe('quiet')
+    expect(chiPlan.quiet).toBeNull()
+
+    const denPlan = planNightCoachJob({
+      now,
+      venues: [chicagoVenue, nyVenue, denverVenue],
+      pulses: [],
+      followedVenueIds: ['den-cervantes'],
+    })
+    expect(denPlan.timeZone).toBe('America/Denver')
+    expect(denPlan.digest).toBeNull()
+    expect(denPlan.quiet).toBeNull()
+  })
 })

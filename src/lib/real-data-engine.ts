@@ -1,4 +1,5 @@
 import { Venue } from './types'
+import { localClock, resolveVenueTimeZone } from './market-timezone.js'
 
 /**
  * Time-aware venue data engine that generates realistic, dynamic pulse scores
@@ -130,30 +131,17 @@ function getProfile(category?: string): HourProfile {
   return DEFAULT_PROFILE
 }
 
-// Timezone offsets for major cities (hours from UTC)
-const CITY_TIMEZONE_OFFSETS: Record<string, number> = {
-  // US cities
-  'Seattle': -7, 'Portland': -7, 'San Francisco': -7, 'Los Angeles': -7,
-  'Las Vegas': -7, 'Phoenix': -7, 'Salt Lake City': -6, 'Denver': -6,
-  'Austin': -5, 'Dallas': -5, 'Houston': -5, 'San Antonio': -5,
-  'Kansas City': -5, 'Chicago': -5, 'Milwaukee': -5, 'Columbus': -4,
-  'Detroit': -4, 'Nashville': -5, 'Charlotte': -4, 'Atlanta': -4,
-  'Tampa': -4, 'Miami': -4, 'Orlando': -4, 'Pittsburgh': -4,
-  'Philadelphia': -4, 'New York': -4, 'Washington DC': -4, 'Boston': -4,
-  'New Orleans': -5, 'Minneapolis': -5, 'Honolulu': -10, 'Anchorage': -8,
-  // International
-  'London': 0, 'Berlin': 1, 'Amsterdam': 1, 'Barcelona': 1,
-  'Tokyo': 9, 'Seoul': 9, 'Bangkok': 7, 'Dubai': 4,
-  'Sydney': 11, 'Toronto': -4, 'Mexico City': -5, 'Buenos Aires': -3,
-}
-
-function getLocalHour(now: Date, city?: string): number {
-  // Get UTC hour, then apply city offset
-  const utcHour = now.getUTCHours()
-  const utcMinutes = now.getUTCMinutes()
-  const offset = city ? (CITY_TIMEZONE_OFFSETS[city] ?? -7) : -(now.getTimezoneOffset() / 60)
-  const localHour = ((utcHour + offset + 24) % 24) + (utcMinutes / 60)
-  return localHour
+function getLocalHourAndDay(
+  now: Date,
+  venue: Pick<Venue, 'city' | 'location'>,
+  timeZone?: string,
+): { localHour: number; day: number } {
+  const resolvedTimeZone = timeZone ?? resolveVenueTimeZone(venue)
+  const clock = localClock(now, resolvedTimeZone)
+  return {
+    localHour: clock.hour + clock.minute / 60,
+    day: clock.weekdayIndex,
+  }
 }
 
 function getTimeMultiplier(hour: number, profile: HourProfile): number {
@@ -169,15 +157,7 @@ function getTimeMultiplier(hour: number, profile: HourProfile): number {
   return profile.baseActivity
 }
 
-function getDayMultiplier(now: Date, city?: string): number {
-  // Adjust day based on local time too
-  const utcDay = now.getUTCDay()
-  const offset = city ? (CITY_TIMEZONE_OFFSETS[city] ?? -7) : -(now.getTimezoneOffset() / 60)
-  // If past midnight with positive offset, it might be next day
-  let day = utcDay
-  if (now.getUTCHours() + offset >= 24) day = (day + 1) % 7
-  if (now.getUTCHours() + offset < 0) day = (day + 6) % 7
-
+function getDayMultiplier(day: number): number {
   // 0=Sun, 1=Mon... 5=Fri, 6=Sat
   if (day === 5 || day === 6) return 1.0  // Fri/Sat peak
   if (day === 4) return 0.85              // Thursday
@@ -189,17 +169,20 @@ function getDayMultiplier(now: Date, city?: string): number {
  * Calculate a realistic pulse score for a venue at the current time.
  * Returns 0-100.
  */
-export function calculateRealisticPulseScore(venue: Venue, now: Date): number {
+export function calculateRealisticPulseScore(
+  venue: Venue,
+  now: Date,
+  timeZone?: string,
+): number {
   const profile = getProfile(venue.category)
-  const localHour = getLocalHour(now, venue.city)
-  const dayMult = getDayMultiplier(now, venue.city)
+  const { localHour, day } = getLocalHourAndDay(now, venue, timeZone)
+  const dayMult = getDayMultiplier(day)
 
   // Time-based activity level
   let activity = getTimeMultiplier(localHour, profile)
 
-  // Weekend boost
-  const utcDay = now.getUTCDay()
-  if (utcDay === 5 || utcDay === 6) {
+  // Weekend boost (in venue's local weekday)
+  if (day === 5 || day === 6) {
     activity *= profile.weekendBoost
   }
 
