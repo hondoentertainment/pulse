@@ -93,6 +93,31 @@ describe('GET /api/safety/cron/check-expired', () => {
     expect(relativeSpecifiers.some((specifier) => specifier.includes('safety-server.js'))).toBe(true)
   })
 
+  it('returns 401 and makes zero Supabase or notification calls when CRON_SECRET is unset', async () => {
+    delete process.env.CRON_SECRET
+    const { res, state } = makeResponse()
+    await handler({ method: 'GET' } as RequestLike, res)
+    expect(state.status).toBe(401)
+    expect(state.body).toEqual({ error: 'unauthorized' })
+    expect(mocks.getServiceClient).not.toHaveBeenCalled()
+    expect(mocks.sendPush).not.toHaveBeenCalled()
+    expect(mocks.sendSms).not.toHaveBeenCalled()
+  })
+
+  it('returns 401 when CRON_SECRET is empty or whitespace-only', async () => {
+    process.env.CRON_SECRET = '   '
+    const { res, state } = makeResponse()
+    await handler({
+      method: 'GET',
+      headers: { authorization: 'Bearer    ' },
+    } as RequestLike, res)
+    expect(state.status).toBe(401)
+    expect(state.body).toEqual({ error: 'unauthorized' })
+    expect(mocks.getServiceClient).not.toHaveBeenCalled()
+    expect(mocks.sendPush).not.toHaveBeenCalled()
+    expect(mocks.sendSms).not.toHaveBeenCalled()
+  })
+
   it('returns 401 without a cron secret and does not crash', async () => {
     process.env.CRON_SECRET = 'test-secret'
     const { res, state } = makeResponse()
@@ -102,6 +127,18 @@ describe('GET /api/safety/cron/check-expired', () => {
     expect(mocks.getServiceClient).not.toHaveBeenCalled()
     expect(mocks.sendPush).not.toHaveBeenCalled()
     expect(mocks.sendSms).not.toHaveBeenCalled()
+  })
+
+  it('returns 401 when given a wrong Bearer secret', async () => {
+    process.env.CRON_SECRET = 'test-secret'
+    const { res, state } = makeResponse()
+    await handler({
+      method: 'GET',
+      headers: { authorization: 'Bearer wrong-secret' },
+    } as RequestLike, res)
+    expect(state.status).toBe(401)
+    expect(state.body).toEqual({ error: 'unauthorized' })
+    expect(mocks.getServiceClient).not.toHaveBeenCalled()
   })
 
   it('returns a log-only ok when authorized and supabase is unconfigured', async () => {
@@ -115,5 +152,17 @@ describe('GET /api/safety/cron/check-expired', () => {
     expect(state.status).toBe(200)
     expect(state.body).toEqual({ data: { ok: true, devFallback: true } })
     expect(mocks.sendPush).not.toHaveBeenCalled()
+  })
+
+  it('authorizes requests with a matching x-cron-secret header', async () => {
+    process.env.CRON_SECRET = 'test-secret'
+    mocks.getServiceClient.mockReturnValue(null)
+    const { res, state } = makeResponse()
+    await handler({
+      method: 'GET',
+      headers: { 'x-cron-secret': 'test-secret' },
+    } as RequestLike, res)
+    expect(state.status).toBe(200)
+    expect(state.body).toEqual({ data: { ok: true, devFallback: true } })
   })
 })

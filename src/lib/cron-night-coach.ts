@@ -3,9 +3,16 @@
  * Uses existing CRON_SECRET only. Missing secret or VAPID = honest no-op.
  */
 
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { buildTonightDigest, isTonightDigestHour, type TonightDigestResult } from './tonight-digest.js'
 import { buildQuietNightNote, isQuietNightHour, isSurgingEmpty, type QuietNightNote } from './quiet-night.js'
 import type { Pulse, Venue } from './types.js'
+
+function timingSafeEqualString(actual: string, expected: string): boolean {
+  const actualDigest = createHash('sha256').update(actual, 'utf8').digest()
+  const expectedDigest = createHash('sha256').update(expected, 'utf8').digest()
+  return timingSafeEqual(actualDigest, expectedDigest)
+}
 
 export interface CronNightCoachEnv {
   CRON_SECRET?: string
@@ -27,10 +34,10 @@ export function authorizeCronNightCoach(
   if (!expected) {
     return { authorized: false, noop: true, reason: 'missing_secret' }
   }
-  if (input.authorization === `Bearer ${expected}`) {
+  if (typeof input.authorization === 'string' && timingSafeEqualString(input.authorization, `Bearer ${expected}`)) {
     return { authorized: true, noop: false, reason: 'ok' }
   }
-  if (input.cronSecretHeader === expected) {
+  if (typeof input.cronSecretHeader === 'string' && timingSafeEqualString(input.cronSecretHeader, expected)) {
     return { authorized: true, noop: false, reason: 'ok' }
   }
   return { authorized: false, noop: false, reason: 'unauthorized' }

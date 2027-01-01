@@ -5,10 +5,11 @@
  * over venues with recent activity (pulses in last 60 min) and recomputes
  * wait-time snapshots.
  *
- * Auth: expects CRON_SECRET via ?secret= or Authorization header when
- * running in production.  In local/test (no secret set), auth is bypassed.
+ * Auth: requires `CRON_SECRET` via `Authorization: Bearer <CRON_SECRET>` or
+ * `x-cron-secret` header. Fails closed when `CRON_SECRET` is unset or empty.
  */
 
+import { isCronAuthorized } from '../_lib/cron-auth.js'
 import {
   estimateWaitTime,
   toWaitTimeRow,
@@ -44,17 +45,6 @@ const getCache = (): Map<string, VenueWaitTime> => {
 const setCors = (res: ResponseLike) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS')
-}
-
-const checkAuth = (req: RequestLike): boolean => {
-  const required = process.env.CRON_SECRET
-  if (!required) return true // local/test mode
-  const auth = req.headers?.['authorization']
-  const authStr = Array.isArray(auth) ? auth[0] : auth
-  if (typeof authStr === 'string' && authStr === `Bearer ${required}`) return true
-  const secret = req.query?.secret
-  const secretStr = Array.isArray(secret) ? secret[0] : secret
-  return secretStr === required
 }
 
 interface ActiveVenueRow {
@@ -156,7 +146,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     res.status(405).json({ error: 'Method not allowed' })
     return
   }
-  if (!checkAuth(req)) {
+  if (!isCronAuthorized(req)) {
     res.status(401).json({ error: 'Unauthorized' })
     return
   }
