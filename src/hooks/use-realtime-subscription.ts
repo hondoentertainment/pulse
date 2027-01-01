@@ -20,7 +20,8 @@ import {
   pulseBatcher,
   type BatchFlush,
 } from '@/lib/realtime-batcher'
-import type { Pulse, Venue } from '@/lib/types'
+import type { Notification, Pulse, Venue } from '@/lib/types'
+import { rowToNotification, type NotificationRow } from '@/lib/data/notifications'
 import { trackPerformance } from '@/lib/analytics'
 import { mapVenueLiveAggregate, mapVenueLiveReport } from '@/lib/supabase-api'
 import type { LiveReport } from '@/lib/live-intelligence'
@@ -164,11 +165,22 @@ function mergeLiveReport(report: LiveReport) {
   })
 }
 
+export interface RealtimeSubscriptionOptions {
+  userId?: string | null
+  onNotificationChange?: (notification: Notification) => void
+}
+
 /**
  * Hook that manages Supabase Realtime subscriptions with batched state updates.
  */
-export function useRealtimeSubscription(enabled = true) {
+export function useRealtimeSubscription(
+  enabled = true,
+  options?: RealtimeSubscriptionOptions,
+) {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
+  const onNotificationChangeRef = useRef(options?.onNotificationChange)
+  onNotificationChangeRef.current = options?.onNotificationChange
+  const userId = options?.userId ?? null
 
   useEffect(() => {
     if (!enabled) return
@@ -305,4 +317,43 @@ export function useRealtimeSubscription(enabled = true) {
       channelRef.current = null
     }
   }, [enabled])
+
+  useEffect(() => {
+    if (!enabled || !userId) return
+
+    const handleNotificationPayload = (payload: { new?: Record<string, unknown> }) => {
+      const raw = payload.new
+      if (!raw || typeof raw.id !== 'string' || typeof raw.user_id !== 'string') return
+      const mapped = rowToNotification(raw as unknown as NotificationRow)
+      onNotificationChangeRef.current?.(mapped)
+    }
+
+    const notifChannel = supabase
+      .channel(`notifications-realtime:${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        handleNotificationPayload,
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        handleNotificationPayload,
+      )
+      .subscribe()
+
+    return () => {
+      notifChannel.unsubscribe()
+    }
+  }, [enabled, userId])
 }

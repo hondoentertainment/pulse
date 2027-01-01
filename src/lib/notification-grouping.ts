@@ -6,13 +6,25 @@ export interface GroupingPreferences {
   groupTrendingVenues: boolean
 }
 
+export const DEFAULT_GROUPING_PREFERENCES: GroupingPreferences = {
+  groupReactions: true,
+  groupFriendPulses: false,
+  groupTrendingVenues: false,
+}
+
+export function resolveGroupingPreferences(
+  settings?: Partial<GroupingPreferences>,
+): GroupingPreferences {
+  return {
+    groupReactions: settings?.groupReactions ?? DEFAULT_GROUPING_PREFERENCES.groupReactions,
+    groupFriendPulses: settings?.groupFriendPulses ?? DEFAULT_GROUPING_PREFERENCES.groupFriendPulses,
+    groupTrendingVenues: settings?.groupTrendingVenues ?? DEFAULT_GROUPING_PREFERENCES.groupTrendingVenues,
+  }
+}
+
 export function groupNotifications(
   notifications: NotificationWithData[],
-  preferences: GroupingPreferences = {
-    groupReactions: true,
-    groupFriendPulses: false,
-    groupTrendingVenues: false
-  }
+  preferences: GroupingPreferences = DEFAULT_GROUPING_PREFERENCES
 ): GroupedNotification[] {
   const grouped: Map<string, GroupedNotification> = new Map()
   const standalone: GroupedNotification[] = []

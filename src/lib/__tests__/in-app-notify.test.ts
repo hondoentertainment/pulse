@@ -21,12 +21,15 @@ function row(overrides: Partial<Notification>): Notification {
 }
 
 describe('in-app notification targets', () => {
-  it('deep-links surges and friend pulses to the venue, replies to the inbox', () => {
+  it('deep-links surges, friend pulses, and owner replies to the venue', () => {
     expect(inAppNotifyHref({ type: 'venue_surge', venueId: 'neumos' })).toBe('/venue/neumos?highlight=surge')
     expect(inAppNotifyHref({ type: 'friend_pulse', venueId: 'neumos', pulseId: 'p1' })).toBe(
       '/venue/neumos?highlight=pulse&pulse=p1',
     )
-    expect(inAppNotifyHref({ type: 'owner_reply', venueId: 'neumos' })).toBe('/venue/neumos/inbox?highlight=reply')
+    expect(inAppNotifyHref({ type: 'owner_reply', venueId: 'neumos' })).toBe('/venue/neumos?highlight=reply')
+    expect(inAppNotifyHref({ type: 'owner_reply', venueId: 'neumos', pulseId: 'p1' })).toBe(
+      '/venue/neumos?highlight=reply&pulse=p1',
+    )
     expect(inAppNotifyHref({ type: 'wave' })).toBeNull()
   })
 
@@ -40,6 +43,17 @@ describe('in-app notification targets', () => {
     expect(count).toBe(1)
     expect(youTabAriaLabel(1)).toBe('You, 1 unread')
     expect(youTabAriaLabel(0)).toBe('You')
+  })
+
+  it('matches feed grouping preferences when groupTrendingVenues is toggled', () => {
+    const now = '2026-10-01T04:10:00.000Z'
+    const items = [
+      row({ id: 't1', type: 'trending_venue', venueId: 'neumos', createdAt: now }),
+      row({ id: 't2', type: 'trending_venue', venueId: 'neumos', createdAt: now }),
+    ]
+    expect(unreadYouBadgeCount(items)).toBe(2)
+    expect(unreadYouBadgeCount(items, { groupTrendingVenues: false })).toBe(2)
+    expect(unreadYouBadgeCount(items, { groupTrendingVenues: true })).toBe(1)
   })
 
   it('does not append the same owner reply twice', () => {

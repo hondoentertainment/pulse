@@ -5,7 +5,11 @@
  */
 
 import type { GroupedNotification, Notification } from '@/lib/types'
-import { groupNotifications } from '@/lib/notification-grouping'
+import {
+  groupNotifications,
+  resolveGroupingPreferences,
+  type GroupingPreferences,
+} from '@/lib/notification-grouping'
 
 export type NotifyHighlight = 'surge' | 'pulse' | 'reply'
 
@@ -18,7 +22,10 @@ export function inAppNotifyHref(notification: {
   if (!venueId) return null
   const venue = encodeURIComponent(venueId)
   if (notification.type === 'owner_reply') {
-    return `/venue/${venue}/inbox?highlight=reply`
+    const pulse = notification.pulseId
+      ? `&pulse=${encodeURIComponent(notification.pulseId)}`
+      : ''
+    return `/venue/${venue}?highlight=reply${pulse}`
   }
   if (notification.type === 'venue_surge') {
     return `/venue/${venue}?highlight=surge`
@@ -33,12 +40,14 @@ export function inAppNotifyHref(notification: {
 }
 
 /** Unread groups, not raw rows, so a surge storm is one badge. */
-export function unreadYouBadgeCount(notifications: readonly Notification[]): number {
-  const grouped = groupNotifications(notifications as GroupedNotification[], {
-    groupReactions: true,
-    groupFriendPulses: true,
-    groupTrendingVenues: true,
-  })
+export function unreadYouBadgeCount(
+  notifications: readonly Notification[],
+  preferences?: Partial<GroupingPreferences>,
+): number {
+  const grouped = groupNotifications(
+    notifications as GroupedNotification[],
+    resolveGroupingPreferences(preferences),
+  )
   return grouped.filter((row) => !row.read).length
 }
 

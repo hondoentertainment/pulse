@@ -11,7 +11,7 @@ import { requireUserId } from '@/lib/auth/require-auth'
 import { fromAlive, unwrap } from '@/lib/auth/rls-helpers'
 import type { Notification, NotificationType } from '@/lib/types'
 
-interface NotificationRow {
+export interface NotificationRow {
   id: string
   user_id: string
   type: NotificationType
@@ -24,7 +24,7 @@ interface NotificationRow {
   created_at: string
 }
 
-function rowToNotification(row: NotificationRow): Notification {
+export function rowToNotification(row: NotificationRow): Notification {
   return {
     id: row.id,
     userId: row.user_id,

@@ -1,20 +1,30 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useKV } from '@github/spark/hooks'
-import { Notification, GroupedNotification, NotificationWithData, Pulse, User, Venue } from '@/lib/types'
+import { Notification, GroupedNotification, NotificationWithData, Pulse, PulseWithUser, User, Venue } from '@/lib/types'
 import { NotificationCard } from '@/components/NotificationCard'
-import { groupNotifications } from '@/lib/notification-grouping'
+import { groupNotifications, resolveGroupingPreferences } from '@/lib/notification-grouping'
 import { useNotificationSettings } from '@/hooks/use-notification-settings'
+import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
+import { placeholderPulseAuthor } from '@/hooks/use-app-state'
+import { hasSupabaseConfig } from '@/lib/supabase'
+import { markAllNotificationsRead, markNotificationRead } from '@/lib/data/notifications'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { CheckCircle, Bell } from '@phosphor-icons/react'
+import { toast } from 'sonner'
 
 interface NotificationFeedProps {
   currentUser: User
-  pulses: Pulse[]
+  pulses: Array<Pulse | PulseWithUser>
   venues: Venue[]
   onNotificationClick: (notification: GroupedNotification) => void
   notifications?: Notification[]
   onNotificationsChange?: (update: Notification[] | ((current: Notification[] | undefined) => Notification[])) => void
+  resolveUser?: (userId: string) => User
+}
+
+function hasPulseUser(pulse: Pulse | PulseWithUser): pulse is PulseWithUser {
+  return 'user' in pulse && Boolean(pulse.user)
 }
 
 export function NotificationFeed({
@@ -24,12 +34,15 @@ export function NotificationFeed({
   onNotificationClick,
   notifications: notificationsProp,
   onNotificationsChange,
+  resolveUser,
 }: NotificationFeedProps) {
   const [storedNotifications, setStoredNotifications] = useKV<Notification[]>('notifications', [])
   const notifications = notificationsProp ?? storedNotifications
   const setNotifications = onNotificationsChange ?? setStoredNotifications
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const { settings } = useNotificationSettings()
+  const { session } = useSupabaseAuth()
+  const canPersistReadState = hasSupabaseConfig && Boolean(session)
 
   const pulseById = useMemo(
     () => new Map(pulses.map((pulse) => [pulse.id, pulse])),
@@ -53,10 +66,22 @@ export function NotificationFeed({
             ? venueById.get(pulse.venueId)
             : undefined
 
+        const pulseAuthor: User | undefined = pulse
+          ? hasPulseUser(pulse)
+            ? pulse.user
+            : resolveUser
+              ? resolveUser(pulse.userId)
+              : pulse.userId === currentUser.id
+                ? currentUser
+                : placeholderPulseAuthor(pulse.userId)
+          : undefined
+
         const user =
-          notification.type === 'friend_pulse' || notification.type === 'pulse_reaction'
-            ? currentUser
-            : undefined
+          notification.type === 'friend_pulse'
+            ? pulseAuthor
+            : notification.type === 'pulse_reaction'
+              ? currentUser
+              : undefined
 
         const recommendedVenue = notification.recommendedVenueId
           ? venueById.get(notification.recommendedVenueId)
@@ -70,7 +95,7 @@ export function NotificationFeed({
           pulse: pulse && venue
             ? {
               ...pulse,
-              user: currentUser,
+              user: pulseAuthor ?? currentUser,
               venue
             }
             : undefined,
@@ -80,15 +105,16 @@ export function NotificationFeed({
       })
       .filter((n): n is NotificationWithData => n !== null)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-  }, [currentUser, notifications, pulseById, venueById])
+  }, [currentUser, notifications, pulseById, resolveUser, venueById])
+
+  const groupingPreferences = useMemo(
+    () => resolveGroupingPreferences(settings),
+    [settings]
+  )
 
   const groupedNotifications = useMemo(() => {
-    return groupNotifications(enrichedNotifications, {
-      groupReactions: settings?.groupReactions ?? true,
-      groupFriendPulses: settings?.groupFriendPulses ?? false,
-      groupTrendingVenues: settings?.groupTrendingVenues ?? false
-    })
-  }, [enrichedNotifications, settings?.groupFriendPulses, settings?.groupReactions, settings?.groupTrendingVenues])
+    return groupNotifications(enrichedNotifications, groupingPreferences)
+  }, [enrichedNotifications, groupingPreferences])
 
   const filteredNotifications = useMemo(
     () => filter === 'unread'
@@ -102,33 +128,70 @@ export function NotificationFeed({
     [groupedNotifications]
   )
 
-  const markAsRead = useCallback((notificationId: string) => {
+  const markIdsAsRead = useCallback((ids: string[]) => {
+    const unreadIdSet = new Set(
+      (notifications || [])
+        .filter((n) => !n.read && ids.includes(n.id))
+        .map((n) => n.id)
+    )
+    const idsToPersist = Array.from(unreadIdSet)
+    if (idsToPersist.length === 0) return
+
     setNotifications((current) => {
       if (!current) return []
-      return current.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
+      return current.map((n) => (unreadIdSet.has(n.id) ? { ...n, read: true } : n))
     })
-  }, [setNotifications])
+
+    if (canPersistReadState) {
+      void Promise.all(idsToPersist.map((id) => markNotificationRead(id))).catch(() => {
+        setNotifications((current) => {
+          if (!current) return []
+          return current.map((n) => (unreadIdSet.has(n.id) ? { ...n, read: false } : n))
+        })
+        toast.error('Could not mark notification as read')
+      })
+    }
+  }, [canPersistReadState, notifications, setNotifications])
 
   const markAllAsRead = useCallback(() => {
+    const unreadIdSet = new Set(
+      (notifications || [])
+        .filter((n) => !n.read)
+        .map((n) => n.id)
+    )
+    if (unreadIdSet.size === 0) return
+
     setNotifications((current) => {
       if (!current) return []
       return current.map((n) => ({ ...n, read: true }))
     })
-  }, [setNotifications])
+
+    if (canPersistReadState) {
+      void markAllNotificationsRead().catch(() => {
+        setNotifications((current) => {
+          if (!current) return []
+          return current.map((n) => (unreadIdSet.has(n.id) ? { ...n, read: false } : n))
+        })
+        toast.error('Could not mark notifications as read')
+      })
+    }
+  }, [canPersistReadState, notifications, setNotifications])
 
   const handleNotificationClick = useCallback((notification: GroupedNotification) => {
-    const ids = notification.groupedIds?.length ? notification.groupedIds : [notification.id]
-    ids.forEach((id) => markAsRead(id))
+    const ids = new Set<string>(
+      notification.groupedIds?.length ? notification.groupedIds : [notification.id]
+    )
 
     if (notification.groupedUsers && notification.count && notification.count > 1) {
       const relatedNotifications = (notifications || []).filter(
         n => n.type === 'pulse_reaction' && n.pulseId === notification.pulseId
       )
-      relatedNotifications.forEach(n => markAsRead(n.id))
+      relatedNotifications.forEach(n => ids.add(n.id))
     }
 
+    markIdsAsRead(Array.from(ids))
     onNotificationClick(notification)
-  }, [markAsRead, notifications, onNotificationClick])
+  }, [markIdsAsRead, notifications, onNotificationClick])
 
   if (groupedNotifications.length === 0) {
     return (

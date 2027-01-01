@@ -106,24 +106,18 @@ export async function notifyLivePulse(
   input: LivePulseNotifyInput,
   env: WebPushEnv = process.env,
 ): Promise<LivePulseNotifyResult> {
-  if (!hasVenueSurgeVapid(env)) {
-    console.info(vapidNoopMessage(env), { venueId: input.venueId })
-    return { attempted: false, sent: 0, skipped: 0, reason: 'missing_vapid' }
-  }
-
+  const vapidReady = hasVenueSurgeVapid(env)
   const admin = createAdminClient()
   if (!admin) {
+    if (!vapidReady) {
+      console.info(vapidNoopMessage(env), { venueId: input.venueId })
+      return { attempted: false, sent: 0, skipped: 0, reason: 'missing_vapid' }
+    }
     console.info('[web-push] no-op (service role missing)', { venueId: input.venueId })
     return { attempted: false, sent: 0, skipped: 0, reason: 'missing_admin' }
   }
 
-  const vapid = readVapid(env)
-  if (!vapid) {
-    return { attempted: false, sent: 0, skipped: 0, reason: 'missing_vapid' }
-  }
-
-  const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-  const [{ data: followRows, error: followError }, { data: subRows }, { data: recentRows }, noticeResult] = await Promise.all([
+  const [{ data: followRows, error: followError }, { data: subRows }] = await Promise.all([
     admin
       .from('follows')
       .select('follower_id, surge_muted')
@@ -134,18 +128,6 @@ export async function notifyLivePulse(
       .from('push_tokens')
       .select('user_id, token, p256dh, auth, lat, lng, scope, platform, quiet_hours_start, quiet_hours_end')
       .eq('platform', 'web'),
-    admin
-      .from('pulses')
-      .select('id, energy_rating')
-      .eq('venue_id', input.venueId)
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(40),
-    admin
-      .from('venue_surge_notices')
-      .select('notified_at')
-      .eq('venue_id', input.venueId)
-      .maybeSingle(),
   ])
 
   let resolvedFollows = followRows
@@ -190,14 +172,6 @@ export async function notifyLivePulse(
     followedUserIds,
     subscriberTargets: targets,
   })
-  const priorEnergies = (recentRows ?? [])
-    .filter((row) => row.id !== input.pulseId)
-    .map((row) => (typeof row.energy_rating === 'string' ? row.energy_rating : ''))
-  const surge = decideVenueSurgeNotify({
-    energyRating: input.energyRating,
-    priorEnergies,
-    lastNotifiedAt: noticeResult.error ? null : (noticeResult.data?.notified_at ?? null),
-  })
 
   if (notifyUserIds.length > 0) {
     const rows = notifyUserIds.map((userId) => ({
@@ -211,6 +185,41 @@ export async function notifyLivePulse(
       if (error) console.error('[web-push] notification insert failed', error)
     })
   }
+
+  if (!vapidReady) {
+    console.info(vapidNoopMessage(env), { venueId: input.venueId })
+    return { attempted: false, sent: 0, skipped: 0, reason: 'missing_vapid' }
+  }
+
+  const vapid = readVapid(env)
+  if (!vapid) {
+    return { attempted: false, sent: 0, skipped: 0, reason: 'missing_vapid' }
+  }
+
+  const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
+  const [{ data: recentRows }, noticeResult] = await Promise.all([
+    admin
+      .from('pulses')
+      .select('id, energy_rating')
+      .eq('venue_id', input.venueId)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(40),
+    admin
+      .from('venue_surge_notices')
+      .select('notified_at')
+      .eq('venue_id', input.venueId)
+      .maybeSingle(),
+  ])
+
+  const priorEnergies = (recentRows ?? [])
+    .filter((row) => row.id !== input.pulseId)
+    .map((row) => (typeof row.energy_rating === 'string' ? row.energy_rating : ''))
+  const surge = decideVenueSurgeNotify({
+    energyRating: input.energyRating,
+    priorEnergies,
+    lastNotifiedAt: noticeResult.error ? null : (noticeResult.data?.notified_at ?? null),
+  })
 
   if (!surge.send) {
     return {

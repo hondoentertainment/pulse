@@ -124,7 +124,7 @@ export function FriendsTab({
       />
       <NotificationFeed
         currentUser={currentUser}
-        pulses={pulses}
+        pulses={pulsesWithUsers}
         venues={venues}
         notifications={notifications}
         onNotificationsChange={onNotificationsChange}
