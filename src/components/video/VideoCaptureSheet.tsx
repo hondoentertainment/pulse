@@ -23,6 +23,7 @@ import {
   type VideoClientOptions,
 } from '@/lib/video-client'
 import { enqueueVideoPublish } from '@/lib/video-offline-queue'
+import { saveVideoJobBlobs } from '@/lib/video-blob-store'
 
 // --- optional Capacitor camera abstraction --------------------------
 // The `Platform.camera` module is authored in a parallel wave. Until it
@@ -138,6 +139,7 @@ export function VideoCaptureSheet({
   const [trimStart, setTrimStart] = useState(0)
   const [isCompressing, setIsCompressing] = useState(false)
   const [compressionPct, setCompressionPct] = useState(0)
+  const [queuedOffline, setQueuedOffline] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -210,11 +212,55 @@ export function VideoCaptureSheet({
     }
 
     setStep('publishing')
+    setQueuedOffline(false)
     setError(null)
 
     const mime = compressedBlob.type || 'video/webm'
     const bytes = compressedBlob.size
     const filename = `pulse-${Date.now()}.${mime.includes('mp4') ? 'mp4' : 'webm'}`
+
+    const queueOfflineVideo = async (thumbnailBlob: Blob | null) => {
+      const jobId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `vpj_${Date.now()}`
+      try {
+        await saveVideoJobBlobs(jobId, {
+          video: compressedBlob,
+          thumbnail: thumbnailBlob,
+        })
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not save video offline')
+        setStep('preview')
+        return
+      }
+      enqueueVideoPublish({
+        id: jobId,
+        payload: {
+          venueId,
+          caption,
+          hashtags: [],
+          videoStorageKey: `pending/${filename}`,
+          durationMs,
+          width: dimensions.width,
+          height: dimensions.height,
+          thumbnailStorageKey: null,
+          mime,
+          bytes,
+          venueLat,
+          venueLng,
+        },
+        localPreviewUrl: previewUrl ?? undefined,
+      })
+      setQueuedOffline(true)
+      setStep('done')
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const thumbnailBlob = await generateThumbnail(compressedBlob)
+      await queueOfflineVideo(thumbnailBlob)
+      return
+    }
 
     // Generate thumbnail in parallel with requesting the upload URL.
     const [thumbnailBlob, urlResult] = await Promise.all([
@@ -223,27 +269,9 @@ export function VideoCaptureSheet({
     ])
 
     if (!urlResult.ok) {
-      // Offline? Queue for later.
+      // Offline? Persist media blobs to IndexedDB and queue for reconnect drain.
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        enqueueVideoPublish({
-          id: `vpj_${Date.now()}`,
-          payload: {
-            venueId,
-            caption,
-            hashtags: [],
-            videoStorageKey: `pending/${filename}`,
-            durationMs,
-            width: dimensions.width,
-            height: dimensions.height,
-            thumbnailStorageKey: null,
-            mime,
-            bytes,
-            venueLat,
-            venueLng,
-          },
-          localPreviewUrl: previewUrl ?? undefined,
-        })
-        setStep('done')
+        await queueOfflineVideo(thumbnailBlob)
         return
       }
       setError(urlResult.error)
@@ -440,7 +468,11 @@ export function VideoCaptureSheet({
 
         {step === 'done' && (
           <div className="flex flex-col gap-3">
-            <p className="text-sm">Your pulse is live.</p>
+            <p className="text-sm">
+              {queuedOffline
+                ? "Saved offline. Your video pulse will publish automatically when you're back online."
+                : 'Your pulse is live.'}
+            </p>
             <button
               type="button"
               onClick={onClose}
