@@ -1,5 +1,5 @@
-import type { Pulse } from './types'
 import type { VenueEvent } from './events'
+import { supabase } from './supabase'
 
 interface ApiListResponse<T> {
   data: T[]
@@ -13,36 +13,13 @@ async function parseJsonSafely<T>(response: Response): Promise<T | null> {
   }
 }
 
-export async function postPulseToApi(pulse: Pulse): Promise<boolean> {
+async function getAuthHeader(): Promise<Record<string, string>> {
   try {
-    const response = await fetch('/api/pulses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(pulse),
-    })
-    return response.ok
+    const { data } = await supabase.auth.getSession()
+    const token = data.session?.access_token
+    return token ? { Authorization: `Bearer ${token}` } : {}
   } catch {
-    return false
-  }
-}
-
-export async function syncQueuedPulseToApi(payload: {
-  id: string
-  venueId: string
-  energyRating: Pulse['energyRating']
-  caption?: string
-  photos: string[]
-  hashtags?: string[]
-}): Promise<boolean> {
-  try {
-    const response = await fetch('/api/pulses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-    return response.ok
-  } catch {
-    return false
+    return {}
   }
 }
 
@@ -57,22 +34,15 @@ export async function fetchEventsFromApi(): Promise<VenueEvent[] | null> {
   }
 }
 
-export async function fetchPulsesFromApi(): Promise<Pulse[] | null> {
-  try {
-    const response = await fetch('/api/pulses')
-    if (!response.ok) return null
-    const payload = await parseJsonSafely<ApiListResponse<Pulse>>(response)
-    return payload?.data ?? null
-  } catch {
-    return null
-  }
-}
-
 export async function postEventToApi(event: VenueEvent): Promise<boolean> {
   try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(await getAuthHeader()),
+    }
     const response = await fetch('/api/events', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(event),
     })
     return response.ok
