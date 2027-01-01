@@ -33,8 +33,8 @@ vi.mock('@phosphor-icons/react', () => ({
   ImageSquare: (p: any) => <span data-testid="icon-ImageSquare" {...p} />,
 }))
 
-vi.mock('@github/spark/hooks', () => ({
-  useKV: (_key: string, defaultValue: any) => [defaultValue, vi.fn()],
+vi.mock('@/hooks/use-local-kv', () => ({
+  useLocalKV: (_key: string, defaultValue: any) => [defaultValue, vi.fn()],
 }))
 
 // ── Toast ──────────────────────────────────────────────────────

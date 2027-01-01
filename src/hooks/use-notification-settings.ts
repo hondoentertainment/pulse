@@ -1,4 +1,4 @@
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 
 export interface NotificationSettings {
   friendPulses: boolean
@@ -23,7 +23,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
 }
 
 export function useNotificationSettings() {
-  const [settings, setSettings] = useKV<NotificationSettings>(
+  const [settings, setSettings] = useLocalKV<NotificationSettings>(
     'notification-settings',
     DEFAULT_SETTINGS
   )

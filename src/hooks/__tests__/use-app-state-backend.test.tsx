@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
  *   - when either is off, reads go through the fallback (legacy fetch +
  *     fixtures) and the data modules are not called.
  *
- * Rather than mounting the full AppStateProvider (which brings in useKV,
+ * Rather than mounting the full AppStateProvider (which brings in useLocalKV,
  * realtime subscriptions, geolocation, reverse geocoding, etc.), we host
  * the same useQuery branch in a tiny hook and assert which mock was hit.
  */

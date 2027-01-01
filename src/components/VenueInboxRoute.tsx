@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 import { useAppState } from '@/hooks/use-app-state'
 import { VenueInboxPage } from '@/components/VenueInboxPage'
 import { listMyVenueStaffRoles, type VenueStaffMembership } from '@/lib/data/venue-staff'
@@ -34,7 +34,7 @@ export function VenueInboxRoute() {
   const highlightReply = searchParams.get('highlight') === 'reply'
   const { venues, currentUser, moderatedPulses, contentReports, setContentReports } = useAppState()
   const { session, isPlaceholder, signInWithOtp, user } = useSupabaseAuth()
-  const [localClaims, setLocalClaims] = useKV<VenueClaim[]>('venue-claims', [])
+  const [localClaims, setLocalClaims] = useLocalKV<VenueClaim[]>('venue-claims', [])
   const [serverClaims, setServerClaims] = useState<VenueClaim[]>([])
   const [staffRoles, setStaffRoles] = useState<VenueStaffMembership[]>([])
   const [freshVenue, setFreshVenue] = useState<Venue | null>(null)
@@ -47,7 +47,7 @@ export function VenueInboxRoute() {
   const claims = useMemo(() => {
     const base = USE_SUPABASE_BACKEND ? serverClaims : (localClaims ?? [])
     // E2E-only: merge a verified claim from sessionStorage so smoke can prove
-    // unlock without racing Spark KV hydration or inventing /ops admin creds.
+    // unlock without racing local KV hydration or inventing /ops admin creds.
     if (!currentUser?.id || !venueId) {
       return base
     }

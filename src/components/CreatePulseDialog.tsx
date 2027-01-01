@@ -21,7 +21,7 @@ import { screenContent } from '@/lib/content-moderation'
 import { moderateServer } from '@/lib/moderation-client'
 import { track } from '@/lib/observability/analytics'
 import { suggestHashtags, getTimeOfDay, getDayOfWeek } from '@/lib/seeded-hashtags'
-import { useKV } from '@github/spark/hooks'
+import { useLocalKV } from '@/hooks/use-local-kv'
 import {
   evaluateLocationProof,
   validateLiveReviewCaption,
@@ -83,7 +83,7 @@ export function CreatePulseDialog({
   const [compressedSize, setCompressedSize] = useState<number>(0)
   const videoInputRef = useRef<HTMLInputElement>(null)
   const hasSubmittedFirstPulse = useRef<boolean>(false)
-  const [allHashtags] = useKV<Hashtag[]>('hashtags', [])
+  const [allHashtags] = useLocalKV<Hashtag[]>('hashtags', [])
   const [suggestedGroups, setSuggestedGroups] = useState<{ hashtags: Hashtag[]; label: string }[]>([])
 
   useEffect(() => {
