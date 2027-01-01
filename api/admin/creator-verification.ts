@@ -24,12 +24,12 @@ type AdminBody = {
   tier?: 'verified' | 'elite'
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
 
-  const admin = requireAdmin(req, res)
+  const admin = await requireAdmin(req, res)
   if (!admin) return
 
   const body = (req.body ?? {}) as AdminBody

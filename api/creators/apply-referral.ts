@@ -23,12 +23,12 @@ import { isSelfReferral } from '../_lib/referral-attribution.js'
 
 type ApplyBody = { code?: string }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
 
-  const authed = requireAuth(req, res)
+  const authed = await requireAuth(req, res)
   if (!authed) return
 
   const rl = rateLimit(`apply-ref:${authed.userId}`, 10, 24 * 60 * 60 * 1000)

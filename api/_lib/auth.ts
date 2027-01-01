@@ -90,17 +90,21 @@ export async function verifySupabaseJwt(req: RequestLike): Promise<AuthResult> {
       id?: string
       email?: string
       role?: string
+      app_metadata?: { role?: string }
     }
 
     if (!payload?.id) return { ok: false, error: 'Invalid auth payload' }
+
+    const isAdmin =
+      isAdminEmail(payload.email) || payload.app_metadata?.role === 'admin'
 
     return {
       ok: true,
       user: {
         id: payload.id,
         email: payload.email,
-        role: payload.role,
-        isAdmin: isAdminEmail(payload.email),
+        role: payload.app_metadata?.role ?? payload.role,
+        isAdmin,
       },
     }
   } catch (err) {
