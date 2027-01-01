@@ -53,7 +53,7 @@ import {
   type UsMarket,
 } from '@/lib/us-markets'
 import { fetchProfilesByIds } from '@/lib/auth-profile'
-import { FollowData, hasSupabaseEnv, PulseData, USE_SUPABASE_BACKEND, VenueFollowData } from '@/lib/data'
+import { FollowData, hasSupabaseEnv, NotificationData, PulseData, USE_SUPABASE_BACKEND, VenueFollowData } from '@/lib/data'
 import { mapPulseReportsToContentReports, mergeInboxReports } from '@/lib/owner-inbox'
 
 export type SubPage =
@@ -228,6 +228,39 @@ export function resolveAppUser(profile: User | null | undefined): User {
   return profile ?? createGuestBrowseUser()
 }
 
+export function upsertNotificationById(
+  current: readonly Notification[],
+  incoming: Notification,
+): Notification[] {
+  const index = current.findIndex((item) => item.id === incoming.id)
+  if (index >= 0) {
+    const next = [...current]
+    next[index] = incoming
+    return next
+  }
+  return [incoming, ...current].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
+}
+
+export function mergeNotificationsById(
+  current: readonly Notification[],
+  fetched: readonly Notification[],
+): Notification[] {
+  const byId = new Map<string, Notification>()
+  for (const row of fetched) {
+    byId.set(row.id, row)
+  }
+  for (const row of current) {
+    if (!byId.has(row.id)) {
+      byId.set(row.id, row)
+    }
+  }
+  return Array.from(byId.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useLocalPreference<boolean>('hasCompletedOnboarding', false)
   const [selectedMarketKeyRaw, setSelectedMarketKey] = useLocalPreference<string>('selectedMarketKey', 'seattle')
@@ -338,9 +371,40 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [userBlocks, setUserBlocks] = useState<UserBlock[]>([])
   const [userMutes] = useState<UserMute[]>([])
 
+  const authUserId = session?.user?.id ?? supabaseProfile?.id ?? null
+
+  const handleRealtimeNotification = useCallback((incoming: Notification) => {
+    setNotifications((current) => upsertNotificationById(current, incoming))
+  }, [])
+
   // ── Side-effects ─────────────────────────────────────────
   // Activate batched Supabase Realtime subscriptions (Phase 6)
-  useRealtimeSubscription(hasSupabaseConfig)
+  useRealtimeSubscription(hasSupabaseConfig, {
+    userId: USE_SUPABASE_BACKEND ? authUserId : null,
+    onNotificationChange: handleRealtimeNotification,
+  })
+
+  useEffect(() => {
+    if (!hasSupabaseConfig || !USE_SUPABASE_BACKEND) return
+    if (!authUserId) {
+      setNotifications([])
+      return
+    }
+    let cancelled = false
+    void NotificationData.listMyNotifications()
+      .then((rows) => {
+        if (cancelled) return
+        setNotifications((current) => mergeNotificationsById(current, rows))
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          trackError(error instanceof Error ? error : String(error), 'notifications_hydrate')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [authUserId])
 
   const {
     data: cityCatalog,
@@ -622,8 +686,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [currentUser, pulseAuthorsById],
   )
   const unreadNotificationCount = useMemo(
-    () => unreadYouBadgeCount(notifications || []),
-    [notifications]
+    () => unreadYouBadgeCount(notifications || [], notificationSettings),
+    [notifications, notificationSettings]
   )
 
   const visibleVenues = useMemo(

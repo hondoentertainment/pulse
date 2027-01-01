@@ -669,6 +669,16 @@ export function VenuePage({
             Friend pulse · {venue.name}
           </p>
         )}
+        {notifyHighlight === 'reply' && (
+          <p
+            role="status"
+            data-testid="notify-highlight"
+            id={highlightPulseId ? `pulse-${highlightPulseId}` : undefined}
+            className="rounded-xl border-2 border-primary bg-primary/15 px-3 py-2 text-sm font-semibold text-foreground"
+          >
+            Owner reply · {venue.name}
+          </p>
+        )}
         {crewHere.length > 0 && (
           <p className="text-sm font-semibold text-foreground" data-testid="crew-im-here">
             Crew tonight · {formatCrewImHere(crewHere)}

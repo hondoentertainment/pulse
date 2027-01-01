@@ -165,6 +165,15 @@ vi.mock('@/lib/personalization-engine', () => ({
 const mockGroupNotifications = vi.fn().mockReturnValue([])
 vi.mock('@/lib/notification-grouping', () => ({
   groupNotifications: (...args: any[]) => mockGroupNotifications(...args),
+  resolveGroupingPreferences: (settings?: {
+    groupReactions?: boolean
+    groupFriendPulses?: boolean
+    groupTrendingVenues?: boolean
+  }) => ({
+    groupReactions: settings?.groupReactions ?? true,
+    groupFriendPulses: settings?.groupFriendPulses ?? false,
+    groupTrendingVenues: settings?.groupTrendingVenues ?? false,
+  }),
 }))
 
 const mockGenerateActivityDigest = vi.fn().mockReturnValue({ entries: [] })
@@ -397,6 +406,50 @@ describe('NotificationFeed', () => {
 
     expect(screen.getByText('All')).toBeDefined()
     expect(screen.getByText(/Unread/)).toBeDefined()
+  })
+
+  it('resolves the pulse author instead of currentUser on friend_pulse rows and passes shared grouping preferences', () => {
+    mockGroupNotifications.mockClear()
+    mockGroupNotifications.mockImplementation((items: unknown[]) => items)
+
+    const currentUser = makeUser({ id: 'me-1', username: 'signedin' })
+    const friendAuthor = makeUser({ id: 'friend-9', username: 'maya_live' })
+    const venue = makeVenue({ id: 'venue-1', name: 'Neumos' })
+    const pulseWithAuthor = {
+      ...makePulse({ id: 'pulse-9', userId: 'friend-9', venueId: 'venue-1' }),
+      user: friendAuthor,
+      venue,
+    }
+
+    render(
+      <NotificationFeed
+        currentUser={currentUser}
+        pulses={[pulseWithAuthor]}
+        venues={[venue]}
+        notifications={[
+          {
+            id: 'notif-friend-1',
+            type: 'friend_pulse',
+            userId: 'me-1',
+            pulseId: 'pulse-9',
+            venueId: 'venue-1',
+            read: false,
+            createdAt: new Date().toISOString(),
+          },
+        ]}
+        onNotificationClick={vi.fn()}
+      />
+    )
+
+    expect(mockGroupNotifications).toHaveBeenCalled()
+    const [enriched, prefs] = mockGroupNotifications.mock.calls[0]
+    expect(enriched[0].user?.username).toBe('maya_live')
+    expect(enriched[0].pulse?.user?.username).toBe('maya_live')
+    expect(prefs).toEqual({
+      groupReactions: true,
+      groupFriendPulses: false,
+      groupTrendingVenues: false,
+    })
   })
 })
 
