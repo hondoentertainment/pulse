@@ -41,11 +41,14 @@ import { useRealtimeSubscription } from '@/hooks/use-realtime-subscription'
 import { loadSimulatedLocation } from '@/lib/prototype-catalog'
 import { filterVenuesByLaunchedMarkets, parseLaunchedCities } from '@/lib/geo-launch'
 import { loadCityCatalog } from '@/lib/city-catalog'
+import { partitionColdStartCatalog, scheduleAllSeattleRelease } from '@/lib/cold-start'
+import { getSeattleLaunchVenues } from '@/lib/seattle-launch-venues'
 import { filterTonightCatalog } from '@/lib/catalog-quality'
 import {
   listSelectableCoastCities,
   resolveSelectedCoastCity,
   type CoastCity,
+  type CoastCityKey,
 } from '@/lib/coast-cities'
 import {
   getMarketByKey,
@@ -338,7 +341,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [coastCity.key, selectedMarketKey, setSelectedMarketKey])
 
   const [pulses, setPulses] = useState<Pulse[] | undefined>(hasSupabaseConfig ? undefined : [])
-  const [venues, setVenues] = useState<Venue[] | undefined>(hasSupabaseConfig ? undefined : undefined)
+  const [venues, setVenues] = useState<Venue[] | undefined>(() => {
+    if (coastCity.key !== 'seattle') return undefined
+    const seeded = filterVenuesByLaunchedMarkets(
+      partitionColdStartCatalog(getSeattleLaunchVenues()).launch,
+      launchedMarkets,
+    )
+    return seeded.length > 0 ? seeded : undefined
+  })
+  const releasedCityRef = useRef<CoastCityKey | null>(null)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [hashtags, setHashtags] = useState<Hashtag[]>([])
   const [stories, setStories] = useState<PulseStory[]>([])
@@ -401,12 +412,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hasFetchedCityCatalog || !cityCatalog || cityCatalog.key !== coastCity.key) return
     const next = filterVenuesByLaunchedMarkets(cityCatalog.venues, launchedMarkets)
-    setVenues((current) => {
+    const mergeWithPinned = (rows: Venue[], current: Venue[] | undefined) => {
       const pinned = (current ?? []).filter((venue) => (
-        pinnedVenueIds.current.has(venue.id) && !next.some((row) => row.id === venue.id)
+        pinnedVenueIds.current.has(venue.id) && !rows.some((row) => row.id === venue.id)
       ))
-      return pinned.length > 0 ? [...next, ...pinned] : next
-    })
+      return pinned.length > 0 ? [...rows, ...pinned] : rows
+    }
+
     if (cityCatalog.usedFallback && !hasTrackedVenueFallback.current) {
       hasTrackedVenueFallback.current = true
       trackEvent({
@@ -415,6 +427,27 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         source: 'supabase_empty',
         count: cityCatalog.venues.length,
       })
+    }
+
+    const { launch, deferred } = partitionColdStartCatalog(next)
+    if (releasedCityRef.current === coastCity.key || launch.length === 0 || deferred.length === 0) {
+      releasedCityRef.current = coastCity.key
+      setVenues((current) => mergeWithPinned(next, current))
+      return
+    }
+
+    setVenues((current) => mergeWithPinned(launch, current))
+
+    let cancelled = false
+    const cancelRelease = scheduleAllSeattleRelease(() => {
+      if (cancelled) return
+      releasedCityRef.current = coastCity.key
+      setVenues((current) => mergeWithPinned(next, current))
+    })
+
+    return () => {
+      cancelled = true
+      cancelRelease()
     }
   }, [cityCatalog, coastCity.key, hasFetchedCityCatalog, launchedMarkets, setVenues])
 

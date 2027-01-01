@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'sonner'
-import { AnimatePresence } from 'framer-motion'
 
 import { useAppState } from '@/hooks/use-app-state'
 import {
@@ -19,15 +18,11 @@ import { coastCityByKey } from '@/lib/coast-cities'
 import { BottomNav } from '@/components/BottomNav'
 import { AppHeader } from '@/components/AppHeader'
 import { MainTabRouter } from '@/components/MainTabRouter'
-import { SubPageRouter } from '@/components/SubPageRouter'
-import { VenueRoute } from '@/components/VenueRoute'
-import { VenueInboxRoute } from '@/components/VenueInboxRoute'
 import { PageSkeleton } from '@/components/PageSkeleton'
 import { MapHomeSkeleton } from '@/components/MapHomeSkeleton'
-import { OwnerWorkspace } from '@/components/OwnerWorkspace'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import type { OnboardingPreferences } from '@/components/OnboardingFlow'
+import { OnboardingFlow, type OnboardingPreferences } from '@/components/OnboardingFlow'
 import { AUTH_PATH, isVenueDeepLinkPath, shouldBlockDiscoveryForAuth, shouldBypassFirstRunOnboarding } from '@/lib/guest-discovery'
 import { coastCityKeyForVenueId } from '@/lib/city-catalog'
 import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-intent'
@@ -35,8 +30,17 @@ import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-
 // ── Lazy page imports ────────────────────────
 // Each of these is a heavy, rarely-used surface; React.lazy() emits a separate
 // chunk so the initial bundle stays small.
-const OnboardingFlow = lazy(() =>
-  import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })),
+const SubPageRouter = lazy(() =>
+  import('@/components/SubPageRouter').then((m) => ({ default: m.SubPageRouter })),
+)
+const VenueRoute = lazy(() =>
+  import('@/components/VenueRoute').then((m) => ({ default: m.VenueRoute })),
+)
+const VenueInboxRoute = lazy(() =>
+  import('@/components/VenueInboxRoute').then((m) => ({ default: m.VenueInboxRoute })),
+)
+const OwnerWorkspace = lazy(() =>
+  import('@/components/OwnerWorkspace').then((m) => ({ default: m.OwnerWorkspace })),
 )
 const AuthGate = lazy(() =>
   import('@/components/AuthGate').then((m) => ({ default: m.AuthGate })),
@@ -180,21 +184,19 @@ export function AppRoutes() {
   // ── Onboarding gate ──────────────────────
   if (hasCompletedOnboarding === false && !bypassFirstRun) {
     return (
-      <Suspense fallback={<PageSkeleton />}>
-        <OnboardingFlow
-          onComplete={(prefs: OnboardingPreferences) => {
-            try {
-              localStorage.setItem('pulse.taste', JSON.stringify({favoriteCategories:prefs.favoriteCategories,preferredTimes:prefs.preferredTimes}))
-            } catch { /* Optional local preferences */ }
-            if (prefs.favoriteCategories.length > 0) {
-              setCurrentUser((prev) =>
-                prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!,
-              )
-            }
-            setHasCompletedOnboarding(true)
-          }}
-        />
-      </Suspense>
+      <OnboardingFlow
+        onComplete={(prefs: OnboardingPreferences) => {
+          try {
+            localStorage.setItem('pulse.taste', JSON.stringify({favoriteCategories:prefs.favoriteCategories,preferredTimes:prefs.preferredTimes}))
+          } catch { /* Optional local preferences */ }
+          if (prefs.favoriteCategories.length > 0) {
+            setCurrentUser((prev) =>
+              prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!,
+            )
+          }
+          setHasCompletedOnboarding(true)
+        }}
+      />
     )
   }
 
@@ -230,15 +232,22 @@ export function AppRoutes() {
   }
 
   // ── Loading gate ─────────────────────────
-  // A shared /venue/:id should paint that room's energy without waiting
-  // for the full Seattle catalog. Other routes still wait.
+  // A shared /venue/:id paints that room's energy without waiting for the
+  // full catalog. Home `/` and `/map` paint available curated venues right away
+  // without blocking on Supabase `pulses` or deferred OSM rows.
   const venueDeepLink = isVenueDeepLinkPath(pathname)
-  if ((!venues || !currentUser || !pulses) && !venueDeepLink) {
-    const onMap = pathname === '/' || pathname === '/map'
-    return onMap ? <MapHomeSkeleton /> : <PageSkeleton />
-  }
+  const onMap = pathname === '/' || pathname === '/map'
   if (!currentUser) {
     return <PageSkeleton />
+  }
+  if (!venueDeepLink) {
+    if (onMap) {
+      if (!venues) {
+        return <MapHomeSkeleton />
+      }
+    } else if (!venues || !pulses) {
+      return <PageSkeleton />
+    }
   }
 
   // ── Admin dashboard ──────────────────────
@@ -294,12 +303,21 @@ export function AppRoutes() {
         />
 
         {/* Venue detail page */}
-        <Route path="/venue/:venueId" element={<VenueRoute />} />
+        <Route
+          path="/venue/:venueId"
+          element={(
+            <Suspense fallback={<PageSkeleton />}>
+              <VenueRoute />
+            </Suspense>
+          )}
+        />
         <Route
           path="/venue/:venueId/inbox"
           element={(
             <ProtectedRoute>
-              <VenueInboxRoute />
+              <Suspense fallback={<PageSkeleton />}>
+                <VenueInboxRoute />
+              </Suspense>
             </ProtectedRoute>
           )}
         />
@@ -326,20 +344,20 @@ export function AppRoutes() {
         />
 
         {/* Sub-pages */}
-        <Route path="/events" element={<SubPageRouter />} />
-        <Route path="/crews" element={<SubPageRouter />} />
-        <Route path="/achievements" element={<SubPageRouter />} />
-        <Route path="/insights" element={<SubPageRouter />} />
-        <Route path="/neighborhoods" element={<SubPageRouter />} />
-        <Route path="/playlists" element={<SubPageRouter />} />
-        <Route path="/settings" element={<SubPageRouter />} />
-        <Route path="/integrations" element={<SubPageRouter />} />
-        <Route path="/moderation" element={<SubPageRouter />} />
-        <Route path="/challenges" element={<SubPageRouter />} />
-        <Route path="/my-tickets" element={<SubPageRouter />} />
-        <Route path="/night-planner" element={<SubPageRouter />} />
+        <Route path="/events" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/crews" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/achievements" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/insights" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/neighborhoods" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/playlists" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/settings" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/integrations" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/moderation" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/challenges" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/my-tickets" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
+        <Route path="/night-planner" element={<Suspense fallback={<PageSkeleton />}><SubPageRouter /></Suspense>} />
 
-        <Route path="/owner" element={<ProtectedRoute><OwnerWorkspace /></ProtectedRoute>} />
+        <Route path="/owner" element={<ProtectedRoute><Suspense fallback={<PageSkeleton />}><OwnerWorkspace /></Suspense></ProtectedRoute>} />
         {/* Keep old invite links working, while defaulting to Tonight. */}
         <Route path="/discover" element={wrapTab()} />
         <Route path="/map" element={wrapTab()} />
@@ -352,18 +370,16 @@ export function AppRoutes() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      <AnimatePresence>
-        {storyViewerOpen && storyViewerStories.length > 0 && (
-          <Suspense fallback={null}>
-            <StoryViewer
-              stories={storyViewerStories}
-              currentUserId={currentUser.id}
-              onClose={() => setStoryViewerOpen(false)}
-              onReact={handleStoryReact}
-            />
-          </Suspense>
-        )}
-      </AnimatePresence>
+      {storyViewerOpen && storyViewerStories.length > 0 && (
+        <Suspense fallback={null}>
+          <StoryViewer
+            stories={storyViewerStories}
+            currentUserId={currentUser.id}
+            onClose={() => setStoryViewerOpen(false)}
+            onReact={handleStoryReact}
+          />
+        </Suspense>
+      )}
 
       <BottomNav
         activeTab={activeTab}

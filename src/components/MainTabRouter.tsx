@@ -2,12 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAppState } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
-import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import type { Venue } from '@/lib/types'
 import { useRouteNavigation } from '@/hooks/use-route-navigation'
 import { MapHomeSkeleton } from './MapHomeSkeleton'
-import { prefersReducedMotion } from '@/lib/accessibility'
 import { muteLaunchQuiet } from '@/lib/launch-quiet-mute'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import {
@@ -27,26 +25,8 @@ const ProfileTab = lazy(() => import('@/components/ProfileTab').then((m) => ({ d
 const DiscoverTab = lazy(() => import('@/components/DiscoverTab').then((m) => ({ default: m.DiscoverTab })))
 const pageFallback = <MapHomeSkeleton />
 
-function tabMotionFor(reduced: boolean) {
-  if (reduced) {
-    return {
-      initial: false as const,
-      animate: { opacity: 1 },
-      exit: { opacity: 1 },
-      transition: { duration: 0 },
-    }
-  }
-  return {
-    initial: { opacity: 0, y: 20 },
-    animate: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -20 },
-    transition: { duration: 0.2 },
-  }
-}
-
 export function MainTabRouter() {
   const { activeTab, navigateToSubPage } = useRouteNavigation()
-  const tabMotion=tabMotionFor(prefersReducedMotion())
   const {
     selectedMarketKey,
     venues,
@@ -148,81 +128,79 @@ export function MainTabRouter() {
 
   return (
     <Suspense fallback={pageFallback}>
-      <AnimatePresence mode="wait">
-        {(activeTab === 'map' || activeTab === 'trending') && (
-          <CityDiscovery key={selectedMarketKey} mapMode={activeTab === 'map'} />
-        )}
-        {activeTab === 'discover' && (
-          <motion.div key="discover" {...tabMotion}>
-            <DiscoverTab
-              venues={visibleVenues}
-              pulses={visiblePulses}
-              pulsesWithUsers={visiblePulsesWithUsers}
-              currentUser={currentUser}
-              allUsers={visiblePulsesWithUsers.map((pulse) => pulse.user)}
-              stories={stories || []}
-              events={events || []}
-              userLocation={userLocation}
-              onVenueClick={handleVenueClick}
-              onStoryClick={(storyList) => {
-                setStoryViewerStories(storyList)
-                setStoryViewerOpen(true)
-              }}
-              onAddFriend={handleAddFriend}
-              onNavigate={(page) => navigateToSubPage(page)}
-              isFollowed={isFollowed}
-              onToggleFollow={handleToggleFollow}
-            />
-          </motion.div>
-        )}
+      {(activeTab === 'map' || activeTab === 'trending') && (
+        <CityDiscovery key={selectedMarketKey} mapMode={activeTab === 'map'} />
+      )}
+      {activeTab === 'discover' && (
+        <div key="discover">
+          <DiscoverTab
+            venues={visibleVenues}
+            pulses={visiblePulses}
+            pulsesWithUsers={visiblePulsesWithUsers}
+            currentUser={currentUser}
+            allUsers={visiblePulsesWithUsers.map((pulse) => pulse.user)}
+            stories={stories || []}
+            events={events || []}
+            userLocation={userLocation}
+            onVenueClick={handleVenueClick}
+            onStoryClick={(storyList) => {
+              setStoryViewerStories(storyList)
+              setStoryViewerOpen(true)
+            }}
+            onAddFriend={handleAddFriend}
+            onNavigate={(page) => navigateToSubPage(page)}
+            isFollowed={isFollowed}
+            onToggleFollow={handleToggleFollow}
+          />
+        </div>
+      )}
 
-        {activeTab === 'notifications' && (
-          <motion.div key="notifications" {...tabMotion}>
-            <FriendsTab
-              currentUser={currentUser}
-              followedVenues={followedVenues}
-              pulses={visiblePulses}
-              pulsesWithUsers={visiblePulsesWithUsers}
-              venues={visibleVenues}
-              userLocation={userLocation}
-              unitSystem={unitSystem}
-              notifications={notifications}
-              onNotificationsChange={setNotifications}
-              onNotificationClick={handleNotificationClick}
-              onVenueClick={handleVenueClick}
-              onToggleFollow={handleToggleFollow}
-              onReaction={handleReaction}
-              onAddFriend={handleAddFriend}
-              onToggleFriend={handleToggleFriendFollow}
-            />
-          </motion.div>
-        )}
+      {activeTab === 'notifications' && (
+        <div key="notifications">
+          <FriendsTab
+            currentUser={currentUser}
+            followedVenues={followedVenues}
+            pulses={visiblePulses}
+            pulsesWithUsers={visiblePulsesWithUsers}
+            venues={visibleVenues}
+            userLocation={userLocation}
+            unitSystem={unitSystem}
+            notifications={notifications}
+            onNotificationsChange={setNotifications}
+            onNotificationClick={handleNotificationClick}
+            onVenueClick={handleVenueClick}
+            onToggleFollow={handleToggleFollow}
+            onReaction={handleReaction}
+            onAddFriend={handleAddFriend}
+            onToggleFriend={handleToggleFriendFollow}
+          />
+        </div>
+      )}
 
-        {activeTab === 'profile' && (
-          <motion.div key="profile" {...tabMotion}>
-            <ProfileTab
-              currentUser={currentUser}
-              pulses={moderatedPulses}
-              pulsesWithUsers={pulsesWithUsers}
-              favoriteVenues={favoriteVenues}
-              onVenueClick={handleVenueClick}
-              onReaction={handleReaction}
-              onOpenSocialPulseDashboard={() => {
-                if (!socialDashboardEnabled) {
-                  toast.error('Admin dashboard is currently unavailable')
-                  return
-                }
-                setShowAdminDashboard(true)
-              }}
-              onOpenSettings={() => navigateToSubPage('settings')}
-              onOpenOwnerDashboard={() => {
-                navigateToSubPage('owner-dashboard')
-              }}
-              onOpenModerationQueue={() => navigateToSubPage('moderation')}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {activeTab === 'profile' && (
+        <div key="profile">
+          <ProfileTab
+            currentUser={currentUser}
+            pulses={moderatedPulses}
+            pulsesWithUsers={pulsesWithUsers}
+            favoriteVenues={favoriteVenues}
+            onVenueClick={handleVenueClick}
+            onReaction={handleReaction}
+            onOpenSocialPulseDashboard={() => {
+              if (!socialDashboardEnabled) {
+                toast.error('Admin dashboard is currently unavailable')
+                return
+              }
+              setShowAdminDashboard(true)
+            }}
+            onOpenSettings={() => navigateToSubPage('settings')}
+            onOpenOwnerDashboard={() => {
+              navigateToSubPage('owner-dashboard')
+            }}
+            onOpenModerationQueue={() => navigateToSubPage('moderation')}
+          />
+        </div>
+      )}
     </Suspense>
   )
 }

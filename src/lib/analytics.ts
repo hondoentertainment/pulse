@@ -6,6 +6,7 @@
  */
 
 import { track as vercelTrack } from '@vercel/analytics'
+import * as sentryBridge from './sentry-bridge'
 
 type AnalyticsPropertyValue = string | number | boolean | null | undefined
 
@@ -88,14 +89,6 @@ export interface IntegrationActionSummary {
 
 const eventLog: AnalyticsEvent[] = []
 const MAX_EVENTS = 10000
-let sentryModulePromise: Promise<typeof import('@sentry/react')> | null = null
-
-function loadSentry() {
-  if (!sentryModulePromise) {
-    sentryModulePromise = import('@sentry/react')
-  }
-  return sentryModulePromise
-}
 
 /**
  * Track an analytics event.
@@ -352,18 +345,12 @@ export function trackError(error: Error | string, context?: string): void {
     context,
   })
 
-  // Broadcast to Sentry
-  void loadSentry()
-    .then((Sentry) => {
-      if (typeof error === 'string') {
-        Sentry.captureMessage(error, { extra: { context } })
-      } else {
-        Sentry.captureException(error, { extra: { context } })
-      }
-    })
-    .catch(() => {
-      // Ignore Sentry transport/bootstrap failures.
-    })
+  // Broadcast to Sentry via the critical-path-safe lazy bridge (no-op without DSN)
+  if (typeof error === 'string') {
+    sentryBridge.message(error, 'error', context)
+  } else {
+    sentryBridge.exception(error, context)
+  }
 }
 
 /**

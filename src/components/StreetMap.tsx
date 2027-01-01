@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { PickRow } from '@/lib/discovery'
 import { markMapInteractive } from '@/lib/cold-start'
+import { clusterStreetMapRows } from '@/lib/street-map-clusters'
 
 export default function StreetMap({
   rows,
@@ -39,7 +40,6 @@ export default function StreetMap({
       .on('tileload', () => {
         errors = 0
         setFailed(false)
-        markMapInteractive()
       })
       .addTo(m)
     const observer = new ResizeObserver(() => m.invalidateSize())
@@ -56,8 +56,6 @@ export default function StreetMap({
     if (!m) return
     const layer = L.layerGroup().addTo(m)
     const bounds = L.latLngBounds([])
-    // At city scale one tap zooms into each group. Individual pins stay accessible via the list.
-    const clusters: { point: L.Point; rows: PickRow[] }[] = []
     for (const row of rows) {
       const { v, info } = row
       const p = L.latLng(v.location.lat, v.location.lng)
@@ -71,29 +69,23 @@ export default function StreetMap({
           fillOpacity: 0.26,
           interactive: false,
         }).addTo(layer)
-      const px = m.project(p, zoom)
-      // Merge across cell edges as well. Keep focused venues separate for shared links.
-      let point = px
-      const members = [row]
-      if (zoom < 18 && v.id !== focus) {
-        let match
-        while (
-          (match = clusters.findIndex((c) => c.rows[0].v.id !== focus && c.point.distanceTo(point) < 41)) >= 0
-        ) {
-          members.push(...clusters.splice(match, 1)[0].rows)
-          const area = L.latLngBounds(
-            members.map((member) => L.latLng(member.v.location.lat, member.v.location.lng)),
-          )
-          point = m.project(area.getCenter(), zoom)
-        }
-      }
-      clusters.push({ point, rows: members })
     }
-    for (const { rows: group } of clusters) {
+    // At city scale one tap zooms into each spatial cell. Individual pins stay accessible via the list.
+    const clusters = clusterStreetMapRows(
+      rows,
+      zoom,
+      (lat, lng, z) => m.project(L.latLng(lat, lng), z),
+      { focus },
+    )
+    for (const cluster of clusters) {
+      const group = cluster.rows
       const { v, info } = group[0]
       const grouped = group.length > 1
-      const area = L.latLngBounds(group.map((row) => L.latLng(row.v.location.lat, row.v.location.lng)))
-      const p = area.getCenter()
+      const area = L.latLngBounds(
+        [cluster.minLat, cluster.minLng],
+        [cluster.maxLat, cluster.maxLng],
+      )
+      const p = L.latLng(cluster.centerLat, cluster.centerLng)
       const live = group.some((row) => row.info.score !== null)
       const label = grouped ? 'Zoom into ' + group.length + ' venues' : v.name + ' · ' + info.label
       const text = document.createElement('span')
@@ -136,6 +128,9 @@ export default function StreetMap({
       else m.fitBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false })
     }
     fitted.current = ids
+    if (rows.length > 0) {
+      markMapInteractive()
+    }
     return () => {
       layer.remove()
     }
