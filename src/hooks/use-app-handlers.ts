@@ -269,20 +269,27 @@ export function useAppHandlers() {
         label: 'Copy link',
         onClick: () => {
           const url = getVenueSharePreviewUrl(venueForPulse.id)
-          void navigator.clipboard?.writeText(url)
+          if (navigator.clipboard?.writeText) {
+            void navigator.clipboard.writeText(url).then(() => {
+              trackFunnel('share_completed', {
+                method: 'clipboard',
+                contentType: 'venue',
+                venueId: venueForPulse.id,
+              })
+            }).catch(() => undefined)
+          }
         },
       },
     })
     announce(`Live review posted at ${venueForPulse.name}`)
     if (navigator.vibrate) navigator.vibrate([20, 50, 20])
-    trackEvent({ type: 'pulse_submit', timestamp: Date.now(), venueId: venueForPulse.id, energyRating: data.energyRating, hasPhoto: data.photos.length > 0, hasCaption: true, hashtagCount: data.hashtags?.length || 0 })
     const priorCount = (pulses || []).filter((pulse) => pulse.userId === currentUser.id).length
     const isFirstPulse = priorCount === 0
     track('pulse_created', {
       pulseId: newPulse.id,
       venueId: venueForPulse.id,
       hasPhoto: data.photos.length > 0,
-      hasCaption: true,
+      hasCaption: captionCheck.caption.length > 0,
       hashtagCount: data.hashtags?.length || 0,
       energyRating: data.energyRating,
       kind: newPulse.kind,

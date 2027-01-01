@@ -392,6 +392,11 @@ export function VenuePage({
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(getVenueSharePreviewUrl(venue.id))
+      trackFunnel('share_completed', {
+        method: 'clipboard',
+        contentType: 'venue',
+        venueId: venue.id,
+      })
       toast.success('Venue link copied')
     } catch {
       toast.error('Could not copy link')

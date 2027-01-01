@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   INSTALL_AFFORDANCE_COPY,
   dismissInstallAffordance,
@@ -9,6 +9,7 @@ import {
 } from '@/lib/install-affordance'
 import { getInstallState, listenForInstallPrompt, showInstallPrompt } from '@/lib/pwa'
 import { offerPushNotifyAfter } from '@/lib/push-notify-affordance'
+import { trackFunnel } from '@/lib/funnel-events'
 
 interface InstallAffordanceProps {
   onInstalled?: () => void
@@ -18,19 +19,34 @@ interface InstallAffordanceProps {
 export function InstallAffordance({ onInstalled, surface }: InstallAffordanceProps = {}) {
   const [visible, setVisible] = useState(false)
   const [path, setPath] = useState<'prompt' | 'ios' | 'menu'>('menu')
+  const [platform, setPlatform] = useState<'ios' | 'android' | 'desktop' | 'unknown'>('unknown')
+  const hasTrackedShownRef = useRef(false)
 
   useEffect(() => {
     const dismissed = isInstallAffordanceDismissed()
     const refresh = () => {
       const state = getInstallState()
-      setPath(installAffordancePath(state))
-      setVisible(surface
+      const nextPath = installAffordancePath(state)
+      const nextVisible = surface
         ? shouldShowInstallOnSurface({ ...state, dismissed, surface })
-        : shouldShowInstallAffordance({ ...state, dismissed }))
+        : shouldShowInstallAffordance({ ...state, dismissed })
+      setPath(nextPath)
+      setPlatform(state.platform)
+      setVisible(nextVisible)
     }
     refresh()
     return listenForInstallPrompt(refresh)
   }, [surface])
+
+  useEffect(() => {
+    if (!visible || hasTrackedShownRef.current) return
+    hasTrackedShownRef.current = true
+    trackFunnel('install_prompt_shown', {
+      path,
+      platform,
+      ...(surface ? { surface } : {}),
+    })
+  }, [path, platform, surface, visible])
 
   if (!visible) return null
 

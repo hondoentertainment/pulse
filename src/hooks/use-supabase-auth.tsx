@@ -10,6 +10,7 @@ import {
 } from '@/lib/supabase'
 import { authRedirectBaseUrl } from '@/lib/auth-redirect'
 import { createFallbackProfile, fetchOrCreateProfile } from '@/lib/auth-profile'
+import { trackFunnel } from '@/lib/funnel-events'
 
 /** Re-export for tests and callers that branch on demo vs real backend. */
 export { hasPlaceholderCredentials }
@@ -119,7 +120,20 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
     })
 
     // Listen to auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    let lastSignedInUserId: string | null = null
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        lastSignedInUserId = null
+      } else if (event === 'SIGNED_IN' && session?.user && lastSignedInUserId !== session.user.id) {
+        lastSignedInUserId = session.user.id
+        const provider = typeof session.user.app_metadata?.provider === 'string'
+          ? session.user.app_metadata.provider
+          : undefined
+        trackFunnel('auth_complete', {
+          guest: false,
+          ...(provider ? { method: provider } : {}),
+        })
+      }
       setSession(session)
       setUser(session?.user ?? null)
       if (session?.user) {

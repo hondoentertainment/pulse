@@ -97,6 +97,10 @@ vi.mock('@/components/EnergySlider', () => ({
 
 // ── Imports (after mocks) ─────────────────────────────────────
 import { CreatePulseDialog } from '@/components/CreatePulseDialog'
+import {
+  setAnalyticsAdapter,
+  type TrackedEvent,
+} from '@/lib/observability/analytics'
 import type { Venue } from '@/lib/types'
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
@@ -111,7 +115,16 @@ function makeVenue(overrides: Partial<Venue> = {}): Venue {
 }
 
 describe('CreatePulseDialog', () => {
+  const trackedEvents: TrackedEvent[] = []
+
   beforeEach(() => {
+    trackedEvents.length = 0
+    setAnalyticsAdapter({
+      name: 'test',
+      track(event) {
+        trackedEvents.push(event)
+      },
+    })
     toastError.mockClear()
     toastSuccess.mockClear()
     toastLoading.mockClear()
@@ -257,5 +270,36 @@ describe('CreatePulseDialog', () => {
     await waitFor(() => {
       expect(onSubmit).not.toHaveBeenCalled()
     })
+  })
+
+  it('emits pulse_composer_start once on open and does not emit duplicate pulse_created on submit', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const onClose = vi.fn()
+    render(
+      <CreatePulseDialog
+        open
+        onClose={onClose}
+        venue={makeVenue({ id: 'venue-composer-1' })}
+        onSubmit={onSubmit}
+      />
+    )
+
+    expect(trackedEvents.filter((e) => e.name === 'pulse_composer_start')).toHaveLength(1)
+    expect(trackedEvents.find((e) => e.name === 'pulse_composer_start')?.props).toEqual(
+      expect.objectContaining({
+        venueId: 'venue-composer-1',
+        sessionId: expect.any(String),
+      }),
+    )
+
+    fireEvent.change(screen.getByPlaceholderText(/What's the vibe/i), {
+      target: { value: 'Live music is awesome' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Post · 1 tap/i }))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+    expect(trackedEvents.filter((e) => e.name === 'pulse_created')).toHaveLength(0)
   })
 })

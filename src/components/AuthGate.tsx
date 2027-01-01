@@ -24,11 +24,6 @@ export function AuthGate() {
 
   const busy = isLoading || localLoading
 
-  useEffect(() => {
-    trackFunnel('auth_start', { guest: true, method: 'redirect' })
-    track('auth_started', { method: 'redirect' })
-  }, [])
-
   const handleGoogle = async () => {
     setLocalLoading(true)
     trackFunnel('auth_start', { guest: true, method: 'google' })

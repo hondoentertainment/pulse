@@ -5,6 +5,7 @@
  * push notification helpers, and camera/media picker integration.
  */
 import { getPlatformName, isNative } from './platform/detect'
+import { trackFunnel } from './funnel-events'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
@@ -57,7 +58,14 @@ export async function showInstallPrompt(): Promise<boolean> {
   deferredPrompt.prompt()
   const { outcome } = await deferredPrompt.userChoice
   deferredPrompt = null
-  return outcome === 'accepted'
+  const accepted = outcome === 'accepted'
+  if (accepted) {
+    trackFunnel('install_completed', {
+      outcome: 'accepted',
+      platform: getInstallState().platform,
+    })
+  }
+  return accepted
 }
 
 /**

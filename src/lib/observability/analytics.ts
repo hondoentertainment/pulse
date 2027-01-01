@@ -20,6 +20,7 @@
  * appears in Sentry breadcrumbs once the level is raised).
  */
 
+import { track as vercelTrack } from '@vercel/analytics'
 import { logger } from './logger'
 
 // ---------------------------------------------------------------------------
@@ -33,6 +34,8 @@ import { logger } from './logger'
 export interface BaseEventProps {
   userId?: string
   sessionId?: string
+  from?: string
+  ref?: string
   route?: string
   /** Source surface: where the user was when the event fired. */
   source?: string
@@ -107,9 +110,32 @@ export interface EventRegistry {
     guest: boolean
     method?: 'google' | 'otp' | 'redirect'
   }
+  auth_complete: {
+    guest: false
+    method?: string
+  }
+  pulse_composer_start: {
+    venueId: string
+  }
   first_pulse_create: {
     venueId: string
     guest: false
+  }
+  share_completed: {
+    method: 'native' | 'clipboard' | 'story' | 'message'
+    contentType: 'venue' | 'pulse' | 'invite'
+    venueId?: string
+    pulseId?: string
+  }
+  install_prompt_shown: {
+    path?: 'prompt' | 'ios' | 'menu'
+    platform?: 'ios' | 'android' | 'desktop' | 'unknown'
+    surface?: 'tonight' | 'capitol-hill' | 'share' | 'map' | 'other'
+  }
+  install_completed: {
+    outcome?: 'accepted'
+    platform?: 'ios' | 'android' | 'desktop' | 'unknown'
+    surface?: 'tonight' | 'capitol-hill' | 'share' | 'map' | 'other'
   }
   auth_started: {
     method?: 'google' | 'otp' | 'redirect'
@@ -303,20 +329,106 @@ export function createPostHogAdapter(): AnalyticsAdapter {
   }
 }
 
+// --- Vercel Analytics adapter -----------------------------------------------
+function sanitizeVercelProps(
+  props: Record<string, unknown>,
+  prefix = '',
+  out: Record<string, string | number | boolean> = {},
+): Record<string, string | number | boolean> {
+  for (const [key, value] of Object.entries(props)) {
+    const flatKey = prefix ? `${prefix}_${key}` : key
+    if (
+      typeof value === 'string' ||
+      typeof value === 'boolean' ||
+      (typeof value === 'number' && Number.isFinite(value))
+    ) {
+      out[flatKey] = value
+    } else if (
+      value !== null &&
+      typeof value === 'object' &&
+      !Array.isArray(value)
+    ) {
+      sanitizeVercelProps(value as Record<string, unknown>, flatKey, out)
+    }
+  }
+  return out
+}
+
+export function createVercelAnalyticsAdapter(): AnalyticsAdapter {
+  return {
+    name: 'vercel',
+    track(event) {
+      if (typeof window === 'undefined') return
+      try {
+        const sanitized = sanitizeVercelProps(
+          event.props as unknown as Record<string, unknown>,
+        )
+        vercelTrack(event.name, sanitized)
+      } catch {
+        // Adapter errors must never bubble.
+      }
+    },
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Adapter resolution
 // ---------------------------------------------------------------------------
 
-function resolveAdapter(): AnalyticsAdapter {
-  let backend: string | undefined
-  let isDev = false
+export interface ResolveAdapterOptions {
+  backend?: string
+  isDev?: boolean
+  mode?: string
+  isTest?: boolean
+  isBrowser?: boolean
+  hostname?: string
+}
+
+function isLocalHostname(hostname: string | undefined): boolean {
+  if (!hostname) return false
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '::1' ||
+    hostname === '[::1]'
+  )
+}
+
+export function resolveAdapter(options?: ResolveAdapterOptions): AnalyticsAdapter {
+  let backend = options?.backend
+  let isDev = options?.isDev
+  let mode = options?.mode
+  let isTest = options?.isTest
+  const isBrowser = options?.isBrowser ?? typeof window !== 'undefined'
+  const hostname =
+    options?.hostname ??
+    (typeof window !== 'undefined' ? window.location?.hostname : undefined)
+
   try {
-    backend = import.meta.env?.VITE_ANALYTICS_BACKEND as string | undefined
-    isDev = Boolean(import.meta.env?.DEV)
+    if (backend === undefined) {
+      backend = import.meta.env?.VITE_ANALYTICS_BACKEND as string | undefined
+    }
+    if (isDev === undefined) {
+      isDev = Boolean(import.meta.env?.DEV)
+    }
+    if (mode === undefined) {
+      mode = import.meta.env?.MODE as string | undefined
+    }
+    if (isTest === undefined) {
+      isTest =
+        mode === 'test' ||
+        Boolean(import.meta.env?.VITEST) ||
+        (typeof process !== 'undefined' &&
+          (process.env?.NODE_ENV === 'test' || Boolean(process.env?.VITEST)))
+    }
   } catch {
-    // ignore
+    isDev = isDev ?? false
+    isTest = isTest ?? false
   }
+
   switch (backend) {
+    case 'vercel':
+      return createVercelAnalyticsAdapter()
     case 'amplitude':
       return createAmplitudeAdapter()
     case 'posthog':
@@ -326,7 +438,10 @@ function resolveAdapter(): AnalyticsAdapter {
     case 'noop':
       return noopAdapter
     default:
-      return isDev ? consoleAdapter : noopAdapter
+      if (isTest) return noopAdapter
+      if (isDev) return consoleAdapter
+      if (!isBrowser || isLocalHostname(hostname)) return noopAdapter
+      return createVercelAnalyticsAdapter()
   }
 }
 
@@ -369,7 +484,12 @@ const FUNNEL_NO_PII = new Set([
   'guest_map_view',
   'venue_open',
   'auth_start',
+  'auth_complete',
+  'pulse_composer_start',
   'first_pulse_create',
+  'share_completed',
+  'install_prompt_shown',
+  'install_completed',
 ])
 
 const PII_PROP_KEYS = new Set([
@@ -450,7 +570,12 @@ export const REGISTERED_EVENTS: EventName[] = [
   'guest_map_view',
   'venue_open',
   'auth_start',
+  'auth_complete',
+  'pulse_composer_start',
   'first_pulse_create',
+  'share_completed',
+  'install_prompt_shown',
+  'install_completed',
   'auth_started',
   'check_in_completed',
   'search_performed',
