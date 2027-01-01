@@ -38,6 +38,8 @@ function sourceMixCopy(signal: VenueSignal): string {
 
 export function buildWorthGoingSummary(signal: VenueSignal, venue?: Venue): WorthGoingSummary {
   const hasLive = signal.sourceMix.pulses > 0 || signal.sourceMix.liveReports > 0
+  const hasVerifiedProof =
+    signal.verifiedReporters !== undefined ? signal.verifiedReporters > 0 : signal.confidence !== 'low'
   const highFriction =
     (signal.friction.waitMinutes !== null && signal.friction.waitMinutes > 20) ||
     signal.friction.lineStatus === 'door-risk'
@@ -47,7 +49,7 @@ export function buildWorthGoingSummary(signal: VenueSignal, venue?: Venue): Wort
     verdict = 'unknown'
   } else if (highFriction && signal.energyScore < 70) {
     verdict = 'wait'
-  } else if (signal.energyScore >= 60 && signal.confidence !== 'low' && !highFriction) {
+  } else if (signal.energyScore >= 60 && signal.confidence !== 'low' && hasVerifiedProof && !highFriction) {
     verdict = 'go'
   } else if (signal.energyScore >= 35 || signal.confidence !== 'low') {
     verdict = 'maybe'

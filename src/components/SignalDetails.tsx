@@ -1,9 +1,18 @@
-import { signal } from '@/lib/discovery'
+import { computeVerifiedSignal, type VerifiedSignal } from '@/lib/verified-signal'
 import type { Pulse, Venue } from '@/lib/types'
 import { useCurrentTime } from '@/hooks/use-current-time'
 
-export function SignalDetails({ venue, pulses }: { venue: Venue; pulses: Pulse[] }) {
-  const info = signal(venue, pulses, useCurrentTime(30000).getTime())
+export function SignalDetails({
+  venue,
+  pulses,
+  signalInfo,
+}: {
+  venue: Venue
+  pulses: Pulse[]
+  signalInfo?: VerifiedSignal
+}) {
+  const now = useCurrentTime(30000).getTime()
+  const info = signalInfo ?? computeVerifiedSignal(venue, pulses, now)
   return (
     <section className="rounded-2xl border border-border bg-card p-4" aria-label="Live energy">
       <h2 className="text-xl font-bold">

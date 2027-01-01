@@ -160,6 +160,43 @@ describe('estimateWaitTime', () => {
     const r2 = estimateWaitTime({ checkIns, pulses: [], capacityHint: -5, now: NOW })
     expect(r1.estimatedMinutes).toBe(r2.estimatedMinutes)
   })
+
+  it('deduplicates repeated check-ins and pulses from the same userId within the active window', () => {
+    const checkIns = Array.from({ length: 18 }, (_, i) => ({
+      createdAt: minutesAgo(i % 15),
+      userId: 'spam-user',
+    }))
+    const pulses = Array.from({ length: 6 }, (_, i) => ({
+      createdAt: minutesAgo(i * 5),
+      userId: 'spam-user',
+      energyRating: 'electric' as const,
+    }))
+
+    const r = estimateWaitTime({ checkIns, pulses, now: NOW })
+    expect(r.sampleSize).toBe(1)
+    expect(r.confidence).toBe('low')
+  })
+
+  it('counts distinct userIds once each while preserving anonymous rows without userId', () => {
+    const r = estimateWaitTime({
+      checkIns: [
+        { createdAt: minutesAgo(2), userId: 'u1' },
+        { createdAt: minutesAgo(5), userId: 'u1' },
+        { createdAt: minutesAgo(4), userId: 'u2' },
+        { createdAt: minutesAgo(6), userId: 'u3' },
+        { createdAt: minutesAgo(8) },
+      ],
+      pulses: [
+        { createdAt: minutesAgo(3), userId: 'u1', energyRating: 'electric' },
+        { createdAt: minutesAgo(7), userId: 'u4', energyRating: 'electric' },
+      ],
+      now: NOW,
+    })
+
+    // Unique users: u1, u2, u3, u4 (4) + 1 anonymous check-in = 5 -> 'med'
+    expect(r.sampleSize).toBe(5)
+    expect(r.confidence).toBe('med')
+  })
 })
 
 describe('toWaitTimeRow', () => {

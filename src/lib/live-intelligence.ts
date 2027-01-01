@@ -160,18 +160,36 @@ export function reportAgeRange(
 
 const REPORT_WINDOW_MS = 30 * 60 * 1000 // 30 minutes
 
+function dedupeReportsByUser(reports: LiveReport[]): LiveReport[] {
+  const byUserAndType = new Map<string, LiveReport>()
+  const anonymous: LiveReport[] = []
+  for (const report of reports) {
+    if (!report.userId) {
+      anonymous.push(report)
+      continue
+    }
+    const key = `${report.userId}:${report.type}`
+    const existing = byUserAndType.get(key)
+    if (!existing || new Date(report.createdAt).getTime() >= new Date(existing.createdAt).getTime()) {
+      byUserAndType.set(key, report)
+    }
+  }
+  return [...byUserAndType.values(), ...anonymous]
+}
+
 function getRecentReports(
   venueId: string,
   type?: LiveReport['type'],
   reports: LiveReport[] = reportStore
 ): LiveReport[] {
   const cutoff = Date.now() - REPORT_WINDOW_MS
-  return reports.filter(
+  const recent = reports.filter(
     r =>
       r.venueId === venueId &&
       (!type || r.type === type) &&
       new Date(r.createdAt).getTime() > cutoff
   )
+  return dedupeReportsByUser(recent)
 }
 
 function recencyWeight(report: LiveReport): number {
@@ -181,10 +199,11 @@ function recencyWeight(report: LiveReport): number {
 }
 
 function computeConfidence(reports: LiveReport[]): ConfidenceLevel {
-  if (reports.length === 0) return 'low'
-  const totalWeight = reports.reduce((sum, r) => sum + recencyWeight(r), 0)
-  if (reports.length >= 5 && totalWeight >= 3) return 'high'
-  if (reports.length >= 2 && totalWeight >= 1) return 'medium'
+  const uniqueReports = dedupeReportsByUser(reports)
+  if (uniqueReports.length === 0) return 'low'
+  const totalWeight = uniqueReports.reduce((sum, r) => sum + recencyWeight(r), 0)
+  if (uniqueReports.length >= 5 && totalWeight >= 3) return 'high'
+  if (uniqueReports.length >= 2 && totalWeight >= 1) return 'medium'
   return 'low'
 }
 

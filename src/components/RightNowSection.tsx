@@ -1,13 +1,14 @@
 import { useMemo, type ReactNode } from 'react'
 import { Compass, Lightning, MapPin, SealCheck, TrendUp, HeartStraight } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
-import { getEnergyLabel, getEnergyColor } from '@/lib/pulse-engine'
+import { getEnergyColor } from '@/lib/pulse-engine'
 import { getRightNowDecisionSections, type RightNowDecision } from '@/lib/right-now-decisions'
-import type { User, Venue } from '@/lib/types'
+import type { Pulse, User, Venue } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 interface RightNowSectionProps {
   venues: Venue[]
+  pulses?: Pulse[]
   currentUser: User
   userLocation?: { lat: number; lng: number } | null
   onVenueClick: (venue: Venue) => void
@@ -45,6 +46,7 @@ const SECTION_CONFIG: SectionConfig[] = [
 
 export function RightNowSection({
   venues,
+  pulses = [],
   currentUser,
   userLocation,
   onVenueClick,
@@ -52,8 +54,8 @@ export function RightNowSection({
   onToggleFollow,
 }: RightNowSectionProps) {
   const sections = useMemo(
-    () => getRightNowDecisionSections(venues, currentUser, userLocation),
-    [venues, currentUser, userLocation]
+    () => getRightNowDecisionSections(venues, currentUser, userLocation, 3, pulses),
+    [venues, pulses, currentUser, userLocation]
   )
 
   const hasAnyItems = Object.values(sections).some(items => items.length > 0)
@@ -125,9 +127,9 @@ function RightNowCard({
   isFollowed?: boolean
   onToggleFollow?: (venueId: string) => void
 }) {
-  const energyColor = getEnergyColor(item.venue.pulseScore)
-  const age=Date.now()-Date.parse(item.venue.lastPulseAt??'')
-  const energyLabel = age>=0 && age<5400000 ? getEnergyLabel(item.venue.pulseScore).replace('Dead','Quiet') : 'Unknown'
+  const energyColor = getEnergyColor(item.energyScore)
+  const energyLabel = item.energyLabel
+  const sourceTone: 'verified' | 'muted' = item.isVerified ? 'verified' : 'muted'
   const waitLabel = item.liveData.waitTime === null
     ? item.freshnessLabel
     : item.liveData.waitTime === 0
@@ -165,7 +167,7 @@ function RightNowCard({
           </div>
           <div className="rounded-xl border border-primary/20 bg-primary/10 px-2.5 py-1 text-right">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Pulse</p>
-            <p className="text-sm font-bold text-primary">{item.venue.pulseScore}</p>
+            <p className="text-sm font-bold text-primary">{item.energyScore}</p>
           </div>
         </div>
 
@@ -173,7 +175,7 @@ function RightNowCard({
         <p className="mt-1 text-xs text-muted-foreground">{item.detail}</p>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <InfoPill label={item.sourceLabel} tone="verified" />
+          <InfoPill label={item.sourceLabel} tone={sourceTone} />
           <InfoPill label={waitLabel} tone="muted" />
           {item.liveData.doorMode.guestListStatus && (
             <InfoPill label={`Guest list ${item.liveData.doorMode.guestListStatus}`} tone="muted" />
@@ -209,7 +211,10 @@ function InfoPill({ label, tone }: { label: string; tone: 'verified' | 'muted' }
     : 'border-border bg-background text-muted-foreground'
 
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] ${className}`}>
+    <span
+      data-tone={tone}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] ${className}`}
+    >
       {tone === 'verified' ? <SealCheck size={12} weight="fill" /> : <MapPin size={12} weight="fill" />}
       {label}
     </span>

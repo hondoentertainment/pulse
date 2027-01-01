@@ -23,7 +23,6 @@ import type { ContentReport } from '@/lib/content-moderation'
 // Phase 2: Venue star moment
 import { LiveCrowdIndicator } from './LiveCrowdIndicator'
 import { useCurrentTime } from '@/hooks/use-current-time'
-import { signal } from '@/lib/discovery'
 import { VenueQuickActions } from './VenueQuickActions'
 import { VenueActivityStream } from './VenueActivityStream'
 // Phase 4: Personalization
@@ -335,16 +334,18 @@ export function VenuePage({
     return () => window.clearInterval(timer)
   }, [arrivalWatch])
 
-  const currentSignal=signal(venue,venuePulses,useCurrentTime(30000).getTime())
+  const currentTime = useCurrentTime(30000)
   const venueSignal = useMemo(
     () => computeVenueSignal({
       venue,
       pulses: venuePulses,
       liveReports: Array.isArray(serverLiveReports) ? serverLiveReports : [],
       liveData,
+      now: currentTime,
     }),
-    [liveData, serverLiveReports, venue, venuePulses],
+    [currentTime, liveData, serverLiveReports, venue, venuePulses],
   )
+  const currentSignal = venueSignal.verifiedSignal
   const worthGoing = useMemo(() => buildWorthGoingSummary(venueSignal, venue), [venue, venueSignal])
   const showArrivalPrompt = Boolean(
     arrivalWatch &&
@@ -577,7 +578,7 @@ export function VenuePage({
         {fromShare && (
           <ShareArrivalCard venue={venue} pulses={venuePulses} userLocation={userLocation} />
         )}
-        {!fromShare && <SignalDetails venue={venue} pulses={venuePulses} />}
+        {!fromShare && <SignalDetails venue={venue} pulses={venuePulses} signalInfo={currentSignal} />}
 
         {hereNow && hereNow.count > 0 && (
           <HereNowCount count={hereNow.count} friends={hereNow.friends} />
@@ -761,7 +762,7 @@ export function VenuePage({
                 />
               </button>
             </div>
-        {currentSignal.score!==null && currentSignal.confidence!=='Low' && <WorthGoingSummary summary={worthGoing} />}
+        {currentSignal.score !== null && venueSignal.confidence !== 'low' && <WorthGoingSummary summary={worthGoing} />}
 
         {showArrivalPrompt && arrivalWatch && (
           <ArrivalPrompt
