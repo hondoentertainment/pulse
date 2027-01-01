@@ -171,8 +171,8 @@ export async function replayQueuedPulse(
   context: { accessToken?: string | null; fallbackUserId?: string } = {},
 ): Promise<boolean> {
   const pulsePayload = queuedPulseToPulse(queued, context.fallbackUserId)
-  const uploaded = await uploadPulseToSupabase(pulsePayload)
-  if (!uploaded) return false
+  const persistedPulseId = await uploadPulseToSupabase(pulsePayload)
+  if (!persistedPulseId) return false
 
   if (USE_SUPABASE_BACKEND) {
     try {
@@ -194,7 +194,10 @@ export async function replayQueuedPulse(
         'Content-Type': 'application/json',
         ...(context.accessToken ? { Authorization: `Bearer ${context.accessToken}` } : {}),
       },
-      body: JSON.stringify(queued.notifyLive),
+      body: JSON.stringify({
+        ...queued.notifyLive,
+        pulseId: persistedPulseId,
+      }),
     }).catch(() => undefined)
   }
 

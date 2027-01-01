@@ -16,6 +16,7 @@ export const MAX_QUEUE_RETRIES = 5
 export interface QueuedNotifyLivePayload {
   venueId: string
   venueName: string
+  pulseId?: string
   caption: string
   energyRating: EnergyRating
   lat: number

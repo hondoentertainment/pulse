@@ -115,7 +115,7 @@ describe('offline-sync orchestration', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     vi.stubGlobal('fetch', fetchSpy)
     fetchSpy.mockResolvedValue({ ok: true })
-    mocks.uploadPulseToSupabase.mockReset().mockResolvedValue(true)
+    mocks.uploadPulseToSupabase.mockReset().mockImplementation(async (pulse: Pulse) => pulse.id)
     mocks.createCheckIn.mockReset().mockResolvedValue({ id: 'ci-1' })
     mocks.requestUploadUrl.mockReset().mockResolvedValue({
       ok: true,
@@ -302,7 +302,7 @@ describe('offline-sync orchestration', () => {
 
     let releaseUpload!: () => void
     mocks.uploadPulseToSupabase.mockImplementation(
-      () => new Promise<boolean>((resolve) => { releaseUpload = () => resolve(true) }),
+      () => new Promise<string | null>((resolve) => { releaseUpload = () => resolve(id) }),
     )
 
     const session = makeSession()

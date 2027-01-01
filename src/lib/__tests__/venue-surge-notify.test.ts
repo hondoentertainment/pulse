@@ -91,7 +91,7 @@ describe('venueSurgeNotifyPayload', () => {
     expect(venueSurgeNotifyPayload({ venueId: 'neumos', venueName: 'Neumos' })).toEqual({
       title: 'Neumos · Surging',
       body: 'Electric right now',
-      url: '/venue/neumos',
+      url: '/venue/neumos?highlight=surge',
       kind: 'venue_surge',
       tag: 'venue-surge:neumos',
       renotify: true,

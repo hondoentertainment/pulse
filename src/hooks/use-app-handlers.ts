@@ -310,6 +310,7 @@ export function useAppHandlers() {
     const notifyLivePayload = {
       venueId: venueForPulse.id,
       venueName: venueForPulse.name,
+      pulseId: newPulse.id,
       caption: captionCheck.caption,
       energyRating: data.energyRating,
       lat: venueForPulse.location.lat,
@@ -337,8 +338,9 @@ export function useAppHandlers() {
       queueOfflinePulse()
     } else {
       try {
-        syncOnline = await uploadPulseToSupabase(newPulse)
-        if (!syncOnline) {
+        const persistedPulseId = await uploadPulseToSupabase(newPulse)
+        syncOnline = persistedPulseId !== null
+        if (!persistedPulseId) {
           queueOfflinePulse()
         } else {
           void fetch('/api/push/notify-live', {
@@ -347,7 +349,10 @@ export function useAppHandlers() {
               'Content-Type': 'application/json',
               ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
             },
-            body: JSON.stringify(notifyLivePayload),
+            body: JSON.stringify({
+              ...notifyLivePayload,
+              pulseId: persistedPulseId,
+            }),
           }).catch(() => undefined)
         }
       } catch (err) {

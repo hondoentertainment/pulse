@@ -205,7 +205,7 @@ export async function fetchPulsesFromSupabase(): Promise<Pulse[] | null> {
 
 const PULSE_ID_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-export async function uploadPulseToSupabase(pulse: Pulse): Promise<boolean> {
+export async function uploadPulseToSupabase(pulse: Pulse): Promise<string | null> {
   const pulseId = PULSE_ID_UUID.test(pulse.id) ? pulse.id : crypto.randomUUID()
   if (typeof supabase.rpc === 'function') {
     const gate = await supabase.rpc('assert_pulse_rate_limit', {
@@ -241,12 +241,12 @@ export async function uploadPulseToSupabase(pulse: Pulse): Promise<boolean> {
   if (error) {
     // Idempotent retry: client-generated UUID was already inserted on a prior attempt.
     if (error.code === '23505') {
-      return true
+      return pulseId
     }
     console.error('Error uploading pulse:', error)
-    return false
+    return null
   }
-  return true
+  return pulseId
 }
 
 export function mapVenueLiveReport(row: VenueLiveReportRow): LiveReport {

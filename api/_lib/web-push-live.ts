@@ -86,7 +86,11 @@ export async function deliverWebPush(
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
   payload: GlancePushPayload,
   vapid: { publicKey: string; privateKey: string; subject: string },
-  options: { urgency?: WebPushUrgency; ttlSeconds?: number } = {},
+  options: {
+    urgency?: WebPushUrgency
+    ttlSeconds?: number
+    onExpired?: (statusCode: 404 | 410) => void | Promise<void>
+  } = {},
 ): Promise<boolean> {
   try {
     const webpush = await import('web-push')
@@ -97,6 +101,17 @@ export async function deliverWebPush(
     })
     return true
   } catch (err) {
+    const statusCode =
+      typeof err === 'object' && err !== null && 'statusCode' in err
+        ? (err as { statusCode?: unknown }).statusCode
+        : undefined
+    if ((statusCode === 404 || statusCode === 410) && options.onExpired) {
+      try {
+        await options.onExpired(statusCode)
+      } catch (cleanupErr) {
+        console.error('[web-push] expired token cleanup failed', cleanupErr)
+      }
+    }
     console.error('[web-push] send failed', err)
     return false
   }
@@ -230,14 +245,10 @@ export async function notifyLivePulse(
     venueName: input.venueName,
   })
   const hour = seattleHour(new Date())
-  const deliverable: Array<{ token: string; p256dh: string; auth: string }> = []
+  const deliverable: Array<{ userId: string; token: string; p256dh: string; auth: string }> = []
   let skipped = 0
   for (const row of subRows ?? []) {
     if (typeof row.user_id !== 'string' || !webPushUserIds.has(row.user_id)) continue
-    if (!followedUserIds.includes(row.user_id)) {
-      skipped += 1
-      continue
-    }
     const deliver = shouldDeliverSurgePush({
       muted: mutedUserIds.has(row.user_id),
       quietStart: parseQuietHour(row.quiet_hours_start),
@@ -252,7 +263,7 @@ export async function notifyLivePulse(
       skipped += 1
       continue
     }
-    deliverable.push({ token: row.token, p256dh: row.p256dh, auth: row.auth })
+    deliverable.push({ userId: row.user_id, token: row.token, p256dh: row.p256dh, auth: row.auth })
   }
 
   if (deliverable.length === 0) {
@@ -280,7 +291,21 @@ export async function notifyLivePulse(
       { endpoint: row.token, keys: { p256dh: row.p256dh, auth: row.auth } },
       surgePayload,
       vapid,
-      { urgency: 'high', ttlSeconds: 2 * 60 * 60 },
+      {
+        urgency: 'high',
+        ttlSeconds: 2 * 60 * 60,
+        onExpired: async () => {
+          const { error } = await admin
+            .from('push_tokens')
+            .delete()
+            .eq('user_id', row.userId)
+            .eq('token', row.token)
+            .eq('platform', 'web')
+          if (error) {
+            console.error('[web-push] expired token delete failed', error)
+          }
+        },
+      },
     )
     if (ok) sent += 1
     else skipped += 1

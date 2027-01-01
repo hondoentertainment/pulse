@@ -138,11 +138,21 @@ describe('Pulse creation integration', () => {
       })
     })
 
-    it('uploads pulse to Supabase via uploadPulseToSupabase', async () => {
+    it('uploads pulse to Supabase via uploadPulseToSupabase and returns persisted pulseId', async () => {
       const pulse = makePulse({ id: 'upload-test' })
       const result = await uploadPulseToSupabase(pulse)
 
-      expect(result).toBe(true)
+      expect(result).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
+      expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ id: result }))
+    })
+
+    it('preserves a valid UUID pulse id when uploading to Supabase', async () => {
+      const validUuid = '11111111-2222-4333-8444-555555555555'
+      const pulse = makePulse({ id: validUuid })
+      const result = await uploadPulseToSupabase(pulse)
+
+      expect(result).toBe(validUuid)
+      expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ id: validUuid }))
     })
   })
 
@@ -224,8 +234,9 @@ describe('Pulse creation integration', () => {
       expect(pulse.isPending).toBe(true)
 
       // Simulate uploading
-      const success = await uploadPulseToSupabase(pulse)
-      expect(success).toBe(true)
+      const persistedId = await uploadPulseToSupabase(pulse)
+      expect(typeof persistedId).toBe('string')
+      expect(persistedId).toBeTruthy()
 
       // After confirmation the app sets isPending = false
       const confirmedPulse = { ...pulse, isPending: false, uploadError: false }
@@ -242,8 +253,8 @@ describe('Pulse creation integration', () => {
         energyRating: 'electric',
       })
 
-      const success = await uploadPulseToSupabase(pulse)
-      expect(success).toBe(false)
+      const persistedId = await uploadPulseToSupabase(pulse)
+      expect(persistedId).toBeNull()
 
       // App would set error state
       const failedPulse = { ...pulse, isPending: false, uploadError: true }
@@ -333,7 +344,8 @@ describe('Pulse creation integration', () => {
       })
 
       const result = await uploadPulseToSupabase(pulse)
-      expect(result).toBe(true)
+      expect(typeof result).toBe('string')
+      expect(result).toBeTruthy()
     })
   })
 
@@ -362,9 +374,9 @@ describe('Pulse creation integration', () => {
       mockInsert.mockResolvedValueOnce({ error: { message: 'Network error' } })
 
       const pulse = makePulse({ id: 'offline-pulse' })
-      const success = await uploadPulseToSupabase(pulse)
+      const persistedId = await uploadPulseToSupabase(pulse)
 
-      if (!success) {
+      if (!persistedId) {
         enqueuePulse({
           id: pulse.id,
           venueId: pulse.venueId,
@@ -374,7 +386,7 @@ describe('Pulse creation integration', () => {
         })
       }
 
-      expect(success).toBe(false)
+      expect(persistedId).toBeNull()
       const queue = getQueue()
       expect(queue).toHaveLength(1)
       expect(queue[0].id).toBe('offline-pulse')

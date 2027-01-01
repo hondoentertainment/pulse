@@ -125,7 +125,7 @@ describe('handleSubmitPulse offline queue and rate-limit behavior', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
     mocks.getUserIdOrNull.mockReset().mockResolvedValue('user-1')
-    mocks.uploadPulseToSupabase.mockReset().mockResolvedValue(true)
+    mocks.uploadPulseToSupabase.mockReset().mockImplementation(async (pulse: Pulse) => pulse.id)
     mocks.createCheckIn.mockReset().mockResolvedValue({ id: 'ci-1' })
     mocks.setPulses.mockClear()
     mocks.setQueuedPulseCount.mockClear()
