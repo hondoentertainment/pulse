@@ -89,7 +89,7 @@ export default defineConfig(({ command }) => {
       }) as PluginOption,
       VitePWA({
         registerType: 'autoUpdate',
-        injectRegister: 'auto',
+        injectRegister: 'script-defer',
         manifest: false, // Utilizing existing public/manifest.json
         workbox: {
           importScripts: ['/push-sw.js'],

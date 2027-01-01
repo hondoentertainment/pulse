@@ -34,6 +34,7 @@ function loadLazy(): Promise<LazyModule> {
 }
 
 function forward<T>(fn: (m: LazyModule) => T): void {
+  if (!import.meta.env.VITE_SENTRY_DSN) return
   // Fire-and-forget; Sentry failures must never break the app.
   void loadLazy()
     .then(fn)

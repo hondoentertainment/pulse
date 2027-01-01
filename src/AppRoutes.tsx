@@ -27,7 +27,7 @@ import { MapHomeSkeleton } from '@/components/MapHomeSkeleton'
 import { OwnerWorkspace } from '@/components/OwnerWorkspace'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import type { OnboardingPreferences } from '@/components/OnboardingFlow'
+import { OnboardingFlow, type OnboardingPreferences } from '@/components/OnboardingFlow'
 import { AUTH_PATH, isVenueDeepLinkPath, shouldBlockDiscoveryForAuth, shouldBypassFirstRunOnboarding } from '@/lib/guest-discovery'
 import { coastCityKeyForVenueId } from '@/lib/city-catalog'
 import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-intent'
@@ -35,9 +35,6 @@ import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-
 // ── Lazy page imports ────────────────────────
 // Each of these is a heavy, rarely-used surface; React.lazy() emits a separate
 // chunk so the initial bundle stays small.
-const OnboardingFlow = lazy(() =>
-  import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })),
-)
 const AuthGate = lazy(() =>
   import('@/components/AuthGate').then((m) => ({ default: m.AuthGate })),
 )
@@ -180,21 +177,19 @@ export function AppRoutes() {
   // ── Onboarding gate ──────────────────────
   if (hasCompletedOnboarding === false && !bypassFirstRun) {
     return (
-      <Suspense fallback={<PageSkeleton />}>
-        <OnboardingFlow
-          onComplete={(prefs: OnboardingPreferences) => {
-            try {
-              localStorage.setItem('pulse.taste', JSON.stringify({favoriteCategories:prefs.favoriteCategories,preferredTimes:prefs.preferredTimes}))
-            } catch { /* Optional local preferences */ }
-            if (prefs.favoriteCategories.length > 0) {
-              setCurrentUser((prev) =>
-                prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!,
-              )
-            }
-            setHasCompletedOnboarding(true)
-          }}
-        />
-      </Suspense>
+      <OnboardingFlow
+        onComplete={(prefs: OnboardingPreferences) => {
+          try {
+            localStorage.setItem('pulse.taste', JSON.stringify({favoriteCategories:prefs.favoriteCategories,preferredTimes:prefs.preferredTimes}))
+          } catch { /* Optional local preferences */ }
+          if (prefs.favoriteCategories.length > 0) {
+            setCurrentUser((prev) =>
+              prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!,
+            )
+          }
+          setHasCompletedOnboarding(true)
+        }}
+      />
     )
   }
 
