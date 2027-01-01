@@ -3,11 +3,13 @@ import type { Venue } from '../types'
 import {
   catalogQualityLine,
   filterTonightCatalog,
+  hasValidCatalogCoords,
   inventoryLabel,
   isObviouslyBadPin,
   isSoftDuplicateOfCurated,
   reportCatalogQuality,
 } from '../catalog-quality'
+import { US_CITIES } from '../us-cities'
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -156,7 +158,7 @@ describe('catalog quality', () => {
       name: 'La Tuna Disco Country',
       category: 'Nightclub',
       city: 'El Paso',
-      location: { lat: 31.74, lng: -106.48, address: '449 Calle Segunda de Ugarte, El Paso, TX' },
+      location: { lat: 31.76, lng: -106.48, address: '201 South El Paso Street, El Paso, TX' },
     })
     const wineBar = makeVenue({
       id: 'wine',
@@ -228,5 +230,33 @@ describe('catalog quality', () => {
       'studios',
       'play-dance',
     ])
+  })
+
+  it('rejects Canadian coordinates in Detroit and Mexican coordinates in El Paso and San Diego', () => {
+    // Windsor, Ontario (across the Detroit River)
+    expect(hasValidCatalogCoords({ city: 'Detroit', location: { lat: 42.315, lng: -83.038, address: '' } })).toBe(false)
+    expect(hasValidCatalogCoords({ city: 'Detroit', location: { lat: 42.323872, lng: -83.011607, address: '' } })).toBe(false)
+    // Downtown Detroit, Michigan
+    expect(hasValidCatalogCoords({ city: 'Detroit', location: { lat: 42.3314, lng: -83.0458, address: '' } })).toBe(true)
+
+    // Ciudad Juarez, Mexico (south of the Rio Grande)
+    expect(hasValidCatalogCoords({ city: 'El Paso', location: { lat: 31.74, lng: -106.48, address: '' } })).toBe(false)
+    expect(hasValidCatalogCoords({ city: 'El Paso', location: { lat: 31.648071, lng: -106.412413, address: '' } })).toBe(false)
+    // Domestic El Paso, Texas
+    expect(hasValidCatalogCoords({ city: 'El Paso', location: { lat: 31.7586, lng: -106.4864, address: '' } })).toBe(true)
+    expect(hasValidCatalogCoords({ city: 'El Paso', location: { lat: 31.683979, lng: -106.319878, address: '' } })).toBe(true)
+
+    // Tijuana, Mexico (south of the California border)
+    expect(hasValidCatalogCoords({ city: 'San Diego', location: { lat: 32.52, lng: -117.03, address: '' } })).toBe(false)
+    // Domestic San Diego, California
+    expect(hasValidCatalogCoords({ city: 'San Diego', location: { lat: 32.715, lng: -117.161, address: '' } })).toBe(true)
+  })
+
+  it('enforces per-city coordinate bounds for all 50 US_CITIES markets', () => {
+    for (const city of US_CITIES) {
+      expect(hasValidCatalogCoords({ city: city.city, location: { lat: city.lat, lng: city.lng, address: '' } })).toBe(true)
+      // Far out-of-market coordinate (+5 degrees lat/lng) must be rejected
+      expect(hasValidCatalogCoords({ city: city.city, location: { lat: city.lat + 5, lng: city.lng + 5, address: '' } })).toBe(false)
+    }
   })
 })

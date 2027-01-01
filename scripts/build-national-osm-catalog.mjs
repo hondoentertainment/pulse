@@ -11,14 +11,25 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOsmHours } from './osm-hours.mjs'
+import {
+  formatDomesticAddress,
+  hasForeignAddressTags,
+  haversineM,
+  isDomesticCoord,
+  parseCityStateFromAddress,
+  resolveOwnerMarket,
+} from './national-osm-geo.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SKIP_FETCH = process.argv.includes('--skip-fetch')
+const MIGRATION_FLAG_INDEX = process.argv.indexOf('--write-migration')
+const WRITE_MIGRATION_PATH = MIGRATION_FLAG_INDEX >= 0 && process.argv[MIGRATION_FLAG_INDEX + 1]
+  ? resolve(ROOT, process.argv[MIGRATION_FLAG_INDEX + 1])
+  : null
 const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
 const DIRECTORY_PATH = resolve(ROOT, 'src/lib/national-venues.json')
 const CITY_DIRECTORY_DIR = resolve(ROOT, 'src/lib/national-directory')
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
-const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261219180000_national_directory_expand.sql')
 const SPARSE_CITY_KEYS = new Set([
   'bakersfield',
   'el-paso',
@@ -33,7 +44,7 @@ const SPARSE_CITY_KEYS = new Set([
   'albuquerque',
 ])
 const OSM_NS = '8f3c2e10-6a11-5e07-9c4d-0000000000b2'
-const PROXIMITY_M = 90
+const PROXIMITY_M = 100
 const USER_AGENT = 'PulseNationalVenueImport/1.0 (https://github.com/hondoentertainment/pulse)'
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -92,16 +103,6 @@ function normalizeName(value) {
     .trim()
 }
 
-function haversineM(aLat, aLng, bLat, bLng) {
-  const toRad = (deg) => (deg * Math.PI) / 180
-  const dLat = toRad(bLat - aLat)
-  const dLng = toRad(bLng - aLng)
-  const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2
-  return 6371000 * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))
-}
-
 function bboxFor(city) {
   const miles = SPARSE_CITY_KEYS.has(city.key)
     ? 20
@@ -126,21 +127,22 @@ function queryFor(city) {
   const bbox = bboxFor(city)
   return `
 [out:json][timeout:180];
+area["ISO3166-1"="US"][admin_level=2]->.us;
 (
-  nwr["amenity"~"^(bar|pub|nightclub|biergarten|hookah_lounge|karaoke_box|stripclub)$"](${bbox});
-  nwr["tourism"="nightclub"](${bbox});
-  nwr["leisure"="dance"](${bbox});
-  nwr["amenity"="music_venue"](${bbox});
-  nwr["amenity"="concert_hall"](${bbox});
-  nwr["amenity"="theatre"]["live_music"="yes"](${bbox});
-  nwr["craft"="brewery"](${bbox});
-  nwr["amenity"="brewery"](${bbox});
-  nwr["amenity"="restaurant"]["bar"="yes"](${bbox});
-  nwr["amenity"="restaurant"]["cocktails"="yes"](${bbox});
-  nwr["amenity"="restaurant"]["microbrewery"="yes"](${bbox});
-  nwr["amenity"="cafe"]["bar"="yes"](${bbox});
-  nwr["amenity"="karaoke"](${bbox});
-  nwr["club"="nightclub"](${bbox});
+  nwr["amenity"~"^(bar|pub|nightclub|biergarten|hookah_lounge|karaoke_box|stripclub)$"](area.us)(${bbox});
+  nwr["tourism"="nightclub"](area.us)(${bbox});
+  nwr["leisure"="dance"](area.us)(${bbox});
+  nwr["amenity"="music_venue"](area.us)(${bbox});
+  nwr["amenity"="concert_hall"](area.us)(${bbox});
+  nwr["amenity"="theatre"]["live_music"="yes"](area.us)(${bbox});
+  nwr["craft"="brewery"](area.us)(${bbox});
+  nwr["amenity"="brewery"](area.us)(${bbox});
+  nwr["amenity"="restaurant"]["bar"="yes"](area.us)(${bbox});
+  nwr["amenity"="restaurant"]["cocktails"="yes"](area.us)(${bbox});
+  nwr["amenity"="restaurant"]["microbrewery"="yes"](area.us)(${bbox});
+  nwr["amenity"="cafe"]["bar"="yes"](area.us)(${bbox});
+  nwr["amenity"="karaoke"](area.us)(${bbox});
+  nwr["club"="nightclub"](area.us)(${bbox});
 );
 out center tags;
 `.trim()
@@ -170,14 +172,12 @@ function categoryFor(tags) {
   return 'Bar'
 }
 
-function addressFor(tags, city) {
-  const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ').trim()
-  const locality = tags['addr:city'] || city.city
-  const state = tags['addr:state'] || city.state
-  if (street) return `${street}, ${locality}, ${state}`
-  const full = String(tags['addr:full'] ?? '').trim()
-  if (full && /\d/.test(full)) return full
-  return `${city.city}, ${city.state}`
+function addressFor(tags, city, coords = null) {
+  return formatDomesticAddress(tags, city, {
+    cities: CITIES,
+    coords,
+    allowCityOnlyFallback: true,
+  })
 }
 
 function coordsFor(element) {
@@ -228,8 +228,8 @@ async function fetchOverpass(query) {
 async function loadCityDump(city) {
   mkdirSync(CACHE_DIR, { recursive: true })
   const cachePath = resolve(CACHE_DIR, `${city.key}.json`)
-  if (SKIP_FETCH && existsSync(cachePath)) {
-    return JSON.parse(readFileSync(cachePath, 'utf8'))
+  if (SKIP_FETCH) {
+    return existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, 'utf8')) : { elements: [] }
   }
   const refreshSparse = process.argv.includes('--refresh-sparse') && SPARSE_CITY_KEYS.has(city.key)
   if (existsSync(cachePath) && !process.argv.includes('--refresh') && !refreshSparse) {
@@ -291,73 +291,239 @@ function writeMigration(rows, previousIds) {
       `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
     )
   }
-  writeFileSync(MIGRATION_PATH, lines.join('\n') + '\n')
+  if (!WRITE_MIGRATION_PATH) return
+  writeFileSync(WRITE_MIGRATION_PATH, lines.join('\n') + '\n')
+}
+
+function hasStreetAddress(address) {
+  return /\d/.test(String(address ?? ''))
+}
+
+/**
+ * Clean existing rows: drop foreign venues and consolidate cross-city duplicate clusters
+ * (within PROXIMITY_M and matching normalized name) onto a single canonical owning market.
+ */
+function cleanAndDeduplicateExisting(rows) {
+  const domestic = []
+  const droppedForeign = []
+  for (const row of rows) {
+    if (!isDomesticCoord(row[4], row[5], row[0])) {
+      droppedForeign.push(row)
+      continue
+    }
+    domestic.push([...row])
+  }
+
+  // Build connected components of cross-city duplicates within PROXIMITY_M with same normalized name
+  const parent = domestic.map((_, i) => i)
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])))
+  const union = (a, b) => {
+    const ra = find(a)
+    const rb = find(b)
+    if (ra !== rb) parent[rb] = ra
+  }
+
+  const byName = new Map()
+  for (let i = 0; i < domestic.length; i++) {
+    const key = normalizeName(domestic[i][2])
+    const list = byName.get(key) ?? []
+    list.push(i)
+    byName.set(key, list)
+  }
+
+  for (const indices of byName.values()) {
+    if (indices.length < 2) continue
+    for (let a = 0; a < indices.length; a++) {
+      for (let b = a + 1; b < indices.length; b++) {
+        const ra = domestic[indices[a]]
+        const rb = domestic[indices[b]]
+        if (ra[0] === rb[0]) continue
+        if (haversineM(ra[4], ra[5], rb[4], rb[5]) <= PROXIMITY_M) {
+          union(indices[a], indices[b])
+        }
+      }
+    }
+  }
+
+  const clusters = new Map()
+  for (let i = 0; i < domestic.length; i++) {
+    const root = find(i)
+    const list = clusters.get(root) ?? []
+    list.push(domestic[i])
+    clusters.set(root, list)
+  }
+
+  const cityByKey = new Map(CITIES.map((c) => [c.key, c]))
+  const kept = []
+  const droppedDuplicates = []
+
+  for (const cluster of clusters.values()) {
+    if (cluster.length === 1) {
+      kept.push(cluster[0])
+      continue
+    }
+    // Check if all rows in the cluster agree on an explicit addr:city from OSM
+    const parsed = cluster.map((r) => parseCityStateFromAddress(r[3]))
+    const uniqueCities = new Set(parsed.map((p) => p.city.toLowerCase()).filter(Boolean))
+    const agreedCity = uniqueCities.size === 1 ? parsed[0].city : ''
+    const agreedState = uniqueCities.size === 1 ? parsed[0].state : ''
+
+    const avgLat = cluster.reduce((sum, r) => sum + r[4], 0) / cluster.length
+    const avgLng = cluster.reduce((sum, r) => sum + r[5], 0) / cluster.length
+    const owner = resolveOwnerMarket(avgLat, avgLng, agreedCity, agreedState, CITIES)
+
+    let winner = cluster.find((r) => r[0] === owner.key)
+    if (!winner) {
+      winner = [...cluster].sort((a, b) => {
+        const ca = cityByKey.get(a[0])
+        const cb = cityByKey.get(b[0])
+        const da = ca ? haversineM(a[4], a[5], ca.lat, ca.lng) : Infinity
+        const db = cb ? haversineM(b[4], b[5], cb.lat, cb.lng) : Infinity
+        return da - db
+      })[0]
+    }
+
+    for (const row of cluster) {
+      if (row === winner) continue
+      if (row[7] && !winner[7]) winner[7] = row[7]
+      if (!hasStreetAddress(winner[3]) && hasStreetAddress(row[3])) {
+        winner[3] = row[3]
+      }
+      droppedDuplicates.push(row)
+    }
+    kept.push(winner)
+  }
+
+  return { kept, droppedForeign, droppedDuplicates }
 }
 
 const previous = existingDirectory()
 const previousIds = new Set(previous.map((row) => row[1]))
-const previousByCity = new Map()
+const previousCountByCity = new Map()
 for (const row of previous) {
-  const list = previousByCity.get(row[0]) ?? []
-  list.push(row)
-  previousByCity.set(row[0], list)
+  previousCountByCity.set(row[0], (previousCountByCity.get(row[0]) ?? 0) + 1)
 }
 
-const next = []
-const summary = []
-
+const { kept: cleanedExisting, droppedForeign, droppedDuplicates } = cleanAndDeduplicateExisting(previous)
+const keptByCity = new Map()
 for (const city of CITIES) {
   if (city.key === 'seattle') continue
+  keptByCity.set(city.key, [])
+}
+for (const row of cleanedExisting) {
+  const list = keptByCity.get(row[0])
+  if (list) list.push(row)
+}
+
+// Phase 1: Load OSM dumps for all 49 non-Seattle markets and assign each physical element
+// to one canonical owner market BEFORE minting any UUIDs.
+const nonSeattleCities = CITIES.filter((c) => c.key !== 'seattle')
+const globalCandidatesByOsmKey = new Map()
+
+for (const city of nonSeattleCities) {
   let dump
   try {
     dump = await loadCityDump(city)
   } catch (error) {
-    console.warn(`Keeping existing ${city.key} listings after OSM miss: ${error.message}`)
-    const kept = [...(previousByCity.get(city.key) ?? [])]
-    next.push(...kept)
-    summary.push({ city: city.key, before: kept.length, after: kept.length, osm: 'miss' })
+    console.warn(`Skipping OSM fetch for ${city.key} after miss: ${error.message}`)
     continue
   }
-  const kept = [...(previousByCity.get(city.key) ?? [])]
-  const usedNames = new Set(kept.map((row) => normalizeName(row[2])))
-  const candidates = []
-
   for (const element of dump.elements ?? []) {
     const tags = element.tags ?? {}
     const name = String(tags.name ?? '').trim()
     if (!name || name.length < 2) continue
     if (/^(bar|pub|club|nightclub|restaurant|cafe)$/i.test(name)) continue
     if (isDanceSchool(tags, name)) continue
+    if (hasForeignAddressTags(tags)) continue
     const coords = coordsFor(element)
-    if (!coords) continue
+    if (!coords || !isDomesticCoord(coords.lat, coords.lng)) continue
+
+    const ownerCity = resolveOwnerMarket(
+      coords.lat,
+      coords.lng,
+      tags['addr:city'],
+      tags['addr:state'],
+      CITIES,
+    )
+    if (!ownerCity || !isDomesticCoord(coords.lat, coords.lng, ownerCity.key)) continue
+
+    const address = addressFor(tags, ownerCity, coords)
+    if (!address) continue
+
+    const osmKey = `${element.type}/${element.id}`
+    if (globalCandidatesByOsmKey.has(osmKey)) continue
+
     const hours = parseOsmHours(tags.opening_hours)
-    candidates.push({
+    globalCandidatesByOsmKey.set(osmKey, {
+      ownerKey: ownerCity.key,
+      cityName: ownerCity.city,
       name,
+      nameKey: normalizeName(name),
       lat: coords.lat,
       lng: coords.lng,
-      address: addressFor(tags, city),
+      address,
       category: categoryFor(tags),
       hours,
       osmType: element.type,
       osmId: element.id,
-      cityName: city.city,
     })
   }
+}
 
-  candidates.sort((a, b) => scoreCandidate(b) - scoreCandidate(a) || a.name.localeCompare(b.name))
+// Phase 2: Global proximity + normalized-name deduplication across all 49 markets
+const allCandidates = [...globalCandidatesByOsmKey.values()].sort(
+  (a, b) => scoreCandidate(b) - scoreCandidate(a) || a.name.localeCompare(b.name),
+)
 
-  for (const candidate of candidates) {
-    const nameKey = normalizeName(candidate.name)
-    const existing = kept.find((row) => normalizeName(row[2]) === nameKey)
-    if (existing) {
-      if (candidate.hours && !existing[7]) existing[7] = candidate.hours
-      continue
-    }
-    const nearby = kept.some((row) => haversineM(row[4], row[5], candidate.lat, candidate.lng) <= PROXIMITY_M && normalizeName(row[2]) === nameKey)
-    if (nearby || usedNames.has(nameKey)) continue
-    if (kept.length >= capFor(city)) continue
+const existingByName = new Map()
+for (const row of cleanedExisting) {
+  const key = normalizeName(row[2])
+  const list = existingByName.get(key) ?? []
+  list.push(row)
+  existingByName.set(key, list)
+}
+
+const acceptedCandidatesByName = new Map()
+const candidatesByOwnerCity = new Map(nonSeattleCities.map((c) => [c.key, []]))
+
+for (const candidate of allCandidates) {
+  // Check against all existing kept rows across ALL 49 markets
+  const existingMatches = existingByName.get(candidate.nameKey) ?? []
+  const matchingExisting = existingMatches.find(
+    (row) => row[0] === candidate.ownerKey || haversineM(row[4], row[5], candidate.lat, candidate.lng) <= PROXIMITY_M,
+  )
+  if (matchingExisting) {
+    if (candidate.hours && !matchingExisting[7]) matchingExisting[7] = candidate.hours
+    continue
+  }
+
+  // Check against already-accepted new candidates across ALL 49 markets
+  const acceptedMatches = acceptedCandidatesByName.get(candidate.nameKey) ?? []
+  const duplicateAccepted = acceptedMatches.some(
+    (other) => other.ownerKey === candidate.ownerKey || haversineM(other.lat, other.lng, candidate.lat, candidate.lng) <= PROXIMITY_M,
+  )
+  if (duplicateAccepted) continue
+
+  acceptedMatches.push(candidate)
+  acceptedCandidatesByName.set(candidate.nameKey, acceptedMatches)
+  candidatesByOwnerCity.get(candidate.ownerKey)?.push(candidate)
+}
+
+// Phase 3: Mint f5 city-prefixed UUIDs only for each element's single canonical owner market
+const next = []
+const summary = []
+const usedIds = new Set(cleanedExisting.map((row) => row[1]))
+
+for (const city of nonSeattleCities) {
+  const kept = keptByCity.get(city.key) ?? []
+  const usedNames = new Set(kept.map((row) => normalizeName(row[2])))
+  const cityCandidates = candidatesByOwnerCity.get(city.key) ?? []
+
+  for (const candidate of cityCandidates) {
+    if (usedNames.has(candidate.nameKey)) continue
+    if (kept.length >= capFor(city)) break
     const nextId = venueId(city.key, candidate.osmType, candidate.osmId)
-    if (kept.some((row) => row[1] === nextId) || previousIds.has(nextId)) continue
+    if (usedIds.has(nextId) || previousIds.has(nextId)) continue
     const row = [
       city.key,
       nextId,
@@ -369,22 +535,24 @@ for (const city of CITIES) {
     ]
     if (candidate.hours) row.push(candidate.hours)
     kept.push(row)
-    usedNames.add(nameKey)
+    usedNames.add(candidate.nameKey)
+    usedIds.add(nextId)
   }
 
   kept.sort((a, b) => String(a[2]).localeCompare(String(b[2])))
   next.push(...kept)
-  summary.push({ city: city.key, before: (previousByCity.get(city.key) ?? []).length, after: kept.length })
-  console.log(`${city.key}: ${(previousByCity.get(city.key) ?? []).length} → ${kept.length}`)
+  const beforeCount = previousCountByCity.get(city.key) ?? 0
+  summary.push({ city: city.key, before: beforeCount, after: kept.length })
+  console.log(`${city.key}: ${beforeCount} → ${kept.length}`)
 }
 
 writeFileSync(DIRECTORY_PATH, JSON.stringify(next) + '\n')
 mkdirSync(CITY_DIRECTORY_DIR, { recursive: true })
-for (const city of CITIES) {
-  if (city.key === 'seattle') continue
+for (const city of nonSeattleCities) {
   const rows = next.filter((row) => row[0] === city.key)
   writeFileSync(resolve(CITY_DIRECTORY_DIR, `${city.key}.json`), JSON.stringify(rows) + '\n')
 }
 writeMigration(next, previousIds)
+console.log(`Removed ${droppedForeign.length} foreign rows and ${droppedDuplicates.length} duplicate rows`)
 console.log(`Wrote ${next.length} directory rows`)
 console.table(summary)
