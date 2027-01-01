@@ -7,7 +7,7 @@ import type { Pulse, User, Venue } from '@/lib/types'
 import { clearQueue, getQueue } from '@/lib/offline-queue'
 
 const mocks = vi.hoisted(() => ({
-  uploadPulseToSupabase: vi.fn(),
+  submitPulseToApi: vi.fn(),
   createCheckIn: vi.fn(),
   getUserIdOrNull: vi.fn(),
   navigate: vi.fn(),
@@ -49,7 +49,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('sonner', () => ({ toast: mocks.toast }))
 
 vi.mock('@/lib/supabase-api', () => ({
-  uploadPulseToSupabase: mocks.uploadPulseToSupabase,
+  submitPulseToApi: mocks.submitPulseToApi,
   togglePulseReactionInSupabase: vi.fn(),
 }))
 
@@ -125,7 +125,10 @@ describe('handleSubmitPulse offline queue and rate-limit behavior', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
     mocks.getUserIdOrNull.mockReset().mockResolvedValue('user-1')
-    mocks.uploadPulseToSupabase.mockReset().mockResolvedValue(true)
+    mocks.submitPulseToApi.mockReset().mockImplementation(async (pulse: Pulse) => ({
+      ok: true,
+      pulse: { ...pulse, isPending: false, uploadError: false },
+    }))
     mocks.createCheckIn.mockReset().mockResolvedValue({ id: 'ci-1' })
     mocks.setPulses.mockClear()
     mocks.setQueuedPulseCount.mockClear()
@@ -152,7 +155,7 @@ describe('handleSubmitPulse offline queue and rate-limit behavior', () => {
       kind: 'review',
     })
 
-    expect(mocks.uploadPulseToSupabase).not.toHaveBeenCalled()
+    expect(mocks.submitPulseToApi).not.toHaveBeenCalled()
     expect(mocks.createCheckIn).not.toHaveBeenCalled()
 
     const queue = getQueue()
@@ -170,8 +173,8 @@ describe('handleSubmitPulse offline queue and rate-limit behavior', () => {
     )
   })
 
-  it('enqueues pulse when uploadPulseToSupabase fails with a network error and keeps isPending=true', async () => {
-    mocks.uploadPulseToSupabase.mockRejectedValueOnce(new Error('Failed to fetch'))
+  it('enqueues pulse when submitPulseToApi fails with a network error and keeps isPending=true', async () => {
+    mocks.submitPulseToApi.mockRejectedValueOnce(new Error('Failed to fetch'))
 
     const { result } = renderHook(() => useAppHandlers(), { wrapper })
     await result.current.handleSubmitPulse({
@@ -187,7 +190,7 @@ describe('handleSubmitPulse offline queue and rate-limit behavior', () => {
   })
 
   it('fails immediately on server rate-limit rejection and never enqueues for retry', async () => {
-    mocks.uploadPulseToSupabase.mockRejectedValueOnce(
+    mocks.submitPulseToApi.mockRejectedValueOnce(
       new Error('Wait 2 minutes before another pulse at this venue'),
     )
 
@@ -215,7 +218,7 @@ describe('handleSubmitPulse offline queue and rate-limit behavior', () => {
       kind: 'review',
     })
 
-    expect(mocks.uploadPulseToSupabase).toHaveBeenCalledTimes(1)
+    expect(mocks.submitPulseToApi).toHaveBeenCalledTimes(1)
     expect(mocks.createCheckIn).toHaveBeenCalledTimes(1)
     expect(getQueue()).toHaveLength(0)
     expect(pulsesState).toHaveLength(1)

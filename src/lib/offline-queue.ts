@@ -1,4 +1,5 @@
-import type { EnergyRating, Pulse } from './types'
+import type { EnergyRating, Pulse, PulseKind } from './types'
+import type { DoorChip } from './door-chips'
 import type { CreateCheckInInput } from './data/check-ins'
 
 /**
@@ -28,7 +29,13 @@ export interface QueuedPulse {
   energyRating: EnergyRating
   caption?: string
   photos: string[]
+  video?: string
   hashtags?: string[]
+  crewId?: string
+  kind?: PulseKind
+  doorChips?: DoorChip[]
+  lat?: number
+  lng?: number
   /** Full client-generated pulse payload (preserving UUID for idempotency). */
   pulse?: Pulse
   /** Check-in metadata replayed after pulse upload succeeds. */

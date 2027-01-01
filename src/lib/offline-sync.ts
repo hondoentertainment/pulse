@@ -171,7 +171,17 @@ export async function replayQueuedPulse(
   context: { accessToken?: string | null; fallbackUserId?: string } = {},
 ): Promise<boolean> {
   const pulsePayload = queuedPulseToPulse(queued, context.fallbackUserId)
-  const uploaded = await uploadPulseToSupabase(pulsePayload)
+  const hasCoords =
+    typeof queued.lat === 'number' &&
+    Number.isFinite(queued.lat) &&
+    typeof queued.lng === 'number' &&
+    Number.isFinite(queued.lng)
+  const uploaded = hasCoords
+    ? await uploadPulseToSupabase(pulsePayload, {
+        accessToken: context.accessToken ?? null,
+        userLocation: { lat: queued.lat!, lng: queued.lng! },
+      })
+    : await uploadPulseToSupabase(pulsePayload)
   if (!uploaded) return false
 
   if (USE_SUPABASE_BACKEND) {

@@ -2,13 +2,17 @@
  * POST /api/pulses/create
  *
  * Authenticated pulse-creation endpoint. Runs the caption through server-side
- * moderation, rate-limits to 5/10min/user (SQL trigger is source of truth), and inserts via Supabase using the
- * caller's JWT so RLS policies are the source of truth for authorization.
+ * moderation, verifies caller identity and rate limits (5/10min/user + 2min
+ * per-venue cooldown), computes authoritative `location_verified`,
+ * `credibility_weight`, and `is_pioneer` on the server, and persists the pulse
+ * via `createAdminClient()` so direct authenticated writes cannot spoof
+ * verification or credibility fields.
  *
- * Distinct from the legacy `api/pulses.ts` (offline replay storage). New
+ * Distinct from the legacy `api/pulses.ts` (offline replay storage). All
  * clients should POST to this endpoint for the hardened path.
  */
 
+import { randomUUID } from 'node:crypto'
 import {
   handlePreflight,
   methodNotAllowed,
@@ -21,7 +25,7 @@ import { requireAuth } from '../_lib/auth.js'
 import { consume } from '../_lib/rate-limit.js'
 import { asString, asEnum, isPlainObject } from '../_lib/validate.js'
 import { checkContent } from '../_lib/moderation.js'
-import { createUserClient } from '../_lib/supabase-server.js'
+import { createAdminClient, createUserClient } from '../_lib/supabase-server.js'
 import { resolvePostedLocationVerified } from '../_lib/location-proof.js'
 import { notifyLivePulse } from '../_lib/web-push-live.js'
 
@@ -29,10 +33,12 @@ type EnergyRating = 'dead' | 'chill' | 'buzzing' | 'electric'
 const ENERGY_RATINGS = ['dead', 'chill', 'buzzing', 'electric'] as const
 const PULSE_KINDS = ['pulse', 'review'] as const
 type PulseKind = (typeof PULSE_KINDS)[number]
+const DOOR_CHIP_VALUES = ['line', 'cover', 'energy'] as const
+type DoorChip = (typeof DOOR_CHIP_VALUES)[number]
 
 const LIVE_REVIEW_CAPTION_MIN = 1
 const LIVE_REVIEW_CAPTION_MAX = 280
-  const VENUE_COOLDOWN_MS = 2 * 60 * 1000
+const VENUE_COOLDOWN_MS = 2 * 60 * 1000
 
 type PulseCreateBody = {
   venueId: string
@@ -44,11 +50,69 @@ type PulseCreateBody = {
   crewId?: string | null
   kind?: PulseKind
   locationVerified?: boolean
+  doorChips?: DoorChip[]
   lat?: number
   lng?: number
 }
 
 const PULSE_TTL_MS = 90 * 60 * 1000
+
+const sanitizeDoorChips = (raw: unknown): DoorChip[] => {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<DoorChip>()
+  for (const item of raw) {
+    if (item === 'line' || item === 'cover' || item === 'energy') {
+      seen.add(item)
+    }
+  }
+  return DOOR_CHIP_VALUES.filter((chip) => seen.has(chip))
+}
+
+const computeServerCredibilityWeight = (
+  profileCreatedAt: string | null | undefined,
+  priorPulses: Array<{ reactions?: unknown }> | null | undefined,
+  nowMs: number,
+): number => {
+  let score = 1.0
+  if (typeof profileCreatedAt === 'string') {
+    const createdMs = new Date(profileCreatedAt).getTime()
+    if (Number.isFinite(createdMs)) {
+      const accountAgeDays = Math.max(0, (nowMs - createdMs) / (1000 * 60 * 60 * 24))
+      if (accountAgeDays < 1) {
+        score = 0.5
+      } else if (accountAgeDays < 7) {
+        score = 0.7
+      } else if (accountAgeDays < 30) {
+        score = 0.9
+      }
+    }
+  }
+
+  const pulsesList = Array.isArray(priorPulses) ? priorPulses : []
+  const totalPulses = pulsesList.length
+  if (totalPulses >= 50) {
+    score += 0.3
+  } else if (totalPulses >= 20) {
+    score += 0.2
+  } else if (totalPulses >= 10) {
+    score += 0.1
+  }
+
+  const totalReactions = pulsesList.reduce((acc, row) => {
+    const r = row?.reactions as Record<string, unknown> | null | undefined
+    if (!r || typeof r !== 'object') return acc
+    const count = (key: string) => (Array.isArray(r[key]) ? r[key].length : 0)
+    return acc + count('fire') + count('lightning') + count('eyes') + count('skull')
+  }, 0)
+  const avgEngagement = totalReactions / Math.max(totalPulses, 1)
+  if (avgEngagement >= 10) {
+    score += 0.2
+  } else if (avgEngagement >= 5) {
+    score += 0.1
+  }
+
+  return Math.round(Math.min(2.0, score) * 100) / 100
+}
 
 const sanitizeStringArray = (
   value: unknown,
@@ -126,6 +190,7 @@ const validateBody = (
       crewId: crewId ?? null,
       kind,
       locationVerified,
+      doorChips: sanitizeDoorChips(body.doorChips),
       lat,
       lng,
     },
@@ -181,9 +246,10 @@ export default async function handler(
   }
 
   const now = new Date()
-  const id = `pulse-${now.getTime()}-${Math.random().toString(36).slice(2, 10)}`
+  const id = randomUUID()
   const createdAt = now.toISOString()
   const expiresAt = new Date(now.getTime() + PULSE_TTL_MS).toISOString()
+  const startOfUtcDay = `${createdAt.slice(0, 10)}T00:00:00.000Z`
 
   const pulseRow = {
     id,
@@ -196,28 +262,42 @@ export default async function handler(
     caption: moderation.sanitized ?? caption,
     hashtags: validated.value.hashtags ?? [],
     views: 0,
+    is_pioneer: false,
+    credibility_weight: 1.0,
     reactions: { fire: [], eyes: [], skull: [], lightning: [] },
     created_at: createdAt,
     expires_at: expiresAt,
     kind: validated.value.kind ?? 'review',
-    location_verified: validated.value.locationVerified ?? false,
+    location_verified: false,
+    door_chips: validated.value.doorChips ?? [],
   }
 
   try {
-    const client = createUserClient(auth.context.token)
+    const userClient = createUserClient(auth.context.token)
 
-    const gate = await client.rpc('assert_pulse_rate_limit', {
+    const gate = await userClient.rpc('assert_pulse_rate_limit', {
       p_user_id: auth.context.userId,
       p_venue_id: validated.value.venueId,
     })
     if (gate.error) {
       const message = gate.error.message || 'Too many pulses'
+      const code = (gate.error as { code?: string }).code
+      if (code === '42501' || /sign in required|jwt|unauthorized|invalid token/i.test(message)) {
+        fail(res, 401, 'unauthenticated', 'Authentication required to create a pulse')
+        return
+      }
       fail(res, 429, 'rate_limited', message)
       return
     }
 
+    const adminClient = createAdminClient()
+    if (!adminClient) {
+      fail(res, 500, 'server_misconfigured', 'Pulse persistence service is unavailable')
+      return
+    }
+
     const cooldownCutoff = new Date(now.getTime() - VENUE_COOLDOWN_MS).toISOString()
-    const { data: recentAtVenue, error: cooldownError } = await client
+    const { data: recentAtVenue, error: cooldownError } = await adminClient
       .from('pulses')
       .select('id')
       .eq('user_id', auth.context.userId)
@@ -237,37 +317,81 @@ export default async function handler(
       return
     }
 
-    let locationVerified = validated.value.locationVerified === true
     const userLocation =
       validated.value.lat !== undefined && validated.value.lng !== undefined
         ? { lat: validated.value.lat, lng: validated.value.lng }
         : null
-    const { data: venueRow } = await client
-      .from('venues')
-      .select('name, location_lat, location_lng')
-      .eq('id', validated.value.venueId)
-      .maybeSingle()
+
+    const [venueResult, pioneerResult, profileResult, userPulsesResult] = await Promise.all([
+      adminClient
+        .from('venues')
+        .select('name, location_lat, location_lng')
+        .eq('id', validated.value.venueId)
+        .maybeSingle(),
+      adminClient
+        .from('pulses')
+        .select('id')
+        .eq('venue_id', validated.value.venueId)
+        .is('deleted_at', null)
+        .gte('created_at', startOfUtcDay)
+        .limit(1),
+      adminClient
+        .from('profiles')
+        .select('created_at')
+        .eq('id', auth.context.userId)
+        .maybeSingle(),
+      adminClient
+        .from('pulses')
+        .select('reactions')
+        .eq('user_id', auth.context.userId)
+        .is('deleted_at', null)
+        .limit(100),
+    ])
+
+    const venueRow = venueResult?.data as
+      | { name?: string | null; location_lat?: number | null; location_lng?: number | null }
+      | null
+      | undefined
     const venueLocation =
       venueRow &&
       typeof venueRow.location_lat === 'number' &&
       typeof venueRow.location_lng === 'number'
         ? { lat: venueRow.location_lat, lng: venueRow.location_lng }
         : null
+
     const proof = resolvePostedLocationVerified({
       clientVerified: validated.value.locationVerified,
       userLocation,
       venueLocation,
     })
-    locationVerified = proof.locationVerified
-    pulseRow.location_verified = locationVerified
+    pulseRow.location_verified = proof.locationVerified
 
-    const { data, error } = await client
+    const existingToday = pioneerResult?.data
+    pulseRow.is_pioneer = !Array.isArray(existingToday) || existingToday.length === 0
+
+    const profileRow = profileResult?.data as { created_at?: string | null } | null | undefined
+    const priorPulses = userPulsesResult?.data as Array<{ reactions?: unknown }> | null | undefined
+    pulseRow.credibility_weight = computeServerCredibilityWeight(
+      profileRow?.created_at,
+      priorPulses,
+      now.getTime(),
+    )
+
+    const { data, error } = await adminClient
       .from('pulses')
       .insert(pulseRow)
       .select()
       .single()
 
     if (error) {
+      const errCode = (error as { code?: string }).code
+      if (
+        errCode === 'P0001' ||
+        /max 5 every 10 minutes|Wait 2 minutes before another pulse/i.test(error.message || '')
+      ) {
+        fail(res, 429, 'rate_limited', error.message || 'Too many pulses')
+        return
+      }
       fail(res, 500, 'persist_failed', 'Failed to persist pulse', {
         details: error.message,
       })
