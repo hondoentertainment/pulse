@@ -1,9 +1,10 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { ShareNetwork, Link, X } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import type { Venue, EnergyRating } from '@/lib/types'
 import type { ReactNode } from 'react'
@@ -58,12 +59,6 @@ const GLOW_COLOR: Record<EnergyRating, string> = {
   dead: 'drop-shadow-[0_0_20px_rgba(148,163,184,0.3)]',
 }
 
-const overlayVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 },
-  exit: { opacity: 0 },
-}
-
 const cardVariants = {
   hidden: { opacity: 0, scale: 0.9 },
   visible: {
@@ -99,35 +94,24 @@ export function ShareableVenueCard({
   const gradient = ENERGY_GRADIENT[energy]
 
   return (
-    <AnimatePresence>
-      <motion.div
-        className="fixed inset-0 z-50 flex items-center justify-center p-6"
-        variants={overlayVariants}
-        initial="hidden"
-        animate="visible"
-        exit="exit"
+    <Dialog open onOpenChange={(nextOpen) => { if (!nextOpen) onClose() }}>
+      <DialogContent
+        hideClose
+        aria-describedby={undefined}
+        className="w-auto max-w-none border-0 bg-transparent p-0 shadow-none"
       >
-        {/* Backdrop */}
-        <motion.div
-          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-          onClick={onClose}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        />
-
         {/* Content */}
         <motion.div
-          className="relative z-10 flex flex-col items-center gap-4"
+          className="relative flex flex-col items-center gap-4"
           variants={cardVariants}
           initial="hidden"
           animate="visible"
-          exit="exit"
         >
           {/* Close button */}
           <button
+            type="button"
             onClick={onClose}
-            className="absolute -top-2 right-0 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20"
+            className="absolute -top-2 right-0 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             aria-label="Close"
           >
             <X size={18} weight="bold" />
@@ -171,12 +155,12 @@ export function ShareableVenueCard({
               )}
 
               {/* Venue name */}
-              <h2
+              <DialogTitle
                 className="max-w-full text-center text-2xl font-bold leading-tight text-white"
                 style={{ textShadow: '0 2px 12px rgba(0,0,0,0.3)' }}
               >
                 {venue.name}
-              </h2>
+              </DialogTitle>
 
               {/* Huge pulse score */}
               <div className={cn('relative', GLOW_COLOR[energy])}>
@@ -234,7 +218,7 @@ export function ShareableVenueCard({
             </Button>
           </div>
         </motion.div>
-      </motion.div>
-    </AnimatePresence>
+      </DialogContent>
+    </Dialog>
   )
 }

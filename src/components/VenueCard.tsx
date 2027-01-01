@@ -1,6 +1,6 @@
 import { Venue } from '@/lib/types'
 import type { ReactNode } from 'react'
-import { Card } from '@/components/ui/card'
+import { Card, CardPrimaryAction } from '@/components/ui/card'
 import { PulseScore } from './PulseScore'
 import { Badge } from '@/components/ui/badge'
 import { MapPin, Clock, Star, HeartStraight, Broadcast, Queue } from '@phosphor-icons/react'
@@ -41,29 +41,30 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
       whileTap={{ scale: 0.98 }}
     >
       <Card
-        className="group relative cursor-pointer overflow-hidden border-border/70 bg-card/90 p-0 transition-all duration-300 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/15"
-        onClick={onClick}
+        className="group relative overflow-hidden border-border/70 bg-card/90 p-0 transition-all duration-300 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/15"
       >
-        <div className="relative h-36 overflow-hidden bg-secondary">
-          {mediaUrl ? (
-            <img
-              src={mediaUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          ) : (
-            <div
-              className="h-full w-full"
-              style={{
-                background:
-                  'linear-gradient(135deg, color-mix(in oklch, var(--primary) 62%, black), color-mix(in oklch, var(--accent) 45%, black))',
-              }}
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/25 to-transparent" />
-          <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3">
+        <div className="grid h-36 bg-secondary">
+          <div className="col-start-1 row-start-1 h-36 overflow-hidden">
+            {mediaUrl ? (
+              <img
+                src={mediaUrl}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            ) : (
+              <div
+                className="h-full w-full"
+                style={{
+                  background:
+                    'linear-gradient(135deg, color-mix(in oklch, var(--primary) 62%, black), color-mix(in oklch, var(--accent) 45%, black))',
+                }}
+              />
+            )}
+          </div>
+          <div className="col-start-1 row-start-1 bg-gradient-to-t from-background/95 via-background/25 to-transparent" />
+          <div className="col-start-1 row-start-1 self-end p-3 flex items-end justify-between gap-3 min-w-0">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 {isJustPopped && (
@@ -84,7 +85,11 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
                 )}
               </div>
               <div className="mt-1 flex items-center gap-2">
-                <h3 className="truncate text-2xl font-bold text-white drop-shadow">{venue.name}</h3>
+                <h3 className="truncate text-2xl font-bold text-white drop-shadow">
+                  <CardPrimaryAction onClick={onClick} className="max-w-full truncate">
+                    {venue.name}
+                  </CardPrimaryAction>
+                </h3>
                 <EnergyBadge label={getEnergyLabel(venue.pulseScore)} className="shrink-0" />
               </div>
             </div>
@@ -97,12 +102,13 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
         <div className="absolute top-3 right-3 flex items-center gap-1 z-10">
           {onToggleFollow && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation()
                 onToggleFollow(venue.id)
               }}
               aria-label={isFollowed ? `Unfollow ${venue.name}` : `Follow ${venue.name}`}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <HeartStraight
                 size={18}
@@ -113,12 +119,13 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
           )}
           {onToggleFavorite && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation()
                 onToggleFavorite(venue.id)
               }}
               aria-label={isFavorite ? `Remove ${venue.name} from favorites` : `Add ${venue.name} to favorites`}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Star
                 size={18}

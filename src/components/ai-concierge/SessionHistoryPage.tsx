@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CaretLeft, ChatCircle } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardPrimaryAction, CardTitle } from '@/components/ui/card'
 import { listMySessions, type ConciergeSessionRow } from '@/lib/data/concierge'
 
 interface SessionHistoryPageProps {
@@ -45,13 +45,17 @@ export function SessionHistoryPage({ onBack, onOpenSession }: SessionHistoryPage
         {sessions.map((s) => (
           <Card
             key={s.id}
-            className="cursor-pointer transition-colors hover:bg-muted/40"
-            onClick={() => onOpenSession(s.id)}
+            className="relative transition-colors hover:bg-muted/40"
           >
             <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <ChatCircle className="size-4 text-primary" />
-                {new Date(s.started_at).toLocaleString()}
+              <CardTitle className="text-sm">
+                <CardPrimaryAction
+                  onClick={() => onOpenSession(s.id)}
+                  className="flex items-center gap-2"
+                >
+                  <ChatCircle className="size-4 text-primary" />
+                  {new Date(s.started_at).toLocaleString()}
+                </CardPrimaryAction>
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-3 text-xs text-muted-foreground">

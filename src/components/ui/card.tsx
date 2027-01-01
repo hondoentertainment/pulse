@@ -7,7 +7,25 @@ function Card({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
+        "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm has-data-[slot=card-primary-action]:relative has-data-[slot=card-primary-action]:focus-within:ring-2 has-data-[slot=card-primary-action]:focus-within:ring-ring has-[[data-slot=card-primary-action]:focus-visible]:ring-2 has-[[data-slot=card-primary-action]:focus-visible]:ring-ring",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function CardPrimaryAction({
+  className,
+  type = "button",
+  ...props
+}: ComponentProps<"button">) {
+  return (
+    <button
+      type={type}
+      data-slot="card-primary-action"
+      className={cn(
+        "cursor-pointer text-left focus:outline-none focus-visible:outline-none after:absolute after:inset-0 after:z-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
         className
       )}
       {...props}
@@ -83,6 +101,7 @@ function CardFooter({ className, ...props }: ComponentProps<"div">) {
 
 export {
   Card,
+  CardPrimaryAction,
   CardHeader,
   CardFooter,
   CardTitle,

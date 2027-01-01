@@ -1,6 +1,6 @@
 import { Venue } from '@/lib/types'
 import { PromotedVenue, getCampaignMetrics, isPromotionActive } from '@/lib/promoted-discoveries'
-import { Card } from '@/components/ui/card'
+import { Card, CardPrimaryAction } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { PulseScore } from '@/components/PulseScore'
 import { Megaphone, TrendUp, Eye, CursorClick } from '@phosphor-icons/react'
@@ -23,10 +23,9 @@ export function PromotedVenueCard({ venue, promotion, onClick, index = 0 }: Prom
       transition={{ delay: index * 0.05 }}
     >
       <Card
-        className="overflow-hidden cursor-pointer hover:border-primary/30 transition-all relative"
-        onClick={onClick}
+        className="overflow-hidden hover:border-primary/30 transition-all relative"
       >
-        <div className="absolute top-2 right-2 z-10">
+        <div className="pointer-events-none absolute top-2 right-2 z-10">
           <Badge
             variant="outline"
             className="text-[10px] bg-background/80 backdrop-blur-sm border-yellow-500/40 text-yellow-500"
@@ -40,7 +39,14 @@ export function PromotedVenueCard({ venue, promotion, onClick, index = 0 }: Prom
           <div className="flex items-start gap-3">
             <PulseScore score={venue.pulseScore} size="sm" showLabel={false} />
             <div className="flex-1 min-w-0">
-              <h4 className="font-bold text-sm truncate">{venue.name}</h4>
+              <h4 className="font-bold text-sm truncate">
+                <CardPrimaryAction
+                  onClick={onClick}
+                  className="block w-full truncate text-left"
+                >
+                  {venue.name}
+                </CardPrimaryAction>
+              </h4>
               <p className="text-xs text-muted-foreground">
                 {venue.category}{venue.city ? ` · ${venue.city}` : ''}
               </p>

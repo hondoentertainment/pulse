@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { motion, AnimatePresence, type Variants } from 'framer-motion'
+import { motion, type Variants } from 'framer-motion'
 import {
   MagnifyingGlass,
   X,
@@ -8,6 +8,7 @@ import {
   MapPin,
   Buildings,
 } from '@phosphor-icons/react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Venue } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -163,20 +164,6 @@ function HighlightedText({
 // ---------------------------------------------------------------------------
 // Motion variants
 // ---------------------------------------------------------------------------
-
-const overlayVariants: Variants = {
-  hidden: { opacity: 0, y: '-8%' },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] },
-  },
-  exit: {
-    opacity: 0,
-    y: '-8%',
-    transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
-  },
-}
 
 const sectionVariants: Variants = {
   hidden: { opacity: 0, x: -24 },
@@ -485,82 +472,91 @@ export function GlobalSearch({
   let globalIndex = 0
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-50 flex flex-col"
-          variants={overlayVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-        >
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-background/95 backdrop-blur-xl"
-            onClick={onClose}
-          />
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onClose() }}>
+      <DialogContent
+        fullscreen
+        hideClose
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          inputRef.current?.focus()
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            onClose()
+          }
+        }}
+        className="flex flex-col gap-0 bg-background/95 p-0 backdrop-blur-xl"
+      >
+        <DialogTitle className="sr-only">
+          Search venues, cities, and categories
+        </DialogTitle>
 
-          {/* Content */}
-          <div className="relative z-10 flex flex-col w-full max-w-2xl mx-auto h-full">
-            {/* Search header */}
-            <div className="flex-shrink-0 px-4 pt-safe-top">
-              <div className="flex items-center gap-3 py-4">
-                <motion.div
-                  className="relative flex-1"
-                  initial={{ scaleX: 0.85, opacity: 0 }}
-                  animate={{ scaleX: 1, opacity: 1 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                  style={{ transformOrigin: 'left center' }}
-                >
-                  <MagnifyingGlass
-                    size={22}
-                    weight="bold"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                  />
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Search venues, cities, categories..."
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className={cn(
-                      'w-full h-13 pl-12 pr-12 rounded-2xl',
-                      'bg-card/80 border border-border',
-                      'text-foreground placeholder:text-muted-foreground',
-                      'text-base font-medium',
-                      'outline-none transition-all duration-200',
-                      'focus:ring-2 focus:ring-accent/50 focus:border-accent/40',
-                      'backdrop-blur-sm',
-                    )}
-                  />
-                  {query && (
-                    <button
-                      onClick={() => {
-                        setQuery('')
-                        inputRef.current?.focus()
-                      }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-muted/60 hover:bg-muted transition-colors"
-                    >
-                      <X size={14} weight="bold" className="text-muted-foreground" />
-                    </button>
+        {/* Content */}
+        <div className="relative z-10 flex flex-col w-full max-w-2xl mx-auto h-full">
+          {/* Search header */}
+          <div className="flex-shrink-0 px-4 pt-safe-top">
+            <div className="flex items-center gap-3 py-4">
+              <motion.div
+                className="relative flex-1"
+                initial={{ scaleX: 0.85, opacity: 0 }}
+                animate={{ scaleX: 1, opacity: 1 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformOrigin: 'left center' }}
+              >
+                <MagnifyingGlass
+                  size={22}
+                  weight="bold"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Search venues, cities, categories..."
+                  aria-label="Search venues, cities, categories"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className={cn(
+                    'w-full h-13 pl-12 pr-12 rounded-2xl',
+                    'bg-card/80 border border-border',
+                    'text-foreground placeholder:text-muted-foreground',
+                    'text-base font-medium',
+                    'outline-none transition-all duration-200',
+                    'focus:ring-2 focus:ring-accent/50 focus:border-accent/40',
+                    'backdrop-blur-sm',
                   )}
-                </motion.div>
+                />
+                {query && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setQuery('')
+                      inputRef.current?.focus()
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-muted/60 hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <X size={14} weight="bold" className="text-muted-foreground" />
+                  </button>
+                )}
+              </motion.div>
 
-                <motion.button
-                  onClick={onClose}
-                  className="flex-shrink-0 px-3 py-2 text-sm font-semibold text-accent hover:text-accent/80 transition-colors"
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.1, duration: 0.2 }}
-                >
-                  Cancel
-                </motion.button>
-              </div>
+              <motion.button
+                type="button"
+                onClick={onClose}
+                className="flex-shrink-0 px-3 py-2 text-sm font-semibold text-accent hover:text-accent/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1, duration: 0.2 }}
+              >
+                Cancel
+              </motion.button>
             </div>
+          </div>
 
             {/* Scrollable results area */}
             <div
@@ -823,8 +819,7 @@ export function GlobalSearch({
               )}
             </div>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </DialogContent>
+    </Dialog>
   )
 }
