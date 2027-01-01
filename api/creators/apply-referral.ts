@@ -20,10 +20,11 @@ import {
 } from './_shared.js'
 import { getStore, ReferralAttributionRow } from './_store.js'
 import { isSelfReferral } from '../_lib/referral-attribution.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 
 type ApplyBody = { code?: string }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
@@ -83,6 +84,19 @@ export default function handler(req: RequestLike, res: ResponseLike) {
   store.attributions.set(id, row)
   codeRow.uses_count += 1
   store.codes.set(code, codeRow)
+
+  await writePartnerAuditLog({
+    actorId: authed.userId,
+    actorRole: 'user',
+    action: 'referral.apply',
+    targetType: 'referral_attribution',
+    targetId: id,
+    venueId: codeRow.venue_id,
+    afterState: {
+      code,
+      status: 'pending',
+    },
+  })
 
   res.status(201).json({ data: row })
 }

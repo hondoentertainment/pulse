@@ -21,4 +21,5 @@ done
 
 echo "verifying"
 "${PSQL[@]}" -f "$ROOT/supabase/verify/security_indexes_and_write_rate_limit.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/verify/harden_partner_rls_rbac_audit_log.sql"
 echo "local database verify passed"

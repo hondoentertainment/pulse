@@ -15,7 +15,8 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth, decodeJwt } from '../_lib/auth.js'
+import { verifyPlatformRole } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { asEnum, asString, isPlainObject } from '../_lib/validate.js'
 import { createUserClient } from '../_lib/supabase-server.js'
 
@@ -23,17 +24,6 @@ const OPS_CLAIM_LIST_SELECT =
   'id, venue_id, status, created_at, venues(name, neighborhood)'
 const OPS_CLAIM_DECISION_SELECT = 'id, venue_id, status, reviewed_at'
 const DECISIONS = ['verified', 'rejected'] as const
-
-function isAdminToken(token: string): boolean {
-  const claims = decodeJwt(token) as
-    | (Record<string, unknown> & { app_metadata?: { role?: string }; role?: string })
-    | null
-  const role =
-    (claims?.app_metadata && typeof claims.app_metadata.role === 'string'
-      ? claims.app_metadata.role
-      : undefined) ?? (typeof claims?.role === 'string' ? claims.role : undefined)
-  return role === 'admin'
-}
 
 function venueLabel(value: unknown): { name: string | null; neighborhood: string | null } {
   const row = Array.isArray(value) ? value[0] : value
@@ -89,17 +79,13 @@ export default async function handler(
     return
   }
 
-  const auth = requireAuth(req)
+  const auth = await verifyPlatformRole(req, ['admin', 'moderator'])
   if (!auth.ok) {
     fail(res, auth.status, auth.code, auth.message)
     return
   }
-  if (!isAdminToken(auth.context.token)) {
-    fail(res, 403, 'forbidden', 'Admin role required')
-    return
-  }
 
-  const client = createUserClient(auth.context.token)
+  const client = createUserClient(auth.token)
 
   if (req.method === 'GET') {
     const raw = req.query?.status
@@ -143,9 +129,11 @@ export default async function handler(
     notes = req.body.notes.trim()
   }
 
+  const reviewedAt = new Date().toISOString()
   const update: Record<string, unknown> = {
     status,
-    reviewed_at: new Date().toISOString(),
+    reviewed_at: reviewedAt,
+    reviewed_by: auth.user.id,
   }
   if (notes !== undefined) update.notes = notes || null
 
@@ -160,6 +148,21 @@ export default async function handler(
     fail(res, 500, 'claim_update_failed', error.message)
     return
   }
+
+  await writePartnerAuditLog({
+    actorId: auth.user.id,
+    actorRole: auth.role,
+    action: 'venue_claim.triage',
+    targetType: 'venue_claim',
+    targetId: claimId,
+    venueId: typeof data?.venue_id === 'string' ? data.venue_id : null,
+    afterState: {
+      status,
+      reviewed_at: reviewedAt,
+      reviewed_by: auth.user.id,
+    },
+    metadata: { has_notes: notes !== undefined && notes.length > 0 },
+  })
 
   ok(res, { claim: publicDecision(data) })
 }

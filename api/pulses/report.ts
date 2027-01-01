@@ -15,7 +15,13 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth, decodeJwt } from '../_lib/auth.js'
+import {
+  requireAuth,
+  verifySupabaseJwt,
+  VENUE_MANAGER_ROLES,
+  type VenueStaffRole,
+} from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { consume } from '../_lib/rate-limit.js'
 import { asString, asEnum, isPlainObject } from '../_lib/validate.js'
 import { createUserClient } from '../_lib/supabase-server.js'
@@ -37,11 +43,11 @@ const REPORT_REASONS = [
 type ReportReason = (typeof REPORT_REASONS)[number]
 const REPORT_STATUSES = ['pending', 'reviewed', 'actioned', 'dismissed'] as const
 
-async function hasVerifiedVenueAccess(
+async function getVerifiedVenueRole(
   client: ReturnType<typeof createUserClient>,
   userId: string,
   venueId: string,
-): Promise<boolean> {
+): Promise<'verified_owner' | VenueStaffRole | null> {
   const [{ data: claim }, { data: staff }] = await Promise.all([
     client
       .from('venue_claims')
@@ -52,12 +58,20 @@ async function hasVerifiedVenueAccess(
       .maybeSingle(),
     client
       .from('venue_staff')
-      .select('user_id')
+      .select('user_id, role')
       .eq('venue_id', venueId)
       .eq('user_id', userId)
       .maybeSingle(),
   ])
-  return Boolean(claim || staff)
+  if (claim) return 'verified_owner'
+  const role = (staff as { role?: unknown } | null)?.role
+  if (
+    typeof role === 'string' &&
+    (VENUE_MANAGER_ROLES as readonly string[]).includes(role)
+  ) {
+    return role as VenueStaffRole
+  }
+  return null
 }
 
 function publicOwnerReport(row: {
@@ -80,15 +94,17 @@ function publicOwnerReport(row: {
   }
 }
 
-function isAdminToken(token: string): boolean {
-  const claims = decodeJwt(token) as
-    | (Record<string, unknown> & { app_metadata?: { role?: string }; role?: string })
-    | null
-  const role =
-    (claims?.app_metadata && typeof claims.app_metadata.role === 'string'
-      ? claims.app_metadata.role
-      : undefined) ?? (typeof claims?.role === 'string' ? claims.role : undefined)
-  return role === 'admin'
+async function resolveVerifiedPlatformRole(
+  req: RequestLike,
+): Promise<{ isPrivileged: boolean; role: 'admin' | 'moderator' | null }> {
+  const verified = await verifySupabaseJwt(req)
+  if (!verified.ok || !verified.user) {
+    return { isPrivileged: false, role: null }
+  }
+  if (verified.user.appRole === 'admin' || verified.user.appRole === 'moderator') {
+    return { isPrivileged: true, role: verified.user.appRole }
+  }
+  return { isPrivileged: false, role: null }
 }
 
 export default async function handler(
@@ -108,12 +124,12 @@ export default async function handler(
   }
 
   const client = createUserClient(auth.context.token)
-  const admin = isAdminToken(auth.context.token)
 
   if (req.method === 'GET') {
     const venueId = typeof req.query?.venueId === 'string' ? req.query.venueId.trim() : ''
     if (venueId) {
-      if (!admin && !(await hasVerifiedVenueAccess(client, auth.context.userId, venueId))) {
+      const platform = await resolveVerifiedPlatformRole(req)
+      if (!platform.isPrivileged && !(await getVerifiedVenueRole(client, auth.context.userId, venueId))) {
         fail(res, 403, 'forbidden', 'Verified owner or admin required')
         return
       }
@@ -153,7 +169,8 @@ export default async function handler(
       .order('created_at', { ascending: false })
       .limit(100)
     if (scope === 'all') {
-      if (!admin) {
+      const platform = await resolveVerifiedPlatformRole(req)
+      if (!platform.isPrivileged) {
         fail(res, 403, 'forbidden', 'Admin role required to list all reports')
         return
       }
@@ -181,6 +198,10 @@ export default async function handler(
       fail(res, 400, 'invalid_input', 'status and reportId or pulseId are required')
       return
     }
+
+    const platform = await resolveVerifiedPlatformRole(req)
+    const admin = platform.isPrivileged
+
     const decision = moderationResolution({
       admin,
       status,
@@ -192,7 +213,14 @@ export default async function handler(
     }
     const resolutionPatch = decision.note ? { resolution_note: decision.note } : {}
 
+    let actorRole: string = platform.role ?? 'verified_owner'
+    let auditVenueId: string | null = null
+
     if (!admin) {
+      if (status !== 'dismissed') {
+        fail(res, 403, 'forbidden', 'Venue staff may only set report status to dismissed')
+        return
+      }
       const targetPulseId = pulseId ?? await (async () => {
         if (!reportId) return null
         const { data } = await client
@@ -216,34 +244,55 @@ export default async function handler(
         fail(res, 403, 'forbidden', 'Verified owner or admin required')
         return
       }
-      if (!(await hasVerifiedVenueAccess(client, auth.context.userId, venueId))) {
+      const venueRole = await getVerifiedVenueRole(client, auth.context.userId, venueId)
+      if (!venueRole) {
         fail(res, 403, 'forbidden', 'Verified claim required to dismiss reports')
         return
       }
+      actorRole = venueRole
+      auditVenueId = venueId
     }
 
     const reviewedAt = new Date().toISOString()
+    const triagePatch = {
+      status,
+      reviewed_at: reviewedAt,
+      reviewed_by: auth.context.userId,
+      ...resolutionPatch,
+    }
+
     if (pulseId && !reportId) {
       const { data, error } = await client
         .from('pulse_reports')
-        .update({ status, reviewed_at: reviewedAt, ...resolutionPatch })
+        .update(triagePatch)
         .eq('pulse_id', pulseId)
         .select('id, pulse_id, status, reviewed_at')
       if (error) {
         fail(res, 500, 'report_update_failed', error.message)
         return
       }
+      await writePartnerAuditLog({
+        actorId: auth.context.userId,
+        actorRole,
+        action: 'pulse_report.triage',
+        targetType: 'pulse_report',
+        targetId: pulseId,
+        venueId: auditVenueId,
+        afterState: {
+          status,
+          reviewed_at: reviewedAt,
+          reviewed_by: auth.context.userId,
+          updated_count: Array.isArray(data) ? data.length : 0,
+        },
+        metadata: { scope: 'pulse' },
+      })
       ok(res, { reports: data ?? [] })
       return
     }
 
     const { data, error } = await client
       .from('pulse_reports')
-      .update({
-        status,
-        reviewed_at: reviewedAt,
-        ...resolutionPatch,
-      })
+      .update(triagePatch)
       .eq('id', reportId)
       .select('id, pulse_id, status, reviewed_at')
       .single()
@@ -251,6 +300,20 @@ export default async function handler(
       fail(res, 500, 'report_update_failed', error.message)
       return
     }
+    await writePartnerAuditLog({
+      actorId: auth.context.userId,
+      actorRole,
+      action: 'pulse_report.triage',
+      targetType: 'pulse_report',
+      targetId: reportId!,
+      venueId: auditVenueId,
+      afterState: {
+        status,
+        reviewed_at: reviewedAt,
+        reviewed_by: auth.context.userId,
+      },
+      metadata: { scope: 'report' },
+    })
     ok(res, { report: data })
     return
   }
@@ -315,6 +378,19 @@ export default async function handler(
       })
       return
     }
+
+    await writePartnerAuditLog({
+      actorId: null,
+      actorRole: 'user',
+      action: 'pulse_report.create',
+      targetType: 'pulse_report',
+      targetId: typeof data?.id === 'string' ? data.id : pulseId,
+      afterState: {
+        pulse_id: pulseId,
+        reason,
+        status: 'pending',
+      },
+    })
 
     res.setHeader('X-RateLimit-Limit', String(rl.limit))
     res.setHeader('X-RateLimit-Remaining', String(rl.remaining))

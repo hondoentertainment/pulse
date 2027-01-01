@@ -16,6 +16,7 @@ import {
   jsonError,
 } from '../creators/_shared.js'
 import { getStore } from '../creators/_store.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 
 type AdminBody = {
   request_id?: string
@@ -24,12 +25,12 @@ type AdminBody = {
   tier?: 'verified' | 'elite'
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
 
-  const admin = requireAdmin(req, res)
+  const admin = await requireAdmin(req, res, ['admin', 'moderator'])
   if (!admin) return
 
   const body = (req.body ?? {}) as AdminBody
@@ -44,6 +45,7 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     return jsonError(res, 409, 'request already resolved')
   }
 
+  const beforeStatus = request.review_status
   const now = new Date().toISOString()
   request.review_status = body.action === 'approve' ? 'approved' : 'rejected'
   request.reviewed_by_user_id = admin.userId
@@ -51,15 +53,32 @@ export default function handler(req: RequestLike, res: ResponseLike) {
   request.updated_at = now
   store.verifications.set(request.id, request)
 
+  let grantedTier: string | null = null
   if (body.action === 'approve') {
     const profile = store.profiles.get(request.user_id)
     if (profile) {
+      grantedTier = body.tier ?? 'verified'
       profile.tier = body.tier ?? 'verified'
       profile.verified_at = now
       profile.updated_at = now
       store.profiles.set(profile.user_id, profile)
     }
   }
+
+  await writePartnerAuditLog({
+    actorId: admin.userId,
+    actorRole: admin.role,
+    action: body.action === 'approve' ? 'creator_verification.approve' : 'creator_verification.reject',
+    targetType: 'creator_verification',
+    targetId: request.id,
+    beforeState: { review_status: beforeStatus },
+    afterState: {
+      review_status: request.review_status,
+      reviewed_by_user_id: admin.userId,
+      tier: grantedTier,
+    },
+    metadata: { applicant_user_id: request.user_id },
+  })
 
   res.status(200).json({ data: request })
 }

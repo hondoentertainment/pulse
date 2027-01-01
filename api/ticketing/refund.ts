@@ -13,7 +13,12 @@
  */
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { verifySupabaseJwt } from '../_lib/auth.js'
+import {
+  verifySupabaseJwt,
+  VENUE_MANAGER_ROLES,
+  type VenueStaffRole,
+} from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import {
   badRequest,
   forbidden,
@@ -29,18 +34,22 @@ import { createRefund } from '../_lib/stripe.js'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const REFUND_WINDOW_MS = 24 * 60 * 60 * 1000
 
-async function isVenueStaff(
+async function getVenueStaffRole(
   supabase: SupabaseClient,
   userId: string,
   venueId: string,
-): Promise<boolean> {
+): Promise<VenueStaffRole | null> {
   const { data } = await supabase
     .from('venue_staff')
-    .select('user_id')
+    .select('role')
     .eq('user_id', userId)
     .eq('venue_id', venueId)
     .maybeSingle()
-  return !!data
+  const role = (data as { role?: unknown } | null)?.role
+  if (role === 'owner' || role === 'admin' || role === 'manager' || role === 'door') {
+    return role
+  }
+  return null
 }
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
@@ -87,24 +96,54 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     }
 
     const isOwner = ticket.user_id === userId
-    const isStaff = await isVenueStaff(supabase, userId, event.venue_id)
-    if (!isOwner && !isStaff) return forbidden(res)
+    const staffRole = await getVenueStaffRole(supabase, userId, event.venue_id)
+    const isPlatformAdmin = auth.user.isAdmin
+    const canManageRefund =
+      isPlatformAdmin ||
+      (staffRole !== null && (VENUE_MANAGER_ROLES as readonly string[]).includes(staffRole))
+
+    if (force && !canManageRefund) {
+      return forbidden(res, 'Owner, admin, or manager role required for forced refunds')
+    }
+    if (!isOwner && !canManageRefund) return forbidden(res)
 
     const eventStart = event.starts_at ? new Date(event.starts_at).getTime() : 0
     const msUntilStart = eventStart - Date.now()
     if (msUntilStart < REFUND_WINDOW_MS) {
-      if (!(isStaff && force)) {
+      if (!(canManageRefund && force)) {
         return badRequest(res, 'outside_refund_window')
       }
     }
 
-    const refund = await createRefund(ticket.stripe_payment_intent, ticket.price_cents)
+    const actorRole = isPlatformAdmin ? 'admin' : (staffRole ?? 'buyer')
+    const refund = await createRefund(ticket.stripe_payment_intent, ticket.price_cents, {
+      actor_id: userId,
+      actor_role: actorRole,
+      force: String(force),
+      ticket_id,
+    })
 
+    const refundedAt = new Date().toISOString()
     const { error: updErr } = await supabase
       .from('tickets')
-      .update({ status: 'refunded', refunded_at: new Date().toISOString() })
+      .update({ status: 'refunded', refunded_at: refundedAt })
       .eq('id', ticket_id)
     if (updErr) return serverError(res, updErr.message)
+
+    await writePartnerAuditLog(
+      {
+        actorId: userId,
+        actorRole,
+        action: 'ticket.refund',
+        targetType: 'ticket',
+        targetId: ticket_id,
+        venueId: event.venue_id,
+        beforeState: { status: ticket.status, price_cents: ticket.price_cents },
+        afterState: { status: 'refunded', refunded_at: refundedAt },
+        metadata: { force, refund_id: refund.id, event_id: event.id },
+      },
+      supabase,
+    )
 
     res.status(200).json({ data: { ticket_id, refund_id: refund.id, status: 'refunded' } })
   } catch (err) {

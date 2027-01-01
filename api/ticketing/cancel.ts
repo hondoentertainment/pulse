@@ -18,6 +18,7 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { extractBearer } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 
 interface TicketRow {
@@ -147,6 +148,21 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     })
     await svc.from('events').update({ ticket_types: tiers }).eq('id', ticket.event_id)
   }
+
+  await writePartnerAuditLog(
+    {
+      actorId: caller.id,
+      actorRole: 'user',
+      action: 'ticket.cancel',
+      targetType: 'ticket',
+      targetId: ticket.id,
+      venueId: ticket.venue_id,
+      beforeState: { status: ticket.status },
+      afterState: { status: 'cancelled' },
+      metadata: { event_id: ticket.event_id },
+    },
+    svc,
+  )
 
   sendJson(res, 200, { data: { status: 'cancelled', ticketId: ticket.id } })
 }

@@ -16,6 +16,7 @@
  */
 
 import { authenticate } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import {
   badRequest,
   handlePreflight,
@@ -123,6 +124,24 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         .update({ deposit_payment_intent: intent.id })
         .eq('id', reservation.id)
     }
+
+    await writePartnerAuditLog(
+      {
+        actorId: auth.userId,
+        actorRole: 'user',
+        action: 'reservation.request',
+        targetType: 'reservation',
+        targetId: reservation.id,
+        venueId: body.venue_id,
+        afterState: {
+          status: 'requested',
+          party_size: body.party_size,
+          starts_at: body.starts_at,
+          deposit_cents: deposit,
+        },
+      },
+      supabase,
+    )
 
     res.status(200).json({
       data: {

@@ -257,9 +257,11 @@ export interface StripeRefund {
 export async function createRefund(
   paymentIntentId: string,
   amountCents?: number,
+  metadata?: Record<string, string>,
 ): Promise<StripeRefund> {
   const body: Record<string, unknown> = { payment_intent: paymentIntentId }
   if (amountCents !== undefined) body.amount = amountCents
+  if (metadata && Object.keys(metadata).length > 0) body.metadata = metadata
   return stripeFetch<StripeRefund>('/refunds', {
     method: 'POST',
     body: encodeStripeForm(body),

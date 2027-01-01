@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const calls = vi.hoisted(() => ({
   selects: [] as string[],
   updates: [] as Record<string, unknown>[],
+  audits: [] as Record<string, unknown>[],
   role: 'admin',
 }))
 
@@ -80,11 +81,34 @@ vi.mock('../../_lib/supabase-server.js', () => {
 })
 
 vi.mock('../../_lib/auth.js', () => ({
-  requireAuth: () => ({
-    ok: true,
-    context: { userId: 'admin-1', token: 'tok' },
-  }),
-  decodeJwt: () => ({ app_metadata: { role: calls.role } }),
+  verifyPlatformRole: async (_req: unknown, allowedRoles: readonly string[] = ['admin']) => {
+    if (!allowedRoles.includes(calls.role)) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'forbidden',
+        message: 'Admin or moderator role required',
+      }
+    }
+    return {
+      ok: true,
+      token: 'tok',
+      role: calls.role,
+      user: {
+        id: 'admin-1',
+        appRole: calls.role,
+        isAdmin: calls.role === 'admin',
+        isModerator: calls.role === 'admin' || calls.role === 'moderator',
+      },
+    }
+  },
+}))
+
+vi.mock('../../_lib/audit-log.js', () => ({
+  writePartnerAuditLog: async (entry: Record<string, unknown>) => {
+    calls.audits.push(entry)
+    return { ok: true }
+  },
 }))
 
 import handler from '../venue-claims.ts'
@@ -155,7 +179,7 @@ describe('GET /api/admin/venue-claims', () => {
     const res = mockRes()
     await handler({ method: 'GET', headers: {}, query: { status: 'pending' } } as never, res as never)
     expect(res.statusCode).toBe(403)
-    expect(JSON.stringify(res.body)).toMatch(/Admin role required/)
+    expect(JSON.stringify(res.body)).toMatch(/Admin or moderator role required/)
     expect(calls.selects).toEqual([])
   })
 })
@@ -164,6 +188,7 @@ describe('PATCH /api/admin/venue-claims', () => {
   beforeEach(() => {
     calls.selects.length = 0
     calls.updates.length = 0
+    calls.audits.length = 0
     calls.role = 'admin'
   })
 
@@ -176,8 +201,16 @@ describe('PATCH /api/admin/venue-claims', () => {
     } as never, res as never)
     expect(res.statusCode).toBe(200)
     expect(calls.selects).toEqual(['id, venue_id, status, reviewed_at'])
-    expect(calls.updates[0]).toMatchObject({ status: 'verified' })
+    expect(calls.updates[0]).toMatchObject({ status: 'verified', reviewed_by: 'admin-1' })
     expect(calls.updates[0]).not.toHaveProperty('notes')
+    expect(calls.audits).toHaveLength(1)
+    expect(calls.audits[0]).toMatchObject({
+      actorId: 'admin-1',
+      actorRole: 'admin',
+      action: 'venue_claim.triage',
+      targetType: 'venue_claim',
+      targetId: 'c1',
+    })
     expect(res.body).toEqual({
       data: {
         claim: {
@@ -189,6 +222,19 @@ describe('PATCH /api/admin/venue-claims', () => {
       },
     })
     assertClaimSecretsAbsent(res.body)
+  })
+
+  it('allows a verified moderator to triage a claim and records reviewed_by', async () => {
+    calls.role = 'moderator'
+    const res = mockRes()
+    await handler({
+      method: 'PATCH',
+      headers: {},
+      body: { claimId: 'c1', status: 'verified' },
+    } as never, res as never)
+    expect(res.statusCode).toBe(200)
+    expect(calls.updates[0]).toMatchObject({ status: 'verified', reviewed_by: 'admin-1' })
+    expect(calls.audits[0]).toMatchObject({ actorRole: 'moderator', action: 'venue_claim.triage' })
   })
 
   it('stores a reject note and leaves it out of the response', async () => {

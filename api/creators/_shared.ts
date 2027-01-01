@@ -89,17 +89,19 @@ export function requireAuth(
   return { userId, role, token }
 }
 
-export function requireAdmin(
+import { verifyPlatformRole, type PlatformRole } from '../_lib/auth.js'
+
+export async function requireAdmin(
   req: RequestLike,
-  res: ResponseLike
-): { userId: string; token: string } | null {
-  const authed = requireAuth(req, res)
-  if (!authed) return null
-  if (authed.role !== 'admin') {
-    res.status(403).json({ error: 'Forbidden' })
+  res: ResponseLike,
+  allowedRoles: readonly PlatformRole[] = ['admin'],
+): Promise<{ userId: string; role: PlatformRole; token: string } | null> {
+  const verified = await verifyPlatformRole(req, allowedRoles)
+  if (!verified.ok) {
+    res.status(verified.status).json({ error: verified.message })
     return null
   }
-  return { userId: authed.userId, token: authed.token }
+  return { userId: verified.user.id, role: verified.role, token: verified.token }
 }
 
 // ---------------------------------------------------------------------------

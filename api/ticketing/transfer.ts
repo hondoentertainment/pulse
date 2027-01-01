@@ -14,6 +14,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { verifySupabaseJwt } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import {
   badRequest,
   forbidden,
@@ -79,6 +80,18 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         })
         .eq('id', ticket.id)
       if (updErr) return serverError(res, updErr.message)
+      await writePartnerAuditLog(
+        {
+          actorId: userId,
+          actorRole: 'user',
+          action: 'ticket.transfer_initiate',
+          targetType: 'ticket',
+          targetId: ticket.id,
+          beforeState: { user_id: ticket.user_id },
+          afterState: { transferable_to_user_id: body.recipient_user_id },
+        },
+        supabase,
+      )
       res.status(200).json({ data: { ticket_id: ticket.id, transfer_token: token } })
       return
     }
@@ -87,6 +100,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       if (!isString(body.transfer_token)) return badRequest(res, 'missing_token')
       if (ticket.transferable_to_user_id !== userId) return forbidden(res)
       if (ticket.transfer_token !== body.transfer_token) return forbidden(res, 'invalid_token')
+      const transferredAt = new Date().toISOString()
       const { error: updErr } = await supabase
         .from('tickets')
         .update({
@@ -94,10 +108,22 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
           status: 'paid',
           transferable_to_user_id: null,
           transfer_token: null,
-          transferred_at: new Date().toISOString(),
+          transferred_at: transferredAt,
         })
         .eq('id', ticket.id)
       if (updErr) return serverError(res, updErr.message)
+      await writePartnerAuditLog(
+        {
+          actorId: userId,
+          actorRole: 'user',
+          action: 'ticket.transfer_accept',
+          targetType: 'ticket',
+          targetId: ticket.id,
+          beforeState: { user_id: ticket.user_id },
+          afterState: { user_id: userId, transferred_at: transferredAt },
+        },
+        supabase,
+      )
       res.status(200).json({ data: { ticket_id: ticket.id, status: 'paid' } })
       return
     }

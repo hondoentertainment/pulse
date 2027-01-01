@@ -6,8 +6,8 @@
  *   headers: Authorization: Bearer <supabase-jwt>
  *
  * Requires the caller to be:
- *   (a) an authenticated Supabase user, AND
- *   (b) listed in SUPABASE_ADMIN_EMAILS (server-side env var).
+ *   (a) an authenticated Supabase user (signature-verified via `/auth/v1/user`), AND
+ *   (b) holding `app_metadata.role === 'admin'`.
  *
  * This replaces src/lib/public-api.ts#generateAPIKey being called from
  * the browser, where anyone could mint keys. Cryptographically secure
@@ -31,6 +31,7 @@ import {
 import { asEnum, asString, isPlainObject } from '../_lib/validate.js'
 import { clientKey, rateLimit } from '../_lib/rate-limit.js'
 import { verifySupabaseJwt } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 
 type Tier = 'free' | 'starter' | 'business' | 'enterprise'
 
@@ -100,6 +101,20 @@ export default async function handler(
       dailyLimit: limits.daily,
       issuedBy: auth.user.email ?? auth.user.id,
     }
+    await writePartnerAuditLog({
+      actorId: auth.user.id,
+      actorRole: 'admin',
+      action: 'api_key.generate',
+      targetType: 'api_key',
+      targetId: apiKey.id,
+      afterState: {
+        id: apiKey.id,
+        name: apiKey.name,
+        ownerId: apiKey.ownerId,
+        tier: apiKey.tier,
+        active: apiKey.active,
+      },
+    })
     res.status(201).json({ data: apiKey })
   } catch (err) {
     serverError(

@@ -13,6 +13,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { verifySupabaseJwt } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import {
   badRequest,
   forbidden,
@@ -84,15 +85,29 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     const serverSecret = process.env.QR_SECRET ?? process.env.STRIPE_SECRET_KEY ?? 'dev-qr-secret'
     const qr = await generateQrSecret(ticket_id, userId, serverSecret)
 
+    const paidAt = new Date().toISOString()
     const { error: updErr } = await supabase
       .from('tickets')
       .update({
         status: 'paid',
         qr_code_secret: qr,
-        paid_at: new Date().toISOString(),
+        paid_at: paidAt,
       })
       .eq('id', ticket_id)
     if (updErr) return serverError(res, updErr.message)
+
+    await writePartnerAuditLog(
+      {
+        actorId: userId,
+        actorRole: 'user',
+        action: 'ticket.confirm',
+        targetType: 'ticket',
+        targetId: ticket_id,
+        beforeState: { status: ticket.status },
+        afterState: { status: 'paid', paid_at: paidAt },
+      },
+      supabase,
+    )
 
     res.status(200).json({ data: { ticket_id, status: 'paid', qr_code_secret: qr } })
   } catch (err) {

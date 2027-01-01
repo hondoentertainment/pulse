@@ -9,7 +9,7 @@
 
 import { supabase } from '@/lib/supabase'
 
-export type VenueStaffRole = 'admin' | 'door' | 'manager'
+export type VenueStaffRole = 'owner' | 'admin' | 'manager' | 'door'
 
 export interface VenueStaffMembership {
   venueId: string

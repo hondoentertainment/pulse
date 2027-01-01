@@ -9,7 +9,8 @@
  * Body: { venue_id: uuid, refresh_url: string, return_url: string }
  */
 
-import { authenticate } from '../_lib/auth.js'
+import { authenticate, VENUE_ADMIN_ROLES } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import {
   badRequest,
   forbidden,
@@ -59,7 +60,9 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       .eq('user_id', auth.userId)
       .eq('venue_id', venue_id)
       .maybeSingle()
-    if (!staff || !['owner', 'admin'].includes(staff.role)) return forbidden(res)
+    if (!staff || !(VENUE_ADMIN_ROLES as readonly string[]).includes(staff.role)) {
+      return forbidden(res)
+    }
 
     const { data: existing } = await supabase
       .from('venue_payout_accounts')
@@ -96,6 +99,19 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     }
 
     const link = await createAccountLink(accountId!, refresh_url, return_url)
+    await writePartnerAuditLog(
+      {
+        actorId: auth.userId,
+        actorRole: staff.role,
+        action: 'venue_payout.onboarding',
+        targetType: 'venue_payout_account',
+        targetId: accountId!,
+        venueId: venue_id,
+        beforeState: existing ? { status: existing.status } : null,
+        afterState: { stripe_account_id: accountId },
+      },
+      supabase,
+    )
     res.status(200).json({
       data: {
         stripe_account_id: accountId,

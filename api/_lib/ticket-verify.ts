@@ -95,13 +95,9 @@ export function decideScan(input: ScanDecisionInput): ScanDecision {
 /**
  * Decide whether a caller has permission to scan a ticket at a venue.
  *
- * Role gating strategy (documented): we accept **either**
- *  - `app_metadata.role === 'venue_staff'` on the JWT, OR
- *  - a row in `venue_staff` matching `(venue_id, user_id)`.
- *
- * The JWT claim short-circuits for platform-wide staff; the table lookup
- * is the granular per-venue check. This lets us onboard existing staff
- * without backfilling the table and still enforce venue scoping.
+ * Role gating strategy: strictly requires a matching `(venue_id, user_id)`
+ * row in `venue_staff`. Global `app_metadata.role = 'venue_staff'` JWT claims
+ * do NOT bypass per-venue scoping.
  */
 export interface RoleCheckInput {
   callerRole?: string | null
@@ -111,7 +107,6 @@ export interface RoleCheckInput {
 }
 
 export function canScan(input: RoleCheckInput): boolean {
-  if (input.callerRole === 'venue_staff') return true
   if (!input.callerUserId) return false
   return input.staffRows.some(
     r => r.venue_id === input.ticketVenueId && r.user_id === input.callerUserId

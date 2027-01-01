@@ -225,7 +225,7 @@ BEGIN
     VALUES (v_report, v_reporter, v_pulse, 'spam');
 
     INSERT INTO public.venue_staff (venue_id, user_id, role)
-    VALUES (v_venue, v_owner, 'staff');
+    VALUES (v_venue, v_owner, 'owner');
 
     PERFORM set_config('request.jwt.claim.sub', v_stranger::text, true);
     EXECUTE 'SET LOCAL ROLE authenticated';

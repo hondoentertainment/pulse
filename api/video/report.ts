@@ -19,6 +19,7 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { extractBearer } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { insertVideoReport, type VideoReportRow } from '../_lib/store.js'
 
@@ -86,5 +87,16 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     actionTaken: null,
   }
   insertVideoReport(row)
+  await writePartnerAuditLog({
+    actorId: null,
+    actorRole: 'user',
+    action: 'video_report.create',
+    targetType: 'video_report',
+    targetId: row.id,
+    afterState: {
+      pulse_id: row.pulseId,
+      reason: row.reason,
+    },
+  })
   created(res, { report: row })
 }

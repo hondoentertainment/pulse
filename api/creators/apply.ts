@@ -15,6 +15,7 @@ import {
   jsonError,
 } from './_shared.js'
 import { getStore, VerificationRequestRow } from './_store.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 
 type ApplyBody = {
   handle?: string
@@ -28,7 +29,7 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === 'string')
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
@@ -83,6 +84,18 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     updated_at: now,
   }
   store.verifications.set(id, row)
+
+  await writePartnerAuditLog({
+    actorId: authed.userId,
+    actorRole: 'creator',
+    action: 'creator.apply',
+    targetType: 'creator_verification',
+    targetId: id,
+    afterState: {
+      handle: body.handle,
+      review_status: 'pending',
+    },
+  })
 
   res.status(201).json({ data: row })
 }

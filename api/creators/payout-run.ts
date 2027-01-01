@@ -24,6 +24,7 @@ import {
   jsonError,
 } from './_shared.js'
 import { getStore, CreatorPayoutRow } from './_store.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 
 const MIN_PAYOUT_CENTS = 2500 // $25
 
@@ -50,7 +51,7 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
 
-  const admin = requireAdmin(req, res)
+  const admin = await requireAdmin(req, res, ['admin'])
   if (!admin) return
 
   const dryRun =
@@ -125,6 +126,23 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
       store.payouts.set(payout.id, payout)
     }
     payouts.push(payout)
+  }
+
+  if (!dryRun) {
+    await writePartnerAuditLog({
+      actorId: admin.userId,
+      actorRole: admin.role,
+      action: 'creator_payout.run',
+      targetType: 'creator_payout',
+      targetId: `run_${periodStart}_${periodEnd}`,
+      afterState: {
+        payout_count: payouts.length,
+        total_net_cents: payouts.reduce((sum, p) => sum + p.net_cents, 0),
+        period_start: periodStart,
+        period_end: periodEnd,
+      },
+      metadata: { dry_run: false },
+    })
   }
 
   res.status(200).json({ data: { dry_run: dryRun, payouts } })
