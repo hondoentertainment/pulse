@@ -43,6 +43,8 @@ import { evaluateLocationProof, validateLiveReviewCaption } from '@/lib/live-rev
 import { getVenueSharePreviewUrl } from '@/lib/sharing'
 import { track } from '@/lib/observability/analytics'
 import { trackFunnel } from '@/lib/funnel-events'
+import { enqueuePulse, isOnline } from '@/lib/offline-queue'
+import { getCombinedPendingCount } from '@/lib/offline-sync'
 
 function milesBetween(
   a: { lat: number; lng: number },
@@ -81,6 +83,7 @@ export function useAppHandlers() {
     venueForPulse,
     setVenueForPulse,
     setCreateDialogOpen,
+    setQueuedPulseCount,
     notificationSettings,
   } = state
 
@@ -286,55 +289,86 @@ export function useAppHandlers() {
       trackFunnel('first_pulse_create', { venueId: venueForPulse.id, guest: false })
     }
 
+    const distMi = userLocation
+      ? milesBetween(userLocation, venueForPulse.location)
+      : undefined
+    const checkInInput = {
+      venueId: venueForPulse.id,
+      lat: userLocation?.lat,
+      lng: userLocation?.lng,
+      distanceFromVenueMi: distMi,
+      source: (userLocation ? 'geo' : 'manual') as 'geo' | 'manual',
+    }
+    const notifyLivePayload = {
+      venueId: venueForPulse.id,
+      venueName: venueForPulse.name,
+      caption: captionCheck.caption,
+      energyRating: data.energyRating,
+      lat: venueForPulse.location.lat,
+      lng: venueForPulse.location.lng,
+    }
+
+    const queueOfflinePulse = () => {
+      enqueuePulse({
+        id: newPulse.id,
+        venueId: venueForPulse.id,
+        energyRating: data.energyRating,
+        caption: captionCheck.caption,
+        photos: data.photos,
+        hashtags: data.hashtags || [],
+        pulse: newPulse,
+        checkIn: checkInInput,
+        notifyLive: notifyLivePayload,
+      })
+      setQueuedPulseCount?.(getCombinedPendingCount())
+      toast.message("Saved offline! We'll sync it automatically when you're back online.")
+    }
+
     let syncOnline = false
-    try {
-      syncOnline = await uploadPulseToSupabase(newPulse)
-      if (!syncOnline) {
-        toast.message('Saved offline! The Service Worker will sync it when connection is restored.')
-      } else {
-        void fetch('/api/push/notify-live', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-          },
-          body: JSON.stringify({
-            venueId: venueForPulse.id,
-            venueName: venueForPulse.name,
-            caption: captionCheck.caption,
-            energyRating: data.energyRating,
-            lat: venueForPulse.location.lat,
-            lng: venueForPulse.location.lng,
-          }),
-        }).catch(() => undefined)
+    if (!isOnline()) {
+      queueOfflinePulse()
+    } else {
+      try {
+        syncOnline = await uploadPulseToSupabase(newPulse)
+        if (!syncOnline) {
+          queueOfflinePulse()
+        } else {
+          void fetch('/api/push/notify-live', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+            },
+            body: JSON.stringify(notifyLivePayload),
+          }).catch(() => undefined)
+        }
+      } catch (err) {
+        const limit = pulseRateLimitFromUnknown(err)
+        if (limit) {
+          setPulses(current => (current ?? []).filter(p => p.id !== newPulse.id))
+          queryClient.setQueryData(['pulses'], (current: Pulse[] | undefined) => (current ?? []).filter(p => p.id !== newPulse.id))
+          toast.error(limit)
+          return { error: limit }
+        }
+        queueOfflinePulse()
       }
-    } catch (err) {
-      const limit = pulseRateLimitFromUnknown(err)
-      if (limit) {
-        toast.error(limit)
-        return { error: limit }
-      }
-      toast.message('Saved offline! The Service Worker will sync it when connection is restored.')
     }
 
     if (USE_SUPABASE_BACKEND && syncOnline) {
       try {
-        const distMi = userLocation
-          ? milesBetween(userLocation, venueForPulse.location)
-          : undefined
-        await CheckInData.createCheckIn({
-          venueId: venueForPulse.id,
-          lat: userLocation?.lat,
-          lng: userLocation?.lng,
-          distanceFromVenueMi: distMi,
-          source: userLocation ? 'geo' : 'manual',
-        })
+        await CheckInData.createCheckIn(checkInInput)
       } catch (err) {
         console.warn('[pulse] check-in persist failed', err)
       }
     }
 
-    setPulses(current => { if (!current) return []; return current.map(p => p.id === newPulse.id ? { ...p, isPending: false, uploadError: false } : p) })
+    if (syncOnline) {
+      setPulses(current => { if (!current) return []; return current.map(p => p.id === newPulse.id ? { ...p, isPending: false, uploadError: false } : p) })
+      queryClient.setQueryData(['pulses'], (current: Pulse[] | undefined) => {
+        if (!current) return []
+        return current.map(p => p.id === newPulse.id ? { ...p, isPending: false, uploadError: false } : p)
+      })
+    }
 
     const updatedVenuePulses = [...(pulses || []), newPulse].filter(p => p.venueId === venueForPulse.id)
     const newScore = calculatePulseScore(updatedVenuePulses)
@@ -375,6 +409,7 @@ export function useAppHandlers() {
     pulses,
     session,
     setCreateDialogOpen,
+    setQueuedPulseCount,
     setVenueForPulse,
     setHashtags,
     setNotifications,

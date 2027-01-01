@@ -14,7 +14,13 @@ import {
 } from '@phosphor-icons/react'
 import { US_CITY_LOCATIONS } from '@/lib/us-venues'
 import { toast } from 'sonner'
-import { getPendingCount, clearQueue, getLastQueueSyncStatus, getQueueRetryInfo } from '@/lib/offline-queue'
+import { subscribeOfflineQueueChanges } from '@/lib/offline-queue'
+import {
+  clearAllOfflineQueues,
+  getCombinedPendingCount,
+  getCombinedQueueRetryInfo,
+  getCombinedQueueSyncStatus,
+} from '@/lib/offline-sync'
 import { getAvailableLocales, getLocale, setLocale, type Locale } from '@/lib/i18n'
 import { getHighContrastMode, setHighContrastMode, type HighContrastMode, prefersReducedMotion } from '@/lib/accessibility'
 import { getInstallState, showInstallPrompt, listenForInstallPrompt } from '@/lib/pwa'
@@ -39,9 +45,9 @@ interface SettingsPageProps {
 export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, onOpenSafetyContacts }: SettingsPageProps) {
   const { setUnitSystem, isImperial } = useUnitPreference()
   const { settings, updateSetting } = useNotificationSettings()
-  const [offlineCount, setOfflineCount] = useState(getPendingCount())
-  const [queueSyncStatus, setQueueSyncStatus] = useState(getLastQueueSyncStatus())
-  const [queueRetryInfo, setQueueRetryInfo] = useState(getQueueRetryInfo())
+  const [offlineCount, setOfflineCount] = useState(() => getCombinedPendingCount())
+  const [queueSyncStatus, setQueueSyncStatus] = useState(() => getCombinedQueueSyncStatus())
+  const [queueRetryInfo, setQueueRetryInfo] = useState(() => getCombinedQueueRetryInfo())
   const [currentLocale, setCurrentLocale] = useState<Locale>(getLocale())
   const [contrastMode, setContrastMode] = useState<HighContrastMode>(getHighContrastMode())
   const [canInstallPwa, setCanInstallPwa] = useState(false)
@@ -69,12 +75,18 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
   }, [])
 
   useEffect(() => {
-    const intervalId = setInterval(() => {
-      setOfflineCount(getPendingCount())
-      setQueueSyncStatus(getLastQueueSyncStatus())
-      setQueueRetryInfo(getQueueRetryInfo())
-    }, 2000)
-    return () => clearInterval(intervalId)
+    const refreshQueueState = () => {
+      setOfflineCount(getCombinedPendingCount())
+      setQueueSyncStatus(getCombinedQueueSyncStatus())
+      setQueueRetryInfo(getCombinedQueueRetryInfo())
+    }
+    refreshQueueState()
+    const unsubscribe = subscribeOfflineQueueChanges(refreshQueueState)
+    const intervalId = setInterval(refreshQueueState, 2000)
+    return () => {
+      unsubscribe()
+      clearInterval(intervalId)
+    }
   }, [])
 
   const presenceSettings = currentUser.presenceSettings ?? {
@@ -120,9 +132,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
   }
 
   const handleClearOfflineQueue = () => {
-    clearQueue()
+    clearAllOfflineQueues()
     setOfflineCount(0)
-    setQueueRetryInfo(getQueueRetryInfo())
+    setQueueRetryInfo(getCombinedQueueRetryInfo())
     toast.success('Offline queue cleared')
   }
 
