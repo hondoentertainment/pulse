@@ -44,22 +44,9 @@ import { evaluateLocationProof, validateLiveReviewCaption } from '@/lib/live-rev
 import { getVenueSharePreviewUrl } from '@/lib/sharing'
 import { track } from '@/lib/observability/analytics'
 import { trackFunnel } from '@/lib/funnel-events'
+import { calculateDistance } from '@/lib/geo'
 import { enqueuePulse, isOnline } from '@/lib/offline-queue'
 import { getCombinedPendingCount } from '@/lib/offline-sync'
-
-function milesBetween(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  const R = 3958.8
-  const toR = (x: number) => (x * Math.PI) / 180
-  const dLat = toR(b.lat - a.lat)
-  const dLng = toR(b.lng - a.lng)
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toR(a.lat)) * Math.cos(toR(b.lat)) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)))
-}
 
 export function useAppHandlers() {
   const state = useAppState()
@@ -297,7 +284,12 @@ export function useAppHandlers() {
     }
 
     const distMi = userLocation
-      ? milesBetween(userLocation, venueForPulse.location)
+      ? calculateDistance(
+          userLocation.lat,
+          userLocation.lng,
+          venueForPulse.location.lat,
+          venueForPulse.location.lng,
+        )
       : undefined
     const checkInInput = {
       venueId: venueForPulse.id,

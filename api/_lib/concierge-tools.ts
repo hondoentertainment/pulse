@@ -39,6 +39,7 @@ import {
   predictSurge,
   type SurgePrediction,
 } from '../../src/lib/predictive-surge.js'
+import { calculateDistance } from '../../src/lib/geo.js'
 import type { Pulse, User, Venue, EnergyRating } from '../../src/lib/types.js'
 
 /* -------------------------------------------------------------------------- */
@@ -115,17 +116,6 @@ function asLatLngLoose(value: unknown): { lat: number; lng: number } | null {
   return { lat, lng }
 }
 
-function haversineMi(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 3958.8
-  const toRad = (x: number) => (x * Math.PI) / 180
-  const dLat = toRad(lat2 - lat1)
-  const dLng = toRad(lng2 - lng1)
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
-}
-
 /* -------------------------------------------------------------------------- */
 /* search_venues                                                              */
 /* -------------------------------------------------------------------------- */
@@ -151,7 +141,7 @@ interface VenueRow {
 
 function rowDistanceMi(row: VenueRow, loc?: { lat: number; lng: number }): number {
   if (!loc) return 0
-  return haversineMi(loc.lat, loc.lng, row.location_lat, row.location_lng)
+  return calculateDistance(loc.lat, loc.lng, row.location_lat, row.location_lng)
 }
 
 /**

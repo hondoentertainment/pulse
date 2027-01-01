@@ -2,6 +2,7 @@ import type { Venue, Pulse, User, EnergyRating } from './types.js'
 import { getRecommendations } from './venue-recommendations.js'
 import { analyzeVenuePatterns, predictSurge } from './predictive-surge.js'
 import { generateRideshareLink } from './integrations.js'
+import { calculateDistance } from './geo.js'
 
 /**
  * AI Night Planner — Multi-stop itinerary engine
@@ -129,7 +130,7 @@ export function resolvePlannerStartLocation(
   if (!catalogAnchor) return userLocation ?? null
   if (!userLocation) return catalogAnchor
   const nearCatalog = venues.slice(0, 40).some((venue) => (
-    haversine(userLocation.lat, userLocation.lng, venue.location.lat, venue.location.lng) <= PLANNER_NEAR_MILES
+    calculateDistance(userLocation.lat, userLocation.lng, venue.location.lat, venue.location.lng) <= PLANNER_NEAR_MILES
   ))
   return nearCatalog ? userLocation : catalogAnchor
 }
@@ -377,8 +378,8 @@ function selectVenuesForStops(
       const fallback = venues
         .filter(v => !usedIds.has(v.id) && !lockedVenueIds.has(v.id))
         .sort((a, b) => {
-          const distA = haversine(currentLat, currentLng, a.location.lat, a.location.lng)
-          const distB = haversine(currentLat, currentLng, b.location.lat, b.location.lng)
+          const distA = calculateDistance(currentLat, currentLng, a.location.lat, a.location.lng)
+          const distB = calculateDistance(currentLat, currentLng, b.location.lat, b.location.lng)
           return distA - distB
         })
 
@@ -393,8 +394,8 @@ function selectVenuesForStops(
 
     // Pick nearest candidate (nearest-neighbor TSP approximation)
     candidates.sort((a, b) => {
-      const distA = haversine(currentLat, currentLng, a.location.lat, a.location.lng)
-      const distB = haversine(currentLat, currentLng, b.location.lat, b.location.lng)
+      const distA = calculateDistance(currentLat, currentLng, a.location.lat, a.location.lng)
+      const distB = calculateDistance(currentLat, currentLng, b.location.lat, b.location.lng)
       return distA - distB
     })
 
@@ -457,7 +458,7 @@ export function estimateTransit(
   to: { lat: number; lng: number },
   toVenue?: Venue
 ): { duration: number; mode: TransitMode; deepLink?: string } {
-  const dist = haversine(from.lat, from.lng, to.lat, to.lng)
+  const dist = calculateDistance(from.lat, from.lng, to.lat, to.lng)
 
   // Walking: under 0.5 miles, ~3mph
   if (dist < 0.5) {
@@ -708,22 +709,6 @@ export function getCurrentStopIndex(plan: NightPlan, currentTime: string): numbe
  */
 export function getTotalEstimatedSpend(plan: NightPlan): number {
   return plan.stops.reduce((sum, stop) => sum + stop.estimatedSpend, 0)
-}
-
-/**
- * Haversine distance in miles.
- */
-function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 3958.8
-  const dLat = ((lat2 - lat1) * Math.PI) / 180
-  const dLng = ((lng2 - lng1) * Math.PI) / 180
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2)
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
 /**
