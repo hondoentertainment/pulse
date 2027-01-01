@@ -17,6 +17,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Slider } from '@/components/ui/slider'
 import { Separator } from '@/components/ui/separator'
 import { toast } from 'sonner'
+import { getPublicAppOrigin } from '@/lib/sharing'
+import { getVenueInviteShareUrl } from '@/lib/invite-friend'
+import { Platform, isNative } from '@/lib/platform'
 
 type PlannerStep = 'who' | 'vibe' | 'budget' | 'plan'
 
@@ -164,10 +167,45 @@ export function NightPlannerPage({
     })
   }
 
-  const handleSharePlan = () => {
-    toast.success('Plan shared with your crew!', {
-      description: 'Votes, ETAs, and split ride costs are ready to compare.',
-    })
+  const handleSharePlan = async () => {
+    if (!generatedPlan) return
+    const stopLines = generatedPlan.stops.map((stop, idx) => (
+      `${idx + 1}. ${stop.venueName} (${formatTime(stop.arrivalTime)})`
+    ))
+    const totalSpend = getTotalEstimatedSpend(generatedPlan)
+    const firstVenueId = generatedPlan.stops[0]?.venueId
+    const shareUrl = firstVenueId
+      ? getVenueInviteShareUrl(firstVenueId)
+      : `${getPublicAppOrigin()}/night-planner`
+    const title = `Tonight’s Night Plan (${generatedPlan.stops.length} stops)`
+    const text = [
+      ...stopLines,
+      `Est. ~$${totalSpend}/person`,
+    ].join('\n')
+    const payload = { title, text, url: shareUrl }
+
+    if (isNative()) {
+      const ok = await Platform.share(payload)
+      if (ok) {
+        toast.success('Night plan shared!')
+        return
+      }
+    } else if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share(payload)
+        toast.success('Night plan shared!')
+        return
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${title}\n${text}\n${shareUrl}`)
+      toast.success('Night plan copied to clipboard!')
+    } catch {
+      toast.error('Failed to share night plan')
+    }
   }
 
   const handleActivatePlan = () => {

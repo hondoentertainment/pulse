@@ -49,6 +49,7 @@ export function resolveImHereAction(input: {
   venueId: string
   isPlaceholder: boolean
   hasSession: boolean
+  search?: string
 }): {
   mapPath: string
   openCreate: boolean
@@ -57,7 +58,7 @@ export function resolveImHereAction(input: {
   const authRedirect = getCreatePulseAuthRedirect({
     isPlaceholder: input.isPlaceholder,
     hasSession: input.hasSession,
-    next: venueComposePath(input.venueId),
+    next: venueComposePath(input.venueId, input.search),
   })
   return {
     mapPath: getImHereMapPath(input.venueId),

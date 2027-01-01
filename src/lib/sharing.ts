@@ -126,8 +126,11 @@ export function buildShareOgCard(input: {
 /**
  * Generate a deep link URL for a pulse.
  */
-export function getPulseDeepLink(pulseId: string, baseUrl: string = 'https://pulse.app'): string {
-  return `${baseUrl}/pulse/${pulseId}`
+export function getPulseDeepLink(
+  pulseId: string,
+  baseUrl: string = getPublicAppOrigin(),
+): string {
+  return `${baseUrl.replace(/\/$/, '')}/pulse/${encodeURIComponent(pulseId)}`
 }
 
 /**
@@ -286,10 +289,20 @@ export async function shareVenueFromSurface(
     share?: (data: ShareData) => Promise<void>
     writeText?: (text: string) => Promise<void>
     canShare?: boolean
+    url?: string
+    title?: string
+    text?: string
+    clipboardText?: string
   } = {},
 ): Promise<ShareVenueResult> {
   const card = generateVenueShareCard(venue)
-  const payload = buildNativeShareData(card)
+  const shareUrl = extras.url ?? card.url
+  const payload = {
+    ...buildNativeShareData(card),
+    ...(extras.title ? { title: extras.title } : {}),
+    ...(extras.text ? { text: extras.text } : {}),
+    url: shareUrl,
+  }
   if (!extras.share && extras.canShare === undefined && isNative()) {
     const shared = await Platform.share(payload)
     if (shared) return 'shared'
@@ -314,7 +327,7 @@ export async function shareVenueFromSurface(
       : undefined)
   if (!writeText) return 'failed'
   try {
-    await writeText(card.url)
+    await writeText(extras.clipboardText ?? shareUrl)
     return 'copied'
   } catch {
     return 'failed'

@@ -57,4 +57,18 @@ describe('auth return-to-intent', () => {
     expect(wantsComposeOpen('')).toBe(false)
     expect(buildAuthPath(null)).toBe(AUTH_PATH)
   })
+
+  it('preserves from, ref, and utm_* attribution across /auth and strips disallowed params', () => {
+    const store = memoryStore()
+    const next = venueComposePath(
+      'v1',
+      '?from=share&ref=abc&utm_source=ig&utm_campaign=launch&email=secret@example.com&token=xyz',
+    )
+    expect(next).toBe('/venue/v1?compose=1&from=share&ref=abc&utm_source=ig&utm_campaign=launch')
+    expect(sanitizeAuthNext('/venue/v1?compose=1&from=share&ref=abc&utm_source=ig&email=no@no.com')).toBe(
+      '/venue/v1?compose=1&from=share&ref=abc&utm_source=ig',
+    )
+    persistAuthNext(next, store)
+    expect(consumeAuthReturnPath({ search: '', store })).toBe(next)
+  })
 })

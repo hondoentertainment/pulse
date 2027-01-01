@@ -1,4 +1,5 @@
 import type { Pulse, Venue, EnergyRating } from './types'
+import { getPublicAppOrigin } from './sharing'
 
 /**
  * Pulse Playlists & Mood Boards Engine
@@ -171,7 +172,7 @@ export function generatePlaylistCard(
     pulseCount: playlist.pulseIds.length,
     coverPhoto: playlist.coverPhoto ?? previewPhotos[0],
     previewPhotos,
-    shareUrl: `https://pulse.app/playlist/${playlist.id}`,
+    shareUrl: `${getPublicAppOrigin()}/playlists?playlist=${encodeURIComponent(playlist.id)}`,
     shareText: `${playlist.title} — ${playlist.pulseIds.length} pulse${playlist.pulseIds.length !== 1 ? 's' : ''} on Pulse`,
   }
 }

@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { Star, MapPin, Gear, Storefront, UserPlus, Link, Check, Lightning, ShieldCheck } from '@phosphor-icons/react'
 import { createFriendInviteLink } from '@/lib/social-graph'
-import { createReferralInvite } from '@/lib/sharing'
+import { createReferralInvite, getPublicAppOrigin } from '@/lib/sharing'
 import { getCreatorTierProgress } from '@/lib/creator-economy'
 import { CreatorProfileBadge } from '@/components/CreatorProfileBadge'
 import { toast } from 'sonner'
@@ -76,8 +76,8 @@ export function ProfileTab({
 
   const handleInviteFriends = async () => {
     const invite = createReferralInvite(currentUser.id)
-    const link = createFriendInviteLink(currentUser.id)
-    const text = `Join me on Pulse! Use code ${invite.inviteCode}: ${link.url}`
+    const link = createFriendInviteLink(currentUser.id, getPublicAppOrigin(), invite.inviteCode)
+    const text = `Join me on Pulse! Use code ${link.code}: ${link.url}`
     try {
       await navigator.clipboard.writeText(text)
       setInviteCopied(true)

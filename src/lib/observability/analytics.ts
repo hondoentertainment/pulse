@@ -131,6 +131,13 @@ export interface EventRegistry {
     friendUserId: string
     method: 'qr' | 'search' | 'suggestion' | 'invite' | 'contacts'
   }
+  referral_attributed: {
+    referralCode: string
+    source: 'invite' | 'share'
+    utmSource?: string
+    utmMedium?: string
+    utmCampaign?: string
+  }
 
   // --- Engagement -------------------------------------------------------
   surge_notification_opened: {

@@ -31,6 +31,7 @@ import type { OnboardingPreferences } from '@/components/OnboardingFlow'
 import { AUTH_PATH, isVenueDeepLinkPath, shouldBlockDiscoveryForAuth, shouldBypassFirstRunOnboarding } from '@/lib/guest-discovery'
 import { coastCityKeyForVenueId } from '@/lib/city-catalog'
 import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-intent'
+import { attributePendingReferralOnAuth } from '@/lib/referral-attribution'
 
 // ── Lazy page imports ────────────────────────
 // Each of these is a heavy, rarely-used surface; React.lazy() emits a separate
@@ -60,6 +61,15 @@ const OpsQueuePage = lazy(() =>
 )
 const NeighborhoodPage = lazy(() =>
   import('@/components/NeighborhoodPage').then((m) => ({ default: m.NeighborhoodPage })),
+)
+const InviteRoute = lazy(() =>
+  import('@/components/InviteRoute').then((m) => ({ default: m.InviteRoute })),
+)
+const PulseRoute = lazy(() =>
+  import('@/components/PulseRoute').then((m) => ({ default: m.PulseRoute })),
+)
+const ShareTargetRoute = lazy(() =>
+  import('@/components/ShareTargetRoute').then((m) => ({ default: m.ShareTargetRoute })),
 )
 
 /**
@@ -143,7 +153,9 @@ export function AppRoutes() {
     if (authLoading) return
     const justSignedIn = Boolean(session) && !hadSessionRef.current
     hadSessionRef.current = Boolean(session)
-    if (!justSignedIn || pathname === AUTH_PATH) return
+    if (!justSignedIn) return
+    attributePendingReferralOnAuth()
+    if (pathname === AUTH_PATH) return
     if (!readPersistedAuthNext()) return
     const next = consumeAuthReturnPath({ search: location.search })
     const current = `${pathname}${location.search}`
@@ -289,6 +301,32 @@ export function AppRoutes() {
           element={(
             <Suspense fallback={<PageSkeleton />}>
               <NeighborhoodPage />
+            </Suspense>
+          )}
+        />
+
+        {/* Invite, pulse deep link, and PWA share target */}
+        <Route
+          path="/invite/:code"
+          element={(
+            <Suspense fallback={<PageSkeleton />}>
+              <InviteRoute />
+            </Suspense>
+          )}
+        />
+        <Route
+          path="/pulse/:id"
+          element={(
+            <Suspense fallback={<PageSkeleton />}>
+              <PulseRoute />
+            </Suspense>
+          )}
+        />
+        <Route
+          path="/share"
+          element={(
+            <Suspense fallback={<PageSkeleton />}>
+              <ShareTargetRoute />
             </Suspense>
           )}
         />

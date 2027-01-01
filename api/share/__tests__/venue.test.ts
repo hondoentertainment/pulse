@@ -173,4 +173,58 @@ describe('GET /api/share/venue', () => {
     expect(state.body).toContain('rel="canonical" href="https://pulse-chi-nine.vercel.app/venue/sf-chapel"')
     expect(state.body).not.toContain('from=share')
   })
+
+  it('forwards ref and utm_* query parameters on venue share redirects while keeping clean OG tags', async () => {
+    loadShareOgEnergyMock.mockResolvedValue({
+      title: 'Neumos',
+      description: 'Electric · 12m ago · Music Venue · Capitol Hill, Seattle',
+      energyLine: 'Electric · 12m ago',
+      freshness: '12m ago',
+    })
+
+    const { res, state } = makeResponse()
+    await handler(
+      {
+        method: 'GET',
+        query: {
+          venueId: 'v1',
+          ref: 'abc',
+          utm_source: 'ig',
+          utm_medium: 'story',
+          utm_campaign: 'friday',
+        },
+        headers: { host: 'pulse-chi-nine.vercel.app', 'x-forwarded-proto': 'https' },
+      } as RequestLike,
+      res,
+    )
+
+    expect(state.status).toBe(200)
+    expect(state.body).toContain('property="og:title" content="Neumos"')
+    expect(state.body).toContain('property="og:url" content="https://pulse-chi-nine.vercel.app/venue/v1"')
+    expect(state.body).toContain(
+      'location.replace("https://pulse-chi-nine.vercel.app/venue/v1?from=share&ref=abc&utm_source=ig&utm_medium=story&utm_campaign=friday#energy")',
+    )
+    expect(state.body).not.toContain('http-equiv="refresh"')
+  })
+
+  it('forwards ref and utm_* alongside hop and invite parameters', async () => {
+    loadShareOgEnergyMock.mockResolvedValue({
+      title: 'The Chapel',
+      description: 'Buzzing',
+      energyLine: 'Buzzing',
+    })
+    const { res, state } = makeResponse()
+    await handler(
+      {
+        method: 'GET',
+        query: { venueId: 'sf-chapel', hop: '1', h: 'heading-kyle', ref: 'crew1', utm_source: 'sms' },
+        headers: { host: 'pulse-chi-nine.vercel.app', 'x-forwarded-proto': 'https' },
+      } as RequestLike,
+      res,
+    )
+    expect(state.status).toBe(200)
+    expect(state.body).toContain(
+      '/venue/sf-chapel?hop=1&h=heading-kyle&ref=crew1&utm_source=sms',
+    )
+  })
 })

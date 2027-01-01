@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   INSTALL_AFFORDANCE_COPY,
   dismissInstallAffordance,
@@ -7,7 +7,11 @@ import {
   shouldShowInstallAffordance,
   shouldShowInstallOnSurface,
 } from '@/lib/install-affordance'
-import { getInstallState, listenForInstallPrompt, showInstallPrompt } from '@/lib/pwa'
+import {
+  getInstallState,
+  listenForInstallPrompt,
+  showInstallPrompt,
+} from '@/lib/pwa'
 import { offerPushNotifyAfter } from '@/lib/push-notify-affordance'
 
 interface InstallAffordanceProps {
@@ -18,25 +22,65 @@ interface InstallAffordanceProps {
 export function InstallAffordance({ onInstalled, surface }: InstallAffordanceProps = {}) {
   const [visible, setVisible] = useState(false)
   const [path, setPath] = useState<'prompt' | 'ios' | 'menu'>('menu')
+  const [installing, setInstalling] = useState(false)
+  const installedHandledRef = useRef(false)
+  const sawUninstalledRef = useRef(false)
+  const onInstalledRef = useRef(onInstalled)
+  onInstalledRef.current = onInstalled
+
+  const hide = useCallback(() => {
+    dismissInstallAffordance()
+    setVisible(false)
+  }, [])
+
+  const completeInstall = useCallback(() => {
+    if (installedHandledRef.current) return
+    installedHandledRef.current = true
+    offerPushNotifyAfter('install')
+    onInstalledRef.current?.()
+    hide()
+  }, [hide])
+
+  const refresh = useCallback(() => {
+    const dismissed = isInstallAffordanceDismissed()
+    const state = getInstallState()
+    if (state.isInstalled) {
+      if (sawUninstalledRef.current) {
+        completeInstall()
+        return
+      }
+      setVisible(false)
+      return
+    }
+    sawUninstalledRef.current = true
+    setPath(installAffordancePath(state))
+    setVisible(surface
+      ? shouldShowInstallOnSurface({ ...state, dismissed, surface })
+      : shouldShowInstallAffordance({ ...state, dismissed }))
+  }, [completeInstall, surface])
 
   useEffect(() => {
-    const dismissed = isInstallAffordanceDismissed()
-    const refresh = () => {
-      const state = getInstallState()
-      setPath(installAffordancePath(state))
-      setVisible(surface
-        ? shouldShowInstallOnSurface({ ...state, dismissed, surface })
-        : shouldShowInstallAffordance({ ...state, dismissed }))
-    }
     refresh()
     return listenForInstallPrompt(refresh)
-  }, [surface])
+  }, [refresh])
 
   if (!visible) return null
 
-  const hide = () => {
-    dismissInstallAffordance()
-    setVisible(false)
+  const handleInstallClick = async () => {
+    if (installing) return
+    setInstalling(true)
+    try {
+      const accepted = await showInstallPrompt()
+      if (accepted) {
+        completeInstall()
+      } else {
+        // Keep retryable when dismissed: do NOT write pulse_install_affordance_v1,
+        // do NOT offer push notifications, and do NOT call onInstalled.
+        refresh()
+      }
+    } finally {
+      setInstalling(false)
+    }
   }
 
   const hint = path === 'ios'
@@ -53,12 +97,10 @@ export function InstallAffordance({ onInstalled, surface }: InstallAffordancePro
         {path === 'prompt' && (
           <button
             type="button"
-            className="h-10 flex-1 rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+            disabled={installing}
+            className="h-10 flex-1 rounded-full bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-70"
             onClick={() => {
-              void showInstallPrompt()
-              offerPushNotifyAfter('install')
-              onInstalled?.()
-              hide()
+              void handleInstallClick()
             }}
           >
             {INSTALL_AFFORDANCE_COPY.cta}

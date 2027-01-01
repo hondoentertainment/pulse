@@ -1,4 +1,5 @@
 import type { User, Pulse } from './types'
+import { getPublicAppOrigin } from './sharing'
 
 /**
  * Social Graph Engine
@@ -205,12 +206,17 @@ export function generateActivityDigest(
 /**
  * Create a friend invite share link.
  */
-export function createFriendInviteLink(userId: string, baseUrl: string = 'https://pulse.app'): ShareLink {
-  const code = generateCode()
+export function createFriendInviteLink(
+  userId: string,
+  baseUrl: string = getPublicAppOrigin(),
+  inviteCode?: string,
+): ShareLink {
+  const code = inviteCode?.trim() || generateCode()
+  const origin = baseUrl.replace(/\/$/, '')
   return {
     type: 'friend_invite',
     code,
-    url: `${baseUrl}/invite/${code}`,
+    url: `${origin}/invite/${encodeURIComponent(code)}`,
     createdAt: new Date().toISOString(),
     createdBy: userId,
     referralId: `ref-${userId}-${code}`,
@@ -220,12 +226,17 @@ export function createFriendInviteLink(userId: string, baseUrl: string = 'https:
 /**
  * Create a venue share link.
  */
-export function createVenueShareLink(venueId: string, userId: string, baseUrl: string = 'https://pulse.app'): ShareLink {
+export function createVenueShareLink(
+  venueId: string,
+  userId: string,
+  baseUrl: string = getPublicAppOrigin(),
+): ShareLink {
   const code = generateCode()
+  const origin = baseUrl.replace(/\/$/, '')
   return {
     type: 'venue_share',
     code,
-    url: `${baseUrl}/venue/${venueId}?ref=${code}`,
+    url: `${origin}/venue/${encodeURIComponent(venueId)}?ref=${encodeURIComponent(code)}`,
     createdAt: new Date().toISOString(),
     createdBy: userId,
   }
@@ -234,12 +245,17 @@ export function createVenueShareLink(venueId: string, userId: string, baseUrl: s
 /**
  * Create a pulse share link.
  */
-export function createPulseShareLink(pulseId: string, userId: string, baseUrl: string = 'https://pulse.app'): ShareLink {
+export function createPulseShareLink(
+  pulseId: string,
+  userId: string,
+  baseUrl: string = getPublicAppOrigin(),
+): ShareLink {
   const code = generateCode()
+  const origin = baseUrl.replace(/\/$/, '')
   return {
     type: 'pulse_share',
     code,
-    url: `${baseUrl}/pulse/${pulseId}?ref=${code}`,
+    url: `${origin}/pulse/${encodeURIComponent(pulseId)}?ref=${encodeURIComponent(code)}`,
     createdAt: new Date().toISOString(),
     createdBy: userId,
   }

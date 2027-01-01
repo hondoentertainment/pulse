@@ -616,12 +616,15 @@ export function VenuePage({
             className="flex h-11 items-center justify-center rounded-[14px] border border-white/15 px-3 text-center text-[14px] font-semibold text-foreground"
             onClick={() => {
               const inviteUrl = getVenueInviteShareUrl(venue.id)
+              const shareText = `${INVITE_FRIEND_COPY.shareTitle}: ${venue.name} — ${INVITE_FRIEND_COPY.shareText}`
               void shareVenueFromSurface(venue, {
-                writeText: async (text) => {
-                  await navigator.clipboard.writeText(`${inviteUrl}\n${text}`)
-                },
+                title: `${INVITE_FRIEND_COPY.shareTitle} · ${venue.name}`,
+                text: INVITE_FRIEND_COPY.shareText,
+                url: inviteUrl,
+                clipboardText: `${shareText}\n${inviteUrl}`,
               }).then((result) => {
                 if (result === 'copied') toast.success('Invite link copied')
+                else if (result === 'failed') toast.error('Failed to share invite link')
               })
             }}
           >

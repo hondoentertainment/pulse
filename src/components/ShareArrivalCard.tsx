@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import type { Pulse, Venue } from '@/lib/types'
 import { buildShareOgCard, getImHereMapPath } from '@/lib/sharing'
 import { formatTimeAgo } from '@/lib/pulse-engine'
@@ -22,6 +22,7 @@ interface ShareArrivalCardProps {
 
 export function ShareArrivalCard({ venue, pulses, userLocation }: ShareArrivalCardProps) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { session, isPlaceholder } = useSupabaseAuth()
   const confirming = useRef(false)
   const [busy, setBusy] = useState(false)
@@ -43,7 +44,12 @@ export function ShareArrivalCard({ venue, pulses, userLocation }: ShareArrivalCa
       venueId: venue.id,
       isPlaceholder,
       hasSession,
+      search: location.search,
     })
+    if (action.authRedirect) {
+      navigate(action.authRedirect)
+      return
+    }
     const mapPath = action.openCreate
       ? getImHereMapPath(venue.id, { create: true })
       : action.mapPath
@@ -107,6 +113,7 @@ export function ShareArrivalCard({ venue, pulses, userLocation }: ShareArrivalCa
               venueId: venue.id,
               isPlaceholder,
               hasSession: Boolean(session),
+              search: location.search,
             })
             if (action.authRedirect) {
               navigate(action.authRedirect)
