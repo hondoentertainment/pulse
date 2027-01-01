@@ -68,6 +68,8 @@ export function MainTabRouter() {
     pulsesWithUsers,
     notifications,
     setNotifications,
+    markNotificationsRead,
+    markAllNotificationsRead,
   } = useAppState()
   const { handleReaction, handleToggleFollow, handleNotificationClick, handleAddFriend, handleToggleFriendFollow, handleCreatePulse } =
     useAppHandlers()
@@ -188,6 +190,8 @@ export function MainTabRouter() {
               unitSystem={unitSystem}
               notifications={notifications}
               onNotificationsChange={setNotifications}
+              onMarkNotificationsRead={markNotificationsRead}
+              onMarkAllNotificationsRead={markAllNotificationsRead}
               onNotificationClick={handleNotificationClick}
               onVenueClick={handleVenueClick}
               onToggleFollow={handleToggleFollow}

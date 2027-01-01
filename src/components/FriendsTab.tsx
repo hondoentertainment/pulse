@@ -18,6 +18,8 @@ interface FriendsTabProps {
   unitSystem: 'imperial' | 'metric'
   notifications?: Notification[]
   onNotificationsChange?: (update: Notification[] | ((current: Notification[] | undefined) => Notification[])) => void
+  onMarkNotificationsRead?: (ids: string[]) => void | Promise<void>
+  onMarkAllNotificationsRead?: () => void | Promise<void>
   onNotificationClick: (notification: GroupedNotification) => void
   onVenueClick: (venue: Venue) => void
   onToggleFollow: (venueId: string) => void
@@ -37,6 +39,8 @@ export function FriendsTab({
   unitSystem,
   notifications,
   onNotificationsChange,
+  onMarkNotificationsRead,
+  onMarkAllNotificationsRead,
   onNotificationClick,
   onVenueClick,
   onToggleFollow,
@@ -128,6 +132,8 @@ export function FriendsTab({
         venues={venues}
         notifications={notifications}
         onNotificationsChange={onNotificationsChange}
+        onMarkNotificationsRead={onMarkNotificationsRead}
+        onMarkAllNotificationsRead={onMarkAllNotificationsRead}
         onNotificationClick={onNotificationClick}
       />
     </div>

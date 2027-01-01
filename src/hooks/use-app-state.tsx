@@ -34,10 +34,10 @@ import { fetchPulsesFromSupabase } from '@/lib/supabase-api'
 import { hasSupabaseConfig, supabase } from '@/lib/supabase'
 import { trackEvent, trackError, trackPerformance } from '@/lib/analytics'
 import { toast } from 'sonner'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TabId } from '@/components/BottomNav'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { useRealtimeSubscription } from '@/hooks/use-realtime-subscription'
+import { useRealtimeSubscription, type FollowRealtimeChange } from '@/hooks/use-realtime-subscription'
 import { loadSimulatedLocation } from '@/lib/prototype-catalog'
 import { filterVenuesByLaunchedMarkets, parseLaunchedCities } from '@/lib/geo-launch'
 import { loadCityCatalog } from '@/lib/city-catalog'
@@ -53,7 +53,12 @@ import {
   type UsMarket,
 } from '@/lib/us-markets'
 import { fetchProfilesByIds } from '@/lib/auth-profile'
-import { FollowData, hasSupabaseEnv, PulseData, USE_SUPABASE_BACKEND, VenueFollowData } from '@/lib/data'
+import { FollowData, hasSupabaseEnv, NotificationData, PulseData, USE_SUPABASE_BACKEND, VenueFollowData } from '@/lib/data'
+import {
+  isServerNotificationId,
+  mergeServerNotifications,
+  notificationsQueryKey,
+} from '@/lib/data/notifications'
 import { mapPulseReportsToContentReports, mergeInboxReports } from '@/lib/owner-inbox'
 
 export type SubPage =
@@ -107,6 +112,8 @@ export interface AppState {
   setPulses: (fn: ((p: Pulse[] | undefined) => Pulse[]) | Pulse[]) => void
   notifications: Notification[] | undefined
   setNotifications: (fn: ((n: Notification[] | undefined) => Notification[]) | Notification[]) => void
+  markNotificationsRead: (ids: string[]) => Promise<void>
+  markAllNotificationsRead: () => Promise<void>
   hashtags: Hashtag[] | undefined
   setHashtags: (fn: ((h: Hashtag[] | undefined) => Hashtag[]) | Hashtag[]) => void
   stories: PulseStory[] | undefined
@@ -257,7 +264,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     distanceFilter: 0.001,
   })
 
-  const { profile: supabaseProfile, session } = useSupabaseAuth()
+  const { profile: supabaseProfile, session, isLoading: authLoading } = useSupabaseAuth()
+  const queryClient = useQueryClient()
+  const signedInUserId = session && supabaseProfile?.id ? supabaseProfile.id : null
+  const prevSignedInUserIdRef = useRef<string | null>(null)
 
   const [currentUser, setCurrentUser] = useState<User | undefined>(() => createGuestBrowseUser())
   const hasTrackedVenueFallback = useRef(false)
@@ -327,6 +337,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [pulses, setPulses] = useState<Pulse[] | undefined>(hasSupabaseConfig ? undefined : [])
   const [venues, setVenues] = useState<Venue[] | undefined>(hasSupabaseConfig ? undefined : undefined)
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const notificationsRef = useRef<Notification[]>(notifications)
+  notificationsRef.current = notifications
   const [hashtags, setHashtags] = useState<Hashtag[]>([])
   const [stories, setStories] = useState<PulseStory[]>([])
   const [events, setEvents] = useState<VenueEvent[]>([])
@@ -338,9 +350,141 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [userBlocks, setUserBlocks] = useState<UserBlock[]>([])
   const [userMutes] = useState<UserMute[]>([])
 
+  const handleRealtimeFollowChange = useCallback((change: FollowRealtimeChange) => {
+    setCurrentUser((current) => {
+      if (!current || current.id !== change.followerId) return current
+      if (change.targetKind === 'user') {
+        const friends = current.friends ?? []
+        const has = friends.includes(change.targetId)
+        if (change.removed && !has) return current
+        if (!change.removed && has) return current
+        return {
+          ...current,
+          friends: change.removed
+            ? friends.filter((id) => id !== change.targetId)
+            : [...friends, change.targetId],
+        }
+      }
+      const followed = current.followedVenues ?? []
+      const has = followed.includes(change.targetId)
+      if (change.removed && !has) return current
+      if (!change.removed && has) return current
+      return {
+        ...current,
+        followedVenues: change.removed
+          ? followed.filter((id) => id !== change.targetId)
+          : [...followed, change.targetId],
+      }
+    })
+  }, [])
+
   // ── Side-effects ─────────────────────────────────────────
-  // Activate batched Supabase Realtime subscriptions (Phase 6)
-  useRealtimeSubscription(hasSupabaseConfig)
+  // Activate batched Supabase Realtime subscriptions (all 10 published tables)
+  useRealtimeSubscription(hasSupabaseConfig, signedInUserId, {
+    onFollowChange: handleRealtimeFollowChange,
+  })
+
+  const { data: serverNotifications } = useQuery({
+    queryKey: notificationsQueryKey(signedInUserId ?? 'guest'),
+    queryFn: () => NotificationData.listMyNotifications(),
+    enabled: Boolean(USE_SUPABASE_BACKEND && session && signedInUserId),
+    staleTime: 30_000,
+  })
+
+  useEffect(() => {
+    const prevUserId = prevSignedInUserIdRef.current
+    if (signedInUserId) {
+      if (prevUserId && prevUserId !== signedInUserId) {
+        setNotifications([])
+        queryClient.removeQueries({ queryKey: notificationsQueryKey(prevUserId) })
+      }
+      prevSignedInUserIdRef.current = signedInUserId
+      return
+    }
+
+    if (prevUserId || !authLoading) {
+      setNotifications([])
+      queryClient.removeQueries({ queryKey: ['notifications'] })
+      prevSignedInUserIdRef.current = null
+    }
+  }, [authLoading, queryClient, signedInUserId])
+
+  useEffect(() => {
+    if (!signedInUserId || !Array.isArray(serverNotifications)) return
+    setNotifications((current) => mergeServerNotifications(current, serverNotifications))
+  }, [serverNotifications, signedInUserId])
+
+  const markNotificationsRead = useCallback(async (ids: string[]) => {
+    const uniqueIds = Array.from(new Set(ids)).filter(Boolean)
+    if (uniqueIds.length === 0) return
+
+    const currentRows = notificationsRef.current
+    const unreadIds = uniqueIds.filter((id) => {
+      const match = currentRows.find((row) => row.id === id)
+      return match ? !match.read : false
+    })
+    if (unreadIds.length === 0) return
+
+    const unreadSet = new Set(unreadIds)
+    setNotifications((current) => current.map((row) => (unreadSet.has(row.id) ? { ...row, read: true } : row)))
+    if (signedInUserId) {
+      queryClient.setQueryData<Notification[]>(
+        notificationsQueryKey(signedInUserId),
+        (old) => old?.map((row) => (unreadSet.has(row.id) ? { ...row, read: true } : row)),
+      )
+    }
+
+    const serverIds = unreadIds.filter(isServerNotificationId)
+    if (!USE_SUPABASE_BACKEND || !session || !signedInUserId || serverIds.length === 0) {
+      return
+    }
+
+    const results = await Promise.allSettled(
+      serverIds.map((id) => NotificationData.markNotificationRead(id)),
+    )
+    const failedIds = serverIds.filter((_, index) => results[index]?.status === 'rejected')
+    if (failedIds.length > 0) {
+      const failedSet = new Set(failedIds)
+      setNotifications((current) => current.map((row) => (failedSet.has(row.id) ? { ...row, read: false } : row)))
+      queryClient.setQueryData<Notification[]>(
+        notificationsQueryKey(signedInUserId),
+        (old) => old?.map((row) => (failedSet.has(row.id) ? { ...row, read: false } : row)),
+      )
+      toast.error('Could not mark notification as read')
+    }
+  }, [queryClient, session, signedInUserId])
+
+  const markAllNotificationsRead = useCallback(async () => {
+    const previousUnreadIds = notificationsRef.current
+      .filter((row) => !row.read)
+      .map((row) => row.id)
+    if (previousUnreadIds.length === 0) return
+
+    setNotifications((current) => current.map((row) => (row.read ? row : { ...row, read: true })))
+    if (signedInUserId) {
+      queryClient.setQueryData<Notification[]>(
+        notificationsQueryKey(signedInUserId),
+        (old) => old?.map((row) => (row.read ? row : { ...row, read: true })),
+      )
+    }
+
+    const previousUnreadServerIds = previousUnreadIds.filter(isServerNotificationId)
+    if (!USE_SUPABASE_BACKEND || !session || !signedInUserId || previousUnreadServerIds.length === 0) {
+      return
+    }
+
+    try {
+      await NotificationData.markAllNotificationsRead()
+    } catch {
+      const rollbackSet = new Set(previousUnreadServerIds)
+      setNotifications((current) => current.map((row) => (rollbackSet.has(row.id) ? { ...row, read: false } : row)))
+      queryClient.setQueryData<Notification[]>(
+        notificationsQueryKey(signedInUserId),
+        (old) => old?.map((row) => (rollbackSet.has(row.id) ? { ...row, read: false } : row)),
+      )
+      toast.error('Could not mark notifications as read')
+    }
+  }, [queryClient, session, signedInUserId])
 
   const {
     data: cityCatalog,
@@ -693,6 +837,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     venues, setVenues, pinWritableVenue,
     pulses, setPulses,
     notifications, setNotifications,
+    markNotificationsRead, markAllNotificationsRead,
     hashtags, setHashtags,
     stories, setStories,
     events, setEvents,
@@ -732,6 +877,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     pinWritableVenue,
     pulses,
     notifications,
+    markNotificationsRead,
+    markAllNotificationsRead,
     hashtags,
     stories,
     events,

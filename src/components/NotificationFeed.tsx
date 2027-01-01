@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useKV } from '@github/spark/hooks'
 import { Notification, GroupedNotification, NotificationWithData, Pulse, User, Venue } from '@/lib/types'
 import { NotificationCard } from '@/components/NotificationCard'
 import { groupNotifications } from '@/lib/notification-grouping'
@@ -8,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { CheckCircle, Bell } from '@phosphor-icons/react'
 
+const EMPTY_NOTIFICATIONS: Notification[] = []
+
 interface NotificationFeedProps {
   currentUser: User
   pulses: Pulse[]
@@ -15,6 +16,8 @@ interface NotificationFeedProps {
   onNotificationClick: (notification: GroupedNotification) => void
   notifications?: Notification[]
   onNotificationsChange?: (update: Notification[] | ((current: Notification[] | undefined) => Notification[])) => void
+  onMarkNotificationsRead?: (ids: string[]) => void | Promise<void>
+  onMarkAllNotificationsRead?: () => void | Promise<void>
 }
 
 export function NotificationFeed({
@@ -24,10 +27,10 @@ export function NotificationFeed({
   onNotificationClick,
   notifications: notificationsProp,
   onNotificationsChange,
+  onMarkNotificationsRead,
+  onMarkAllNotificationsRead,
 }: NotificationFeedProps) {
-  const [storedNotifications, setStoredNotifications] = useKV<Notification[]>('notifications', [])
-  const notifications = notificationsProp ?? storedNotifications
-  const setNotifications = onNotificationsChange ?? setStoredNotifications
+  const notifications = notificationsProp ?? EMPTY_NOTIFICATIONS
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const { settings } = useNotificationSettings()
 
@@ -102,31 +105,46 @@ export function NotificationFeed({
     [groupedNotifications]
   )
 
-  const markAsRead = useCallback((notificationId: string) => {
-    setNotifications((current) => {
+  const markAsRead = useCallback((notificationIds: string[]) => {
+    if (notificationIds.length === 0) return
+    if (onMarkNotificationsRead) {
+      void onMarkNotificationsRead(notificationIds)
+      return
+    }
+    if (!onNotificationsChange) return
+    const idSet = new Set(notificationIds)
+    onNotificationsChange((current) => {
       if (!current) return []
-      return current.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
+      return current.map((n) => (idSet.has(n.id) ? { ...n, read: true } : n))
     })
-  }, [setNotifications])
+  }, [onMarkNotificationsRead, onNotificationsChange])
 
   const markAllAsRead = useCallback(() => {
-    setNotifications((current) => {
+    if (onMarkAllNotificationsRead) {
+      void onMarkAllNotificationsRead()
+      return
+    }
+    if (!onNotificationsChange) return
+    onNotificationsChange((current) => {
       if (!current) return []
       return current.map((n) => ({ ...n, read: true }))
     })
-  }, [setNotifications])
+  }, [onMarkAllNotificationsRead, onNotificationsChange])
 
   const handleNotificationClick = useCallback((notification: GroupedNotification) => {
-    const ids = notification.groupedIds?.length ? notification.groupedIds : [notification.id]
-    ids.forEach((id) => markAsRead(id))
+    const idSet = new Set<string>(
+      notification.groupedIds?.length ? notification.groupedIds : [notification.id],
+    )
 
     if (notification.groupedUsers && notification.count && notification.count > 1) {
-      const relatedNotifications = (notifications || []).filter(
-        n => n.type === 'pulse_reaction' && n.pulseId === notification.pulseId
-      )
-      relatedNotifications.forEach(n => markAsRead(n.id))
+      for (const n of notifications) {
+        if (n.type === 'pulse_reaction' && n.pulseId === notification.pulseId) {
+          idSet.add(n.id)
+        }
+      }
     }
 
+    markAsRead(Array.from(idSet))
     onNotificationClick(notification)
   }, [markAsRead, notifications, onNotificationClick])
 
