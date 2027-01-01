@@ -200,18 +200,24 @@ export function rankCity(
             : hours.state === 'closed' && info.score == null
               ? -40
               : 0
+      const confidenceMultiplier =
+        info.confidence === 'High' ? 0.2 : info.confidence === 'Medium' ? 0.14 : 0.08
+      const liveRank =
+        info.score == null
+          ? 0
+          : (info.score >= 50 ? 22 : 8) +
+            info.score * confidenceMultiplier +
+            (info.verified >= 1 ? 4 : 0)
       const rank =
         openRank +
         Math.min(8, Math.log2(1 + nearby) * 1.5) +
         (/\d/.test(v.location.address) ? 2 : 0) +
         (v.website || v.phone ? 3 : 0) +
-        (match ? 60 : 0) +
+        (match ? 18 : 0) +
         (saved.includes(v.id) ? 20 : 0) +
         (shows.length ? 12 : 0) +
         (peak ? (taste.preferredTimes.includes(local.slot) ? 16 : 6) : 0) +
-        (info.score == null
-          ? 0
-          : (info.score >= 50 ? 22 : 8) + info.score * (info.confidence === 'Low' ? 0.08 : 0.22)) +
+        liveRank +
         (distance == null ? 0 : Math.max(0, 10 - distance * 2))
       return { v, info, shows, tags, match, distance, prediction, hours, nearby, rank }
     })
