@@ -69,6 +69,54 @@ describe('applyHashtagDecay', () => {
       expect(h.decayScore).toBe(100)
     })
   })
+
+  it('returns the exact same array and item references when seeded hashtags are at their floor (no lastUsedAt)', () => {
+    const floored = initializeSeededHashtags().map(h => ({
+      ...h,
+      decayScore: 20,
+    }))
+    const decayed = applyHashtagDecay(floored)
+    expect(decayed).toBe(floored)
+    decayed.forEach((h, i) => {
+      expect(h).toBe(floored[i])
+    })
+  })
+
+  it('returns the exact same array and item references when seeded and non-seeded hashtags are at their floor (old lastUsedAt)', () => {
+    const oldTimestamp = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+    const floored = [
+      { ...initializeSeededHashtags()[0], decayScore: 20, lastUsedAt: oldTimestamp },
+      { ...createUserHashtag('CustomTag', 'nightlife', 'energetic', 'user-1'), decayScore: 5, lastUsedAt: oldTimestamp },
+    ]
+    const decayed = applyHashtagDecay(floored)
+    expect(decayed).toBe(floored)
+    expect(decayed[0]).toBe(floored[0])
+    expect(decayed[1]).toBe(floored[1])
+  })
+
+  it('returns the exact same array and item references when all hashtags were recently used', () => {
+    const recent = initializeSeededHashtags().map(h => ({
+      ...h,
+      lastUsedAt: new Date().toISOString(),
+    }))
+    const decayed = applyHashtagDecay(recent)
+    expect(decayed).toBe(recent)
+    decayed.forEach((h, i) => {
+      expect(h).toBe(recent[i])
+    })
+  })
+
+  it('preserves item references for unchanged hashtags in a mixed array', () => {
+    const seeded = initializeSeededHashtags()
+    const flooredItem = { ...seeded[0], decayScore: 20 }
+    const decayingItem = { ...seeded[1], decayScore: 100 }
+    const input = [flooredItem, decayingItem]
+    const decayed = applyHashtagDecay(input)
+    expect(decayed).not.toBe(input)
+    expect(decayed[0]).toBe(flooredItem)
+    expect(decayed[1]).not.toBe(decayingItem)
+    expect(decayed[1].decayScore).toBe(95)
+  })
 })
 
 describe('updateHashtagUsage', () => {

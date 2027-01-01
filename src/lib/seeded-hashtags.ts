@@ -138,27 +138,36 @@ export function applyHashtagDecay(hashtags: Hashtag[]): Hashtag[] {
   const now = new Date()
   const DECAY_HOURS = 48
   const DECAY_RATE = 0.95
-  
-  return hashtags.map(hashtag => {
+  let didChange = false
+
+  const next = hashtags.map(hashtag => {
     if (!hashtag.lastUsedAt) {
+      const nextDecayScore = Math.max(20, hashtag.decayScore * DECAY_RATE)
+      if (nextDecayScore === hashtag.decayScore) return hashtag
+      didChange = true
       return {
         ...hashtag,
-        decayScore: Math.max(20, hashtag.decayScore * DECAY_RATE)
+        decayScore: nextDecayScore
       }
     }
-    
+
     const hoursSinceUse = (now.getTime() - new Date(hashtag.lastUsedAt).getTime()) / (1000 * 60 * 60)
-    
+
     if (hoursSinceUse > DECAY_HOURS) {
       const decayFactor = Math.pow(DECAY_RATE, Math.floor(hoursSinceUse / DECAY_HOURS))
+      const nextDecayScore = Math.max(hashtag.seeded ? 20 : 5, hashtag.decayScore * decayFactor)
+      if (nextDecayScore === hashtag.decayScore) return hashtag
+      didChange = true
       return {
         ...hashtag,
-        decayScore: Math.max(hashtag.seeded ? 20 : 5, hashtag.decayScore * decayFactor)
+        decayScore: nextDecayScore
       }
     }
-    
+
     return hashtag
   })
+
+  return didChange ? next : hashtags
 }
 
 export function updateHashtagUsage(

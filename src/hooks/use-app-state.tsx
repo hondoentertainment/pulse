@@ -120,7 +120,6 @@ export interface AppState {
   setPulses: (fn: ((p: Pulse[] | undefined) => Pulse[]) | Pulse[]) => void
   notifications: Notification[] | undefined
   setNotifications: (fn: ((n: Notification[] | undefined) => Notification[]) | Notification[]) => void
-  hashtags: Hashtag[] | undefined
   setHashtags: (fn: ((h: Hashtag[] | undefined) => Hashtag[]) | Hashtag[]) => void
   stories: PulseStory[] | undefined
   setStories: (fn: ((s: PulseStory[] | undefined) => PulseStory[]) | PulseStory[]) => void
@@ -204,6 +203,47 @@ export interface AppState {
   resolvePulseUser: (userId: string) => User
 }
 
+export interface HashtagState {
+  hashtags: Hashtag[]
+  setHashtags: (fn: ((h: Hashtag[] | undefined) => Hashtag[]) | Hashtag[]) => void
+}
+
+type HashtagSetter = HashtagState['setHashtags']
+
+export const HashtagContext = createContext<HashtagState | null>(null)
+const HashtagSetterContext = createContext<HashtagSetter | null>(null)
+
+export function useHashtags(): HashtagState {
+  const ctx = useContext(HashtagContext)
+  if (!ctx) throw new Error('useHashtags must be used within AppStateProvider')
+  return ctx
+}
+
+export function HashtagProvider({ children }: { children: ReactNode }) {
+  const [hashtags, setHashtags] = useState<Hashtag[]>(() => initializeSeededHashtags())
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return
+      setHashtags((current) => {
+        if (!current) return []
+        return applyHashtagDecay(current)
+      })
+    }, 15000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const value = useMemo<HashtagState>(() => ({ hashtags, setHashtags }), [hashtags])
+
+  return (
+    <HashtagSetterContext.Provider value={setHashtags}>
+      <HashtagContext.Provider value={value}>
+        {children}
+      </HashtagContext.Provider>
+    </HashtagSetterContext.Provider>
+  )
+}
+
 const AppStateContext = createContext<AppState | null>(null)
 
 export function useAppState(): AppState {
@@ -241,7 +281,9 @@ export function resolveAppUser(profile: User | null | undefined): User {
   return profile ?? createGuestBrowseUser()
 }
 
-export function AppStateProvider({ children }: { children: ReactNode }) {
+function AppStateProviderInner({ children }: { children: ReactNode }) {
+  const setHashtags = useContext(HashtagSetterContext)
+  if (!setHashtags) throw new Error('AppStateProviderInner must be used within HashtagProvider')
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useLocalPreference<boolean>('hasCompletedOnboarding', false)
   const [selectedMarketKeyRaw, setSelectedMarketKey] = useLocalPreference<string>('selectedMarketKey', 'seattle')
   const selectedMarketKey = selectedMarketKeyRaw ?? 'seattle'
@@ -340,7 +382,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [pulses, setPulses] = useState<Pulse[] | undefined>(hasSupabaseConfig ? undefined : [])
   const [venues, setVenues] = useState<Venue[] | undefined>(hasSupabaseConfig ? undefined : undefined)
   const [notifications, setNotifications] = useState<Notification[]>([])
-  const [hashtags, setHashtags] = useState<Hashtag[]>([])
   const [stories, setStories] = useState<PulseStory[]>([])
   const [events, setEvents] = useState<VenueEvent[]>([])
   const [crews, setCrews] = useState<Crew[]>([])
@@ -364,11 +405,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     staleTime: 30_000,
     refetchInterval: 60_000,
   })
-
-  useEffect(() => {
-    if (!hashtags || hashtags.length === 0) setHashtags(initializeSeededHashtags())
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   useEffect(() => { initHighContrast() }, [])
 
@@ -640,18 +676,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [refreshVenueScores])
 
   useEffect(() => {
+    if (pulsesByVenue.size === 0) return
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return
       refreshVenueScores()
     }, 5000)
     return () => clearInterval(interval)
-  }, [refreshVenueScores])
+  }, [pulsesByVenue.size, refreshVenueScores])
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setHashtags((current) => { if (!current) return []; return applyHashtagDecay(current) })
-    }, 15000)
-    return () => clearInterval(interval)
-  }, [setHashtags])
+    if (typeof document === 'undefined' || pulsesByVenue.size === 0) return
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        refreshVenueScores()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [pulsesByVenue.size, refreshVenueScores])
 
   // ── Derived values ───────────────────────────────────────
   const moderatedPulses = useMemo(
@@ -779,7 +821,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     venues, setVenues, pinWritableVenue,
     pulses, setPulses,
     notifications, setNotifications,
-    hashtags, setHashtags,
+    setHashtags,
     stories, setStories,
     events, setEvents,
     crews, setCrews,
@@ -818,7 +860,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     pinWritableVenue,
     pulses,
     notifications,
-    hashtags,
+    setHashtags,
     stories,
     events,
     crews,
@@ -872,4 +914,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   ])
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>
+}
+
+export function AppStateProvider({ children }: { children: ReactNode }) {
+  return (
+    <HashtagProvider>
+      <AppStateProviderInner>{children}</AppStateProviderInner>
+    </HashtagProvider>
+  )
 }
