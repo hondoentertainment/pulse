@@ -10,7 +10,6 @@ import type {
 } from '@/lib/types'
 import { PulseStory } from '@/lib/stories'
 import { VenueEvent } from '@/lib/events'
-import { Crew, CrewCheckIn } from '@/lib/crew-mode'
 import { PulsePlaylist } from '@/lib/playlists'
 import type { PromotedVenue } from '@/lib/promoted-discoveries'
 import { ContentReport, UserBlock, UserMute, filterModeratedPulses } from '@/lib/content-moderation'
@@ -113,10 +112,6 @@ export interface AppState {
   setStories: (fn: ((s: PulseStory[] | undefined) => PulseStory[]) | PulseStory[]) => void
   events: VenueEvent[] | undefined
   setEvents: (fn: ((e: VenueEvent[] | undefined) => VenueEvent[]) | VenueEvent[]) => void
-  crews: Crew[] | undefined
-  setCrews: (fn: ((c: Crew[] | undefined) => Crew[]) | Crew[]) => void
-  crewCheckIns: CrewCheckIn[] | undefined
-  setCrewCheckIns: (fn: ((c: CrewCheckIn[] | undefined) => CrewCheckIn[]) | CrewCheckIn[]) => void
   playlists: PulsePlaylist[] | undefined
   setPlaylists: (fn: ((p: PulsePlaylist[] | undefined) => PulsePlaylist[]) | PulsePlaylist[]) => void
   promotions: PromotedVenue[] | undefined
@@ -330,8 +325,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [hashtags, setHashtags] = useState<Hashtag[]>([])
   const [stories, setStories] = useState<PulseStory[]>([])
   const [events, setEvents] = useState<VenueEvent[]>([])
-  const [crews, setCrews] = useState<Crew[]>([])
-  const [crewCheckIns, setCrewCheckIns] = useState<CrewCheckIn[]>([])
   const [playlists, setPlaylists] = useState<PulsePlaylist[]>([])
   const [promotions, setPromotions] = useState<PromotedVenue[]>([])
   const [contentReports, setContentReports] = useState<ContentReport[]>([])
@@ -696,8 +689,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     hashtags, setHashtags,
     stories, setStories,
     events, setEvents,
-    crews, setCrews,
-    crewCheckIns, setCrewCheckIns,
     playlists, setPlaylists,
     promotions, setPromotions,
     contentReports, setContentReports,
@@ -735,8 +726,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     hashtags,
     stories,
     events,
-    crews,
-    crewCheckIns,
     playlists,
     promotions,
     contentReports,

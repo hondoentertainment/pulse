@@ -12,6 +12,7 @@ import { createCheckIn, type CreateCheckInInput } from '@/lib/data/check-ins'
 import { USE_SUPABASE_BACKEND } from '@/lib/data/config'
 import { requestImHereGlance } from '@/lib/data/im-here-push'
 import { writeImHerePresence } from '@/lib/data/presence'
+import { cancelHeading } from '@/lib/heading-there-client'
 import { IM_HERE_NOTIFY_WINDOW_MS, imHereGlanceStillOpen } from '@/lib/im-here-notify'
 import { supabase } from '@/lib/supabase'
 
@@ -19,6 +20,7 @@ export interface ConfirmImHereInput {
   venueId: string
   venueName: string
   signedIn: boolean
+  userId?: string
   lat?: number
   lng?: number
 }
@@ -41,6 +43,8 @@ export interface ConfirmImHereDeps {
   writePresence: (input: { venueId: string; lat?: number; lng?: number }) => Promise<void>
   requestGlance: (input: { venueId: string; venueName: string }) => Promise<void>
   countRecentPresence: (venueId: string) => Promise<number | null>
+  cancelHeading?: (userId: string, venueId: string) => Promise<void>
+  getUserId?: () => Promise<string | null>
 }
 
 function finiteCoord(value: number | undefined): number | undefined {
@@ -74,6 +78,8 @@ export function defaultConfirmImHereDeps(): ConfirmImHereDeps {
     writePresence: writeImHerePresence,
     requestGlance: requestImHereGlance,
     countRecentPresence: countRecentImHerePresence,
+    cancelHeading,
+    getUserId: getUserIdOrNull,
   }
 }
 
@@ -110,6 +116,13 @@ export async function confirmImHere(
     wrotePresence = true
   } catch {
     wrotePresence = false
+  }
+
+  if (deps.cancelHeading) {
+    const userId = input.userId?.trim() || (await deps.getUserId?.().catch(() => null))
+    if (userId) {
+      await Promise.resolve(deps.cancelHeading(userId, venueId)).catch(() => undefined)
+    }
   }
 
   if (!imHereGlanceStillOpen(recent, wrotePresence)) {

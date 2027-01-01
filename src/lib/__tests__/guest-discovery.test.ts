@@ -34,10 +34,16 @@ describe('guest discovery policy', () => {
       pathname: '/venue',
       search: '?from=share',
     })).toBe(true)
+    expect(shouldBypassFirstRunOnboarding({
+      pathname: '/',
+      search: '?poll=00000000-0000-4000-8000-000000000042',
+    })).toBe(true)
   })
 
   it('keeps first-run onboarding for a plain open of /', () => {
     expect(shouldBypassFirstRunOnboarding({ pathname: '/', search: '' })).toBe(false)
+    expect(shouldBypassFirstRunOnboarding({ pathname: '/', search: '?poll=' })).toBe(false)
+    expect(shouldBypassFirstRunOnboarding({ pathname: '/', search: '?poll=%20%20' })).toBe(false)
     expect(shouldBypassFirstRunOnboarding({ pathname: '/discover', search: '' })).toBe(false)
     expect(shouldBypassFirstRunOnboarding({
       pathname: '/venue/neumos/inbox',

@@ -11,6 +11,25 @@ export const CREW_TONIGHT_MAX = 4
 export const CREW_TONIGHT_CTA = 'Crew tonight'
 export const CREW_TONIGHT_GUEST = 'Sign in to pick a crew'
 
+export const CREW_TONIGHT_TIMEZONE = 'America/Los_Angeles'
+
+/**
+ * Current nightlife date (YYYY-MM-DD) aligned with the Postgres
+ * `((NOW() AT TIME ZONE 'America/Los_Angeles')::date)` default on `crew_tonight.night_date`.
+ */
+export function getCurrentNightDate(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: CREW_TONIGHT_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const year = parts.find((part) => part.type === 'year')?.value ?? ''
+  const month = parts.find((part) => part.type === 'month')?.value ?? ''
+  const day = parts.find((part) => part.type === 'day')?.value ?? ''
+  return `${year}-${month}-${day}`
+}
+
 export interface CrewTonightPick {
   ownerId: string
   venueId: string
