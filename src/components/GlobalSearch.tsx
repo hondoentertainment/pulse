@@ -9,6 +9,9 @@ import {
   Buildings,
 } from '@phosphor-icons/react'
 import { Venue } from '@/lib/types'
+import { IconButton } from '@/components/ui/button'
+import { FormFieldRow } from '@/components/ui/form-field-row'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 // ---------------------------------------------------------------------------
@@ -515,38 +518,41 @@ export function GlobalSearch({
                   <MagnifyingGlass
                     size={22}
                     weight="bold"
+                    aria-hidden="true"
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
                   />
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Search venues, cities, categories..."
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className={cn(
-                      'w-full h-13 pl-12 pr-12 rounded-2xl',
-                      'bg-card/80 border border-border',
-                      'text-foreground placeholder:text-muted-foreground',
-                      'text-base font-medium',
-                      'outline-none transition-all duration-200',
-                      'focus:ring-2 focus:ring-accent/50 focus:border-accent/40',
-                      'backdrop-blur-sm',
-                    )}
-                  />
+                  <FormFieldRow label="Search venues, cities, categories" srOnlyLabel>
+                    <Input
+                      ref={inputRef}
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      placeholder="Search venues, cities, categories..."
+                      autoComplete="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      className={cn(
+                        'w-full h-13 pl-12 pr-12 rounded-2xl',
+                        'bg-card/80 border-border',
+                        'text-foreground placeholder:text-muted-foreground',
+                        'text-base md:text-base font-medium',
+                        'transition-all duration-200',
+                        'backdrop-blur-sm',
+                      )}
+                    />
+                  </FormFieldRow>
                   {query && (
-                    <button
+                    <IconButton
+                      aria-label="Clear search"
                       onClick={() => {
                         setQuery('')
                         inputRef.current?.focus()
                       }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-muted/60 hover:bg-muted transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 size-7 rounded-full bg-muted/60 hover:bg-muted transition-colors"
                     >
                       <X size={14} weight="bold" className="text-muted-foreground" />
-                    </button>
+                    </IconButton>
                   )}
                 </motion.div>
 

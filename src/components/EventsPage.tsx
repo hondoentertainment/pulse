@@ -5,6 +5,7 @@ import { EventCard } from '@/components/EventCard'
 import { EmptySurgingStartHere } from '@/components/EmptySurgingStartHere'
 import { EVENTS_TONIGHT_EMPTY, eventsTonightEmptyBody } from '@/lib/events-tonight'
 import { CaretLeft, CalendarBlank } from '@phosphor-icons/react'
+import { SubPageHeader } from '@/components/ui/sub-page-header'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
@@ -43,17 +44,13 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="flex items-center gap-3 px-4 py-3 max-w-2xl mx-auto">
-          <button onClick={onBack} className="p-2 -ml-2 hover:bg-muted rounded-lg">
-            <CaretLeft size={24} />
-          </button>
-          <div className="flex items-center gap-2">
-            <CalendarBlank size={24} weight="fill" className="text-primary" />
-            <h1 className="text-xl font-bold">Events</h1>
-          </div>
-        </div>
-
+      <SubPageHeader
+        title="Events"
+        icon={<CalendarBlank size={24} weight="fill" className="text-primary" />}
+        onBack={onBack}
+        backIcon={<CaretLeft size={24} />}
+        className="bg-background/80"
+      >
         <div className="flex gap-2 px-4 pb-3 max-w-2xl mx-auto">
           {(['all', 'soon', 'mine'] as const).map(f => (
             <button
@@ -70,7 +67,7 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
             </button>
           ))}
         </div>
-      </div>
+      </SubPageHeader>
 
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
         {filteredEvents.map((event, i) => {

@@ -1,14 +1,15 @@
 import { User } from '@/lib/types'
 import { Card } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { SettingRow } from '@/components/ui/setting-row'
+import { SubPageHeader } from '@/components/ui/sub-page-header'
 import { useUnitPreference } from '@/hooks/use-unit-preference'
 import { useNotificationSettings } from '@/hooks/use-notification-settings'
 import {
-  ArrowLeft, Bell, Eye, EyeSlash, Ruler, Shield, Palette,
+  Bell, Eye, EyeSlash, Ruler, Shield, Palette,
   Export, Trash, UsersFour, TrendUp, Sparkle, EnvelopeSimple, Info, WifiSlash,
   Translate, DownloadSimple, Eyeglasses, MapPin, Flag,
 } from '@phosphor-icons/react'
@@ -140,15 +141,14 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-secondary">
-            <ArrowLeft size={20} />
-          </button>
-          <h1 className="text-lg font-bold flex-1">Settings</h1>
-          <Badge variant="outline" className="text-xs">v1.0.0</Badge>
-        </div>
-      </div>
+      <SubPageHeader
+        title="Settings"
+        titleClassName="text-lg"
+        onBack={onBack}
+        backButtonClassName="rounded-full hover:bg-secondary"
+        className="z-10 bg-background/95 backdrop-blur-md"
+        rightSlot={<Badge variant="outline" className="text-xs">v1.0.0</Badge>}
+      />
 
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
         {/* Notifications */}
@@ -163,61 +163,41 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
               icon={<UsersFour size={16} weight="fill" className="text-primary" />}
               label="Friend Pulses"
               description="When friends post new pulses"
-            >
-              <Switch
-                checked={settings?.friendPulses ?? true}
-                onCheckedChange={(checked) => updateSetting('friendPulses', checked)}
-                className="data-[state=checked]:bg-primary"
-              />
-            </SettingRow>
+              checked={settings?.friendPulses ?? true}
+              onCheckedChange={(checked) => updateSetting('friendPulses', checked)}
+            />
 
             <SettingRow
               icon={<UsersFour size={16} weight="fill" className="text-accent" />}
               label="Friends Nearby"
               description="When friends are at nearby venues"
-            >
-              <Switch
-                checked={settings?.friendNearbyVenues ?? true}
-                onCheckedChange={(checked) => updateSetting('friendNearbyVenues', checked)}
-                className="data-[state=checked]:bg-primary"
-              />
-            </SettingRow>
+              checked={settings?.friendNearbyVenues ?? true}
+              onCheckedChange={(checked) => updateSetting('friendNearbyVenues', checked)}
+            />
 
             <SettingRow
               icon={<TrendUp size={16} weight="fill" className="text-primary" />}
               label="Trending Venues"
               description="Venues surging near you"
-            >
-              <Switch
-                checked={settings?.trendingVenues ?? true}
-                onCheckedChange={(checked) => updateSetting('trendingVenues', checked)}
-                className="data-[state=checked]:bg-primary"
-              />
-            </SettingRow>
+              checked={settings?.trendingVenues ?? true}
+              onCheckedChange={(checked) => updateSetting('trendingVenues', checked)}
+            />
 
             <SettingRow
               icon={<Sparkle size={16} weight="fill" className="text-accent" />}
               label="Pulse Reactions"
               description="When someone reacts to your pulses"
-            >
-              <Switch
-                checked={settings?.pulseReactions ?? true}
-                onCheckedChange={(checked) => updateSetting('pulseReactions', checked)}
-                className="data-[state=checked]:bg-primary"
-              />
-            </SettingRow>
+              checked={settings?.pulseReactions ?? true}
+              onCheckedChange={(checked) => updateSetting('pulseReactions', checked)}
+            />
 
             <SettingRow
               icon={<EnvelopeSimple size={16} weight="fill" className="text-muted-foreground" />}
               label="Weekly Digest"
               description="Summary of top spots each week"
-            >
-              <Switch
-                checked={settings?.weeklyDigest ?? false}
-                onCheckedChange={(checked) => updateSetting('weeklyDigest', checked)}
-                className="data-[state=checked]:bg-primary"
-              />
-            </SettingRow>
+              checked={settings?.weeklyDigest ?? false}
+              onCheckedChange={(checked) => updateSetting('weeklyDigest', checked)}
+            />
 
             <div className="rounded-lg bg-secondary/50 p-3">
               <p className="text-sm font-medium">{META_GLASSES_COMPANION_COPY.title}</p>
@@ -271,13 +251,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
               icon={presenceSettings.enabled ? <Eye size={16} weight="fill" className="text-green-500" /> : <EyeSlash size={16} weight="fill" className="text-muted-foreground" />}
               label="Show Presence"
               description="Let others see you're at a venue"
-            >
-              <Switch
-                checked={presenceSettings.enabled}
-                onCheckedChange={handlePresenceToggle}
-                className="data-[state=checked]:bg-primary"
-              />
-            </SettingRow>
+              checked={presenceSettings.enabled}
+              onCheckedChange={handlePresenceToggle}
+            />
 
             {presenceSettings.enabled && (
               <>
@@ -304,13 +280,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                   icon={<Shield size={16} weight="fill" className="text-yellow-500" />}
                   label="Hide at Sensitive Venues"
                   description="Auto-hide presence at certain venue types"
-                >
-                  <Switch
-                    checked={presenceSettings.hideAtSensitiveVenues}
-                    onCheckedChange={handleSensitiveVenueToggle}
-                    className="data-[state=checked]:bg-primary"
-                  />
-                </SettingRow>
+                  checked={presenceSettings.hideAtSensitiveVenues}
+                  onCheckedChange={handleSensitiveVenueToggle}
+                />
               </>
             )}
 
@@ -349,26 +321,23 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
               <Label className="font-bold">Display</Label>
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg">
-              <div className="flex items-center gap-3">
-                <Ruler size={16} weight="fill" className="text-primary" />
-                <div>
-                  <p className="text-sm font-medium">Distance Units</p>
-                  <p className="text-xs text-muted-foreground">
-                    {isImperial ? 'Miles & feet' : 'Kilometers & meters'}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`text-xs ${isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>mi</span>
-                <Switch
-                  checked={!isImperial}
-                  onCheckedChange={(checked) => setUnitSystem(checked ? 'metric' : 'imperial')}
-                  className="data-[state=checked]:bg-primary"
-                />
-                <span className={`text-xs ${!isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>km</span>
-              </div>
-            </div>
+            <SettingRow
+              icon={<Ruler size={16} weight="fill" className="text-primary" />}
+              label="Distance Units"
+              description={isImperial ? 'Miles & feet' : 'Kilometers & meters'}
+              checked={!isImperial}
+              onCheckedChange={(checked) => setUnitSystem(checked ? 'metric' : 'imperial')}
+              switchPrefix={
+                <span aria-hidden="true" className={`text-xs ${isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                  mi
+                </span>
+              }
+              switchSuffix={
+                <span aria-hidden="true" className={`text-xs ${!isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                  km
+                </span>
+              }
+            />
           </Card>
         </motion.div>
 
@@ -650,31 +619,6 @@ function SurgeQuietHoursFields() {
           />
         </label>
       </div>
-    </div>
-  )
-}
-
-function SettingRow({
-  icon,
-  label,
-  description,
-  children,
-}: {
-  icon: React.ReactNode
-  label: string
-  description: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg">
-      <div className="flex items-center gap-3">
-        {icon}
-        <div>
-          <p className="text-sm font-medium">{label}</p>
-          <p className="text-xs text-muted-foreground">{description}</p>
-        </div>
-      </div>
-      {children}
     </div>
   )
 }

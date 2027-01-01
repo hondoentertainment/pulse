@@ -2,6 +2,10 @@ import { useMemo, useState } from 'react'
 import { User, Venue } from '@/lib/types'
 import { Crew, CrewCheckIn, createCrew, getUserCrews, confirmCrewCheckIn, buildCrewActivityFeed } from '@/lib/crew-mode'
 import { CrewPanel } from '@/components/CrewPanel'
+import { IconButton } from '@/components/ui/button'
+import { FormFieldRow } from '@/components/ui/form-field-row'
+import { Input } from '@/components/ui/input'
+import { SubPageHeader } from '@/components/ui/sub-page-header'
 import { CaretLeft, UsersThree, Plus } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
@@ -69,23 +73,23 @@ export function CrewPage({
 
   return (
     <div className="min-h-screen bg-background pb-20">
-      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-lg border-b border-border">
-        <div className="flex items-center gap-3 px-4 py-3 max-w-2xl mx-auto">
-          <button onClick={onBack} className="p-2 -ml-2 hover:bg-muted rounded-lg">
-            <CaretLeft size={24} />
-          </button>
-          <div className="flex items-center gap-2">
-            <UsersThree size={24} weight="fill" className="text-primary" />
-            <h1 className="text-xl font-bold">Crews</h1>
-          </div>
-          <button
+      <SubPageHeader
+        title="Crews"
+        icon={<UsersThree size={24} weight="fill" className="text-primary" />}
+        onBack={onBack}
+        backIcon={<CaretLeft size={24} />}
+        className="bg-background/80"
+        rightSlot={
+          <IconButton
+            aria-label="Create crew"
+            aria-expanded={showCreate}
             onClick={() => setShowCreate(!showCreate)}
-            className="ml-auto p-2 hover:bg-muted rounded-lg"
+            className="rounded-lg hover:bg-muted"
           >
             <Plus size={20} weight="bold" />
-          </button>
-        </div>
-      </div>
+          </IconButton>
+        }
+      />
 
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
         {/* Create Crew Form */}
@@ -96,12 +100,14 @@ export function CrewPage({
             className="bg-card rounded-xl p-4 border border-primary/30 space-y-3"
           >
             <h3 className="font-bold">New Crew</h3>
-            <input
-              value={crewName}
-              onChange={e => setCrewName(e.target.value)}
-              placeholder="Crew name..."
-              className="w-full px-3 py-2 bg-muted rounded-lg text-sm border border-border focus:outline-none focus:ring-2 focus:ring-primary"
-            />
+            <FormFieldRow label="Crew name">
+              <Input
+                value={crewName}
+                onChange={e => setCrewName(e.target.value)}
+                placeholder="Crew name..."
+                className="bg-muted rounded-lg border-border"
+              />
+            </FormFieldRow>
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Select friends:</p>
               <div className="flex flex-wrap gap-2">

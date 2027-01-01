@@ -14,6 +14,9 @@ import {
 import { listMyVenueClaims } from '@/lib/data/venue-claims'
 import { publishVenueEvent } from '@/lib/data/events'
 import { hasSupabaseConfig } from '@/lib/supabase'
+import { FormFieldRow, NativeSelect } from '@/components/ui/form-field-row'
+import { Input } from '@/components/ui/input'
+import { SubPageHeader } from '@/components/ui/sub-page-header'
 import { toast } from 'sonner'
 
 interface OwnerDashboardPageProps {
@@ -119,17 +122,12 @@ export function OwnerDashboardPage({
   if (!selectedVenue || !dashboard) {
     return (
       <div className="min-h-screen bg-background pb-24">
-        <div className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-lg">
-          <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-            <button onClick={onBack} className="rounded-lg p-2 hover:bg-muted" aria-label="Back">
-              <CaretLeft size={24} />
-            </button>
-            <div className="flex-1">
-              <h1 className="text-xl font-bold">Venue Operator</h1>
-              <p className="text-xs text-muted-foreground">Live door updates and tonight events need a verified claim.</p>
-            </div>
-          </div>
-        </div>
+        <SubPageHeader
+          title="Venue Operator"
+          subtitle="Live door updates and tonight events need a verified claim."
+          onBack={onBack}
+          backIcon={<CaretLeft size={24} />}
+        />
         <div className="mx-auto max-w-2xl space-y-3 px-4 py-6">
           <p className="text-sm text-muted-foreground">
             Claim a room from its venue page. After verification you can publish door notes and tonight events.
@@ -141,32 +139,30 @@ export function OwnerDashboardPage({
   }
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-lg">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <button onClick={onBack} className="rounded-lg p-2 hover:bg-muted">
-            <CaretLeft size={24} />
-          </button>
-          <div className="flex-1">
-            <h1 className="text-xl font-bold">Venue Operator</h1>
-            <p className="text-xs text-muted-foreground">Publish door notes and tonight events for rooms you have claimed.</p>
-          </div>
-        </div>
-      </div>
+      <SubPageHeader
+        title="Venue Operator"
+        subtitle="Publish door notes and tonight events for rooms you have claimed."
+        onBack={onBack}
+        backIcon={<CaretLeft size={24} />}
+      />
 
       <div className="mx-auto max-w-2xl space-y-5 px-4 py-6">
         <div className="rounded-xl border border-border bg-card p-4">
-          <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Managed Venue
-          </label>
-          <select
-            value={selectedVenueId}
-            onChange={(event) => setSelectedVenueId(event.target.value)}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          <FormFieldRow
+            label="Managed Venue"
+            labelClassName="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            className="space-y-0"
           >
-            {managedVenues.map(venue => (
-              <option key={venue.id} value={venue.id}>{venue.name}</option>
-            ))}
-          </select>
+            <NativeSelect
+              value={selectedVenueId}
+              onChange={(event) => setSelectedVenueId(event.target.value)}
+              className="rounded-lg border-border py-2"
+            >
+              {managedVenues.map(venue => (
+                <option key={venue.id} value={venue.id}>{venue.name}</option>
+              ))}
+            </NativeSelect>
+          </FormFieldRow>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -220,18 +216,22 @@ export function OwnerDashboardPage({
           <p className="text-xs text-muted-foreground">
             Only published rows appear on Scheduled. Empty stays empty.
           </p>
-          <input
-            value={eventTitle}
-            onChange={(event) => setEventTitle(event.target.value)}
-            placeholder="Event title"
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          />
-          <input
-            type="datetime-local"
-            value={eventStartsAt}
-            onChange={(event) => setEventStartsAt(event.target.value)}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-          />
+          <FormFieldRow label="Event title">
+            <Input
+              value={eventTitle}
+              onChange={(event) => setEventTitle(event.target.value)}
+              placeholder="Event title"
+              className="rounded-lg border-border bg-background"
+            />
+          </FormFieldRow>
+          <FormFieldRow label="Start time">
+            <Input
+              type="datetime-local"
+              value={eventStartsAt}
+              onChange={(event) => setEventStartsAt(event.target.value)}
+              className="rounded-lg border-border bg-background"
+            />
+          </FormFieldRow>
           <button
             type="button"
             disabled={publishingEvent || !eventTitle.trim() || !eventStartsAt}

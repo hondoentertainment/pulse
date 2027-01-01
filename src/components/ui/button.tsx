@@ -1,4 +1,4 @@
-import { ComponentProps } from "react"
+import { Children, cloneElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -56,4 +56,44 @@ function Button({
   )
 }
 
-export { Button, buttonVariants }
+type NonEmptyAriaLabel<T extends string> = T extends "" ? never : T
+
+type IconButtonProps<T extends string = string> = Omit<
+  ComponentProps<typeof Button>,
+  "aria-label" | "children" | "asChild"
+> & {
+  "aria-label": NonEmptyAriaLabel<T>
+  children: ReactNode
+}
+
+function IconButton<T extends string>({
+  children,
+  variant = "ghost",
+  size = "icon",
+  type = "button",
+  ...props
+}: IconButtonProps<T>) {
+  const decorativeChildren = Children.map(children, (child) => {
+    if (isValidElement(child)) {
+      return cloneElement(child as ReactElement<Record<string, unknown>>, {
+        "aria-hidden": true,
+      })
+    }
+    return child
+  })
+
+  return (
+    <Button
+      type={type}
+      variant={variant}
+      size={size}
+      data-slot="icon-button"
+      {...props}
+    >
+      {decorativeChildren}
+    </Button>
+  )
+}
+
+export { Button, IconButton, buttonVariants }
+export type { IconButtonProps }

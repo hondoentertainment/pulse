@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
+import { Button, IconButton } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { Venue } from '@/lib/types'
@@ -205,7 +205,8 @@ export function TableBookingSheet({
               Party Size
             </h3>
             <div className="flex items-center gap-4">
-              <Button
+              <IconButton
+                aria-label="Decrease party size"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full"
@@ -213,9 +214,10 @@ export function TableBookingSheet({
                 disabled={partySize <= 2}
               >
                 <Minus size={16} />
-              </Button>
+              </IconButton>
               <span className="font-bold text-2xl w-8 text-center">{partySize}</span>
-              <Button
+              <IconButton
+                aria-label="Increase party size"
                 variant="outline"
                 size="icon"
                 className="h-10 w-10 rounded-full"
@@ -223,7 +225,7 @@ export function TableBookingSheet({
                 disabled={partySize >= 12}
               >
                 <Plus size={16} />
-              </Button>
+              </IconButton>
               <span className="text-sm text-muted-foreground">guests</span>
             </div>
           </div>
