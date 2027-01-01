@@ -24,10 +24,10 @@ interface TicketRow {
   id: string
   user_id: string
   event_id: string
-  venue_id: string
-  type: string
+  venue_id: string | null
+  ticket_type: string
   status: string
-  payment_intent_id: string | null
+  stripe_payment_intent: string | null
 }
 
 function sendJson(res: ResponseLike, status: number, payload: unknown): void {
@@ -92,7 +92,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
 
   const { data: ticketData, error: ticketErr } = await svc
     .from('tickets')
-    .select('id, user_id, event_id, venue_id, type, status, payment_intent_id')
+    .select('id, user_id, event_id, venue_id, ticket_type, status, stripe_payment_intent')
     .eq('id', body.ticketId)
     .maybeSingle()
   if (ticketErr || !ticketData) {
@@ -116,10 +116,10 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  if (ticket.payment_intent_id && stripeKey) {
+  if (ticket.stripe_payment_intent && stripeKey) {
     // Best-effort; if Stripe says the intent is already cancelled/succeeded,
     // we still want to reconcile our DB state below.
-    await cancelPaymentIntentStripe(ticket.payment_intent_id, stripeKey).catch(() => false)
+    await cancelPaymentIntentStripe(ticket.stripe_payment_intent, stripeKey).catch(() => false)
   }
 
   const { error: updateErr } = await svc
@@ -132,21 +132,12 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  // Reconcile capacity: increment events.ticket_types[type].remaining.
-  // We read-modify-write; RLS + service role is fine here.
-  const { data: eventRow } = await svc
-    .from('events')
-    .select('id, ticket_types')
-    .eq('id', ticket.event_id)
-    .maybeSingle()
-  if (eventRow && Array.isArray((eventRow as { ticket_types?: unknown }).ticket_types)) {
-    type TierRow = { type: string; remaining?: number }
-    const tiers = ((eventRow as { ticket_types: TierRow[] }).ticket_types).map(t => {
-      if (t.type !== ticket.type) return t
-      return { ...t, remaining: (t.remaining ?? 0) + 1 }
-    })
-    await svc.from('events').update({ ticket_types: tiers }).eq('id', ticket.event_id)
-  }
+  // Reconcile capacity atomically via Postgres RPC (matches tiers on t.name).
+  await svc.rpc('adjust_event_ticket_capacity', {
+    p_event_id: ticket.event_id,
+    p_ticket_type: ticket.ticket_type,
+    p_delta: 1,
+  })
 
   sendJson(res, 200, { data: { status: 'cancelled', ticketId: ticket.id } })
 }

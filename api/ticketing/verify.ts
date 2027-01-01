@@ -27,6 +27,7 @@ import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import {
   parseTicketQr,
   verifyTicketHmac,
+  hmacEquals,
   decideScan,
   canScan,
   type TicketStatus,
@@ -37,9 +38,10 @@ interface TicketRow {
   user_id: string
   venue_id: string
   event_id: string
-  type: string
+  ticket_type: string
   status: TicketStatus
   scanned_at: string | null
+  qr_code_secret?: string | null
 }
 
 interface StaffRow {
@@ -121,7 +123,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
 
   const { data: ticketData, error: ticketErr } = await svc
     .from('tickets')
-    .select('id, user_id, venue_id, event_id, type, status, scanned_at')
+    .select('id, user_id, venue_id, event_id, ticket_type, status, scanned_at, qr_code_secret')
     .eq('id', payload.ticketId)
     .maybeSingle()
   if (ticketErr || !ticketData) {
@@ -129,6 +131,14 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
   const ticket = ticketData as TicketRow
+
+  if (
+    payload.userId !== ticket.user_id ||
+    (ticket.qr_code_secret && !hmacEquals(ticket.qr_code_secret, body.ticketQr.trim()))
+  ) {
+    sendJson(res, 403, { error: 'Signature mismatch', code: 'invalid_signature' })
+    return
+  }
 
   const { data: staffData } = await svc
     .from('venue_staff')
@@ -162,7 +172,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         status: 'already_scanned',
         ticketId: ticket.id,
         attendeeInitials: attendeeInitials(ticket.user_id),
-        ticketType: ticket.type,
+        ticketType: ticket.ticket_type,
         scannedAt: decision.scannedAt,
       },
     })
@@ -190,7 +200,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       status: 'ok',
       ticketId: ticket.id,
       attendeeInitials: attendeeInitials(ticket.user_id),
-      ticketType: ticket.type,
+      ticketType: ticket.ticket_type,
       scannedAt: scanTs,
     },
   })

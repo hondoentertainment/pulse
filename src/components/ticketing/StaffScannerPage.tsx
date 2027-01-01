@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import { useVenueStaffStatus } from '@/hooks/use-venue-staff-status'
+import { supabase } from '@/lib/supabase'
 import {
   verifyTicket,
   type VerifyTicketResponse,
@@ -39,6 +40,7 @@ declare global {
 
 export interface StaffScannerPageProps {
   currentUserId: string | null
+  authToken?: string | null
 }
 
 type ScanState =
@@ -47,7 +49,7 @@ type ScanState =
   | { kind: 'success'; result: VerifyTicketResponse }
   | { kind: 'error'; message: string }
 
-export function StaffScannerPage({ currentUserId }: StaffScannerPageProps) {
+export function StaffScannerPage({ currentUserId, authToken }: StaffScannerPageProps) {
   const ticketingOn = isFeatureEnabled('ticketing')
   const status = useVenueStaffStatus(currentUserId)
   const [state, setState] = useState<ScanState>({ kind: 'idle' })
@@ -65,7 +67,6 @@ export function StaffScannerPage({ currentUserId }: StaffScannerPageProps) {
     return () => {
       stopCamera()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function stopCamera() {
@@ -90,7 +91,18 @@ export function StaffScannerPage({ currentUserId }: StaffScannerPageProps) {
     }, 2_000)
 
     setState({ kind: 'scanning' })
-    const res: ApiResult<VerifyTicketResponse> = await verifyTicket(qr)
+    let token = authToken ?? null
+    if (!token) {
+      try {
+        const { data } = await supabase.auth.getSession()
+        token = data.session?.access_token ?? null
+      } catch {
+        token = null
+      }
+    }
+    const res: ApiResult<VerifyTicketResponse> = await verifyTicket(qr, {
+      authToken: token,
+    })
     if (!res.ok) {
       setState({ kind: 'error', message: res.error })
       return

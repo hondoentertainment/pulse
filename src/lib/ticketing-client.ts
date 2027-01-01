@@ -163,11 +163,12 @@ function defaultRedirect(url: string): void {
 export interface TicketRow {
   id: string
   event_id: string
+  venue_id?: string | null
   user_id: string
   ticket_type: string
   price_cents: number
   currency: string
-  status: 'pending' | 'paid' | 'refunded' | 'transferred' | 'cancelled'
+  status: 'pending' | 'paid' | 'refunded' | 'transferred' | 'cancelled' | 'scanned'
   stripe_payment_intent: string | null
   qr_code_secret: string | null
   created_at: string

@@ -117,8 +117,15 @@ function mockSupabaseChain(results: {
   ticketInsert?: { data: unknown; error?: { message: string } | null }
   ticketUpdate?: { error?: { message: string } | null }
   ticketDelete?: { error?: { message: string } | null }
+  capacityRpc?: { data: boolean | null; error?: { message: string } | null }
+  onTicketInsert?: (rows: unknown[]) => void
+  onRpc?: (fn: string, params: Record<string, unknown>) => void
 }) {
   return {
+    rpc: vi.fn(async (fn: string, params: Record<string, unknown>) => {
+      results.onRpc?.(fn, params)
+      return results.capacityRpc ?? { data: true, error: null }
+    }),
     from(table: string) {
       if (table === 'events') {
         return {
@@ -140,9 +147,12 @@ function mockSupabaseChain(results: {
       }
       if (table === 'tickets') {
         return {
-          insert: () => ({
-            select: async () => results.ticketInsert ?? { data: [], error: null },
-          }),
+          insert: (rows: unknown[]) => {
+            results.onTicketInsert?.(rows)
+            return {
+              select: async () => results.ticketInsert ?? { data: [], error: null },
+            }
+          },
           update: () => ({
             in: async () => results.ticketUpdate ?? { error: null },
           }),
@@ -235,8 +245,10 @@ describe('POST /api/ticketing/purchase', () => {
     expect(state.status).toBe(403)
   })
 
-  it('creates a checkout session, inserts pending tickets, and returns checkoutUrl', async () => {
+  it('creates a checkout session, inserts pending tickets with venue_id and seat_index, decrements capacity atomically, and returns checkoutUrl', async () => {
     mockAuthFetch('user_happy')
+    const insertedRows: unknown[] = []
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = []
     createAdminClientMock.mockReturnValue(
       mockSupabaseChain({
         event: {
@@ -259,6 +271,8 @@ describe('POST /api/ticketing/purchase', () => {
           data: [{ id: 'tkt_1' }, { id: 'tkt_2' }],
           error: null,
         },
+        onTicketInsert: rows => insertedRows.push(...rows),
+        onRpc: (fn, params) => rpcCalls.push({ fn, params }),
       }),
     )
     createCheckoutSessionMock.mockResolvedValue({
@@ -275,6 +289,16 @@ describe('POST /api/ticketing/purchase', () => {
     expect(body.data.sessionId).toBe('cs_test_1')
     expect(body.data.ticketId).toBe('tkt_1')
 
+    expect(rpcCalls).toEqual([
+      {
+        fn: 'adjust_event_ticket_capacity',
+        params: { p_event_id: EVENT_ID, p_ticket_type: 'general_admission', p_delta: -2 },
+      },
+    ])
+    expect(insertedRows).toHaveLength(2)
+    expect(insertedRows[0]).toMatchObject({ venue_id: 'venue_1', seat_index: 0 })
+    expect(insertedRows[1]).toMatchObject({ venue_id: 'venue_1', seat_index: 1 })
+
     expect(createCheckoutSessionMock).toHaveBeenCalledTimes(1)
     const args = createCheckoutSessionMock.mock.calls[0][0]
     expect(args.lineItems[0].amountCents).toBe(2500)
@@ -283,11 +307,37 @@ describe('POST /api/ticketing/purchase', () => {
     expect(args.metadata.ticket_ids).toBe('tkt_1,tkt_2')
     expect(args.clientReferenceId).toBe('tkt_1')
     expect(args.successUrl).toContain('{CHECKOUT_SESSION_ID}')
+    expect(args.cancelUrl).toBe('https://app.test/venue/venue_1?ticket_cancelled=1')
   })
 
-  it('rolls back pending tickets when Stripe throws', async () => {
+  it('returns 400 sold_out when atomic capacity RPC rejects', async () => {
+    mockAuthFetch('user_soldout')
+    createAdminClientMock.mockReturnValue(
+      mockSupabaseChain({
+        event: {
+          data: {
+            id: EVENT_ID,
+            venue_id: 'venue_1',
+            status: 'published',
+            currency: 'usd',
+            cover_price_cents: 0,
+            ticket_types: [{ name: 'general_admission', price_cents: 2500, remaining: 2 }],
+          },
+        },
+        capacityRpc: { data: false, error: null },
+      }),
+    )
+    const { res, state } = makeResponse()
+    await handler(makeRequest({ eventId: EVENT_ID, quantity: 2 }), res)
+    expect(state.status).toBe(400)
+    expect((state.body as { error?: string }).error).toBe('sold_out')
+    expect(createCheckoutSessionMock).not.toHaveBeenCalled()
+  })
+
+  it('rolls back pending tickets and restores capacity when Stripe throws', async () => {
     mockAuthFetch('user_rollback')
     const ticketDelete = vi.fn(async () => ({ error: null }))
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = []
     const chain = mockSupabaseChain({
       event: {
         data: {
@@ -303,6 +353,7 @@ describe('POST /api/ticketing/purchase', () => {
         data: [{ id: 'tkt_rb' }],
         error: null,
       },
+      onRpc: (fn, params) => rpcCalls.push({ fn, params }),
     })
     // Override the tickets.delete chain to spy on the rollback call.
     const originalFrom = chain.from.bind(chain)
@@ -324,6 +375,16 @@ describe('POST /api/ticketing/purchase', () => {
 
     expect(state.status).toBe(500)
     expect(ticketDelete).toHaveBeenCalled()
+    expect(rpcCalls).toEqual([
+      {
+        fn: 'adjust_event_ticket_capacity',
+        params: { p_event_id: EVENT_ID, p_ticket_type: 'general_admission', p_delta: -1 },
+      },
+      {
+        fn: 'adjust_event_ticket_capacity',
+        params: { p_event_id: EVENT_ID, p_ticket_type: 'general_admission', p_delta: 1 },
+      },
+    ])
   })
 
   it('rejects free events to avoid creating $0 Checkout Sessions', async () => {

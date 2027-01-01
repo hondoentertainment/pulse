@@ -4,6 +4,7 @@ import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { isFeatureEnabled } from '@/lib/feature-flags'
 
 const AchievementsPage = lazy(() => import('@/components/AchievementsPage').then(m => ({ default: m.AchievementsPage })))
 const EventsPage = lazy(() => import('@/components/EventsPage').then(m => ({ default: m.EventsPage })))
@@ -17,6 +18,7 @@ const ModerationQueuePage = lazy(() => import('@/components/ModerationQueuePage'
 const NightPlannerPage = lazy(() => import('@/components/NightPlannerPage').then(m => ({ default: m.NightPlannerPage })))
 const OwnerDashboardPage = lazy(() => import('@/components/OwnerDashboardPage').then(m => ({ default: m.OwnerDashboardPage })))
 const PersonalChallengesPage = lazy(() => import('@/components/PersonalChallengesPage').then(m => ({ default: m.PersonalChallengesPage })))
+const MyTicketsPage = lazy(() => import('@/components/MyTicketsPage').then(m => ({ default: m.MyTicketsPage })))
 const ParkedTicketsPage = lazy(() => import('@/components/ParkedTicketsPage').then(m => ({ default: m.ParkedTicketsPage })))
 
 const pageFallback = <div className="min-h-screen bg-background flex items-center justify-center"><p className="text-muted-foreground">Loading...</p></div>
@@ -139,7 +141,16 @@ export function SubPageRouter() {
     'my-tickets': () => (
       <>
         <Suspense fallback={pageFallback}>
-          <ParkedTicketsPage onBack={() => navigate('/profile')} />
+          {isFeatureEnabled('ticketing') ? (
+            <MyTicketsPage
+              currentUserId={currentUser.id}
+              events={events || []}
+              venues={catalogVenues}
+              onBack={() => navigate('/profile')}
+            />
+          ) : (
+            <ParkedTicketsPage onBack={() => navigate('/profile')} />
+          )}
         </Suspense>
       </>
     ),

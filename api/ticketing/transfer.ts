@@ -24,6 +24,7 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
+import { signTicketQr } from '../_lib/ticket-verify.js'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v)
@@ -87,18 +88,20 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       if (!isString(body.transfer_token)) return badRequest(res, 'missing_token')
       if (ticket.transferable_to_user_id !== userId) return forbidden(res)
       if (ticket.transfer_token !== body.transfer_token) return forbidden(res, 'invalid_token')
+      const qr = await signTicketQr(ticket.id, userId)
       const { error: updErr } = await supabase
         .from('tickets')
         .update({
           user_id: userId,
           status: 'paid',
+          qr_code_secret: qr,
           transferable_to_user_id: null,
           transfer_token: null,
           transferred_at: new Date().toISOString(),
         })
         .eq('id', ticket.id)
       if (updErr) return serverError(res, updErr.message)
-      res.status(200).json({ data: { ticket_id: ticket.id, status: 'paid' } })
+      res.status(200).json({ data: { ticket_id: ticket.id, status: 'paid', qr_code_secret: qr } })
       return
     }
 

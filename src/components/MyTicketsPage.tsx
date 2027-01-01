@@ -8,11 +8,16 @@ import {
   getUpcomingTickets,
   getPastTickets,
   getRefundEligibility,
-  requestRefund,
-  applyRefund,
-  initiateTransfer,
 } from '@/lib/ticketing'
-import { listTickets, type TicketRow } from '@/lib/ticketing-client'
+import {
+  listTickets,
+  refundTicket,
+  initiateTransfer,
+  type TicketRow,
+} from '@/lib/ticketing-client'
+import { cancelPurchase } from '@/lib/staff-scanner-client'
+import { supabase } from '@/lib/supabase'
+import { toast } from 'sonner'
 import {
   TableReservation,
   getUpcomingReservations,
@@ -41,13 +46,13 @@ import { renderQrDataUrl } from '@/lib/qr'
 
 interface MyTicketsPageProps {
   currentUserId: string
-  tickets: Ticket[]
-  reservations: TableReservation[]
+  tickets?: Ticket[]
+  reservations?: TableReservation[]
   events: VenueEvent[]
   venues: Venue[]
   onBack: () => void
-  onTicketsUpdate: (tickets: Ticket[]) => void
-  onReservationsUpdate: (reservations: TableReservation[]) => void
+  onTicketsUpdate?: (tickets: Ticket[]) => void
+  onReservationsUpdate?: (reservations: TableReservation[]) => void
 }
 
 type TabFilter = 'upcoming' | 'past'
@@ -72,7 +77,7 @@ function rowToTicket(row: TicketRow): Ticket {
   return {
     id: row.id,
     eventId: row.event_id,
-    venueId: '',
+    venueId: row.venue_id ?? '',
     userId: row.user_id,
     type,
     price: priceDollars,
@@ -80,6 +85,8 @@ function rowToTicket(row: TicketRow): Ticket {
     status:
       row.status === 'paid'
         ? 'purchased'
+        : row.status === 'scanned'
+        ? 'used'
         : row.status === 'refunded'
         ? 'refunded'
         : row.status === 'transferred'
@@ -89,15 +96,15 @@ function rowToTicket(row: TicketRow): Ticket {
         : 'reserved',
     purchasedAt: row.paid_at ?? row.created_at,
     qrCode: row.qr_code_secret ?? '',
-    transferable: true,
+    transferable: row.status === 'paid' && !row.transferred_at,
     transferHistory: [],
   }
 }
 
 export function MyTicketsPage({
   currentUserId,
-  tickets,
-  reservations,
+  tickets = [],
+  reservations = [],
   events,
   venues,
   onBack,
@@ -112,6 +119,8 @@ export function MyTicketsPage({
   const [serverTickets, setServerTickets] = useState<Ticket[]>([])
   const [serverLoading, setServerLoading] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  const [actionTicketId, setActionTicketId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   // Hydrate tickets from /api/ticketing/mine. The server-backed list is
   // merged with any client-side (KV) tickets passed in via props so the page
@@ -162,7 +171,7 @@ export function MyTicketsPage({
     // the qrcode module on first demand (keeps it off the main bundle).
     if (!expandedTicketId) return
     if (qrDataUrls[expandedTicketId]) return
-    const ticket = tickets.find(t => t.id === expandedTicketId)
+    const ticket = mergedTickets.find(t => t.id === expandedTicketId)
     if (!ticket?.qrCode) return
     let cancelled = false
     renderQrDataUrl(ticket.qrCode)
@@ -175,7 +184,7 @@ export function MyTicketsPage({
     return () => {
       cancelled = true
     }
-  }, [expandedTicketId, tickets, qrDataUrls])
+  }, [expandedTicketId, mergedTickets, qrDataUrls])
 
   const eventMap = useMemo(() => {
     const map = new Map<string, VenueEvent>()
@@ -231,30 +240,79 @@ export function MyTicketsPage({
   const currentTickets = tab === 'upcoming' ? upcomingTickets : pastTickets
   const currentReservations = tab === 'upcoming' ? upcomingReservations : pastReservations
 
-  const handleRefund = (ticket: Ticket) => {
-    const event = eventMap.get(ticket.eventId)
-    if (!event) return
-
-    const refundReq = requestRefund(ticket, event.startTime, 'User requested refund')
-    if (refundReq.status === 'approved') {
-      const updatedTickets = tickets.map(t =>
-        t.id === ticket.id ? applyRefund(t) : t
+  const handleRefund = async (ticket: Ticket) => {
+    setActionTicketId(ticket.id)
+    setActionError(null)
+    try {
+      const result = await refundTicket({ ticket_id: ticket.id })
+      if (!result.ok) {
+        setActionError(result.error)
+        toast.error(`Refund failed: ${result.error}`)
+        return
+      }
+      setServerTickets(prev =>
+        prev.map(t => (t.id === ticket.id ? { ...t, status: 'refunded', transferable: false } : t)),
       )
-      onTicketsUpdate(updatedTickets)
+      if (onTicketsUpdate && tickets.some(t => t.id === ticket.id)) {
+        onTicketsUpdate(
+          tickets.map(t =>
+            t.id === ticket.id ? { ...t, status: 'refunded', transferable: false } : t,
+          ),
+        )
+      }
+      toast.success('Ticket refunded')
+    } finally {
+      setActionTicketId(null)
     }
   }
 
-  const handleTransfer = (ticket: Ticket) => {
-    if (!transferToUser.trim()) return
+  const handleTransfer = async (ticket: Ticket) => {
+    const recipientId = transferToUser.trim()
+    if (!recipientId) return
 
-    const result = initiateTransfer(ticket, transferToUser.trim(), ticket.price)
-    if (result.success && result.ticket) {
-      const updatedTickets = tickets.map(t =>
-        t.id === ticket.id ? result.ticket! : t
-      )
-      onTicketsUpdate(updatedTickets)
+    setActionTicketId(ticket.id)
+    setActionError(null)
+    try {
+      const result = await initiateTransfer({
+        ticket_id: ticket.id,
+        recipient_user_id: recipientId,
+      })
+      if (!result.ok) {
+        setActionError(result.error)
+        toast.error(`Transfer failed: ${result.error}`)
+        return
+      }
       setShowTransferDialog(null)
       setTransferToUser('')
+      toast.success(`Transfer initiated. Token: ${result.data.transfer_token}`)
+    } finally {
+      setActionTicketId(null)
+    }
+  }
+
+  const handleCancelPendingTicket = async (ticket: Ticket) => {
+    setActionTicketId(ticket.id)
+    setActionError(null)
+    try {
+      let authToken: string | null = null
+      try {
+        const { data } = await supabase.auth.getSession()
+        authToken = data.session?.access_token ?? null
+      } catch {
+        authToken = null
+      }
+      const result = await cancelPurchase(ticket.id, { authToken })
+      if (!result.ok) {
+        setActionError(result.error)
+        toast.error(`Cancel failed: ${result.error}`)
+        return
+      }
+      setServerTickets(prev =>
+        prev.map(t => (t.id === ticket.id ? { ...t, status: 'refunded', transferable: false } : t)),
+      )
+      toast.success('Pending ticket cancelled')
+    } finally {
+      setActionTicketId(null)
     }
   }
 
@@ -262,7 +320,7 @@ export function MyTicketsPage({
     const updated = reservations.map(r =>
       r.id === reservation.id ? cancelReservation(r) : r
     )
-    onReservationsUpdate(updated)
+    onReservationsUpdate?.(updated)
   }
 
   return (
@@ -425,9 +483,10 @@ export function MyTicketsPage({
                                     variant="outline"
                                     size="sm"
                                     className="flex-1"
+                                    disabled={actionTicketId === ticket.id}
                                     onClick={(e) => {
                                       e.stopPropagation()
-                                      handleRefund(ticket)
+                                      void handleRefund(ticket)
                                     }}
                                   >
                                     <ArrowCounterClockwise size={16} className="mr-2" />
@@ -482,8 +541,8 @@ export function MyTicketsPage({
                           />
                           <Button
                             size="sm"
-                            onClick={() => handleTransfer(ticket)}
-                            disabled={!transferToUser.trim()}
+                            onClick={() => void handleTransfer(ticket)}
+                            disabled={!transferToUser.trim() || actionTicketId === ticket.id}
                           >
                             Confirm Transfer
                           </Button>
@@ -612,9 +671,19 @@ export function MyTicketsPage({
                         checkout, this will update in a moment.
                       </p>
                     </div>
-                    <Badge variant="outline" className="text-xs border-primary/40 text-primary">
-                      Pending
-                    </Badge>
+                    <div className="flex flex-col items-end gap-2 shrink-0 ml-3">
+                      <Badge variant="outline" className="text-xs border-primary/40 text-primary">
+                        Pending
+                      </Badge>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={actionTicketId === t.id}
+                        onClick={() => void handleCancelPendingTicket(t)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
                 </Card>
               )
@@ -628,6 +697,14 @@ export function MyTicketsPage({
             <p className="text-sm text-muted-foreground" role="status">
               Loading your tickets…
             </p>
+          </div>
+        )}
+        {actionError && (
+          <div
+            className="rounded-md bg-red-500/10 border border-red-500/30 p-3 text-red-400 text-xs"
+            role="alert"
+          >
+            {actionError}
           </div>
         )}
         {serverError && (
