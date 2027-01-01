@@ -27,8 +27,7 @@ import { unreadYouBadgeCount } from '@/lib/in-app-notify'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import { initializeSeededHashtags, applyHashtagDecay } from '@/lib/seeded-hashtags'
 import { calculateScoreVelocity, TRENDING_THRESHOLDS } from '@/lib/venue-trending'
-import { fetchEventsFromApi, syncQueuedPulseToApi } from '@/lib/server-api'
-import { getPendingCount, isOnline, processQueue, registerConnectivityListeners } from '@/lib/offline-queue'
+import { fetchEventsFromApi } from '@/lib/server-api'
 import { listCatalogEvents } from '@/lib/data/events'
 import { catalogEventsToVenueEvents } from '@/lib/events-tonight'
 import { fetchPulsesFromSupabase } from '@/lib/supabase-api'
@@ -56,6 +55,19 @@ import {
 import { fetchProfilesByIds } from '@/lib/auth-profile'
 import { FollowData, hasSupabaseEnv, PulseData, USE_SUPABASE_BACKEND, VenueFollowData } from '@/lib/data'
 import { mapPulseReportsToContentReports, mergeInboxReports } from '@/lib/owner-inbox'
+import { queryClient } from '@/lib/query-client'
+import {
+  getQueue,
+  isOnline,
+  registerConnectivityListeners,
+  subscribeOfflineQueueChanges,
+} from '@/lib/offline-queue'
+import {
+  drainOfflineQueues,
+  getCombinedPendingCount,
+  hasActiveSupabaseSession,
+  queuedPulseToPulse,
+} from '@/lib/offline-sync'
 
 export type SubPage =
   | 'events'
@@ -247,24 +259,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [integrationVenue, setIntegrationVenue] = useState<Venue | null>(null)
   const [simulatedLocation, setSimulatedLocation] = useState<{ lat: number; lng: number } | null>(null)
   const [locationPermissionDenied, setLocationPermissionDenied] = useState(false)
-  const [queuedPulseCount, setQueuedPulseCount] = useState(() => getPendingCount())
-
-  useEffect(() => {
-    const replay = () => {
-      if (!isOnline() || getPendingCount() === 0) {
-        setQueuedPulseCount(getPendingCount())
-        return
-      }
-      void processQueue(syncQueuedPulseToApi).then(() => {
-        setQueuedPulseCount(getPendingCount())
-      })
-    }
-
-    replay()
-    return registerConnectivityListeners(replay, () => {
-      setQueuedPulseCount(getPendingCount())
-    })
-  }, [])
+  const [queuedPulseCount, setQueuedPulseCount] = useState(() => getCombinedPendingCount())
 
   const integrationsEnabled = isFeatureEnabled('integrations')
   const socialDashboardEnabled = isFeatureEnabled('socialDashboard')
@@ -424,8 +419,81 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [cityCatalog, coastCity.key, hasFetchedCityCatalog, launchedMarkets, setVenues])
 
   useEffect(() => {
-    if (Array.isArray(serverPulses)) setPulses(serverPulses)
-  }, [serverPulses, setPulses])
+    if (!Array.isArray(serverPulses)) return
+    const queuedPending = getQueue()
+      .filter((item) => item.status === 'pending' || item.status === 'failed' || item.status === 'syncing')
+      .map((item) => ({ ...queuedPulseToPulse(item, currentUser?.id), isPending: true }))
+      .filter((queued) => !serverPulses.some((serverPulse) => serverPulse.id === queued.id))
+    setPulses(queuedPending.length > 0 ? [...queuedPending, ...serverPulses] : serverPulses)
+  }, [currentUser?.id, serverPulses, setPulses])
+
+  const syncQueuedCount = useCallback(() => {
+    setQueuedPulseCount(getCombinedPendingCount())
+  }, [])
+
+  useEffect(() => {
+    syncQueuedCount()
+    const unsubscribe = subscribeOfflineQueueChanges(syncQueuedCount)
+    const handleStorage = () => syncQueuedCount()
+    window.addEventListener('storage', handleStorage)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [syncQueuedCount])
+
+  const sessionRef = useRef(session)
+  sessionRef.current = session
+  const currentUserIdRef = useRef(currentUser?.id)
+  currentUserIdRef.current = currentUser?.id
+
+  const triggerOfflineDrain = useCallback(async () => {
+    const activeSession = sessionRef.current
+    if (!isOnline() || !hasActiveSupabaseSession(activeSession)) return
+    if (getCombinedPendingCount() === 0) return
+
+    const result = await drainOfflineQueues({
+      session: activeSession,
+      userId: currentUserIdRef.current,
+      onPulseSynced: (pulseId) => {
+        setPulses((current) => {
+          if (!current) return []
+          return current.map((p) => (p.id === pulseId ? { ...p, isPending: false, uploadError: false } : p))
+        })
+        queryClient.setQueryData(['pulses'], (current: Pulse[] | undefined) => {
+          if (!current) return []
+          return current.map((p) => (p.id === pulseId ? { ...p, isPending: false, uploadError: false } : p))
+        })
+      },
+    })
+
+    syncQueuedCount()
+
+    if (result.totalSynced > 0) {
+      toast.success(
+        `Synced ${result.totalSynced} queued ${result.totalSynced === 1 ? 'post' : 'posts'}`,
+        { description: 'Your offline submissions are now live.' },
+      )
+    }
+  }, [syncQueuedCount])
+
+  useEffect(() => {
+    const cleanup = registerConnectivityListeners(
+      () => {
+        void triggerOfflineDrain()
+      },
+      () => {
+        syncQueuedCount()
+      },
+    )
+    return cleanup
+  }, [syncQueuedCount, triggerOfflineDrain])
+
+  useEffect(() => {
+    if (hasActiveSupabaseSession(session) && isOnline()) {
+      void triggerOfflineDrain()
+    }
+  }, [session, triggerOfflineDrain])
 
   useEffect(() => {
     if (!selectedVenue || !venues) return
