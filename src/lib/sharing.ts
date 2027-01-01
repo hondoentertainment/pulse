@@ -17,6 +17,9 @@ export interface ShareCard {
   energyColor: string
   score: number
   url: string
+  contentType?: 'venue' | 'pulse' | 'invite'
+  venueId?: string
+  pulseId?: string
 }
 
 export interface ReferralInvite {
@@ -146,6 +149,8 @@ export function generateVenueShareCard(venue: Venue, rating?:{score:number|null;
     energyColor: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
     score: score??0,
     url: getVenueSharePreviewUrl(venue.id),
+    contentType: 'venue',
+    venueId: venue.id,
   }
 }
 
@@ -162,6 +167,9 @@ export function generatePulseShareCard(pulse: Pulse, venue: Venue, username: str
     energyColor: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
     score: venue.pulseScore,
     url: getVenueSharePreviewUrl(venue.id),
+    contentType: 'pulse',
+    venueId: venue.id,
+    pulseId: pulse.id,
   }
 }
 
@@ -176,6 +184,8 @@ export function generateJustReviewedShareCard(venue: Venue, caption: string): Sh
     energyColor: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
     score: venue.pulseScore,
     url: getVenueSharePreviewUrl(venue.id),
+    contentType: 'venue',
+    venueId: venue.id,
   }
 }
 

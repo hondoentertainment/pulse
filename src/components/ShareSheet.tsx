@@ -7,6 +7,7 @@ import {
 import type { ShareCard } from '@/lib/sharing'
 import { buildNativeShareData, buildClipboardShareText } from '@/lib/sharing'
 import { Platform, isNative } from '@/lib/platform'
+import { trackFunnel } from '@/lib/funnel-events'
 import { toast } from 'sonner'
 
 interface ShareSheetProps {
@@ -20,27 +21,42 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
 
   if (!card) return null
 
+  const emitShareCompleted = (method: 'native' | 'clipboard') => {
+    trackFunnel('share_completed', {
+      method,
+      contentType: card.contentType ?? 'venue',
+      ...(card.venueId ? { venueId: card.venueId } : {}),
+      ...(card.pulseId ? { pulseId: card.pulseId } : {}),
+    })
+  }
+
   const handleNativeShare = async () => {
     const payload = buildNativeShareData(card)
     if (isNative()) {
       const ok = await Platform.share(payload)
-      if (!ok) handleCopyLink()
+      if (ok) {
+        emitShareCompleted('native')
+      } else {
+        await handleCopyLink()
+      }
       return
     }
     if (navigator.share) {
       try {
         await navigator.share(payload)
+        emitShareCompleted('native')
       } catch {
         // User cancelled
       }
     } else {
-      handleCopyLink()
+      await handleCopyLink()
     }
   }
 
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(buildClipboardShareText(card))
+      emitShareCompleted('clipboard')
       setCopied(true)
       toast.success('Link copied!')
       setTimeout(() => setCopied(false), 2000)
