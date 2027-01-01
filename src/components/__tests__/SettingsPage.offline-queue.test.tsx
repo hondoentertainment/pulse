@@ -102,6 +102,6 @@ describe('SettingsPage offline queue panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Clear Queue/i }))
     expect(getCombinedPendingCount()).toBe(0)
-    expect(screen.getByText('0 pending')).toBeInTheDocument()
+    expect(screen.queryByText('Offline Queue')).not.toBeInTheDocument()
   })
 })

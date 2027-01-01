@@ -145,12 +145,13 @@ describe('I’m-here notify decision', () => {
 })
 
 describe('Meta glasses companion copy', () => {
-  it('explains phone mirroring without a glasses SDK or another city', () => {
+  it('explains phone mirroring in plain language without a glasses SDK or Seattle-only claim', () => {
     const text = `${META_GLASSES_COMPANION_COPY.title} ${META_GLASSES_COMPANION_COPY.body} ${META_GLASSES_COMPANION_COPY.quietHoursNote}`
     expect(text).toMatch(/Meta AI/)
-    expect(text).toMatch(/Seattle-only/)
     expect(text).toMatch(/Install Pulse/)
     expect(text).toMatch(/I’m here/)
+    expect(text).not.toMatch(/Seattle/i)
+    expect(text).not.toMatch(/Web Push/i)
     expect(text).not.toMatch(/Signal/)
     expect(text).not.toMatch(/Wearables SDK/)
   })

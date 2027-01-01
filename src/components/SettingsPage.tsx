@@ -10,7 +10,7 @@ import { useNotificationSettings } from '@/hooks/use-notification-settings'
 import {
   ArrowLeft, Bell, Eye, EyeSlash, Ruler, Shield, Palette,
   Export, Trash, UsersFour, TrendUp, Sparkle, EnvelopeSimple, Info, WifiSlash,
-  Translate, DownloadSimple, Eyeglasses, MapPin, Flag,
+  DownloadSimple, Eyeglasses, MapPin, Flag,
 } from '@phosphor-icons/react'
 import { US_CITY_LOCATIONS } from '@/lib/us-venues'
 import { toast } from 'sonner'
@@ -21,15 +21,14 @@ import {
   getCombinedQueueRetryInfo,
   getCombinedQueueSyncStatus,
 } from '@/lib/offline-sync'
-import { getAvailableLocales, getLocale, setLocale, type Locale } from '@/lib/i18n'
 import { getHighContrastMode, setHighContrastMode, type HighContrastMode, prefersReducedMotion } from '@/lib/accessibility'
 import { getInstallState, showInstallPrompt, listenForInstallPrompt } from '@/lib/pwa'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import { useState, useEffect } from 'react'
 import { listMyPulseReports, type PulseReportRow } from '@/lib/data/pulses'
 import { USE_SUPABASE_BACKEND } from '@/lib/data'
+import { hasSupabaseConfig } from '@/lib/supabase'
 import { META_GLASSES_COMPANION_COPY } from '@/lib/meta-glasses-companion'
-import { describeVenueSurgePushStub } from '@/lib/venue-surge-watch'
 import { readQuietHours, writeQuietHours, type QuietHours } from '@/lib/surge-prefs'
 import { saveQuietHoursOnServer } from '@/lib/data/surge-prefs'
 import { motion } from 'framer-motion'
@@ -48,12 +47,12 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
   const [offlineCount, setOfflineCount] = useState(() => getCombinedPendingCount())
   const [queueSyncStatus, setQueueSyncStatus] = useState(() => getCombinedQueueSyncStatus())
   const [queueRetryInfo, setQueueRetryInfo] = useState(() => getCombinedQueueRetryInfo())
-  const [currentLocale, setCurrentLocale] = useState<Locale>(getLocale())
   const [contrastMode, setContrastMode] = useState<HighContrastMode>(getHighContrastMode())
   const [canInstallPwa, setCanInstallPwa] = useState(false)
   const [myReports, setMyReports] = useState<PulseReportRow[]>([])
   const installState = getInstallState()
-  const surgeStub = describeVenueSurgePushStub()
+  const showCitySimulator = import.meta.env.DEV && !hasSupabaseConfig && Boolean(onCityChange)
+  const showOfflineQueue = offlineCount > 0 || queueRetryInfo.failedCount > 0
 
   useEffect(() => {
     return listenForInstallPrompt(() => setCanInstallPwa(true))
@@ -236,7 +235,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             </div>
             {!USE_SUPABASE_BACKEND ? (
               <p className="text-xs text-muted-foreground">
-                Sign in with Supabase to list reports you filed. They persist in pulse_reports.
+                Sign in to view the reports you have submitted.
               </p>
             ) : myReports.length === 0 ? (
               <p className="text-xs text-muted-foreground">You have not reported any live reviews yet.</p>
@@ -252,9 +251,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             )}
             <SurgeQuietHoursFields />
             <p className="text-[11px] text-muted-foreground">
-              Followed-venue Electric alerts use Web Push when Vercel already has VAPID keys.
-              Missing keys stay a no-op. Mute a venue from its page. Signal Web Push is not restored.
-              Local watch list: {surgeStub.storageKey}.
+              You can mute alerts for any venue directly from its venue page.
             </p>
           </Card>
         </motion.div>
@@ -372,8 +369,8 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
           </Card>
         </motion.div>
 
-        {/* City */}
-        {onCityChange && (
+        {/* City (dev-only without Supabase config) */}
+        {showCitySimulator && onCityChange && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.11 }}>
             <Card className="p-4 space-y-3">
               <div className="flex items-center gap-2">
@@ -400,38 +397,6 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             </Card>
           </motion.div>
         )}
-
-        {/* Language */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <Translate size={18} weight="fill" className="text-primary" />
-              <Label className="font-bold">Language</Label>
-              <Badge variant="outline" className="text-xs">
-                {getAvailableLocales().find(l => l.code === currentLocale)?.name || 'English'}
-              </Badge>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {getAvailableLocales().map(locale => (
-                <button
-                  key={locale.code}
-                  onClick={() => {
-                    setLocale(locale.code)
-                    setCurrentLocale(locale.code)
-                    toast.success(`Language set to ${locale.name}`)
-                  }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                    currentLocale === locale.code
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-secondary text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {locale.name}
-                </button>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
 
         {/* Accessibility */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.13 }}>
@@ -534,36 +499,40 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
         )}
 
         {/* Offline Queue */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-          <Card className="p-4 space-y-3 border-yellow-500/30">
-            <div className="flex items-center gap-2">
-              <WifiSlash size={18} weight="fill" className="text-yellow-500" />
-              <Label className="font-bold">Offline Queue</Label>
-              <Badge variant="outline" className="text-xs text-yellow-500 border-yellow-500/30">
-                {offlineCount} pending
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Pulses queued while offline will sync when you're back online.
-            </p>
-            {queueRetryInfo.failedCount > 0 && queueRetryInfo.nextRetryInMs !== null && (
+        {showOfflineQueue && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+            <Card className="p-4 space-y-3 border-yellow-500/30">
+              <div className="flex items-center gap-2">
+                <WifiSlash size={18} weight="fill" className="text-yellow-500" />
+                <Label className="font-bold">Offline Queue</Label>
+                <Badge variant="outline" className="text-xs text-yellow-500 border-yellow-500/30">
+                  {offlineCount} pending
+                </Badge>
+              </div>
               <p className="text-xs text-muted-foreground">
-                Next retry ETA: {Math.ceil(queueRetryInfo.nextRetryInMs / 1000)}s ({queueRetryInfo.failedCount} failed item{queueRetryInfo.failedCount > 1 ? 's' : ''})
+                Pulses queued while offline will sync when you're back online.
               </p>
-            )}
-            <div className="text-xs text-muted-foreground space-y-1">
-              <p>Last sync attempt: {queueSyncStatus.lastAttemptAt ? new Date(queueSyncStatus.lastAttemptAt).toLocaleTimeString() : 'Never'}</p>
-              <p>Last result: {queueSyncStatus.lastSyncedCount} synced, {queueSyncStatus.lastFailedCount} failed</p>
-              {queueSyncStatus.lastBatchDurationMs !== undefined && (
-                <p>Batch duration: {queueSyncStatus.lastBatchDurationMs}ms</p>
+              {queueRetryInfo.failedCount > 0 && queueRetryInfo.nextRetryInMs !== null && (
+                <p className="text-xs text-muted-foreground">
+                  Next retry ETA: {Math.ceil(queueRetryInfo.nextRetryInMs / 1000)}s ({queueRetryInfo.failedCount} failed item{queueRetryInfo.failedCount > 1 ? 's' : ''})
+                </p>
               )}
-            </div>
-            <Button size="sm" variant="outline" onClick={handleClearOfflineQueue}>
-              <Trash size={14} className="mr-1" />
-              Clear Queue
-            </Button>
-          </Card>
-        </motion.div>
+              {import.meta.env.DEV && (
+                <div className="text-xs text-muted-foreground space-y-1">
+                  <p>Last sync attempt: {queueSyncStatus.lastAttemptAt ? new Date(queueSyncStatus.lastAttemptAt).toLocaleTimeString() : 'Never'}</p>
+                  <p>Last result: {queueSyncStatus.lastSyncedCount} synced, {queueSyncStatus.lastFailedCount} failed</p>
+                  {queueSyncStatus.lastBatchDurationMs !== undefined && (
+                    <p>Batch duration: {queueSyncStatus.lastBatchDurationMs}ms</p>
+                  )}
+                </div>
+              )}
+              <Button size="sm" variant="outline" onClick={handleClearOfflineQueue}>
+                <Trash size={14} className="mr-1" />
+                Clear Queue
+              </Button>
+            </Card>
+          </motion.div>
+        )}
 
         {/* Data & Account */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
@@ -610,7 +579,7 @@ function SurgeQuietHoursFields() {
     void saveQuietHoursOnServer(next).then((ok) => {
       if (!ok) {
         toast.message('Quiet hours saved on this device', {
-          description: 'They apply to Web Push after a subscription exists and the quiet-hours columns are applied. Missing VAPID keys stay a no-op.',
+          description: 'Quiet hours will pause venue surge alerts once notifications are enabled.',
         })
       }
     })
@@ -618,7 +587,7 @@ function SurgeQuietHoursFields() {
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-foreground">Surge quiet hours (Seattle)</p>
+      <p className="text-xs font-medium text-foreground">Surge quiet hours</p>
       <p className="text-[11px] text-muted-foreground">
         Local hours 0–23. Leave both empty for none. 22 to 7 is overnight. {META_GLASSES_COMPANION_COPY.quietHoursNote}
       </p>

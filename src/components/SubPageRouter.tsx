@@ -4,6 +4,7 @@ import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { hasSupabaseConfig } from '@/lib/supabase'
 
 const AchievementsPage = lazy(() => import('@/components/AchievementsPage').then(m => ({ default: m.AchievementsPage })))
 const EventsPage = lazy(() => import('@/components/EventsPage').then(m => ({ default: m.EventsPage })))
@@ -89,7 +90,16 @@ export function SubPageRouter() {
     settings: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <SettingsPage currentUser={currentUser} onBack={() => navigate('/profile')} onUpdateUser={updateProfile} onCityChange={(loc) => { setSimulatedLocation(loc); toast.success('Location updated') }} />
+          <SettingsPage
+            currentUser={currentUser}
+            onBack={() => navigate('/profile')}
+            onUpdateUser={updateProfile}
+            onCityChange={
+              import.meta.env.DEV && !hasSupabaseConfig
+                ? (loc) => { setSimulatedLocation(loc); toast.success('Location updated') }
+                : undefined
+            }
+          />
         </Suspense>
       </>
     ),
