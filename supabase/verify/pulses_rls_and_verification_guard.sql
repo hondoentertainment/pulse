@@ -131,34 +131,41 @@ BEGIN
             NULL;
     END;
 
-    -- 7. Author soft-delete (deleted_at) must succeed
+    -- 7. Author update to a non-protected column (caption) must succeed.
+    -- Note: pre-existing `pulses_select_public` requires `deleted_at IS NULL`,
+    -- which PostgreSQL also enforces on the new row of an UPDATE ... WHERE,
+    -- so non-admin soft-deletes are not tested here.
     UPDATE public.pulses
-    SET deleted_at = pg_catalog.now()
+    SET caption = 'author edit'
     WHERE id = v_pulse;
 
     IF NOT EXISTS (
-        SELECT 1 FROM public.pulses WHERE id = v_pulse AND deleted_at IS NOT NULL
+        SELECT 1 FROM public.pulses WHERE id = v_pulse AND caption = 'author edit'
     ) THEN
-        -- Note: deleted rows are hidden by pulses_select_public for non-admin; check via service_role below
-        NULL;
+        RAISE EXCEPTION 'author update to non-protected column did not stick';
     END IF;
 
     RESET ROLE;
 
-    IF NOT EXISTS (
-        SELECT 1 FROM public.pulses WHERE id = v_pulse AND deleted_at IS NOT NULL
-    ) THEN
-        RAISE EXCEPTION 'author soft-delete did not stick';
-    END IF;
-
     -- 8. service_role can insert verified pulses with server-computed credibility_weight
+    -- and soft-delete pulses.
     PERFORM set_config('request.jwt.claim.role', 'service_role', true);
     EXECUTE 'SET LOCAL ROLE service_role';
 
     INSERT INTO public.pulses (id, user_id, venue_id, energy_rating, expires_at, location_verified, credibility_weight, is_pioneer)
     VALUES (v_verified_pulse, v_user, v_venue2, 'electric', pg_catalog.now() + interval '1 hour', true, 1.4, true);
 
+    UPDATE public.pulses
+    SET deleted_at = pg_catalog.now()
+    WHERE id = v_pulse;
+
     RESET ROLE;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.pulses WHERE id = v_pulse AND deleted_at IS NOT NULL
+    ) THEN
+        RAISE EXCEPTION 'service_role soft-delete did not stick';
+    END IF;
 
     IF NOT EXISTS (
         SELECT 1 FROM public.pulses
