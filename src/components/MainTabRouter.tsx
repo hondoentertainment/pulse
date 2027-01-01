@@ -10,6 +10,7 @@ import { MapHomeSkeleton } from './MapHomeSkeleton'
 import { prefersReducedMotion } from '@/lib/accessibility'
 import { muteLaunchQuiet } from '@/lib/launch-quiet-mute'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
+import { useOperatorAccess } from '@/hooks/use-operator-access'
 import {
   findImHereVenue,
   parseHereVenueId,
@@ -74,6 +75,9 @@ export function MainTabRouter() {
   const navigate = useNavigate()
   const location = useLocation()
   const { session, isPlaceholder } = useSupabaseAuth()
+  const { canModerate, hasVerifiedVenueClaim } = useOperatorAccess({
+    checkClaims: activeTab === 'profile',
+  })
   const hereVenueId = parseHereVenueId(location.search)
   const handleVenueClick = useCallback(
     (venue: Venue) => {
@@ -215,10 +219,18 @@ export function MainTabRouter() {
                 setShowAdminDashboard(true)
               }}
               onOpenSettings={() => navigateToSubPage('settings')}
-              onOpenOwnerDashboard={() => {
-                navigateToSubPage('owner-dashboard')
-              }}
-              onOpenModerationQueue={() => navigateToSubPage('moderation')}
+              onOpenOwnerDashboard={
+                hasVerifiedVenueClaim
+                  ? () => {
+                      navigateToSubPage('owner-dashboard')
+                    }
+                  : undefined
+              }
+              onOpenModerationQueue={
+                canModerate
+                  ? () => navigateToSubPage('moderation')
+                  : undefined
+              }
             />
           </motion.div>
         )}

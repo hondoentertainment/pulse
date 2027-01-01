@@ -2,7 +2,9 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { useAppState } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { useNavigate } from 'react-router-dom'
+import { useOperatorAccess } from '@/hooks/use-operator-access'
+import { deriveSubPage, useRouteNavigation } from '@/hooks/use-route-navigation'
+import { CaretLeft, Plugs, ShieldCheck } from '@phosphor-icons/react'
 import { toast } from 'sonner'
 
 const AchievementsPage = lazy(() => import('@/components/AchievementsPage').then(m => ({ default: m.AchievementsPage })))
@@ -23,9 +25,10 @@ const pageFallback = <div className="min-h-screen bg-background flex items-cente
 
 export function SubPageRouter() {
   const state = useAppState()
-  const navigate=useNavigate()
+  const { navigate, navigateBack, location } = useRouteNavigation()
   const { handleEventsUpdate } = useAppHandlers()
   const { updateProfile } = useSupabaseAuth()
+  const { canModerate, isLoading: authLoading } = useOperatorAccess({ checkClaims: false })
   const {
     subPage, setSubPage,
     currentUser, moderatedPulses, venues, visibleVenues, crews, crewCheckIns,
@@ -36,8 +39,10 @@ export function SubPageRouter() {
     setContentReports,
   } = state
 
-  if (!subPage || !currentUser || !venues) return null
+  const activeSubPage = subPage ?? deriveSubPage(location.pathname)
+  if (!activeSubPage || !currentUser || !venues) return null
 
+  const handleBack = () => navigateBack('/discover')
   const catalogVenues = visibleVenues.length > 0 ? visibleVenues : venues
   const people = Array.from(
     new Map((pulsesWithUsers || []).map((pulse) => [pulse.user.id, pulse.user])).values(),
@@ -47,63 +52,100 @@ export function SubPageRouter() {
     achievements: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <AchievementsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} crews={crews || []} onBack={() => navigate('/profile')} />
+          <AchievementsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} crews={crews || []} onBack={handleBack} />
         </Suspense>
       </>
     ),
     events: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <EventsPage venues={catalogVenues} events={events || []} currentUserId={currentUser.id} onBack={() => navigate('/profile')} onEventUpdate={handleEventsUpdate} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
+          <EventsPage venues={catalogVenues} events={events || []} currentUserId={currentUser.id} onBack={handleBack} onEventUpdate={handleEventsUpdate} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
         </Suspense>
       </>
     ),
     crews: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <CrewPage currentUser={currentUser} allUsers={people} crews={crews || []} crewCheckIns={crewCheckIns || []} venues={catalogVenues} onBack={() => navigate('/profile')} onCrewsUpdate={setCrews} onCheckInsUpdate={setCrewCheckIns} />
+          <CrewPage currentUser={currentUser} allUsers={people} crews={crews || []} crewCheckIns={crewCheckIns || []} venues={catalogVenues} onBack={handleBack} onCrewsUpdate={setCrews} onCheckInsUpdate={setCrewCheckIns} />
         </Suspense>
       </>
     ),
     insights: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <InsightsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} onBack={() => navigate('/profile')} />
+          <InsightsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} onBack={handleBack} />
         </Suspense>
       </>
     ),
     neighborhoods: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <NeighborhoodView venues={catalogVenues} pulses={moderatedPulses} onBack={() => navigate('/profile')} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
+          <NeighborhoodView venues={catalogVenues} pulses={moderatedPulses} onBack={handleBack} onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }} />
         </Suspense>
       </>
     ),
     playlists: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <PlaylistsPage currentUser={currentUser} playlists={playlists || []} pulses={pulses || []} venues={venues} onBack={() => navigate('/profile')} onPlaylistsUpdate={setPlaylists} />
+          <PlaylistsPage currentUser={currentUser} playlists={playlists || []} pulses={pulses || []} venues={venues} onBack={handleBack} onPlaylistsUpdate={setPlaylists} />
         </Suspense>
       </>
     ),
     settings: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <SettingsPage currentUser={currentUser} onBack={() => navigate('/profile')} onUpdateUser={updateProfile} onCityChange={(loc) => { setSimulatedLocation(loc); toast.success('Location updated') }} />
+          <SettingsPage currentUser={currentUser} onBack={handleBack} onUpdateUser={updateProfile} onCityChange={(loc) => { setSimulatedLocation(loc); toast.success('Location updated') }} />
         </Suspense>
       </>
     ),
-    moderation: () => (
-      <>
-        <Suspense fallback={pageFallback}>
-          <ModerationQueuePage reports={contentReports || []} onBack={() => navigate('/profile')} onUpdateReports={setContentReports} />
-        </Suspense>
-      </>
-    ),
+    moderation: () => {
+      if (authLoading) return pageFallback
+      if (!canModerate) {
+        return (
+          <div className="min-h-screen bg-background pb-20">
+            <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-lg">
+              <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+                <button type="button" onClick={handleBack} className="-ml-2 rounded-lg p-2 hover:bg-muted" aria-label="Back">
+                  <CaretLeft size={24} />
+                </button>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck size={24} weight="fill" className="text-primary" />
+                  <h1 className="text-xl font-bold">Moderation Queue</h1>
+                </div>
+              </div>
+            </div>
+            <div className="mx-auto max-w-2xl px-4 py-10">
+              <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
+                <div className="space-y-1.5">
+                  <h2 className="text-base font-semibold">Moderator access required</h2>
+                  <p className="text-sm text-muted-foreground">
+                    This queue is reserved for authorized Pulse moderators. You can continue exploring venues and events from Discover.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/discover')}
+                  className="inline-flex items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  Back to Discover
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
+      return (
+        <>
+          <Suspense fallback={pageFallback}>
+            <ModerationQueuePage reports={contentReports || []} onBack={handleBack} onUpdateReports={setContentReports} />
+          </Suspense>
+        </>
+      )
+    },
     'owner-dashboard': () => (
       <>
         <Suspense fallback={pageFallback}>
-          <OwnerDashboardPage currentUser={currentUser} venues={catalogVenues} pulses={pulses || []} onBack={() => navigate('/profile')} />
+          <OwnerDashboardPage currentUser={currentUser} venues={catalogVenues} pulses={pulses || []} onBack={handleBack} />
         </Suspense>
       </>
     ),
@@ -117,7 +159,7 @@ export function SubPageRouter() {
             pulses={pulses || []}
             crews={crews || []}
             userLocation={userLocation}
-            onBack={() => navigate('/profile')}
+            onBack={handleBack}
             onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }}
           />
         </Suspense>
@@ -131,7 +173,7 @@ export function SubPageRouter() {
             pulses={pulses || []}
             followedVenueIds={followedVenues.map((venue) => venue.id)}
             venues={catalogVenues}
-            onBack={() => navigate('/profile')}
+            onBack={handleBack}
           />
         </Suspense>
       </>
@@ -139,22 +181,74 @@ export function SubPageRouter() {
     'my-tickets': () => (
       <>
         <Suspense fallback={pageFallback}>
-          <ParkedTicketsPage onBack={() => navigate('/profile')} />
+          <ParkedTicketsPage onBack={handleBack} />
         </Suspense>
       </>
     ),
     integrations: () => {
-      if (!integrationVenue || !integrationsEnabled) return null
+      if (!integrationVenue || !integrationsEnabled) {
+        return (
+          <div className="min-h-screen bg-background pb-20">
+            <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-lg">
+              <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+                <button type="button" onClick={handleBack} className="-ml-2 rounded-lg p-2 hover:bg-muted" aria-label="Back">
+                  <CaretLeft size={24} />
+                </button>
+                <div className="flex items-center gap-2">
+                  <Plugs size={24} weight="fill" className="text-primary" />
+                  <h1 className="text-xl font-bold">Venue Integrations</h1>
+                </div>
+              </div>
+            </div>
+            <div className="mx-auto max-w-2xl px-4 py-10">
+              <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
+                <div className="space-y-1.5">
+                  <h2 className="text-base font-semibold">Select a venue first</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {!integrationsEnabled
+                      ? 'Venue integrations are currently unavailable. Return to Discover to browse active venues.'
+                      : 'Venue integrations require an active venue selection. Open a venue page first to view rideshare, music, and reservation links.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/discover')}
+                  className="inline-flex items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  Explore Venues
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
       return (
         <>
           <Suspense fallback={pageFallback}>
-            <IntegrationHub venue={integrationVenue} userLocation={userLocation} venues={venues} currentUser={currentUser} pulses={pulses || []} onBack={() => { setSubPage(null); setIntegrationVenue(null) }} onVenueClick={(venue) => { setSubPage(null); setIntegrationVenue(null); setSelectedVenue(venue) }} />
+            <IntegrationHub
+              venue={integrationVenue}
+              userLocation={userLocation}
+              venues={venues}
+              currentUser={currentUser}
+              pulses={pulses || []}
+              onBack={() => {
+                setSubPage(null)
+                setIntegrationVenue(null)
+                handleBack()
+              }}
+              onVenueClick={(venue) => {
+                setSubPage(null)
+                setIntegrationVenue(null)
+                setSelectedVenue(venue)
+                navigate('/venue/' + venue.id)
+              }}
+            />
           </Suspense>
         </>
       )
     },
   }
 
-  const render = config[subPage]
+  const render = config[activeSubPage]
   return render ? render() : null
 }

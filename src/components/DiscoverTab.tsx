@@ -8,11 +8,8 @@ import { EventCard } from '@/components/EventCard'
 import { PredictiveSurgePanel } from '@/components/PredictiveSurgePanel'
 import { RightNowSection } from '@/components/RightNowSection'
 import { Separator } from '@/components/ui/separator'
-import { Compass, CalendarBlank, UsersThree, Trophy, ChartBar, MapTrifold, MusicNotes, GearSix, Lightning, Ticket, Sparkle } from '@phosphor-icons/react'
+import { Compass, CalendarBlank, UsersThree, Trophy, ChartBar, MapTrifold, MusicNotes, GearSix, Lightning, Sparkle } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
-import MoodSelector from '@/components/MoodSelector'
-import type { MoodType } from '@/lib/personalization-engine'
-import { useState } from 'react'
 
 interface DiscoverTabProps {
   venues: Venue[]
@@ -26,7 +23,7 @@ interface DiscoverTabProps {
   onVenueClick: (venue: Venue) => void
   onStoryClick: (stories: PulseStory[], index: number) => void
   onAddFriend: (userId: string) => void
-  onNavigate: (page: 'events' | 'crews' | 'achievements' | 'insights' | 'neighborhoods' | 'playlists' | 'settings' | 'integrations' | 'challenges' | 'my-tickets' | 'night-planner') => void
+  onNavigate: (page: 'events' | 'crews' | 'achievements' | 'insights' | 'neighborhoods' | 'playlists' | 'settings' | 'integrations' | 'challenges' | 'night-planner') => void
   isFollowed: (venueId: string) => boolean
   onToggleFollow: (venueId: string) => void
 }
@@ -47,7 +44,6 @@ export function DiscoverTab({
   isFollowed,
   onToggleFollow,
 }: DiscoverTabProps) {
-  const [selectedMood, setSelectedMood] = useState<MoodType | null>(null)
   const activeStories = getActiveStories(stories)
   const upcomingEvents = getEventsSoon(events, 12).slice(0, 3)
   const suggestions = getPeopleYouMayKnow(currentUser, allUsers, pulses).slice(0, 5)
@@ -101,12 +97,6 @@ export function DiscoverTab({
         pulses={pulses}
         events={events}
         onVenueClick={onVenueClick}
-      />
-
-      {/* Phase 4: Mood Selector */}
-      <MoodSelector
-        onMoodSelect={setSelectedMood}
-        selectedMood={selectedMood}
       />
 
       <Separator />
@@ -174,14 +164,6 @@ export function DiscoverTab({
           onClick={() => onNavigate('challenges')}
         />
         <QuickAction
-          icon={<Ticket size={24} weight="fill" />}
-          label="My Tickets"
-          sublabel="Not in this release"
-          color="from-primary/14 to-card"
-          borderColor="border-primary/20"
-          onClick={() => onNavigate('my-tickets')}
-        />
-        <QuickAction
           icon={<GearSix size={24} weight="fill" />}
           label="Settings"
           sublabel="Language, privacy & more"
@@ -222,7 +204,7 @@ export function DiscoverTab({
                   event={event}
                   venueName={venue?.name || 'Unknown'}
                   currentUserId={currentUser.id}
-                  onRSVP={() => {}}
+                  onPreviewClick={() => onNavigate('events')}
                 />
               )
             })}
