@@ -230,15 +230,22 @@ export function AppRoutes() {
   }
 
   // ── Loading gate ─────────────────────────
-  // A shared /venue/:id should paint that room's energy without waiting
-  // for the full Seattle catalog. Other routes still wait.
+  // A shared /venue/:id paints that room's energy without waiting for the
+  // full catalog. Home `/` and `/map` paint available curated venues right away
+  // without blocking on Supabase `pulses` or deferred OSM rows.
   const venueDeepLink = isVenueDeepLinkPath(pathname)
-  if ((!venues || !currentUser || !pulses) && !venueDeepLink) {
-    const onMap = pathname === '/' || pathname === '/map'
-    return onMap ? <MapHomeSkeleton /> : <PageSkeleton />
-  }
+  const onMap = pathname === '/' || pathname === '/map'
   if (!currentUser) {
     return <PageSkeleton />
+  }
+  if (!venueDeepLink) {
+    if (onMap) {
+      if (!venues) {
+        return <MapHomeSkeleton />
+      }
+    } else if (!venues || !pulses) {
+      return <PageSkeleton />
+    }
   }
 
   // ── Admin dashboard ──────────────────────

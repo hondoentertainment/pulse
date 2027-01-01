@@ -29,6 +29,7 @@ const appState = vi.hoisted(() => {
     return {
     venue,
     guest,
+    pulses: [] as unknown[] | undefined,
     hasCompletedOnboarding: true as boolean,
     setHasCompletedOnboarding: vi.fn(),
     createDialogOpen: false,
@@ -91,7 +92,7 @@ vi.mock('@/hooks/use-app-state', () => ({
     hasCompletedOnboarding: appState.hasCompletedOnboarding,
     setHasCompletedOnboarding: appState.setHasCompletedOnboarding,
     venues: [appState.venue],
-    pulses: [],
+    pulses: appState.pulses,
     currentUser: appState.guest,
     showAdminDashboard: false,
     setShowAdminDashboard: vi.fn(),
@@ -161,6 +162,7 @@ describe('guest map discovery vs auth-gated create', () => {
     authState.session = null
     authState.isPlaceholder = false
     authState.isLoading = false
+    appState.pulses = []
     appState.hasCompletedOnboarding = true
     appState.setHasCompletedOnboarding.mockClear()
     appState.createDialogOpen = false
@@ -232,5 +234,16 @@ describe('guest map discovery vs auth-gated create', () => {
     })
     expect(screen.getByTestId('map-browse')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Continue with Google/i })).not.toBeInTheDocument()
+  })
+
+  it('renders / and /map immediately with curated venues even while pulses are still loading', async () => {
+    appState.pulses = undefined
+    const { unmount } = renderAt('/')
+
+    expect(await screen.findByTestId('map-browse')).toBeInTheDocument()
+    unmount()
+
+    renderAt('/map')
+    expect(await screen.findByTestId('map-browse')).toBeInTheDocument()
   })
 })
