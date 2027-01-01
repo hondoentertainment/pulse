@@ -244,7 +244,7 @@ export default async function handler(
         : null
     const { data: venueRow } = await client
       .from('venues')
-      .select('name, location_lat, location_lng')
+      .select('name, city, location_lat, location_lng')
       .eq('id', validated.value.venueId)
       .maybeSingle()
     const venueLocation =
@@ -282,6 +282,7 @@ export default async function handler(
       authorUserId: auth.context.userId,
       energyRating: validated.value.energyRating,
       venueLocation,
+      venueCity: typeof venueRow?.city === 'string' ? venueRow.city : null,
     }).catch((err) => {
       console.error('[push] notify-live failed', err)
     })

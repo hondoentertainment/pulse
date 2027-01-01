@@ -26,4 +26,15 @@ describe('events tonight', () => {
     expect(withEnd.endTime).toBe('2026-09-14T06:00:00.000Z')
     expect(withoutEnd.endTime).toBe('2026-09-14T05:00:00.000Z')
   })
+
+  it('respects the active market’s local midnight boundary', () => {
+    // 2026-09-14T04:30:00Z = 2026-09-14 00:30 EDT in New York, 2026-09-13 21:30 PDT in Seattle
+    const now = new Date('2026-09-14T04:30:00.000Z')
+    const rows = [
+      { id: 'sep13', venueId: 'v1', title: 'Sunday Show', startsAt: null, endsAt: null, date: '2026-09-13' },
+      { id: 'sep14', venueId: 'v1', title: 'Monday Show', startsAt: null, endsAt: null, date: '2026-09-14' },
+    ]
+    expect(listEventsTonight(rows, now, 'America/New_York').map((r) => r.id)).toEqual(['sep14'])
+    expect(listEventsTonight(rows, now, 'America/Los_Angeles').map((r) => r.id)).toEqual(['sep13'])
+  })
 })

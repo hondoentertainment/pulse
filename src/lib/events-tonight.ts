@@ -6,7 +6,7 @@
 import type { Venue } from './types'
 import type { VenueEvent } from './events'
 import { listEmptySurgingStartHere } from './empty-surging'
-import { localDateKey } from './tonight-digest'
+import { DEFAULT_MARKET_TIME_ZONE, localDateKey } from './market-timezone.js'
 
 export const EVENTS_TONIGHT_EMPTY = 'No events in Pulse tonight.'
 export const EVENTS_TONIGHT_EMPTY_BODY =
@@ -30,7 +30,7 @@ export interface CatalogEvent {
 export function eventIsTonight(
   event: CatalogEvent,
   now: Date = new Date(),
-  timeZone = 'America/Los_Angeles',
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
 ): boolean {
   const today = localDateKey(now, timeZone)
   if (event.date && event.date.slice(0, 10) === today) return true
@@ -44,8 +44,9 @@ export function eventIsTonight(
 export function listEventsTonight(
   events: readonly CatalogEvent[],
   now: Date = new Date(),
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
 ): CatalogEvent[] {
-  return events.filter((event) => eventIsTonight(event, now))
+  return events.filter((event) => eventIsTonight(event, now, timeZone))
 }
 
 export function mapEventRow(row: {

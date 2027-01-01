@@ -6,7 +6,12 @@
 import type { Pulse, Venue } from './types.js'
 import { listEmptySurgingStartHere } from './empty-surging.js'
 import { isDensityNeighborhood } from './seattle-density.js'
-import { localDateKey, localHour } from './tonight-digest.js'
+import {
+  DEFAULT_MARKET_TIME_ZONE,
+  localDateKey,
+  localHour,
+  resolveVenueTimeZone,
+} from './market-timezone.js'
 
 export const QUIET_NIGHT_HOUR = 21
 export const QUIET_NIGHT_STORAGE_KEY = 'pulse_quiet_night_v1'
@@ -46,21 +51,26 @@ export function buildQuietNightNote(input: {
   pulses: readonly Pulse[]
   followedVenueIds?: readonly string[]
   now?: Date
+  timeZone?: string
 }): QuietNightNote | null {
   const now = input.now ?? new Date()
   if (!isSurgingEmpty(input.pulses, now.getTime())) return null
   const venue = pickQuietNightVenue(input.venues, input.followedVenueIds ?? [])
   if (!venue) return null
+  const timeZone = input.timeZone ?? resolveVenueTimeZone(venue)
   return {
     title: 'Quiet night',
     body: `Be the first at ${venue.name}`,
     venueId: venue.id,
     venueName: venue.name,
-    localDateKey: localDateKey(now),
+    localDateKey: localDateKey(now, timeZone),
   }
 }
 
-export function isQuietNightHour(now: Date = new Date(), timeZone?: string): boolean {
+export function isQuietNightHour(
+  now: Date = new Date(),
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
+): boolean {
   return localHour(now, timeZone) === QUIET_NIGHT_HOUR
 }
 
@@ -68,9 +78,11 @@ export function shouldShowQuietNight(input: {
   now?: Date
   lastShownDateKey?: string | null
   surgingEmpty: boolean
+  timeZone?: string
 }): boolean {
   const now = input.now ?? new Date()
-  if (!isQuietNightHour(now)) return false
+  const zone = input.timeZone ?? DEFAULT_MARKET_TIME_ZONE
+  if (!isQuietNightHour(now, zone)) return false
   if (!input.surgingEmpty) return false
-  return input.lastShownDateKey !== localDateKey(now)
+  return input.lastShownDateKey !== localDateKey(now, zone)
 }

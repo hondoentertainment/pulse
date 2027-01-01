@@ -13,7 +13,12 @@ import {
 import { coastCityKeyForLaunchShareId } from './coast-venue-ids.js'
 import { localLaunchVenueIdForShareId } from './seattle-launch-venues.js'
 import { isCuratedVenue } from './map-filters.js'
-import { localDateKey, localHour } from './tonight-digest.js'
+import {
+  DEFAULT_MARKET_TIME_ZONE,
+  localDateKey,
+  localHour,
+  localWeekdayName,
+} from './market-timezone.js'
 import { isQuietNightHour } from './quiet-night.js'
 import {
   parseQuietHour,
@@ -51,8 +56,8 @@ export interface LaunchQuietPushPlan {
   payload: GlancePushPayload
 }
 
-export function weekdayName(now: Date, timeZone = 'America/Los_Angeles'): string {
-  return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone }).format(now)
+export function weekdayName(now: Date, timeZone: string = DEFAULT_MARKET_TIME_ZONE): string {
+  return localWeekdayName(now, timeZone)
 }
 
 function cityKeyForVenue(venue: Pick<Venue, 'id' | 'city'>): CoastCityKey | null {
@@ -106,7 +111,11 @@ export function venuesInCoastCity<T extends Pick<Venue, 'id' | 'city'>>(
   return venues.filter((venue) => cityKeyForVenue(venue) === city.key)
 }
 
-export function pulseOnLocalNight(pulse: Pick<Pulse, 'createdAt'>, now: Date, timeZone = 'America/Los_Angeles'): boolean {
+export function pulseOnLocalNight(
+  pulse: Pick<Pulse, 'createdAt'>,
+  now: Date,
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
+): boolean {
   const created = new Date(pulse.createdAt)
   if (Number.isNaN(created.getTime())) return false
   return localDateKey(created, timeZone) === localDateKey(now, timeZone)
@@ -125,8 +134,10 @@ export function pickLaunchQuietRoom(input: {
   followedVenueIds?: readonly string[]
   city: CoastCity
   now?: Date
+  timeZone?: string
 }): { venue: Venue; followed: boolean } | null {
   const now = input.now ?? new Date()
+  const timeZone = input.timeZone ?? input.city.timeZone ?? DEFAULT_MARKET_TIME_ZONE
   const inCity = cityVenues(input.venues, input.city)
   if (inCity.length === 0) return null
   const followedIds = new Set(input.followedVenueIds ?? [])
@@ -136,7 +147,7 @@ export function pickLaunchQuietRoom(input: {
   if (watched.length === 0) return null
   const tonight = new Set(
     input.pulses
-      .filter((pulse) => pulseOnLocalNight(pulse, now) && !pulse.hiddenAt)
+      .filter((pulse) => pulseOnLocalNight(pulse, now, timeZone) && !pulse.hiddenAt)
       .map((pulse) => pulse.venueId),
   )
   if (watched.some((venue) => tonight.has(venue.id))) return null
@@ -150,13 +161,15 @@ export function buildLaunchQuietTonight(input: {
   pulses: readonly Pulse[]
   followedVenueIds?: readonly string[]
   now?: Date
+  timeZone?: string
 }): LaunchQuietEmpty | null {
   const city = launchQuietCity(input.venues)
   if (!city) return null
   const now = input.now ?? new Date()
-  const picked = pickLaunchQuietRoom({ ...input, city, now })
+  const timeZone = input.timeZone ?? city.timeZone ?? DEFAULT_MARKET_TIME_ZONE
+  const picked = pickLaunchQuietRoom({ ...input, city, now, timeZone })
   if (!picked) return null
-  const weekday = weekdayName(now)
+  const weekday = weekdayName(now, timeZone)
   const rooms = picked.followed ? 'the rooms you follow' : `curated ${city.city} rooms`
   const postTarget = picked.followed ? 'a room you follow' : 'a curated room'
   const relation = picked.followed ? 'Following' : city.curatedLabel
@@ -186,11 +199,12 @@ export function buildLaunchQuietTonight(input: {
 export function launchQuietRateOpen(
   lastNotifiedAt: string | null | undefined,
   now: Date,
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
 ): boolean {
   if (!lastNotifiedAt) return true
   const then = new Date(lastNotifiedAt)
   if (Number.isNaN(then.getTime())) return true
-  return localDateKey(then) !== localDateKey(now)
+  return localDateKey(then, timeZone) !== localDateKey(now, timeZone)
 }
 
 export function planLaunchQuietPush(input: {
@@ -199,22 +213,26 @@ export function planLaunchQuietPush(input: {
   followedVenueIds?: readonly string[]
   now?: Date
   lastNotifiedAt?: string | null
+  timeZone?: string
 }): LaunchQuietPushPlan | null {
   const now = input.now ?? new Date()
-  if (!isQuietNightHour(now)) return null
-  if (!launchQuietRateOpen(input.lastNotifiedAt, now)) return null
-  const empty = buildLaunchQuietTonight({ ...input, now })
+  const city = launchQuietCity(input.venues)
+  const timeZone = input.timeZone ?? city?.timeZone ?? DEFAULT_MARKET_TIME_ZONE
+  if (!isQuietNightHour(now, timeZone)) return null
+  if (!launchQuietRateOpen(input.lastNotifiedAt, now, timeZone)) return null
+  const empty = buildLaunchQuietTonight({ ...input, now, timeZone })
   if (!empty) return null
   const venueId = empty.venue.id
   const postUrl = `/venue/${encodeURIComponent(venueId)}`
   const openUrl = '/'
   const muteUrl = `/?muteQuiet=${encodeURIComponent(empty.cityKey)}`
+  const dateKey = localDateKey(now, timeZone)
   const payload: GlancePushPayload = {
     title: `Quiet night in ${empty.cityName}`,
     body: `Be the first at ${empty.venue.name} — no pulses yet at the rooms you follow tonight.`,
     url: postUrl,
     kind: LAUNCH_QUIET_KIND,
-    tag: `launch-quiet:${empty.cityKey}:${localDateKey(now)}`,
+    tag: `launch-quiet:${empty.cityKey}:${dateKey}`,
     renotify: false,
     actions: [
       { action: 'post', title: 'Post first pulse' },
@@ -231,7 +249,7 @@ export function planLaunchQuietPush(input: {
     weekday: empty.weekday,
     venueId,
     venueName: empty.venue.name,
-    localDateKey: localDateKey(now),
+    localDateKey: dateKey,
     payload,
   }
 }
@@ -252,6 +270,9 @@ export function shouldSendLaunchQuietPush(input: {
   })
 }
 
-export function isLaunchQuietHour(now: Date = new Date()): boolean {
-  return localHour(now) === 21 && isQuietNightHour(now)
+export function isLaunchQuietHour(
+  now: Date = new Date(),
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
+): boolean {
+  return localHour(now, timeZone) === 21 && isQuietNightHour(now, timeZone)
 }

@@ -56,4 +56,23 @@ describe('open now', () => {
     expect(label({ monday: '12:00 AM - 12:00 AM' }, '21:00')).toBe('Open until midnight')
     expect(label({ monday: 'call ahead' }, '21:00')).toBe('unknown')
   })
+
+  it('evaluates open-now in each venue’s IANA timezone across Eastern, Central, Mountain, Arizona, and Pacific', () => {
+    const hours = { monday: '5:00 PM - 10:00 PM' }
+    // 2026-07-14T02:30:00Z = Monday 10:30 PM EDT (NY closed), 9:30 PM CDT (Chicago open),
+    // 8:30 PM MDT (Denver open), 7:30 PM MST (Phoenix open), 7:30 PM PDT (Seattle open)
+    const julyNight = new Date('2026-07-14T02:30:00.000Z')
+    expect(isOpenNow({ city: 'New York', hours }, julyNight)).toBe(false)
+    expect(openNowChip({ city: 'New York', hours }, julyNight)).toBeNull()
+    expect(isOpenNow({ city: 'Chicago', hours }, julyNight)).toBe(true)
+    expect(openNowChip({ city: 'Chicago', hours }, julyNight)).toBe('Open now')
+    expect(isOpenNow({ city: 'Denver', hours }, julyNight)).toBe(true)
+    expect(isOpenNow({ city: 'Phoenix', hours }, julyNight)).toBe(true)
+    expect(isOpenNow({ city: 'Seattle', hours }, julyNight)).toBe(true)
+
+    // 2026-07-14T04:30:00Z = Monday 10:30 PM MDT (Denver closed) vs 9:30 PM MST (Phoenix open, no DST)
+    const denverVsPhoenix = new Date('2026-07-14T04:30:00.000Z')
+    expect(isOpenNow({ city: 'Denver', hours }, denverVsPhoenix)).toBe(false)
+    expect(isOpenNow({ city: 'Phoenix', hours }, denverVsPhoenix)).toBe(true)
+  })
 })

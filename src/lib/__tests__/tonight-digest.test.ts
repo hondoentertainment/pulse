@@ -53,4 +53,17 @@ describe('tonight digest', () => {
     expect(shouldShowTonightDigest({ now: eight, lastShownDateKey: '2026-09-13' })).toBe(false)
     expect(shouldShowTonightDigest({ now: new Date('2026-09-14T18:00:00.000Z'), lastShownDateKey: null })).toBe(false)
   })
+
+  it('fires at 8pm local for Eastern and Central markets across standard and daylight time', () => {
+    // July (EDT UTC-4 / CDT UTC-5): 00:05Z = 8:05 PM EDT in New York, 7:05 PM CDT in Chicago
+    const nyEightJuly = new Date('2026-07-15T00:05:00.000Z')
+    expect(shouldShowTonightDigest({ now: nyEightJuly, lastShownDateKey: null, timeZone: 'America/New_York' })).toBe(true)
+    expect(shouldShowTonightDigest({ now: nyEightJuly, lastShownDateKey: null, timeZone: 'America/Chicago' })).toBe(false)
+    expect(shouldShowTonightDigest({ now: nyEightJuly, lastShownDateKey: null, timeZone: 'America/Los_Angeles' })).toBe(false)
+
+    // January (EST UTC-5 / CST UTC-6): 02:05Z = 8:05 PM CST in Chicago, 9:05 PM EST in New York
+    const chiEightJan = new Date('2026-01-15T02:05:00.000Z')
+    expect(shouldShowTonightDigest({ now: chiEightJan, lastShownDateKey: null, timeZone: 'America/Chicago' })).toBe(true)
+    expect(shouldShowTonightDigest({ now: chiEightJan, lastShownDateKey: null, timeZone: 'America/New_York' })).toBe(false)
+  })
 })

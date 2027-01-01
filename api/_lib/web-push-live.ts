@@ -12,11 +12,12 @@ import {
 import { encodeGlancePush, type GlancePushPayload } from '../../src/lib/glance-push.js'
 import {
   decideVenueSurgeNotify,
+  marketHour,
   parseQuietHour,
-  seattleHour,
   shouldDeliverSurgePush,
   venueSurgeNotifyPayload,
 } from '../../src/lib/venue-surge-notify.js'
+import { resolveMarketTimeZone } from '../../src/lib/market-timezone.js'
 import { createAdminClient } from './supabase-server.js'
 import { claimVenueSurgeNotice, type SurgeNoticeWriter } from './venue-surge-claim.js'
 
@@ -35,6 +36,9 @@ export interface LivePulseNotifyInput {
   authorUserId?: string | null
   energyRating?: string | null
   venueLocation?: { lat: number; lng: number } | null
+  venueCity?: string | null
+  timeZone?: string | null
+  now?: Date
 }
 
 export interface LivePulseNotifyResult {
@@ -229,7 +233,27 @@ export async function notifyLivePulse(
     venueId: input.venueId,
     venueName: input.venueName,
   })
-  const hour = seattleHour(new Date())
+  let resolvedCity = input.venueCity ?? null
+  let resolvedLocation = input.venueLocation ?? null
+  if (!input.timeZone && !resolvedCity && !resolvedLocation) {
+    const { data: venueMeta } = await admin
+      .from('venues')
+      .select('city, location_lat, location_lng')
+      .eq('id', input.venueId)
+      .maybeSingle()
+    if (venueMeta) {
+      if (typeof venueMeta.city === 'string') resolvedCity = venueMeta.city
+      if (typeof venueMeta.location_lat === 'number' && typeof venueMeta.location_lng === 'number') {
+        resolvedLocation = { lat: venueMeta.location_lat, lng: venueMeta.location_lng }
+      }
+    }
+  }
+  const timeZone = resolveMarketTimeZone({
+    timeZone: input.timeZone,
+    city: resolvedCity,
+    location: resolvedLocation,
+  })
+  const hour = marketHour(input.now ?? new Date(), timeZone)
   const deliverable: Array<{ token: string; p256dh: string; auth: string }> = []
   let skipped = 0
   for (const row of subRows ?? []) {

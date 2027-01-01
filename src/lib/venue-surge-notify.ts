@@ -5,6 +5,7 @@
  */
 
 import { glanceText, type GlancePushPayload } from './glance-push.js'
+import { DEFAULT_MARKET_TIME_ZONE, localHour } from './market-timezone.js'
 
 export const SURGE_NOTIFY_WINDOW_MS = 2 * 60 * 60 * 1000
 export const SURGE_ENERGY = 'electric'
@@ -52,7 +53,7 @@ export function surgeRateLimitOpen(
 }
 
 /**
- * Quiet hours use Seattle local time. A window that wraps midnight
+ * Quiet hours use the target venue/market local time. A window that wraps midnight
  * (22 → 7) is quiet overnight. Equal or null bounds mean no quiet hours.
  */
 export function isWithinQuietHours(input: {
@@ -69,14 +70,18 @@ export function isWithinQuietHours(input: {
   return hour >= start || hour < end
 }
 
-export function seattleHour(now: Date): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Los_Angeles',
-    hour: 'numeric',
-    hourCycle: 'h23',
-  }).formatToParts(now)
-  const hour = Number(parts.find((part) => part.type === 'hour')?.value)
-  return Number.isInteger(hour) ? hour : now.getUTCHours()
+export function marketHour(
+  now: Date = new Date(),
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
+): number {
+  return localHour(now, timeZone)
+}
+
+export function seattleHour(
+  now: Date,
+  timeZone: string = DEFAULT_MARKET_TIME_ZONE,
+): number {
+  return marketHour(now, timeZone)
 }
 
 export function shouldDeliverSurgePush(input: {

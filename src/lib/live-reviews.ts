@@ -7,7 +7,7 @@
  */
 
 import { isOpenNow } from './open-now.js'
-import { US_CITIES } from './us-cities.js'
+import { localWeekdayName, resolveVenueTimeZone } from './market-timezone.js'
 import { CHECK_IN_RADIUS_MILES, COOLDOWN_MINUTES, ENERGY_CONFIG, type EnergyRating, type Pulse, type PulseKind, type Venue } from './types.js'
 import { canPostPulse, calculateDistance, formatTimeAgo, isWithinRadius } from './pulse-engine.js'
 import type { VenueClaim } from './venue-owner.js'
@@ -163,15 +163,19 @@ export function averageEnergyScore(pulses: Array<{ energyRating: EnergyRating }>
   return Math.round((sum / pulses.length) * (100 / 3))
 }
 
-export function venueStatusLine(venue: Pick<Venue, 'neighborhood' | 'city' | 'hours'>): string {
+export function venueStatusLine(
+  venue: Pick<Venue, 'neighborhood' | 'city' | 'hours'> & Partial<Pick<Venue, 'location'>>,
+  now: Date = new Date(),
+  timeZone?: string,
+): string {
   const place = venue.neighborhood || venue.city
   const hours = venue.hours
   let status = ''
   if (hours) {
-    const zone=US_CITIES.find(c=>c.city===venue.city)?.timeZone??'America/Los_Angeles'
-    const today=new Date().toLocaleDateString('en-US',{timeZone:zone,weekday:'long'}).toLowerCase()
-    if(isOpenNow(venue,new Date(),zone)) status='Open now'
-    else if(hours[today as keyof typeof hours])status='Closed'
+    const zone = timeZone ?? resolveVenueTimeZone(venue)
+    const today = localWeekdayName(now, zone).toLowerCase()
+    if (isOpenNow(venue, now, zone)) status = 'Open now'
+    else if (hours[today as keyof typeof hours]) status = 'Closed'
   }
   return [place, status].filter(Boolean).join(' · ')
 }

@@ -41,6 +41,7 @@ import { isCuratedVenue } from '@/lib/map-filters'
 import { AddToCalendarButton } from '@/components/AddToCalendarButton'
 import { PulseThreadActions } from '@/components/PulseThreadActions'
 import { OpenNowChip } from '@/components/OpenNowChip'
+import { resolveMarketTimeZone, resolveVenueTimeZone } from '@/lib/market-timezone'
 import { doorRollupLabel } from '@/lib/door-rollup'
 import type { PulseReply } from '@/lib/pulse-thread'
 import type { PulseAgree } from '@/lib/pulse-same'
@@ -83,6 +84,7 @@ interface TonightHomeHeaderProps {
   onPulseReply?: (pulseId: string, venueId: string) => void
   onSameAgree?: (pulseId: string, venueId: string) => void
   onBlockUser?: (userId: string, venueId?: string) => void
+  timeZone?: string
 }
 
 export function TonightHomeHeader({
@@ -114,19 +116,25 @@ export function TonightHomeHeader({
   onPulseReply,
   onSameAgree,
   onBlockUser,
+  timeZone,
 }: TonightHomeHeaderProps) {
   const publicPulses = useMemo(
     () => pulses.filter((pulse) => !pulse.hiddenAt),
     [pulses],
   )
   const launchCity = useMemo(() => launchQuietCity(venues), [venues])
+  const marketTimeZone = useMemo(
+    () => resolveMarketTimeZone({ timeZone, cityKey: launchCity?.key, venues }),
+    [launchCity, timeZone, venues],
+  )
   const launchQuiet = useMemo(
     () => buildLaunchQuietTonight({
       venues,
       pulses: publicPulses,
       followedVenueIds,
+      timeZone: marketTimeZone,
     }),
-    [followedVenueIds, publicPulses, venues],
+    [followedVenueIds, marketTimeZone, publicPulses, venues],
   )
   const tonightFeeds = useMemo(() => {
     const feeds: { id: TonightFeed; label: string; tone: 'cyan' | 'electric' | 'chill' | 'amber' | 'dead' }[] = [
@@ -174,7 +182,10 @@ export function TonightHomeHeader({
     )
   }, [followedUserIds, followedVenueIds, pinnedVenueIds, publicPulses, venues])
 
-  const tonightEvents = useMemo(() => listEventsTonight(catalogEvents), [catalogEvents])
+  const tonightEvents = useMemo(
+    () => listEventsTonight(catalogEvents, new Date(), marketTimeZone),
+    [catalogEvents, marketTimeZone],
+  )
   const hoodLinks = useMemo(() => listNeighborhoodPages(venues), [venues])
 
   const near = useMemo(
@@ -247,8 +258,9 @@ export function TonightHomeHeader({
             <div className="pt-3 space-y-2">
               <h2 className="text-[13px] font-semibold text-muted-foreground">{launchCity.curatedLabel}</h2>
               {curatedRooms.map((venue) => {
+                const venueTimeZone = resolveVenueTimeZone(venue, marketTimeZone)
                 const count = publicPulses.filter((pulse) =>
-                  pulseOnLocalNight(pulse, new Date())
+                  pulseOnLocalNight(pulse, new Date(), venueTimeZone)
                   && (pulse.venueId === venue.id || pulse.venueId === venue.catalogSlug),
                 ).length
                 return (
@@ -417,6 +429,7 @@ export function TonightHomeHeader({
             <OpenNowFeed
               picks={[home.startHere, ...home.heatingUp, ...home.surging].filter((pick): pick is NonNullable<typeof pick> => Boolean(pick))}
               pulses={pulses}
+              timeZone={marketTimeZone}
               onVenueClick={onVenueClick}
               signedIn={signedIn}
               followedVenueIds={followedVenueIds}
@@ -626,6 +639,7 @@ function formatTonightMetric(venue: Venue, pulses: Pulse[], activity: VenueMapAc
 function OpenNowFeed({
   picks,
   pulses,
+  timeZone,
   onVenueClick,
   signedIn,
   followedVenueIds,
@@ -642,6 +656,7 @@ function OpenNowFeed({
 }: {
   picks: { venue: Venue; headline: string }[]
   pulses: Pulse[]
+  timeZone?: string
   onVenueClick: (venue: Venue) => void
   signedIn: boolean
   followedVenueIds: readonly string[]
@@ -656,7 +671,9 @@ function OpenNowFeed({
   onSameAgree?: (pulseId: string, venueId: string) => void
   onBlockUser?: (userId: string, venueId?: string) => void
 }) {
-  const open = picks.filter((pick) => isOpenNow(pick.venue))
+  const open = picks.filter((pick) =>
+    isOpenNow(pick.venue, undefined, resolveVenueTimeZone(pick.venue, timeZone)),
+  )
   if (open.length === 0) {
     return (
       <TonightEmptyState
@@ -809,7 +826,7 @@ function TonightFeedRow({
       {doorRollupLabel(pulses, venue.id) && (
         <p className="pt-1 text-[12px] font-semibold text-foreground">{doorRollupLabel(pulses, venue.id)}</p>
       )}
-      <div className="pt-1"><OpenNowChip venue={venue} /></div>
+      <div className="pt-1"><OpenNowChip venue={venue} timeZone={resolveVenueTimeZone(venue)} /></div>
       <TrustPinChips chips={glance.chips} className="mt-1.5" />
       {catalogQualityLine(venue) && (
         <p className="pt-1 text-[13px] text-muted-foreground">{catalogQualityLine(venue)}</p>

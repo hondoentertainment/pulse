@@ -150,4 +150,35 @@ describe('launch city quiet tonight', () => {
       now: new Date('2026-10-10T18:00:00.000Z'),
     })).toBeNull()
   })
+
+  it('evaluates non-Pacific launch cities in their own IANA timezone', () => {
+    const nyVenue = venue({
+      id: 'ny-elsewhere',
+      name: 'Elsewhere',
+      city: 'New York',
+      state: 'NY',
+      neighborhood: 'Bushwick',
+      location: { lat: 40.709, lng: -73.923, address: 'Brooklyn' },
+    })
+    // 2026-10-10T01:10:00Z = Friday 9:10 PM EDT in New York, 6:10 PM PDT in Portland
+    const nyFriday9pm = new Date('2026-10-10T01:10:00.000Z')
+    const nyPlan = planLaunchQuietPush({
+      venues: [nyVenue],
+      pulses: [],
+      followedVenueIds: ['ny-elsewhere'],
+      now: nyFriday9pm,
+    })
+    expect(nyPlan?.cityKey).toBe('new-york')
+    expect(nyPlan?.weekday).toBe('Friday')
+    expect(nyPlan?.localDateKey).toBe('2026-10-09')
+
+    // At 9:10 PM PDT (04:10Z = 12:10 AM EDT Saturday in NY), NY should NOT fire
+    const pdxFriday9pm = new Date('2026-10-10T04:10:00.000Z')
+    expect(planLaunchQuietPush({
+      venues: [nyVenue],
+      pulses: [],
+      followedVenueIds: ['ny-elsewhere'],
+      now: pdxFriday9pm,
+    })).toBeNull()
+  })
 })

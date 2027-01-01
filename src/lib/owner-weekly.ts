@@ -5,11 +5,17 @@
 
 import type { Pulse } from './types.js'
 import type { VenueClaim } from './venue-owner.js'
-import { localDateKey, localHour } from './tonight-digest.js'
+import {
+  DEFAULT_MARKET_TIME_ZONE,
+  localDateKey,
+  localHour,
+  localWeekdayIndex,
+} from './market-timezone.js'
 import { canAccessVenueInbox } from './live-reviews.js'
 
-export const OWNER_WEEKLY_TZ = 'America/Los_Angeles'
+export const OWNER_WEEKLY_TZ = DEFAULT_MARKET_TIME_ZONE
 export const OWNER_WEEKLY_WEEKDAY = 0
+export const OWNER_WEEKLY_HOUR = 10
 export const OWNER_WEEKLY_STORAGE_KEY = 'pulse_owner_weekly_v1'
 
 export interface OwnerWeeklyStats {
@@ -25,12 +31,25 @@ export interface OwnerWeeklyNote {
   stats: OwnerWeeklyStats[]
 }
 
-export function isSundayInSeattle(now: Date = new Date()): boolean {
-  const weekday = new Intl.DateTimeFormat('en-US', {
-    timeZone: OWNER_WEEKLY_TZ,
-    weekday: 'short',
-  }).format(now)
-  return weekday === 'Sun'
+export function isSundayInMarket(
+  now: Date = new Date(),
+  timeZone: string = OWNER_WEEKLY_TZ,
+): boolean {
+  return localWeekdayIndex(now, timeZone) === OWNER_WEEKLY_WEEKDAY
+}
+
+export function isSundayInSeattle(
+  now: Date = new Date(),
+  timeZone: string = OWNER_WEEKLY_TZ,
+): boolean {
+  return isSundayInMarket(now, timeZone)
+}
+
+export function isOwnerWeeklySendHour(
+  now: Date = new Date(),
+  timeZone: string = OWNER_WEEKLY_TZ,
+): boolean {
+  return isSundayInMarket(now, timeZone) && localHour(now, timeZone) === OWNER_WEEKLY_HOUR
 }
 
 export function canSendOwnerWeekly(input: {
@@ -53,8 +72,10 @@ export function buildOwnerWeeklyNote(input: {
   pulses: readonly Pulse[]
   hereNowCount: number
   now?: Date
+  timeZone?: string
 }): OwnerWeeklyNote {
   const now = input.now ?? new Date()
+  const timeZone = input.timeZone ?? OWNER_WEEKLY_TZ
   const { start } = lastWeekWindow(now)
   const pulseCount = input.pulses.filter((pulse) => (
     pulse.venueId === input.venueId
@@ -64,7 +85,7 @@ export function buildOwnerWeeklyNote(input: {
   return {
     title: `Last week at ${input.venueName}`,
     body: `${pulseCount} pulses · ${here} here-now this hour. Pending claims stay locked.`,
-    localDateKey: localDateKey(now, OWNER_WEEKLY_TZ),
+    localDateKey: localDateKey(now, timeZone),
     stats: [{ venueId: input.venueId, pulseCount, hereNowCount: here }],
   }
 }
@@ -73,12 +94,14 @@ export function shouldShowOwnerWeekly(input: {
   now?: Date
   lastShownDateKey?: string | null
   verified: boolean
+  timeZone?: string
 }): boolean {
   if (!input.verified) return false
   const now = input.now ?? new Date()
-  if (!isSundayInSeattle(now)) return false
-  if (localHour(now, OWNER_WEEKLY_TZ) < 10) return false
-  return input.lastShownDateKey !== localDateKey(now, OWNER_WEEKLY_TZ)
+  const timeZone = input.timeZone ?? OWNER_WEEKLY_TZ
+  if (!isSundayInMarket(now, timeZone)) return false
+  if (localHour(now, timeZone) < OWNER_WEEKLY_HOUR) return false
+  return input.lastShownDateKey !== localDateKey(now, timeZone)
 }
 
 export function ownerWeeklyNoopReason(

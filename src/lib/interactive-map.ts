@@ -2,6 +2,7 @@ import Supercluster, { type ClusterProperties } from 'supercluster'
 import type { Venue } from './types'
 import { DOWNTOWN_SEATTLE, LAUNCH_33_CENTER } from './neighborhood-geo'
 import { isCuratedVenue } from './map-filters'
+import { localHour, resolveVenueTimeZone } from './market-timezone.js'
 
 export interface MapPoint {
   lat: number
@@ -222,8 +223,13 @@ export function pixelToLatLng(
   }
 }
 
-export function getTimeAwareCategoryBoost(venue: Venue, now = new Date()): number {
-  const hour = now.getUTCHours()
+export function getTimeAwareCategoryBoost(
+  venue: Venue,
+  now = new Date(),
+  timeZone?: string,
+): number {
+  const resolvedTimeZone = timeZone ?? resolveVenueTimeZone(venue)
+  const hour = localHour(now, resolvedTimeZone)
   const category = (venue.category || '').toLowerCase()
   const isNight = hour >= 20 || hour <= 3
   const isMorning = hour >= 6 && hour <= 11

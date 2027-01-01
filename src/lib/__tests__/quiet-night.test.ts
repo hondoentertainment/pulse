@@ -43,4 +43,12 @@ describe('quiet-night coach', () => {
     expect(shouldShowQuietNight({ now: nine, lastShownDateKey: null, surgingEmpty: true })).toBe(true)
     expect(shouldShowQuietNight({ now: nine, lastShownDateKey: null, surgingEmpty: false })).toBe(false)
   })
+
+  it('evaluates 9pm quiet-night in the target market timezone', () => {
+    // 2026-07-15T02:05:00Z = 9:05 PM CDT in Chicago, 8:05 PM MDT in Denver, 7:05 PM PDT in Seattle
+    const chiNine = new Date('2026-07-15T02:05:00.000Z')
+    expect(shouldShowQuietNight({ now: chiNine, lastShownDateKey: null, surgingEmpty: true, timeZone: 'America/Chicago' })).toBe(true)
+    expect(shouldShowQuietNight({ now: chiNine, lastShownDateKey: null, surgingEmpty: true, timeZone: 'America/Denver' })).toBe(false)
+    expect(shouldShowQuietNight({ now: chiNine, lastShownDateKey: null, surgingEmpty: true, timeZone: 'America/Los_Angeles' })).toBe(false)
+  })
 })

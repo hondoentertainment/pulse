@@ -13,7 +13,7 @@ import {
   type LaunchQuietPushPlan,
 } from '../../src/lib/launch-city-quiet.js'
 import { isQuietNightHour } from '../../src/lib/quiet-night.js'
-import { seattleHour } from '../../src/lib/venue-surge-notify.js'
+import { marketHour } from '../../src/lib/venue-surge-notify.js'
 import type { Pulse, Venue } from '../../src/lib/types.js'
 import { deliverWebPush, hasVenueSurgeVapid, type WebPushEnv } from './web-push-live.js'
 
@@ -57,12 +57,13 @@ export async function notifyLaunchQuietCity(
 ): Promise<LaunchQuietPushResult> {
   const now = input.now ?? new Date()
   const env = input.env ?? process.env
-  if (!isQuietNightHour(now)) {
-    return { attempted: false, sent: 0, skipped: 0, reason: 'off_hour' }
-  }
   const city = launchQuietCity(input.venues)
   if (!city) {
     return { attempted: false, sent: 0, skipped: 0, reason: 'not_quiet' }
+  }
+  const timeZone = city.timeZone
+  if (!isQuietNightHour(now, timeZone)) {
+    return { attempted: false, sent: 0, skipped: 0, reason: 'off_hour' }
   }
   if (!hasVenueSurgeVapid(env)) {
     console.info('[web-push] launch quiet no-op (VAPID keys missing)')
@@ -79,7 +80,7 @@ export async function notifyLaunchQuietCity(
     return { attempted: false, sent: 0, skipped: 0, reason: 'rate_limit_unavailable' }
   }
   const lastNotifiedAt = typeof notice.data?.notified_at === 'string' ? notice.data.notified_at : null
-  if (!launchQuietRateOpen(lastNotifiedAt, now)) {
+  if (!launchQuietRateOpen(lastNotifiedAt, now, timeZone)) {
     return { attempted: false, sent: 0, skipped: 0, reason: 'rate_limited' }
   }
 
@@ -110,18 +111,20 @@ export async function notifyLaunchQuietCity(
     followedVenueIds,
     now,
     lastNotifiedAt,
+    timeZone,
   })
   if (!plan) {
     return { attempted: false, sent: 0, skipped: 0, reason: 'not_quiet' }
   }
 
-  return sendPlan(admin, plan, now, env, follows.data ?? [])
+  return sendPlan(admin, plan, now, timeZone, env, follows.data ?? [])
 }
 
 async function sendPlan(
   admin: SupabaseClient,
   plan: LaunchQuietPushPlan,
   now: Date,
+  timeZone: string,
   env: WebPushEnv,
   follows: ReadonlyArray<{ follower_id?: string | null; target_venue_id?: string | null; surge_muted?: boolean | null }>,
 ): Promise<LaunchQuietPushResult> {
@@ -152,7 +155,7 @@ async function sendPlan(
       .map((row) => (typeof row.follower_id === 'string' ? row.follower_id : ''))
       .filter(Boolean),
   )
-  const hour = seattleHour(now)
+  const hour = marketHour(now, timeZone)
   const vapidPublic = env.VAPID_PUBLIC_KEY?.trim() ?? ''
   const vapidPrivate = env.VAPID_PRIVATE_KEY?.trim() ?? ''
   const vapid = {

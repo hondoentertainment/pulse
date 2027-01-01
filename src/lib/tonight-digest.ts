@@ -5,9 +5,17 @@
  */
 
 import type { Pulse, Venue } from './types.js'
+import {
+  DEFAULT_MARKET_TIME_ZONE,
+  localDateKey,
+  localHour,
+  resolveMarketTimeZone,
+} from './market-timezone.js'
+
+export { localDateKey, localHour }
 
 export const TONIGHT_DIGEST_HOUR = 20
-export const TONIGHT_DIGEST_TZ = 'America/Los_Angeles'
+export const TONIGHT_DIGEST_TZ = DEFAULT_MARKET_TIME_ZONE
 export const TONIGHT_DIGEST_STORAGE_KEY = 'pulse_tonight_digest_v1'
 export const TONIGHT_DIGEST_QUIET = 'Quiet — be first'
 export const TONIGHT_DIGEST_LIVE_PREFIX = 'Live tonight'
@@ -23,24 +31,6 @@ export interface TonightDigestResult {
   body: string
   venues: TonightDigestVenue[]
   localDateKey: string
-}
-
-export function localDateKey(now: Date = new Date(), timeZone = TONIGHT_DIGEST_TZ): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now)
-}
-
-export function localHour(now: Date = new Date(), timeZone = TONIGHT_DIGEST_TZ): number {
-  const hour = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hour: 'numeric',
-    hourCycle: 'h23',
-  }).format(now)
-  return Number.parseInt(hour, 10)
 }
 
 export function isTonightDigestHour(now: Date = new Date(), timeZone = TONIGHT_DIGEST_TZ): boolean {
@@ -74,15 +64,22 @@ export function buildTonightDigest(input: {
   pulses: readonly Pulse[]
   followedVenueIds: readonly string[]
   now?: Date
+  timeZone?: string
 }): TonightDigestResult {
   const now = input.now ?? new Date()
+  const followedSet = new Set(input.followedVenueIds)
+  const followedVenues = input.venues.filter((venue) => followedSet.has(venue.id))
+  const timeZone = input.timeZone ?? resolveMarketTimeZone(
+    { venues: followedVenues.length > 0 ? followedVenues : input.venues },
+    TONIGHT_DIGEST_TZ,
+  )
   const live = listFollowedVenuesThatWentLive(
     input.venues,
     input.pulses,
     input.followedVenueIds,
     now.getTime(),
   )
-  const key = localDateKey(now)
+  const key = localDateKey(now, timeZone)
   if (live.length > 0) {
     const names = live.map((venue) => venue.name).join(', ')
     return {

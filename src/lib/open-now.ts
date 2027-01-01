@@ -4,11 +4,19 @@
  */
 
 import type { Venue } from './types.js'
+import {
+  DEFAULT_MARKET_TIME_ZONE,
+  localClock,
+  MARKET_WEEKDAYS,
+  resolveVenueTimeZone,
+} from './market-timezone.js'
 
 export const OPEN_NOW_LABEL = 'Open now'
-export const OPEN_NOW_TZ = 'America/Los_Angeles'
+export const OPEN_NOW_TZ = DEFAULT_MARKET_TIME_ZONE
 
-const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+const WEEKDAYS = MARKET_WEEKDAYS
+
+export type OpenNowVenue = Pick<Venue, 'hours'> & Partial<Pick<Venue, 'city' | 'location'>>
 
 export function venueHasHours(venue: Pick<Venue, 'hours'> | null | undefined): boolean {
   const hours = venue?.hours
@@ -51,18 +59,8 @@ function parseDayRanges(value: string): { open: number; close: number }[] {
 }
 
 function marketClock(now: Date, timeZone: string): { weekday: (typeof WEEKDAYS)[number]; minutes: number } {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'long',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(now)
-  const weekdayRaw = (parts.find((part) => part.type === 'weekday')?.value ?? '').toLowerCase()
-  const weekday = WEEKDAYS.find((day) => day === weekdayRaw) ?? 'sunday'
-  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0')
-  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? '0')
-  return { weekday, minutes: (hour % 24) * 60 + minute }
+  const clock = localClock(now, timeZone)
+  return { weekday: clock.weekday, minutes: clock.minutes }
 }
 
 export type OpenStatus =
@@ -85,12 +83,13 @@ function clockLabel(minutes: number): string {
  * before 4 AM tonight, so tomorrow's brunch does not read as tonight.
  */
 export function openStatus(
-  venue: Pick<Venue, 'hours'> | null | undefined,
+  venue: OpenNowVenue | null | undefined,
   now: Date = new Date(),
-  timeZone = OPEN_NOW_TZ,
+  timeZone?: string,
 ): OpenStatus {
   if (!venueHasHours(venue)) return { state: 'unknown' }
-  const { weekday, minutes } = marketClock(now, timeZone)
+  const resolvedTimeZone = timeZone ?? resolveVenueTimeZone(venue, OPEN_NOW_TZ)
+  const { weekday, minutes } = marketClock(now, resolvedTimeZone)
   const today = WEEKDAYS.indexOf(weekday)
   const spans: { open: number; close: number }[] = []
   let parsed = false
@@ -140,17 +139,18 @@ export function openStatus(
 
 /** True only when today’s hours exist and parse as currently open. Never guess. */
 export function isOpenNow(
-  venue: Pick<Venue, 'hours'> | null | undefined,
+  venue: OpenNowVenue | null | undefined,
   now: Date = new Date(),
-  timeZone = OPEN_NOW_TZ,
+  timeZone?: string,
 ): boolean {
   return openStatus(venue, now, timeZone).state === 'open'
 }
 
 /** Chip label, or null when hours are missing / closed / unparseable. */
 export function openNowChip(
-  venue: Pick<Venue, 'hours'> | null | undefined,
+  venue: OpenNowVenue | null | undefined,
   now: Date = new Date(),
+  timeZone?: string,
 ): string | null {
-  return isOpenNow(venue, now) ? OPEN_NOW_LABEL : null
+  return isOpenNow(venue, now, timeZone) ? OPEN_NOW_LABEL : null
 }

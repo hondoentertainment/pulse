@@ -52,4 +52,29 @@ describe('last night', () => {
     })).toEqual([])
     expect(LAST_NIGHT_EMPTY).toMatch(/No rooms/)
   })
+
+  it('evaluates last-night date boundaries in the active market timezone', () => {
+    // 2026-09-14T05:00:00Z = 2026-09-14 01:00 EDT in New York (last night = 2026-09-13)
+    // and 2026-09-13 22:00 PDT in Seattle (last night = 2026-09-12)
+    const now = new Date('2026-09-14T05:00:00.000Z')
+    expect(lastNightDateKey(now, 'America/New_York')).toBe('2026-09-13')
+    expect(lastNightDateKey(now, 'America/Los_Angeles')).toBe('2026-09-12')
+
+    const nyVenue: Venue = {
+      ...venue('ny-1', 'Elsewhere'),
+      city: 'New York',
+      location: { lat: 40.736, lng: -73.99, address: 'Brooklyn' },
+    }
+    const nyPulse = pulse({
+      venueId: 'ny-1',
+      createdAt: '2026-09-14T02:00:00.000Z', // 10 PM EDT on 2026-09-13
+    })
+    const nyRooms = listLastNightRooms({
+      venues: [nyVenue],
+      pulses: [nyPulse],
+      userId: 'me',
+      now,
+    })
+    expect(nyRooms.map((r) => r.venue.id)).toEqual(['ny-1'])
+  })
 })
