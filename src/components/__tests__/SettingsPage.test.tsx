@@ -41,19 +41,23 @@ vi.mock('@/lib/data/surge-prefs', () => ({
 }))
 
 vi.mock('@/lib/offline-queue', () => ({
-  getPendingCount: () => mockState.pendingCount,
-  clearQueue: () => {
+  subscribeOfflineQueueChanges: () => () => undefined,
+}))
+
+vi.mock('@/lib/offline-sync', () => ({
+  getCombinedPendingCount: () => mockState.pendingCount,
+  clearAllOfflineQueues: () => {
     mockState.clearQueue()
     mockState.pendingCount = 0
     mockState.failedCount = 0
   },
-  getLastQueueSyncStatus: () => ({
+  getCombinedQueueSyncStatus: () => ({
     lastAttemptAt: mockState.lastAttemptAt,
     lastSyncedCount: mockState.lastSyncedCount,
     lastFailedCount: mockState.lastFailedCount,
     lastBatchDurationMs: mockState.lastBatchDurationMs,
   }),
-  getQueueRetryInfo: () => ({
+  getCombinedQueueRetryInfo: () => ({
     failedCount: mockState.failedCount,
     nextRetryInMs: mockState.nextRetryInMs,
   }),
