@@ -31,6 +31,8 @@ import type { VenueWaitTime, WaitTimeConfidence } from './types.js'
 export interface WaitTimeInputRow {
   /** ISO timestamp. */
   createdAt: string
+  /** Optional user ID for per-user deduplication within the active window. */
+  userId?: string | null
 }
 
 export interface WaitTimePulseRow extends WaitTimeInputRow {
@@ -64,14 +66,27 @@ const parseTs = (iso: string): number => {
   return Number.isFinite(t) ? t : NaN
 }
 
-const countWithin = (rows: WaitTimeInputRow[], fromMs: number, toMs: number): number => {
-  let n = 0
+const dedupeRowsWithin = <T extends WaitTimeInputRow>(
+  rows: T[],
+  fromMs: number,
+  toMs: number,
+): T[] => {
+  const byUser = new Map<string, { ts: number; row: T }>()
+  const anonymous: T[] = []
   for (const row of rows) {
     const t = parseTs(row.createdAt)
-    if (!Number.isFinite(t)) continue
-    if (t >= fromMs && t <= toMs) n++
+    if (!Number.isFinite(t) || t < fromMs || t > toMs) continue
+    const uid = typeof row.userId === 'string' && row.userId.trim().length > 0 ? row.userId.trim() : null
+    if (!uid) {
+      anonymous.push(row)
+      continue
+    }
+    const existing = byUser.get(uid)
+    if (!existing || t >= existing.ts) {
+      byUser.set(uid, { ts: t, row })
+    }
   }
-  return n
+  return [...Array.from(byUser.values(), (entry) => entry.row), ...anonymous]
 }
 
 const clamp = (v: number, min: number, max: number): number =>
@@ -98,22 +113,31 @@ export function estimateWaitTime(
   const checkIns = Array.isArray(input.checkIns) ? input.checkIns : []
   const pulses = Array.isArray(input.pulses) ? input.pulses : []
 
-  const velocityShort = countWithin(checkIns, shortFrom, nowMs)
-  const velocityLong = countWithin(checkIns, longFrom, nowMs)
-  const pulseCountLong = countWithin(pulses, longFrom, nowMs)
+  const shortCheckIns = dedupeRowsWithin(checkIns, shortFrom, nowMs)
+  const longCheckIns = dedupeRowsWithin(checkIns, longFrom, nowMs)
+  const longPulses = dedupeRowsWithin(pulses, longFrom, nowMs)
 
-  const electricInLong = pulses.reduce((acc, p) => {
-    const t = parseTs(p.createdAt)
-    if (!Number.isFinite(t) || t < longFrom || t > nowMs) return acc
-    return p.energyRating === 'electric' ? acc + 1 : acc
-  }, 0)
+  const velocityShort = shortCheckIns.length
+  const electricInLong = longPulses.reduce(
+    (acc, p) => (p.energyRating === 'electric' ? acc + 1 : acc),
+    0,
+  )
 
   const capacity = Math.max(
     input.capacityHint && input.capacityHint > 0 ? input.capacityHint : DEFAULT_CAPACITY,
     20,
   )
 
-  const sampleSize = velocityLong + pulseCountLong
+  // Count each userId once across both check-ins and pulses within the 60-minute window,
+  // while preserving anonymous rows that omit userId.
+  const uniqueUsers = new Set<string>()
+  let anonymousSample = 0
+  for (const row of [...longCheckIns, ...longPulses]) {
+    const uid = typeof row.userId === 'string' && row.userId.trim().length > 0 ? row.userId.trim() : null
+    if (uid) uniqueUsers.add(uid)
+    else anonymousSample++
+  }
+  const sampleSize = uniqueUsers.size + anonymousSample
 
   if (sampleSize === 0) {
     return { estimatedMinutes: 0, confidence: 'low', sampleSize: 0 }

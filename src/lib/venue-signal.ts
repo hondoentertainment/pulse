@@ -7,12 +7,13 @@
  * fan-out stays inside the propagation SLA.
  */
 
-import { calculatePulseScore, getEnergyLabel } from './pulse-engine'
+import { getEnergyLabel } from './pulse-engine'
 import type { LiveReport, VenueLiveData } from './live-intelligence'
 import { getVenueLiveDataFromReports } from './live-intelligence'
 import type { Pulse, Venue } from './types'
+import { computeVerifiedSignal, toLowerConfidence, type VerifiedSignal } from './verified-signal'
 
-export const VENUE_SIGNAL_MODEL_VERSION = 'venue-signal.v1'
+export const VENUE_SIGNAL_MODEL_VERSION = 'venue-signal.v2'
 export const SIGNAL_PROPAGATION_SLA_MS = 30_000
 
 export type VenueSignalConfidence = 'low' | 'medium' | 'high'
@@ -65,6 +66,15 @@ export interface VenueSignal {
   }
   computedAt: string
   withinPropagationSla: boolean
+  /** Count of GPS-verified unique pulse reporters in the active window. */
+  verifiedReporters?: number
+  /** Underlying unified verified signal output for consumers like VenuePage. */
+  verifiedSignal?: VerifiedSignal
+}
+
+export type ComputedVenueSignal = VenueSignal & {
+  verifiedReporters: number
+  verifiedSignal: VerifiedSignal
 }
 
 export interface ComputeVenueSignalInput {
@@ -102,22 +112,31 @@ function liveIntelScore(liveData: VenueLiveData | null): number {
   return clamp(crowd + waitPenalty, 0, 100)
 }
 
-function computeConfidence(
-  pulseCount: number,
-  liveReportCount: number,
-  freshnessMinutes: number | null,
-): VenueSignalConfidence {
-  const recent = freshnessMinutes !== null && freshnessMinutes <= 15
-  if (pulseCount + liveReportCount >= 5 && recent) return 'high'
-  if (pulseCount + liveReportCount >= 2 && freshnessMinutes !== null && freshnessMinutes <= 45) return 'medium'
-  return 'low'
+function uniqueLiveReportCount(reports: LiveReport[], nowMs: number, decayMinutes: number): number {
+  const cutoff = nowMs - decayMinutes * 60_000
+  const seen = new Set<string>()
+  let anonymous = 0
+  for (const report of reports) {
+    const createdMs = Date.parse(report.createdAt)
+    if (!Number.isFinite(createdMs) || createdMs < cutoff || createdMs > nowMs) continue
+    if (report.userId) {
+      seen.add(`${report.userId}:${report.type}`)
+    } else {
+      anonymous++
+    }
+  }
+  return seen.size + anonymous
 }
 
-function computeTrend(venue: Venue, pulses: Pulse[], nowMs: number): VenueSignalTrend {
+function computeTrend(venue: Venue, verifiedSignal: VerifiedSignal, pulses: Pulse[], nowMs: number): VenueSignalTrend {
+  if (verifiedSignal.trend === 'Rising') return 'rising'
+  if (verifiedSignal.trend === 'Falling') return 'falling'
+  if (verifiedSignal.trend === 'Steady') return 'steady'
+
   if (typeof venue.scoreVelocity === 'number') {
     if (venue.scoreVelocity >= DEFAULT_VENUE_SIGNAL_MODEL.risingVelocityThreshold) return 'rising'
     if (venue.scoreVelocity <= DEFAULT_VENUE_SIGNAL_MODEL.fallingVelocityThreshold) return 'falling'
-    if (pulses.length > 0 || venue.scoreVelocity !== 0) return 'steady'
+    if (verifiedSignal.count > 0 || venue.scoreVelocity !== 0) return 'steady'
   }
 
   const recent = pulses
@@ -166,7 +185,7 @@ function frictionLabel(
   }
 }
 
-export function computeVenueSignal(input: ComputeVenueSignalInput): VenueSignal {
+export function computeVenueSignal(input: ComputeVenueSignalInput): ComputedVenueSignal {
   const model = input.model ?? DEFAULT_VENUE_SIGNAL_MODEL
   const now = input.now ?? new Date()
   const nowMs = now.getTime()
@@ -174,9 +193,9 @@ export function computeVenueSignal(input: ComputeVenueSignalInput): VenueSignal 
   const liveReports = (input.liveReports ?? []).filter((report) => report.venueId === input.venue.id)
   const liveData = input.liveData ?? (liveReports.length > 0 ? getVenueLiveDataFromReports(input.venue.id, liveReports) : null)
 
-  const pulseScore = pulses.length > 0
-    ? calculatePulseScore(pulses, true, nowMs, model.pulseDecayMinutes)
-    : 0
+  const verifiedSignal = computeVerifiedSignal(input.venue, pulses, nowMs, model.pulseDecayMinutes)
+  const dedupedLiveReportCount = uniqueLiveReportCount(liveReports, nowMs, model.liveIntelDecayMinutes)
+
   const intelScore = liveIntelScore(liveData) * decayFactor(
     minutesSince(
       input.venue.liveSummary?.lastReportAt ?? input.venue.liveSummary?.updatedAt ?? liveData?.lastUpdated,
@@ -184,12 +203,20 @@ export function computeVenueSignal(input: ComputeVenueSignalInput): VenueSignal 
     ),
     model.liveIntelDecayMinutes,
   )
-  const hasLiveInputs = pulses.length > 0 || liveReports.length > 0
-  const blended = hasLiveInputs
-    ? Math.round(pulseScore * model.pulseWeight + intelScore * model.liveIntelWeight)
-    : 0
 
-  const pulseFreshness = minutesSince(input.venue.lastPulseAt ?? pulses[0]?.createdAt, nowMs)
+  const energyScore = verifiedSignal.score !== null
+    ? clamp(verifiedSignal.score, 0, 100)
+    : dedupedLiveReportCount > 0
+      ? clamp(Math.round(intelScore), 0, 100)
+      : 0
+
+  const energyLabel = verifiedSignal.score !== null
+    ? verifiedSignal.label
+    : energyScore > 0
+      ? getEnergyLabel(energyScore)
+      : 'Unknown'
+
+  const pulseFreshness = verifiedSignal.minutes ?? minutesSince(input.venue.lastPulseAt, nowMs)
   const liveFreshness = minutesSince(
     input.venue.liveSummary?.lastReportAt ?? input.venue.liveSummary?.updatedAt ?? liveData?.lastUpdated,
     nowMs,
@@ -200,8 +227,8 @@ export function computeVenueSignal(input: ComputeVenueSignalInput): VenueSignal 
 
   const curatedSeed = input.venue.seeded === true || input.venue.inventorySource === 'curated-seed'
   const sources: VenueSignalSource[] = []
-  if (pulses.length > 0) sources.push('pulse')
-  if (liveReports.length > 0 || (liveData?.crowdLevel ?? 0) > 0 || liveData?.waitTime !== null && liveData?.waitTime !== undefined) {
+  if (verifiedSignal.count > 0) sources.push('pulse')
+  if (liveReports.length > 0 || (liveData?.crowdLevel ?? 0) > 0 || (liveData?.waitTime !== null && liveData?.waitTime !== undefined)) {
     if (liveReports.length > 0 || (input.venue.liveSummary?.reportCount ?? 0) > 0) sources.push('live_intel')
   }
   if (sources.length === 0 && curatedSeed) sources.push('curated_seed')
@@ -212,20 +239,22 @@ export function computeVenueSignal(input: ComputeVenueSignalInput): VenueSignal 
   return {
     venueId: input.venue.id,
     model_configuration: model,
-    energyScore: clamp(blended, 0, 100),
-    energyLabel: getEnergyLabel(blended),
-    confidence: computeConfidence(pulses.length, liveReports.length, freshnessMinutes),
-    trend: computeTrend(input.venue, pulses, nowMs),
+    energyScore,
+    energyLabel,
+    confidence: toLowerConfidence(verifiedSignal.confidence),
+    trend: computeTrend(input.venue, verifiedSignal, pulses, nowMs),
     freshnessMinutes: freshnessMinutes === null ? null : Math.round(freshnessMinutes),
     sourceMix: {
-      pulses: pulses.length,
-      liveReports: liveReports.length,
+      pulses: verifiedSignal.count,
+      liveReports: dedupedLiveReportCount,
       curatedSeed,
       sources,
     },
     friction: frictionLabel(liveData, input.venue.liveSummary),
     computedAt,
     withinPropagationSla: nowMs - ingestedAt <= model.propagationSlaMs,
+    verifiedReporters: verifiedSignal.verified,
+    verifiedSignal,
   }
 }
 

@@ -66,4 +66,23 @@ describe('live-intelligence', () => {
     expect(liveData.waitTime).toBe(5)
     expect(liveData.crowdLevel).toBe(55)
   })
+
+  it('deduplicates repeated reports from the same userId within the 30-minute window', () => {
+    const reports = [
+      createLiveReport('venue-1', 'spammer-1', 'crowd_level', 90),
+      createLiveReport('venue-1', 'spammer-1', 'crowd_level', 92),
+      createLiveReport('venue-1', 'spammer-1', 'crowd_level', 95),
+      createLiveReport('venue-1', 'spammer-1', 'crowd_level', 98),
+      createLiveReport('venue-1', 'spammer-1', 'crowd_level', 100),
+      createLiveReport('venue-1', 'spammer-1', 'wait_time', 25),
+      createLiveReport('venue-1', 'spammer-1', 'wait_time', 30),
+    ]
+
+    const liveData = getVenueLiveDataFromReports('venue-1', reports)
+
+    expect(liveData.confidence.crowdLevel).toBe('low')
+    expect(liveData.confidenceDetails.crowdLevel.reportCount).toBe(1)
+    expect(liveData.confidence.waitTime).toBe('low')
+    expect(liveData.confidenceDetails.waitTime.reportCount).toBe(1)
+  })
 })

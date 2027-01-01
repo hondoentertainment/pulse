@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { signal as discoverySignal } from '../discovery'
 import type { LiveReport } from '../live-intelligence'
 import type { Pulse, Venue } from '../types'
 import {
@@ -8,6 +9,7 @@ import {
   computeVenueSignal,
   isSignalWithinPropagationSla,
 } from '../venue-signal'
+import { buildWorthGoingSummary } from '../worth-going'
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -52,9 +54,9 @@ describe('computeVenueSignal', () => {
   it('unifies pulses and live intel into one score, confidence, and trend', () => {
     const now = new Date('2026-08-25T23:00:00.000Z')
     const pulses = [
-      makePulse({ createdAt: '2026-08-25T22:50:00.000Z' }),
-      makePulse({ id: 'pulse-2', createdAt: '2026-08-25T22:55:00.000Z', energyRating: 'buzzing' }),
-      makePulse({ id: 'pulse-3', createdAt: '2026-08-25T22:58:00.000Z', energyRating: 'electric' }),
+      makePulse({ userId: 'user-1', locationVerified: true, createdAt: '2026-08-25T22:50:00.000Z' }),
+      makePulse({ id: 'pulse-2', userId: 'user-2', createdAt: '2026-08-25T22:55:00.000Z', energyRating: 'buzzing' }),
+      makePulse({ id: 'pulse-3', userId: 'user-3', createdAt: '2026-08-25T22:58:00.000Z', energyRating: 'electric' }),
     ]
     const liveReports: LiveReport[] = [
       {
@@ -144,5 +146,82 @@ describe('computeVenueSignal', () => {
     const computedAt = new Date(ingestedAt.getTime() + 31_000)
     expect(isSignalWithinPropagationSla(computedAt.toISOString(), ingestedAt.toISOString())).toBe(false)
     expect(isSignalWithinPropagationSla(new Date(ingestedAt.getTime() + 12_000).toISOString(), ingestedAt.toISOString())).toBe(true)
+  })
+
+  it('blocks single-account spam: five unverified electric pulses from one userId produce low confidence and no go verdict', () => {
+    const now = new Date('2026-08-25T23:00:00.000Z')
+    const pulses = Array.from({ length: 5 }, (_, i) =>
+      makePulse({
+        id: `spam-${i}`,
+        userId: 'spammer-1',
+        energyRating: 'electric',
+        locationVerified: false,
+        createdAt: new Date(now.getTime() - (i + 1) * 60_000).toISOString(),
+        expiresAt: new Date(now.getTime() + 80 * 60_000).toISOString(),
+      }),
+    )
+
+    const venue = makeVenue()
+    const signal = computeVenueSignal({ venue, pulses, now })
+    const summary = buildWorthGoingSummary(signal, venue)
+
+    expect(signal.confidence).toBe('low')
+    expect(signal.sourceMix.pulses).toBe(1)
+    expect(signal.verifiedReporters).toBe(0)
+    expect(summary.verdict).not.toBe('go')
+    expect(summary.headline).not.toBe('Worth going')
+  })
+
+  it('produces high confidence and allows a go verdict for three distinct GPS-verified reporters within 15 minutes', () => {
+    const now = new Date('2026-08-25T23:00:00.000Z')
+    const pulses = ['user-a', 'user-b', 'user-c'].map((userId, i) =>
+      makePulse({
+        id: `verified-${i}`,
+        userId,
+        energyRating: 'electric',
+        locationVerified: true,
+        createdAt: new Date(now.getTime() - (i + 2) * 60_000).toISOString(),
+        expiresAt: new Date(now.getTime() + 80 * 60_000).toISOString(),
+      }),
+    )
+
+    const venue = makeVenue()
+    const signal = computeVenueSignal({ venue, pulses, now })
+    const summary = buildWorthGoingSummary(signal, venue)
+
+    expect(signal.confidence).toBe('high')
+    expect(signal.energyScore).toBeGreaterThanOrEqual(60)
+    expect(signal.verifiedReporters).toBe(3)
+    expect(summary.verdict).toBe('go')
+    expect(summary.headline).toBe('Worth going')
+  })
+
+  it('matches discovery signal() energy score and confidence for the same venue and pulse list', () => {
+    const now = new Date('2026-08-25T23:00:00.000Z')
+    const pulses = [
+      makePulse({
+        id: 'p1',
+        userId: 'u1',
+        energyRating: 'electric',
+        locationVerified: true,
+        createdAt: new Date(now.getTime() - 4 * 60_000).toISOString(),
+        expiresAt: new Date(now.getTime() + 80 * 60_000).toISOString(),
+      }),
+      makePulse({
+        id: 'p2',
+        userId: 'u2',
+        energyRating: 'buzzing',
+        locationVerified: false,
+        createdAt: new Date(now.getTime() - 10 * 60_000).toISOString(),
+        expiresAt: new Date(now.getTime() + 80 * 60_000).toISOString(),
+      }),
+    ]
+    const venue = makeVenue()
+    const disc = discoverySignal(venue, pulses, now.getTime())
+    const unified = computeVenueSignal({ venue, pulses, now })
+
+    expect(unified.energyScore).toBe(disc.score)
+    expect(unified.energyLabel).toBe(disc.label)
+    expect(unified.confidence).toBe(disc.confidence.toLowerCase())
   })
 })

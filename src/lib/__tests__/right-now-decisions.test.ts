@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { clearReports, reportCrowdLevel, reportWaitTime } from '../live-intelligence'
 import { getRightNowDecisionSections } from '../right-now-decisions'
-import type { User, Venue } from '../types'
+import type { Pulse, User, Venue } from '../types'
 import { clearVenueOperatorStatuses, updateVenueOperatorStatus } from '../venue-operator-live'
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
@@ -169,5 +169,54 @@ describe('getRightNowDecisionSections', () => {
     const surfacedIds = [...sections.surgingNow, ...sections.worthLeavingFor].map(item => item.venue.id)
 
     expect(surfacedIds).toContain('smooth-entry')
+  })
+
+  it('uses shared verified signal from pulses and marks isVerified only for owner-confirmed or GPS-verified venues', () => {
+    const now = Date.now()
+    const user = makeUser()
+    const venues = [
+      makeVenue({ id: 'v-gps', pulseScore: 20, lastPulseAt: new Date(now - 5 * 60_000).toISOString() }),
+      makeVenue({ id: 'v-spam', pulseScore: 90, lastPulseAt: new Date(now - 5 * 60_000).toISOString() }),
+      makeVenue({ id: 'v-none', pulseScore: 80, lastPulseAt: new Date(now - 5 * 60_000).toISOString() }),
+    ]
+    const makePulse = (overrides: Partial<Pulse>): Pulse => ({
+      id: 'p1',
+      userId: 'u1',
+      venueId: 'v-gps',
+      photos: [],
+      energyRating: 'electric',
+      locationVerified: false,
+      createdAt: new Date(now - 4 * 60_000).toISOString(),
+      expiresAt: new Date(now + 80 * 60_000).toISOString(),
+      reactions: { fire: [], eyes: [], skull: [], lightning: [] },
+      views: 0,
+      ...overrides,
+    })
+
+    const pulses: Pulse[] = [
+      makePulse({ id: 'g1', venueId: 'v-gps', userId: 'u1', locationVerified: true }),
+      makePulse({ id: 'g2', venueId: 'v-gps', userId: 'u2', locationVerified: true }),
+      makePulse({ id: 's1', venueId: 'v-spam', userId: 'spammer', locationVerified: false }),
+      makePulse({ id: 's2', venueId: 'v-spam', userId: 'spammer', locationVerified: false }),
+    ]
+
+    const sections = getRightNowDecisionSections(venues, user, { lat: 37.7749, lng: -122.4194 }, 3, pulses, now)
+    const all = [...sections.surgingNow, ...sections.worthLeavingFor, ...sections.verifiedNearby]
+
+    const gps = all.find((item) => item.venue.id === 'v-gps')
+    const spam = all.find((item) => item.venue.id === 'v-spam')
+    const none = all.find((item) => item.venue.id === 'v-none')
+
+    expect(gps?.isVerified).toBe(true)
+    expect(gps?.energyScore).toBe(100)
+    expect(gps?.sourceLabel).toBe('Verified guest reports')
+    expect(sections.verifiedNearby.map((i) => i.venue.id)).toContain('v-gps')
+
+    expect(spam?.isVerified).toBe(false)
+    expect(spam?.sourceLabel).toBe('Unverified pulse')
+    expect(sections.verifiedNearby.map((i) => i.venue.id)).not.toContain('v-spam')
+
+    expect(none?.isVerified).toBe(false)
+    expect(none?.sourceLabel).toBe('No live signal')
   })
 })

@@ -4,6 +4,7 @@ import { eventIsTonight } from './events-tonight'
 import { calculateDistance } from './pulse-engine'
 import { openStatus } from './open-now'
 import { walkableCounts } from './walkable'
+import { computeVerifiedSignal } from './verified-signal'
 
 export const scenes = {
   'live-music': ['Live music', /music|concert|theat[er]+|jazz|ballroom|amphitheat/i],
@@ -35,78 +36,7 @@ export function readTaste(): Taste {
 
 // Distinguish absence from an actual low-energy report. One vote per reporter.
 export function signal(v: Venue, pulses: readonly Pulse[], now: number) {
-  const valid = pulses
-    .filter((p) => {
-      const age = now - Date.parse(p.createdAt)
-      return (
-        p.venueId === v.id &&
-        !p.hiddenAt &&
-        !p.uploadError &&
-        !p.isPending &&
-        age >= 0 &&
-        age < 90 * 60000 &&
-        Date.parse(p.expiresAt) > now
-      )
-    })
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-  const independent = [...new Map([...valid].reverse().map((p) => [p.userId, p])).values()]
-  const verified = independent.filter((p) => p.locationVerified).length
-  const weights = { dead: 0, chill: 35, buzzing: 65, electric: 100 }
-  let total = 0,
-    weight = 0
-  for (const p of independent) {
-    const w = (p.locationVerified ? 2 : 1) * (1 - (now - Date.parse(p.createdAt)) / 5400000)
-    total += weights[p.energyRating] * w
-    weight += w
-  }
-  const score = weight ? Math.round(total / weight) : null
-  const label =
-    score === null
-      ? 'Unknown'
-      : score >= 83
-        ? 'Electric'
-        : score >= 50
-          ? 'Buzzing'
-          : score >= 18
-            ? 'Chill'
-            : 'Quiet'
-  const minutes = valid.length ? Math.floor((now - Date.parse(valid[0].createdAt)) / 60000) : null
-  const spread = independent.map((p) => weights[p.energyRating])
-  const conflicting = Math.max(...spread) - Math.min(...spread) > 50
-  const confidence =
-    minutes === null
-      ? 'None'
-      : minutes >= 45 || conflicting
-        ? 'Low'
-        : verified >= 3 && minutes < 15
-          ? 'High'
-          : independent.length >= 2 && verified
-            ? 'Medium'
-            : 'Low'
-  const live = v.liveSummary
-  const age = now - Date.parse(live?.lastReportAt ?? '')
-  const door = live && live.reportCount > 0 && age >= 0 && age < 30 * 60000 ? live : null
-  const trend =
-    independent.length < 2 || v.scoreVelocity == null
-      ? null
-      : v.scoreVelocity > 1.2
-        ? 'Rising'
-        : v.scoreVelocity < -1.2
-          ? 'Falling'
-          : 'Steady'
-  return {
-    score,
-    label,
-    minutes,
-    verified,
-    confidence,
-    trend,
-    count: independent.length,
-    wait: door?.waitTime ?? null,
-    cover: door?.coverCharge ?? null,
-    doorAge: door ? Math.floor(age / 60000) : null,
-    crowd: door && (door.hasCrowdMeasurement ?? door.crowdLevel > 0) ? door.crowdLevel : null,
-  }
+  return computeVerifiedSignal(v, pulses, now)
 }
 
 export function clock(now: Date, timeZone: string) {

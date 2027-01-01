@@ -44,4 +44,27 @@ describe('buildWorthGoingSummary', () => {
     expect(summary.verdict).toBe('unknown')
     expect(summary.sourceMix).toContain('Curated seed')
   })
+
+  it('prevents a go verdict when verifiedReporters is zero even with high energy', () => {
+    const summary = buildWorthGoingSummary(makeSignal({
+      energyScore: 100,
+      energyLabel: 'Electric',
+      confidence: 'high',
+      verifiedReporters: 0,
+      sourceMix: { pulses: 1, liveReports: 0, curatedSeed: false, sources: ['pulse'] },
+    }))
+    expect(summary.verdict).not.toBe('go')
+    expect(summary.headline).not.toBe('Worth going')
+  })
+
+  it('prevents a go verdict when confidence is low', () => {
+    const summary = buildWorthGoingSummary(makeSignal({
+      energyScore: 100,
+      energyLabel: 'Electric',
+      confidence: 'low',
+      verifiedReporters: 0,
+      sourceMix: { pulses: 1, liveReports: 0, curatedSeed: false, sources: ['pulse'] },
+    }))
+    expect(summary.verdict).toBe('maybe')
+  })
 })
