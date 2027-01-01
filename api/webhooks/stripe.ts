@@ -40,6 +40,7 @@ import {
   type StripeWebhookEvent,
 } from '../_lib/stripe.js'
 import { createAdminClient } from '../_lib/supabase-server.js'
+import { signTicketQr } from '../_lib/ticket-verify.js'
 
 function rawBodyOf(req: RequestLike): string | null {
   const body = req.body
@@ -132,22 +133,37 @@ async function handleCheckoutCompleted(
   }
   const paymentIntentId = session.payment_intent ?? null
   const sessionId = session.id
+  const refs = paymentIntentId ? [sessionId, paymentIntentId] : [sessionId]
 
-  const update: Record<string, unknown> = {
-    status: 'paid',
-    paid_at: new Date().toISOString(),
-  }
-  if (paymentIntentId) update.stripe_payment_intent = paymentIntentId
-
-  // Flip every ticket whose reference matches either the checkout session id
-  // (our initial insert) or the payment intent id (if a prior partial update
-  // already replaced it). Scoped to `pending` so repeated deliveries remain
-  // idempotent on the ticket rows too.
-  const { error } = await supabase
+  // Load every pending ticket linked to the checkout session (or already
+  // updated to the payment intent) so each row receives its own signed
+  // `PULSE-TKT:{ticketId}:{userId}:{hmac}` payload.
+  const { data: pendingTickets, error: fetchErr } = await supabase
     .from('tickets')
-    .update(update)
-    .in('stripe_payment_intent', paymentIntentId ? [sessionId, paymentIntentId] : [sessionId])
+    .select('id, user_id')
+    .in('stripe_payment_intent', refs)
     .eq('status', 'pending')
 
-  if (error) throw new Error(error.message ?? 'ticket_status_update_failed')
+  if (fetchErr) throw new Error(fetchErr.message ?? 'ticket_lookup_failed')
+
+  const rows = (pendingTickets ?? []) as Array<{ id: string; user_id: string }>
+  const paidAt = new Date().toISOString()
+
+  for (const ticket of rows) {
+    const qr = await signTicketQr(ticket.id, ticket.user_id)
+    const update: Record<string, unknown> = {
+      status: 'paid',
+      paid_at: paidAt,
+      qr_code_secret: qr,
+    }
+    if (paymentIntentId) update.stripe_payment_intent = paymentIntentId
+
+    const { error } = await supabase
+      .from('tickets')
+      .update(update)
+      .eq('id', ticket.id)
+      .eq('status', 'pending')
+
+    if (error) throw new Error(error.message ?? 'ticket_status_update_failed')
+  }
 }

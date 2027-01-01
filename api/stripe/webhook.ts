@@ -25,6 +25,7 @@ import {
 } from '../_lib/http.js'
 import { verifyWebhookSignature } from '../_lib/stripe.js'
 import { getServiceSupabase } from '../_lib/supabase-server.js'
+import { signTicketQr } from '../_lib/ticket-verify.js'
 
 export const config = { api: { bodyParser: false } }
 
@@ -132,15 +133,46 @@ async function handleIntentSucceeded(supabase: SB, intent: Record<string, unknow
   const intentId = intent['id'] as string
   const metadata = (intent['metadata'] as Record<string, string> | undefined) ?? {}
 
-  // Ticket flow
-  const ticketId = metadata['ticket_id']
-  if (ticketId) {
-    await supabase
+  // Ticket flow — handle single or multi-ticket purchases linked by metadata
+  // or stripe_payment_intent.
+  const rawIds = metadata['ticket_ids']
+    ? metadata['ticket_ids'].split(',').map(s => s.trim()).filter(Boolean)
+    : metadata['ticket_id']
+      ? [metadata['ticket_id']]
+      : []
+
+  if (rawIds.length > 0 || !metadata['reservation_id']) {
+    const query = supabase
       .from('tickets')
-      .update({ status: 'paid', paid_at: new Date().toISOString() })
-      .eq('id', ticketId)
-      .eq('stripe_payment_intent', intentId)
-    return
+      .select('id, user_id')
+      .eq('status', 'pending')
+
+    const { data: pendingTickets, error: fetchErr } =
+      rawIds.length > 0
+        ? await query.in('id', rawIds)
+        : await query.eq('stripe_payment_intent', intentId)
+
+    if (fetchErr) throw new Error(fetchErr.message ?? 'ticket_lookup_failed')
+
+    const rows = (pendingTickets ?? []) as Array<{ id: string; user_id: string }>
+    if (rows.length > 0) {
+      const paidAt = new Date().toISOString()
+      for (const ticket of rows) {
+        const qr = await signTicketQr(ticket.id, ticket.user_id)
+        const { error: updErr } = await supabase
+          .from('tickets')
+          .update({
+            status: 'paid',
+            paid_at: paidAt,
+            qr_code_secret: qr,
+            stripe_payment_intent: intentId,
+          })
+          .eq('id', ticket.id)
+          .eq('status', 'pending')
+        if (updErr) throw new Error(updErr.message ?? 'ticket_status_update_failed')
+      }
+      return
+    }
   }
   // Reservation deposit flow
   const reservationId = metadata['reservation_id']

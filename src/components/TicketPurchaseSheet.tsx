@@ -106,7 +106,7 @@ export function TicketPurchaseSheet({
       quantity: buyQuantity,
       ticketType: selectedType,
       successUrl: origin ? `${origin}/my-tickets?session_id={CHECKOUT_SESSION_ID}` : undefined,
-      cancelUrl: origin ? `${origin}/venues/${event.venueId}?ticket_cancelled=1` : undefined,
+      cancelUrl: origin ? `${origin}/venue/${event.venueId}?ticket_cancelled=1` : undefined,
     })
 
     if (!result.ok) {

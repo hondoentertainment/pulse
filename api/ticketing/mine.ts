@@ -40,7 +40,7 @@ export default async function handler(
     const { data, error } = await supabase
       .from('tickets')
       .select(
-        'id, event_id, user_id, ticket_type, price_cents, currency, status, stripe_payment_intent, qr_code_secret, created_at, paid_at, refunded_at, transferred_at',
+        'id, event_id, venue_id, user_id, ticket_type, price_cents, currency, status, stripe_payment_intent, qr_code_secret, created_at, paid_at, refunded_at, transferred_at',
       )
       .order('created_at', { ascending: false })
       .limit(200)

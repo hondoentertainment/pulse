@@ -23,7 +23,8 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { generateQrSecret, retrievePaymentIntent } from '../_lib/stripe.js'
+import { retrievePaymentIntent } from '../_lib/stripe.js'
+import { signTicketQr } from '../_lib/ticket-verify.js'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -81,8 +82,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       return
     }
 
-    const serverSecret = process.env.QR_SECRET ?? process.env.STRIPE_SECRET_KEY ?? 'dev-qr-secret'
-    const qr = await generateQrSecret(ticket_id, userId, serverSecret)
+    const qr = await signTicketQr(ticket_id, userId)
 
     const { error: updErr } = await supabase
       .from('tickets')

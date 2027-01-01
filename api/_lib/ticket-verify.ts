@@ -59,6 +59,19 @@ export async function verifyTicketHmac(
   return hmacEquals(expected, payload.hmac)
 }
 
+export async function signTicketQr(
+  ticketId: string,
+  userId: string,
+  secret?: string
+): Promise<string> {
+  const resolvedSecret = secret ?? process.env.TICKET_HMAC_SECRET
+  if (!resolvedSecret) {
+    throw new Error('Server misconfigured: TICKET_HMAC_SECRET missing')
+  }
+  const hmac = await computeHmac(ticketId, userId, resolvedSecret)
+  return `${PREFIX}:${ticketId}:${userId}:${hmac}`
+}
+
 export type TicketStatus = 'pending' | 'paid' | 'cancelled' | 'refunded' | 'scanned'
 
 export interface ScanDecisionInput {

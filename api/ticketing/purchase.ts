@@ -193,12 +193,42 @@ export default async function handler(
     const destinationAccountId =
       (payoutData as { stripe_account_id?: string | null } | null)?.stripe_account_id ?? undefined
 
+    // Atomically decrement tier remaining capacity before inserting pending rows.
+    const { data: capacityReserved, error: capacityErr } = await supabase.rpc(
+      'adjust_event_ticket_capacity',
+      {
+        p_event_id: event.id,
+        p_ticket_type: tier.name,
+        p_delta: -body.quantity,
+      },
+    )
+    if (capacityErr) {
+      return serverError(res, capacityErr.message ?? 'capacity_update_failed')
+    }
+    if (capacityReserved === false) {
+      return badRequest(res, 'sold_out')
+    }
+
+    const restoreCapacity = async () => {
+      try {
+        await supabase.rpc('adjust_event_ticket_capacity', {
+          p_event_id: event.id,
+          p_ticket_type: tier.name,
+          p_delta: body.quantity,
+        })
+      } catch {
+        // best-effort rollback
+      }
+    }
+
     // Insert one pending ticket row per quantity. We return the *first* id to
     // the client; the webhook marks all of them paid atomically.
-    const inserts = Array.from({ length: body.quantity }, () => ({
+    const inserts = Array.from({ length: body.quantity }, (_, idx) => ({
       event_id: event.id,
+      venue_id: event.venue_id,
       user_id: userId,
       ticket_type: tier.name,
+      seat_index: idx,
       price_cents: unitPriceCents,
       currency,
       status: 'pending' as const,
@@ -210,6 +240,7 @@ export default async function handler(
       .select('id')
 
     if (insertErr || !insertedTickets || insertedTickets.length === 0) {
+      await restoreCapacity()
       return serverError(res, insertErr?.message ?? 'ticket_insert_failed')
     }
 
@@ -219,7 +250,7 @@ export default async function handler(
     const origin = pickOrigin(req)
     const successUrl =
       body.successUrl ?? `${origin}/my-tickets?session_id={CHECKOUT_SESSION_ID}`
-    const cancelUrl = body.cancelUrl ?? `${origin}/venues/${event.venue_id}?ticket_cancelled=1`
+    const cancelUrl = body.cancelUrl ?? `${origin}/venue/${event.venue_id}?ticket_cancelled=1`
 
     let session
     try {
@@ -249,8 +280,9 @@ export default async function handler(
         destinationAccountId,
       })
     } catch (err) {
-      // Roll back pending tickets — Stripe failure must not leave orphans.
+      // Roll back pending tickets and capacity — Stripe failure must not leave orphans.
       await supabase.from('tickets').delete().in('id', ticketIds)
+      await restoreCapacity()
       return serverError(res, err instanceof Error ? err.message : 'stripe_session_failed')
     }
 
@@ -261,6 +293,8 @@ export default async function handler(
       .in('id', ticketIds)
 
     if (updErr) {
+      await supabase.from('tickets').delete().in('id', ticketIds)
+      await restoreCapacity()
       return serverError(res, updErr.message ?? 'ticket_update_failed')
     }
 

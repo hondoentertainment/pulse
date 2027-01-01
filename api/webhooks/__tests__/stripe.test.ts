@@ -35,8 +35,10 @@ vi.mock('../../_lib/supabase-server', async () => {
 })
 
 import handler from '../stripe'
+import { parseTicketQr, verifyTicketHmac } from '../../_lib/ticket-verify'
 
 const WEBHOOK_SECRET = 'whsec_test'
+const HMAC_SECRET = 'test_ticket_hmac_secret'
 
 function signPayload(raw: string, secret: string, timestamp?: number): { header: string; timestamp: number } {
   const t = timestamp ?? Math.floor(Date.now() / 1000)
@@ -78,12 +80,14 @@ function makeRequest(body: string, signature?: string): RequestLike {
 beforeEach(() => {
   createAdminClientMock.mockReset()
   process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET
+  process.env.TICKET_HMAC_SECRET = HMAC_SECRET
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service'
   process.env.SUPABASE_URL = 'https://supa.test'
 })
 
 afterEach(() => {
   delete process.env.STRIPE_WEBHOOK_SECRET
+  delete process.env.TICKET_HMAC_SECRET
 })
 
 describe('POST /api/webhooks/stripe', () => {
@@ -107,16 +111,9 @@ describe('POST /api/webhooks/stripe', () => {
     expect(state.status).toBe(400)
   })
 
-  it('flips matching pending tickets to paid on checkout.session.completed', async () => {
-    const ticketUpdateArgs: unknown[] = []
-    const ticketUpdateChain = {
-      in: (_col: string, _list: string[]) => ({
-        eq: async (_c: string, _v: string) => {
-          ticketUpdateArgs.push({ in: _list, eq: _v })
-          return { error: null }
-        },
-      }),
-    }
+  it('flips matching pending tickets to paid and signs PULSE-TKT qr_code_secret on checkout.session.completed', async () => {
+    const selectArgs: Array<{ in: string[]; eq: string }> = []
+    const ticketUpdates: Array<{ id: string; payload: Record<string, unknown> }> = []
     const insertCalls: unknown[] = []
     createAdminClientMock.mockReturnValue({
       from(table: string) {
@@ -130,7 +127,28 @@ describe('POST /api/webhooks/stripe', () => {
         }
         if (table === 'tickets') {
           return {
-            update: (_u: unknown) => ticketUpdateChain,
+            select: () => ({
+              in: (_col: string, list: string[]) => ({
+                eq: async (_c: string, v: string) => {
+                  selectArgs.push({ in: list, eq: v })
+                  return {
+                    data: [
+                      { id: 'tkt_1', user_id: 'user_1' },
+                      { id: 'tkt_2', user_id: 'user_1' },
+                    ],
+                    error: null,
+                  }
+                },
+              }),
+            }),
+            update: (payload: Record<string, unknown>) => ({
+              eq: (_col: string, id: string) => ({
+                eq: async () => {
+                  ticketUpdates.push({ id, payload })
+                  return { error: null }
+                },
+              }),
+            }),
           }
         }
         throw new Error(`unexpected table: ${table}`)
@@ -157,11 +175,21 @@ describe('POST /api/webhooks/stripe', () => {
 
     expect(state.status).toBe(200)
     expect(state.body).toEqual({ data: { received: true, event_id: 'evt_happy', type: 'checkout.session.completed' } })
-    expect(ticketUpdateArgs).toHaveLength(1)
-    const { in: inList, eq } = ticketUpdateArgs[0] as { in: string[]; eq: string }
-    expect(inList).toContain('cs_1')
-    expect(inList).toContain('pi_1')
-    expect(eq).toBe('pending')
+    expect(selectArgs).toHaveLength(1)
+    expect(selectArgs[0].in).toContain('cs_1')
+    expect(selectArgs[0].in).toContain('pi_1')
+    expect(selectArgs[0].eq).toBe('pending')
+    expect(ticketUpdates).toHaveLength(2)
+    for (const upd of ticketUpdates) {
+      expect(upd.payload.status).toBe('paid')
+      expect(upd.payload.stripe_payment_intent).toBe('pi_1')
+      const qr = String(upd.payload.qr_code_secret ?? '')
+      const parsed = parseTicketQr(qr)
+      expect(parsed).not.toBeNull()
+      expect(parsed?.ticketId).toBe(upd.id)
+      expect(parsed?.userId).toBe('user_1')
+      expect(await verifyTicketHmac(parsed!, HMAC_SECRET)).toBe(true)
+    }
     expect(insertCalls).toHaveLength(1)
   })
 

@@ -385,11 +385,16 @@ function timingSafeEqual(a: string, b: string): boolean {
   return result === 0
 }
 
-/** HMAC-based QR secret (not reversible, not a JWT — just a fingerprint). */
+/** HMAC-based QR payload in canonical `PULSE-TKT:{ticketId}:{userId}:{hmac}` format. */
 export async function generateQrSecret(
   ticketId: string,
   userId: string,
-  serverSecret: string,
+  serverSecret?: string,
 ): Promise<string> {
-  return hmacSha256Hex(serverSecret, `${ticketId}:${userId}`)
+  const secret = serverSecret ?? process.env.TICKET_HMAC_SECRET
+  if (!secret) {
+    throw new Error('Server misconfigured: TICKET_HMAC_SECRET missing')
+  }
+  const hmac = await hmacSha256Hex(secret, `${ticketId}:${userId}`)
+  return `PULSE-TKT:${ticketId}:${userId}:${hmac}`
 }

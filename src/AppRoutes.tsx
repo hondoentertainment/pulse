@@ -61,6 +61,11 @@ const OpsQueuePage = lazy(() =>
 const NeighborhoodPage = lazy(() =>
   import('@/components/NeighborhoodPage').then((m) => ({ default: m.NeighborhoodPage })),
 )
+const StaffScannerPage = lazy(() =>
+  import('@/components/ticketing/StaffScannerPage').then((m) => ({
+    default: m.StaffScannerPage,
+  })),
+)
 
 /**
  * AppRoutes — the tab / sub-page / modal switcher.
@@ -320,6 +325,19 @@ export function AppRoutes() {
             <ProtectedRoute>
               <Suspense fallback={<PageSkeleton />}>
                 <OpsQueuePage />
+              </Suspense>
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/staff/scanner"
+          element={(
+            <ProtectedRoute>
+              <Suspense fallback={<PageSkeleton />}>
+                <StaffScannerPage
+                  currentUserId={session?.user?.id ?? currentUser?.id ?? null}
+                  authToken={session?.access_token ?? null}
+                />
               </Suspense>
             </ProtectedRoute>
           )}
