@@ -25,9 +25,11 @@ import {
   getIntegrationActionSummary,
   type AnalyticsEvent,
 } from '../analytics'
+import { noopAdapter, setAnalyticsAdapter, type TrackedEvent } from '../observability/analytics'
 
 beforeEach(() => {
   clearEvents()
+  setAnalyticsAdapter(noopAdapter)
 })
 
 describe('trackEvent / getEvents', () => {
@@ -47,6 +49,31 @@ describe('trackEvent / getEvents', () => {
     trackEvent({ type: 'app_open', timestamp: Date.now() })
     clearEvents()
     expect(getEvents().length).toBe(0)
+  })
+
+  it('does not forward overlapping observability events while still forwarding unique legacy events', () => {
+    const forwarded: TrackedEvent[] = []
+    setAnalyticsAdapter({
+      name: 'spy',
+      track(event) {
+        forwarded.push(event)
+      },
+    })
+
+    trackEvent({
+      type: 'pulse_submit',
+      timestamp: Date.now(),
+      venueId: 'v1',
+      energyRating: 'buzzing',
+      hasPhoto: false,
+      hasCaption: true,
+      hashtagCount: 0,
+    })
+    trackEvent({ type: 'venue_view', timestamp: Date.now(), venueId: 'v1', source: 'map' })
+    trackEvent({ type: 'arrival_confirmed', timestamp: Date.now(), venueId: 'v1' })
+
+    expect(getEvents().length).toBe(3)
+    expect(forwarded.map((e) => e.name)).toEqual(['arrival_confirmed'])
   })
 })
 

@@ -5,9 +5,16 @@
  * seeded content analytics, and error monitoring.
  */
 
-import { track as vercelTrack } from '@vercel/analytics'
+import { trackUnregisteredEvent } from './observability/analytics'
 
-type AnalyticsPropertyValue = string | number | boolean | null | undefined
+const OVERLAPPING_OBSERVABILITY_EVENTS = new Set<AnalyticsEvent['type']>([
+  'pulse_submit',
+  'venue_view',
+  'onboarding_start',
+  'onboarding_complete',
+  'pulse_reaction',
+  'friend_add',
+])
 
 export type AnalyticsEvent =
   | { type: 'app_open'; timestamp: number }
@@ -106,14 +113,12 @@ export function trackEvent(event: AnalyticsEvent): void {
     eventLog.splice(0, eventLog.length - MAX_EVENTS)
   }
   
-  // Broadcast to Vercel Analytics
-  if (typeof window !== 'undefined') {
+  // Forward non-overlapping legacy events through the shared observability
+  // transport so overlapping actions (e.g. pulse_submit / venue_view) do not
+  // emit duplicate events to @vercel/analytics.
+  if (typeof window !== 'undefined' && !OVERLAPPING_OBSERVABILITY_EVENTS.has(event.type)) {
     const { type, timestamp: _timestamp, ...properties } = event
-    try {
-      vercelTrack(type, properties as Record<string, AnalyticsPropertyValue>)
-    } catch {
-      // Ignore analytics transport issues so local/test environments stay deterministic.
-    }
+    trackUnregisteredEvent(type, properties as Record<string, unknown>)
   }
 }
 /**

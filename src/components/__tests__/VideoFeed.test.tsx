@@ -5,9 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // --- module mocks ----------------------------------------------------
 
 const mockUseVideoFeed = vi.fn()
+const mockTrack = vi.fn()
 
 vi.mock('@/hooks/use-video-feed', () => ({
   useVideoFeed: (...args: unknown[]) => mockUseVideoFeed(...args),
+}))
+
+vi.mock('@/lib/observability/analytics', () => ({
+  track: (...args: unknown[]) => mockTrack(...args),
 }))
 
 vi.mock('@/components/ui/skeleton', () => ({
@@ -154,6 +159,11 @@ describe('VideoFeed', () => {
       ])
     })
     expect(playSpy).toHaveBeenCalled()
+    expect(mockTrack).toHaveBeenCalledWith('pulse_viewed', {
+      pulseId: 'p1',
+      feed: 'video',
+      position: 0,
+    })
 
     // And pause when not intersecting.
     act(() => {

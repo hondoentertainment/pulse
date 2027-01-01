@@ -45,6 +45,23 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('sonner', () => ({ toast }))
 
+const trackMock = vi.hoisted(() => vi.fn())
+const trackFunnelMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/lib/observability/analytics', () => ({
+  track: (...args: unknown[]) => trackMock(...args),
+  trackUnregisteredEvent: vi.fn(),
+}))
+
+vi.mock('@/lib/funnel-events', () => ({
+  trackFunnel: (...args: unknown[]) => trackFunnelMock(...args),
+}))
+
+vi.mock('@/lib/pulse-sync', () => ({
+  uploadPulseToSupabase: vi.fn(async () => false),
+  pulseRateLimitFromUnknown: () => null,
+}))
+
 vi.mock('@/hooks/use-supabase-auth', () => ({
   useSupabaseAuth: () => ({
     session: authState.session,
@@ -91,6 +108,8 @@ describe('handleSubmitPulse auth gate', () => {
     authState.isPlaceholder = false
     setters.navigate.mockClear()
     toast.error.mockClear()
+    trackMock.mockClear()
+    trackFunnelMock.mockClear()
   })
 
   it('redirects guests to /auth instead of toast-only', async () => {
@@ -103,5 +122,30 @@ describe('handleSubmitPulse auth gate', () => {
     })
     expect(setters.navigate).toHaveBeenCalledWith('/auth')
     expect(toast.error).toHaveBeenCalled()
+  })
+
+  it('emits pulse_created once with the real pulse UUID and first_pulse_create on first pulse', async () => {
+    authState.session = { access_token: 'tok-1' }
+    const { result } = renderHook(() => useAppHandlers(), { wrapper })
+    await result.current.handleSubmitPulse({
+      energyRating: 'buzzing',
+      caption: 'Packed dance floor',
+      photos: [],
+      kind: 'review',
+    })
+
+    const pulseCreatedCalls = trackMock.mock.calls.filter(([name]) => name === 'pulse_created')
+    expect(pulseCreatedCalls).toHaveLength(1)
+    const [, props] = pulseCreatedCalls[0]
+    expect(props.venueId).toBe('venue-1')
+    expect(props.isFirstPulse).toBe(true)
+    expect(props.pulseId).not.toMatch(/^pulse-\d+$/)
+    expect(props.pulseId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    )
+    expect(trackFunnelMock).toHaveBeenCalledWith('first_pulse_create', {
+      venueId: 'venue-1',
+      guest: false,
+    })
   })
 })

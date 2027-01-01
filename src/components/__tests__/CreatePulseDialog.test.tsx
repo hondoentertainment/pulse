@@ -95,6 +95,11 @@ vi.mock('@/components/EnergySlider', () => ({
   ),
 }))
 
+const trackMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/observability/analytics', () => ({
+  track: (...args: unknown[]) => trackMock(...args),
+}))
+
 // ── Imports (after mocks) ─────────────────────────────────────
 import { CreatePulseDialog } from '@/components/CreatePulseDialog'
 import type { Venue } from '@/lib/types'
@@ -116,6 +121,7 @@ describe('CreatePulseDialog', () => {
     toastSuccess.mockClear()
     toastLoading.mockClear()
     screenContentMock.mockClear()
+    trackMock.mockClear()
   })
 
   it('does not render when open=false', () => {
@@ -209,6 +215,7 @@ describe('CreatePulseDialog', () => {
     expect(payload.kind).toBe('review')
     expect(payload.photos.length).toBe(0)
     expect(onClose).toHaveBeenCalled()
+    expect(trackMock).not.toHaveBeenCalled()
   })
 
   it('blocks submit on moderation failure', async () => {

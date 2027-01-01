@@ -5,21 +5,24 @@
  * every event name and its payload is typed at the call site.
  *
  * Backends are pluggable adapters. Out of the box we ship:
- *   - `noopAdapter` (default in test / SSR)
+ *   - `vercelAdapter` (default in production builds; skipped on localhost/127.0.0.1)
  *   - `consoleAdapter` (default in dev)
+ *   - `noopAdapter` (default in test / SSR)
  *   - `amplitudeAdapter` (stub — env-gated, uses fetch HTTP API)
  *   - `posthogAdapter`  (stub — env-gated, uses fetch HTTP API)
  *
- * NO new runtime dependencies are added; the Amplitude / PostHog stubs
- * POST to their public HTTP endpoints using `fetch`.
+ * NO new runtime dependencies are added; `@vercel/analytics` is already
+ * installed and the Amplitude / PostHog stubs POST to their public HTTP
+ * endpoints using `fetch`.
  *
  * Adapter is resolved at module init from `VITE_ANALYTICS_BACKEND`:
- *   "amplitude" | "posthog" | "console" | "noop"
+ *   "vercel" | "amplitude" | "posthog" | "console" | "noop"
  *
  * The logger is wired in: every `track` call emits a debug log (so it
  * appears in Sentry breadcrumbs once the level is raised).
  */
 
+import { track as vercelTrack } from '@vercel/analytics'
 import { logger } from './logger'
 
 // ---------------------------------------------------------------------------
@@ -77,7 +80,7 @@ export interface EventRegistry {
     venueId?: string
     dwellMs?: number
     position?: number
-    feed?: 'home' | 'venue' | 'friends' | 'trending' | 'live_now' | 'inbox'
+    feed?: 'home' | 'venue' | 'friends' | 'trending' | 'live_now' | 'inbox' | 'video'
   }
   reaction_added: {
     pulseId: string
@@ -172,6 +175,57 @@ export interface AnalyticsAdapter {
 // ---------------------------------------------------------------------------
 // Built-in adapters
 // ---------------------------------------------------------------------------
+
+const MAX_VERCEL_PROP_LENGTH = 255
+
+export type VercelScalarProp = string | number | boolean | null
+
+export function isLocalPreviewHost(hostname?: string): boolean {
+  const host = hostname ?? (typeof window !== 'undefined' ? window.location?.hostname : undefined)
+  return host === 'localhost' || host === '127.0.0.1'
+}
+
+export function serializeVercelProps(
+  props: Record<string, unknown>,
+): Record<string, VercelScalarProp> {
+  const serialized: Record<string, VercelScalarProp> = {}
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined) continue
+    if (value === null || typeof value === 'boolean') {
+      serialized[key] = value
+      continue
+    }
+    if (typeof value === 'number') {
+      if (Number.isFinite(value)) {
+        serialized[key] = value
+      }
+      continue
+    }
+    if (typeof value === 'string') {
+      serialized[key] =
+        value.length > MAX_VERCEL_PROP_LENGTH ? value.slice(0, MAX_VERCEL_PROP_LENGTH) : value
+    }
+    // Nested objects, arrays, functions, symbols are intentionally dropped for @vercel/analytics.
+  }
+  return serialized
+}
+
+export const vercelAdapter: AnalyticsAdapter = {
+  name: 'vercel',
+  track(event) {
+    if (typeof window === 'undefined' || isLocalPreviewHost()) return
+    const serialized = serializeVercelProps(event.props as Record<string, unknown>)
+    try {
+      if (Object.keys(serialized).length > 0) {
+        vercelTrack(event.name, serialized)
+      } else {
+        vercelTrack(event.name)
+      }
+    } catch {
+      // Adapter errors must never bubble.
+    }
+  },
+}
 
 export const noopAdapter: AnalyticsAdapter = {
   name: 'noop',
@@ -307,26 +361,49 @@ export function createPostHogAdapter(): AnalyticsAdapter {
 // Adapter resolution
 // ---------------------------------------------------------------------------
 
-function resolveAdapter(): AnalyticsAdapter {
-  let backend: string | undefined
-  let isDev = false
+export interface ResolveAdapterOptions {
+  backend?: string
+  isDev?: boolean
+  isTest?: boolean
+  isBrowser?: boolean
+}
+
+export function resolveAdapter(options?: ResolveAdapterOptions): AnalyticsAdapter {
+  let backend = options?.backend
+  let isDev = options?.isDev
+  let isTest = options?.isTest
+  const isBrowser = options?.isBrowser ?? typeof window !== 'undefined'
+
   try {
-    backend = import.meta.env?.VITE_ANALYTICS_BACKEND as string | undefined
-    isDev = Boolean(import.meta.env?.DEV)
+    if (backend === undefined) {
+      backend = import.meta.env?.VITE_ANALYTICS_BACKEND as string | undefined
+    }
+    if (isDev === undefined) {
+      isDev = Boolean(import.meta.env?.DEV)
+    }
+    if (isTest === undefined) {
+      isTest = import.meta.env?.MODE === 'test' || Boolean(import.meta.env?.VITEST)
+    }
   } catch {
-    // ignore
+    isDev = isDev ?? false
+    isTest = isTest ?? false
   }
+
   switch (backend) {
     case 'amplitude':
       return createAmplitudeAdapter()
     case 'posthog':
       return createPostHogAdapter()
+    case 'vercel':
+      return vercelAdapter
     case 'console':
       return consoleAdapter
     case 'noop':
       return noopAdapter
     default:
-      return isDev ? consoleAdapter : noopAdapter
+      if (isTest || !isBrowser) return noopAdapter
+      if (isDev) return consoleAdapter
+      return vercelAdapter
   }
 }
 
@@ -421,12 +498,33 @@ export function track<E extends EventName>(name: E, props: EventProps<E>): void 
 }
 
 export function identify(userId: string | null, traits?: Record<string, unknown>): void {
-  setSuperProps({ userId: userId ?? undefined })
-  if (userId === null) return
+  if (userId === null) {
+    delete superProps.userId
+    return
+  }
+  setSuperProps({ userId })
   try {
     currentAdapter.identify?.(userId, traits)
   } catch {
     // ignore
+  }
+}
+
+/**
+ * Forward non-overlapping legacy events from `src/lib/analytics.ts` through
+ * the active observability adapter so `@vercel/analytics` has a single
+ * transport owner and respects env/localhost guards.
+ */
+export function trackUnregisteredEvent(name: string, props: Record<string, unknown>): void {
+  const event = {
+    name: name as EventName,
+    props: props as EventProps<EventName>,
+    timestamp: Date.now(),
+  }
+  try {
+    currentAdapter.track(event)
+  } catch {
+    // Adapter errors must never bubble.
   }
 }
 
