@@ -3,8 +3,10 @@
  * Fan out a live pulse to followed-venue / nearby Web Push subscribers.
  */
 
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import {
   fail,
+  getHeader,
   handlePreflight,
   methodNotAllowed,
   ok,
@@ -15,6 +17,13 @@ import { requireAuth } from '../_lib/auth.js'
 import { asString, isPlainObject } from '../_lib/validate.js'
 import { notifyLivePulse } from '../_lib/web-push-live.js'
 
+function verifyWebhookSecret(provided: string, expected: string): boolean {
+  const key = randomBytes(32)
+  const providedDigest = createHmac('sha256', key).update(provided).digest()
+  const expectedDigest = createHmac('sha256', key).update(expected).digest()
+  return timingSafeEqual(providedDigest, expectedDigest)
+}
+
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
   if (req.method !== 'POST') {
@@ -22,10 +31,30 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  const auth = requireAuth(req)
-  if (!auth.ok) {
-    fail(res, auth.status, auth.code, auth.message)
-    return
+  const providedWebhookSecret = getHeader(req, 'x-webhook-secret')
+  let authorUserId: string | null = null
+
+  if (providedWebhookSecret !== undefined) {
+    const expectedWebhookSecret = (
+      process.env.PULSE_WEBHOOK_SECRET ||
+      process.env.NOTIFY_LIVE_WEBHOOK_SECRET ||
+      ''
+    ).trim()
+    if (
+      !providedWebhookSecret ||
+      !expectedWebhookSecret ||
+      !verifyWebhookSecret(providedWebhookSecret, expectedWebhookSecret)
+    ) {
+      fail(res, 401, 'invalid_webhook_secret', 'Invalid webhook secret')
+      return
+    }
+  } else {
+    const auth = requireAuth(req)
+    if (!auth.ok) {
+      fail(res, auth.status, auth.code, auth.message)
+      return
+    }
+    authorUserId = auth.context.userId
   }
 
   if (!isPlainObject(req.body)) {
@@ -42,15 +71,17 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
 
   const caption = typeof req.body.caption === 'string' ? req.body.caption : undefined
   const energyRating = typeof req.body.energyRating === 'string' ? req.body.energyRating : undefined
-  const lat = typeof req.body.lat === 'number' ? req.body.lat : undefined
-  const lng = typeof req.body.lng === 'number' ? req.body.lng : undefined
+  const pulseId = asString(req.body.pulseId, 1, 128) ?? undefined
+  const lat = typeof req.body.lat === 'number' && Number.isFinite(req.body.lat) ? req.body.lat : undefined
+  const lng = typeof req.body.lng === 'number' && Number.isFinite(req.body.lng) ? req.body.lng : undefined
 
   const result = await notifyLivePulse({
     venueId,
     venueName,
     caption,
     energyRating,
-    authorUserId: auth.context.userId,
+    pulseId,
+    authorUserId,
     venueLocation: lat !== undefined && lng !== undefined ? { lat, lng } : null,
   })
 
