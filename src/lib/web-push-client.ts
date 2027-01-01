@@ -88,6 +88,62 @@ export async function subscribeWebPush(deps: {
   }
 }
 
+export type WebPushStatus =
+  | 'unsupported'
+  | 'missing_vapid'
+  | 'denied'
+  | 'subscribed'
+  | 'unsubscribed'
+
+export interface WebPushStatusResult {
+  status: WebPushStatus
+  endpoint: string | null
+}
+
+export async function getWebPushStatus(deps: {
+  vapidPublicKey?: string | null
+  notificationSupported?: boolean
+  serviceWorkerSupported?: boolean
+  getPermission?: () => NotificationPermission
+  getRegistration?: () => Promise<ServiceWorkerRegistration | null>
+} = {}): Promise<WebPushStatusResult> {
+  const vapid = deps.vapidPublicKey === undefined ? readViteVapidPublicKey() : deps.vapidPublicKey
+  if (!vapid) {
+    return { status: 'missing_vapid', endpoint: null }
+  }
+
+  const notificationSupported = deps.notificationSupported
+    ?? (typeof Notification !== 'undefined')
+  const serviceWorkerSupported = deps.serviceWorkerSupported
+    ?? (typeof navigator !== 'undefined' && 'serviceWorker' in navigator)
+  if (!notificationSupported || !serviceWorkerSupported) {
+    return { status: 'unsupported', endpoint: null }
+  }
+
+  const permission = deps.getPermission
+    ? deps.getPermission()
+    : Notification.permission
+  if (permission === 'denied') {
+    return { status: 'denied', endpoint: null }
+  }
+
+  try {
+    const getRegistration = deps.getRegistration
+      ?? (async () => ('serviceWorker' in navigator ? navigator.serviceWorker.ready : null))
+    const registration = await getRegistration()
+    if (!registration?.pushManager) {
+      return { status: 'unsupported', endpoint: null }
+    }
+    const existing = await registration.pushManager.getSubscription()
+    if (existing?.endpoint) {
+      return { status: 'subscribed', endpoint: existing.endpoint }
+    }
+    return { status: 'unsubscribed', endpoint: null }
+  } catch {
+    return { status: 'unsubscribed', endpoint: null }
+  }
+}
+
 export async function unsubscribeWebPush(deps: {
   getRegistration?: () => Promise<ServiceWorkerRegistration | null>
   remove?: (endpoint: string) => Promise<void>

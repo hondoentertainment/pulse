@@ -46,6 +46,7 @@ export function buildQuietNightNote(input: {
   pulses: readonly Pulse[]
   followedVenueIds?: readonly string[]
   now?: Date
+  timeZone?: string
 }): QuietNightNote | null {
   const now = input.now ?? new Date()
   if (!isSurgingEmpty(input.pulses, now.getTime())) return null
@@ -56,7 +57,7 @@ export function buildQuietNightNote(input: {
     body: `Be the first at ${venue.name}`,
     venueId: venue.id,
     venueName: venue.name,
-    localDateKey: localDateKey(now),
+    localDateKey: localDateKey(now, input.timeZone),
   }
 }
 

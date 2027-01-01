@@ -103,6 +103,27 @@ describe('I’m-here notify decision', () => {
     expect(held.map((row) => row.role)).toEqual(['self'])
   })
 
+  it('evaluates follower quiet hours in each follower token timezone for the same UTC instant', () => {
+    // 2026-10-10T03:00:00Z = 23:00 EDT (New York, quiet) and 20:00 PDT (Seattle, awake)
+    const instant = new Date('2026-10-10T03:00:00.000Z')
+    const deliveries = selectImHereDeliveries({
+      actorUserId: actor,
+      now: instant,
+      rateLimitOpen: true,
+      notifyFollowers: true,
+      followerIds: new Set(['ny-friend', 'sea-friend']),
+      tokens: [
+        token({ userId: actor }),
+        token({ userId: 'ny-friend', quietStart: 22, quietEnd: 7, timeZone: 'America/New_York' }),
+        token({ userId: 'sea-friend', quietStart: 22, quietEnd: 7, timeZone: 'America/Los_Angeles' }),
+      ],
+    })
+    expect(deliveries.map((row) => [row.userId, row.role])).toEqual([
+      [actor, 'self'],
+      ['sea-friend', 'follower'],
+    ])
+  })
+
   it('builds short kind-tagged glances and hides email-shaped names', () => {
     const self = imHereSelfGlancePayload({ venueId: 'neumos', venueName: 'Neumos' })
     expect(self).toMatchObject({

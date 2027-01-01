@@ -19,13 +19,26 @@ import { getAvailableLocales, getLocale, setLocale, type Locale } from '@/lib/i1
 import { getHighContrastMode, setHighContrastMode, type HighContrastMode, prefersReducedMotion } from '@/lib/accessibility'
 import { getInstallState, showInstallPrompt, listenForInstallPrompt } from '@/lib/pwa'
 import { isFeatureEnabled } from '@/lib/feature-flags'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { listMyPulseReports, type PulseReportRow } from '@/lib/data/pulses'
 import { USE_SUPABASE_BACKEND } from '@/lib/data'
 import { META_GLASSES_COMPANION_COPY } from '@/lib/meta-glasses-companion'
 import { describeVenueSurgePushStub } from '@/lib/venue-surge-watch'
 import { readQuietHours, writeQuietHours, type QuietHours } from '@/lib/surge-prefs'
-import { saveQuietHoursOnServer } from '@/lib/data/surge-prefs'
+import { fetchQuietHoursFromServer, saveQuietHoursOnServer } from '@/lib/data/surge-prefs'
+import { detectBrowserTimeZone } from '@/lib/venue-surge-notify'
+import {
+  WEB_PUSH_COPY,
+  getWebPushStatus,
+  readViteVapidPublicKey,
+  subscribeWebPush,
+  unsubscribeWebPush,
+  type WebPushStatus,
+} from '@/lib/web-push-client'
+import {
+  persistWebPushSubscription,
+  removeWebPushSubscription,
+} from '@/lib/data/web-push-subscriptions'
 import { motion } from 'framer-motion'
 
 interface SettingsPageProps {
@@ -207,6 +220,18 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
               />
             </SettingRow>
 
+            <Separator />
+
+            <WebPushLifecycleRow />
+
+            <SurgeQuietHoursFields />
+
+            <p className="text-[11px] text-muted-foreground">
+              Followed-venue Electric alerts use Web Push when Vercel already has VAPID keys.
+              Missing keys stay a no-op. Mute a venue from its page. Signal Web Push is not restored.
+              Local watch list: {surgeStub.storageKey}.
+            </p>
+
             <div className="rounded-lg bg-secondary/50 p-3">
               <p className="text-sm font-medium">{META_GLASSES_COMPANION_COPY.title}</p>
               <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
@@ -238,12 +263,6 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                 ))}
               </ul>
             )}
-            <SurgeQuietHoursFields />
-            <p className="text-[11px] text-muted-foreground">
-              Followed-venue Electric alerts use Web Push when Vercel already has VAPID keys.
-              Missing keys stay a no-op. Mute a venue from its page. Signal Web Push is not restored.
-              Local watch list: {surgeStub.storageKey}.
-            </p>
           </Card>
         </motion.div>
 
@@ -589,26 +608,224 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
   )
 }
 
-function SurgeQuietHoursFields() {
-  const [hours, setHours] = useState<QuietHours>(() => readQuietHours())
+const QUIET_HOURS_DEBOUNCE_MS = 450
 
-  const save = (next: QuietHours) => {
-    setHours(next)
-    writeQuietHours(next)
-    void saveQuietHoursOnServer(next).then((ok) => {
-      if (!ok) {
-        toast.message('Quiet hours saved on this device', {
-          description: 'They apply to Web Push after a subscription exists and the quiet-hours columns are applied. Missing VAPID keys stay a no-op.',
-        })
-      }
+function parseQuietHourInput(raw: string): { valid: boolean; value: number | null } {
+  const trimmed = raw.trim()
+  if (trimmed === '') return { valid: true, value: null }
+  if (!/^\d+$/.test(trimmed)) return { valid: false, value: null }
+  const hour = Number(trimmed)
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return { valid: false, value: null }
+  return { valid: true, value: hour }
+}
+
+function WebPushLifecycleRow() {
+  const [status, setStatus] = useState<WebPushStatus | 'loading'>('loading')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    void getWebPushStatus().then((result) => {
+      if (!cancelled) setStatus(result.status)
     })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const handleSubscribe = async () => {
+    const vapid = readViteVapidPublicKey()
+    if (!vapid) {
+      setStatus('missing_vapid')
+      toast.message(WEB_PUSH_COPY.missingKeys)
+      return
+    }
+    setBusy(true)
+    try {
+      const result = await subscribeWebPush({
+        vapidPublicKey: vapid,
+        persist: async (subscription) => {
+          await persistWebPushSubscription({
+            endpoint: subscription.endpoint ?? '',
+            keys: subscription.keys,
+            timezone: detectBrowserTimeZone(),
+          })
+        },
+      })
+      if (!result.ok) {
+        if (result.reason === 'denied') setStatus('denied')
+        else if (result.reason === 'missing_vapid') setStatus('missing_vapid')
+        else if (result.reason === 'unsupported') setStatus('unsupported')
+        toast.error(result.message)
+        return
+      }
+      setStatus('subscribed')
+      toast.success('Web Push alerts enabled')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleUnsubscribe = async () => {
+    setBusy(true)
+    try {
+      const result = await unsubscribeWebPush({
+        remove: async (endpoint) => {
+          await removeWebPushSubscription(endpoint)
+        },
+      })
+      if (!result.ok) {
+        toast.error(result.message)
+        return
+      }
+      setStatus('unsubscribed')
+      toast.success('Web Push alerts turned off')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const statusMeta: Record<WebPushStatus | 'loading', { badge: string; description: string }> = {
+    loading: {
+      badge: 'Checking',
+      description: 'Checking browser notification permission and subscription.',
+    },
+    subscribed: {
+      badge: 'Enabled',
+      description: 'Receiving live surge, check-in, and evening alerts on this browser.',
+    },
+    unsubscribed: {
+      badge: 'Off',
+      description: 'Enable browser alerts for followed venues even when Pulse is closed.',
+    },
+    denied: {
+      badge: 'Blocked',
+      description: WEB_PUSH_COPY.denied,
+    },
+    missing_vapid: {
+      badge: 'Not configured',
+      description: WEB_PUSH_COPY.missingKeys,
+    },
+    unsupported: {
+      badge: 'Unsupported',
+      description: 'This browser cannot receive Web Push.',
+    },
+  }
+
+  const current = statusMeta[status]
+
+  return (
+    <div
+      className="flex flex-col gap-2 rounded-lg bg-secondary/50 p-3 sm:flex-row sm:items-center sm:justify-between"
+      data-testid="web-push-lifecycle-row"
+    >
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-medium">Web Push Alerts</p>
+          <Badge variant="outline" className="text-[11px]" data-testid="web-push-status-badge">
+            {current.badge}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">{current.description}</p>
+      </div>
+      {status === 'subscribed' ? (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void handleUnsubscribe()}
+          data-testid="web-push-unsubscribe"
+        >
+          {busy ? 'Turning off...' : 'Turn off'}
+        </Button>
+      ) : status === 'unsubscribed' ? (
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={() => void handleSubscribe()}
+          data-testid="web-push-subscribe"
+        >
+          {busy ? 'Enabling...' : 'Enable'}
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" disabled data-testid="web-push-unavailable">
+          {status === 'loading' ? 'Checking...' : 'Unavailable'}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function SurgeQuietHoursFields() {
+  const initial = readQuietHours()
+  const [startText, setStartText] = useState<string>(() => (initial.start != null ? String(initial.start) : ''))
+  const [endText, setEndText] = useState<string>(() => (initial.end != null ? String(initial.end) : ''))
+  const [activeTimeZone, setActiveTimeZone] = useState<string>(() => detectBrowserTimeZone())
+  const [errorText, setErrorText] = useState<string | null>(null)
+  const userEditedRef = useRef(false)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void fetchQuietHoursFromServer().then((server) => {
+      if (cancelled || userEditedRef.current || !server) return
+      const next: QuietHours = { start: server.start, end: server.end }
+      writeQuietHours(next)
+      setStartText(server.start != null ? String(server.start) : '')
+      setEndText(server.end != null ? String(server.end) : '')
+      if (server.timezone) {
+        setActiveTimeZone(server.timezone)
+      }
+      setErrorText(null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    }
+  }, [])
+
+  const scheduleSave = (nextStartText: string, nextEndText: string) => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+    }
+    const parsedStart = parseQuietHourInput(nextStartText)
+    const parsedEnd = parseQuietHourInput(nextEndText)
+    if (!parsedStart.valid || !parsedEnd.valid) {
+      setErrorText('Enter whole hours from 0 to 23, or leave both empty.')
+      return
+    }
+    setErrorText(null)
+    const next: QuietHours = { start: parsedStart.value, end: parsedEnd.value }
+    const detectedTz = detectBrowserTimeZone()
+    setActiveTimeZone(detectedTz)
+    saveTimerRef.current = setTimeout(() => {
+      writeQuietHours(next)
+      void saveQuietHoursOnServer(next, detectedTz).then((ok) => {
+        if (!ok) {
+          toast.message('Quiet hours saved on this device', {
+            description: 'They apply to Web Push after a subscription exists and the quiet-hours columns are applied. Missing VAPID keys stay a no-op.',
+          })
+        }
+      })
+    }, QUIET_HOURS_DEBOUNCE_MS)
   }
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-foreground">Surge quiet hours (Seattle)</p>
+    <div className="space-y-2 rounded-lg bg-secondary/50 p-3" data-testid="surge-quiet-hours">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-foreground">Surge quiet hours</p>
+        <Badge variant="outline" className="text-[11px] font-mono" data-testid="quiet-hours-timezone">
+          {activeTimeZone}
+        </Badge>
+      </div>
       <p className="text-[11px] text-muted-foreground">
-        Local hours 0–23. Leave both empty for none. 22 to 7 is overnight. {META_GLASSES_COMPANION_COPY.quietHoursNote}
+        Local hours 0–23 ({activeTimeZone}). Leave both empty for none. 22 to 7 is overnight. {META_GLASSES_COMPANION_COPY.quietHoursNote}
       </p>
       <div className="flex gap-2">
         <label className="text-[11px] text-muted-foreground">
@@ -616,12 +833,14 @@ function SurgeQuietHoursFields() {
           <input
             aria-label="Quiet hours start"
             inputMode="numeric"
-            value={hours.start ?? ''}
+            value={startText}
             onChange={(event) => {
-              const start = event.target.value === '' ? null : Number(event.target.value)
-              save({ ...hours, start: Number.isInteger(start) ? start : null })
+              userEditedRef.current = true
+              const nextStart = event.target.value
+              setStartText(nextStart)
+              scheduleSave(nextStart, endText)
             }}
-            className="mt-1 block h-9 w-20 rounded-md border border-border bg-background px-2 text-sm"
+            className="mt-1 block h-9 w-20 rounded-md border border-border bg-background px-2 text-sm text-foreground"
           />
         </label>
         <label className="text-[11px] text-muted-foreground">
@@ -629,15 +848,22 @@ function SurgeQuietHoursFields() {
           <input
             aria-label="Quiet hours end"
             inputMode="numeric"
-            value={hours.end ?? ''}
+            value={endText}
             onChange={(event) => {
-              const end = event.target.value === '' ? null : Number(event.target.value)
-              save({ ...hours, end: Number.isInteger(end) ? end : null })
+              userEditedRef.current = true
+              const nextEnd = event.target.value
+              setEndText(nextEnd)
+              scheduleSave(startText, nextEnd)
             }}
-            className="mt-1 block h-9 w-20 rounded-md border border-border bg-background px-2 text-sm"
+            className="mt-1 block h-9 w-20 rounded-md border border-border bg-background px-2 text-sm text-foreground"
           />
         </label>
       </div>
+      {errorText && (
+        <p role="alert" className="text-[11px] font-medium text-destructive">
+          {errorText}
+        </p>
+      )}
     </div>
   )
 }

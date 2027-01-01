@@ -51,9 +51,40 @@ export function surgeRateLimitOpen(
   return nowMs - then >= windowMs
 }
 
+export const DEFAULT_PUSH_TIMEZONE = 'America/Los_Angeles'
+
+export function isValidIanaTimeZone(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  if (!trimmed) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: trimmed })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function resolvePushTimeZone(
+  value: unknown,
+  fallback: string = DEFAULT_PUSH_TIMEZONE,
+): string {
+  if (isValidIanaTimeZone(value)) return value.trim()
+  return isValidIanaTimeZone(fallback) ? fallback.trim() : DEFAULT_PUSH_TIMEZONE
+}
+
+export function detectBrowserTimeZone(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return resolvePushTimeZone(tz, DEFAULT_PUSH_TIMEZONE)
+  } catch {
+    return DEFAULT_PUSH_TIMEZONE
+  }
+}
+
 /**
- * Quiet hours use Seattle local time. A window that wraps midnight
- * (22 → 7) is quiet overnight. Equal or null bounds mean no quiet hours.
+ * Quiet hours use the subscriber's local IANA timezone (defaulting to America/Los_Angeles).
+ * A window that wraps midnight (22 → 7) is quiet overnight. Equal or null bounds mean no quiet hours.
  */
 export function isWithinQuietHours(input: {
   hour: number
@@ -69,14 +100,23 @@ export function isWithinQuietHours(input: {
   return hour >= start || hour < end
 }
 
-export function seattleHour(now: Date): number {
+export function localHourInTimeZone(
+  now: Date,
+  timeZone?: string | null,
+): number {
+  const resolved = resolvePushTimeZone(timeZone, DEFAULT_PUSH_TIMEZONE)
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Los_Angeles',
+    timeZone: resolved,
     hour: 'numeric',
     hourCycle: 'h23',
   }).formatToParts(now)
   const hour = Number(parts.find((part) => part.type === 'hour')?.value)
-  return Number.isInteger(hour) ? hour : now.getUTCHours()
+  if (!Number.isInteger(hour)) return now.getUTCHours()
+  return hour === 24 ? 0 : hour
+}
+
+export function seattleHour(now: Date): number {
+  return localHourInTimeZone(now, DEFAULT_PUSH_TIMEZONE)
 }
 
 export function shouldDeliverSurgePush(input: {
