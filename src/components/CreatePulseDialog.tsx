@@ -19,7 +19,6 @@ import { toast } from 'sonner'
 import { compressVideo, formatFileSize, getCompressionRatio } from '@/lib/video-compression'
 import { screenContent } from '@/lib/content-moderation'
 import { moderateServer } from '@/lib/moderation-client'
-import { track } from '@/lib/observability/analytics'
 import { suggestHashtags, getTimeOfDay, getDayOfWeek } from '@/lib/seeded-hashtags'
 import { useKV } from '@github/spark/hooks'
 import {
@@ -82,7 +81,6 @@ export function CreatePulseDialog({
   const [originalSize, setOriginalSize] = useState<number>(0)
   const [compressedSize, setCompressedSize] = useState<number>(0)
   const videoInputRef = useRef<HTMLInputElement>(null)
-  const hasSubmittedFirstPulse = useRef<boolean>(false)
   const [allHashtags] = useKV<Hashtag[]>('hashtags', [])
   const [suggestedGroups, setSuggestedGroups] = useState<{ hashtags: Hashtag[]; label: string }[]>([])
 
@@ -191,19 +189,6 @@ export function CreatePulseDialog({
       return
     }
     clearPulseDraft()
-
-    track('pulse_created', {
-      pulseId: `pulse-${Date.now()}`,
-      venueId: venue.id,
-      hasPhoto: photos.length > 0,
-      hasCaption: true,
-      hashtagCount: selectedHashtags.length,
-      energyRating,
-      isFirstPulse: !hasSubmittedFirstPulse.current,
-      kind: 'review',
-      locationVerified: locationProof.locationVerified,
-    })
-    hasSubmittedFirstPulse.current = true
 
     setIsSubmitting(false)
     

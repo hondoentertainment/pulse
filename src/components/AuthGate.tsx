@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { track } from '@/lib/observability/analytics'
 import { trackFunnel } from '@/lib/funnel-events'
 import { AUTH_GATE_COPY } from '@/lib/guest-discovery'
 import { parseAuthNext, persistAuthNext } from '@/lib/auth-return-intent'
@@ -26,13 +25,11 @@ export function AuthGate() {
 
   useEffect(() => {
     trackFunnel('auth_start', { guest: true, method: 'redirect' })
-    track('auth_started', { method: 'redirect' })
   }, [])
 
   const handleGoogle = async () => {
     setLocalLoading(true)
     trackFunnel('auth_start', { guest: true, method: 'google' })
-    track('auth_started', { method: 'google' })
     try {
       await signInWithOAuth('google')
     } finally {
@@ -44,7 +41,6 @@ export function AuthGate() {
     if (!email.trim()) return
     setLocalLoading(true)
     trackFunnel('auth_start', { guest: true, method: 'otp' })
-    track('auth_started', { method: 'otp' })
     try {
       await signInWithOtp(email.trim())
       setOtpSent(true)

@@ -10,6 +10,7 @@ import {
 } from '@/lib/supabase'
 import { authRedirectBaseUrl } from '@/lib/auth-redirect'
 import { createFallbackProfile, fetchOrCreateProfile } from '@/lib/auth-profile'
+import { identify } from '@/lib/observability/analytics'
 
 /** Re-export for tests and callers that branch on demo vs real backend. */
 export { hasPlaceholderCredentials }
@@ -108,6 +109,7 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
       if (!isMounted) return
       setSession(session)
       setUser(session?.user ?? null)
+      identify(session?.user?.id ?? null)
       if (session?.user) {
         fetchProfile(session.user.id)
       } else {
@@ -122,6 +124,7 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session)
       setUser(session?.user ?? null)
+      identify(session?.user?.id ?? null)
       if (session?.user) {
         fetchProfile(session.user.id)
       } else {
@@ -220,6 +223,7 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
       setSession(null)
       setUser(null)
       setProfile(null)
+      identify(null)
       return
     }
 

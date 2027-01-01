@@ -27,27 +27,12 @@ import {
 import { useVideoFeed } from '@/hooks/use-video-feed'
 import type { VideoFeedItem } from '@/lib/video-client'
 import { Skeleton } from '@/components/ui/skeleton'
+import { track } from '@/lib/observability/analytics'
 import { cn } from '@/lib/utils'
 
 const VideoCaptureSheet = lazy(() =>
   import('@/components/video/VideoCaptureSheet').then((m) => ({ default: m.VideoCaptureSheet })),
 )
-
-// --- analytics shim ---------------------------------------------------
-// The in-tree analytics API (`trackEvent`) is event-typed; since we don't
-// own that enum we emit via a loose `pulse_viewed` event if available,
-// falling back to a no-op. The constraint forbids modifying analytics.ts.
-function track(event: string, props: Record<string, unknown>): void {
-  try {
-    const w = globalThis as unknown as {
-      va?: (action: string, props?: Record<string, unknown>) => void
-      // Vercel Analytics attaches to `window.va` at runtime.
-    }
-    if (typeof w.va === 'function') w.va(event, props)
-  } catch {
-    /* analytics is best-effort */
-  }
-}
 
 // --- network quality hint ---------------------------------------------
 type EffectiveType = 'slow-2g' | '2g' | '3g' | '4g' | undefined

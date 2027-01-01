@@ -14,7 +14,7 @@ something actually breaks.
 | Error tracking          | Sentry, only when `VITE_SENTRY_DSN` is set       | `src/lib/sentry-lazy.ts`, `src/AppBootstrap.tsx` |
 | Session replay          | Sentry Replay, same DSN gate                     | `src/lib/sentry-lazy.ts`                    |
 | Web vitals / perf       | Vercel Speed Insights + in-repo observer         | `src/main.tsx`, `src/lib/observability/web-vitals.ts` |
-| Product analytics       | In-repo adapter. Prod is a no-op unless `VITE_ANALYTICS_BACKEND` is set. No vendor key is committed. | `src/lib/observability/analytics.ts` |
+| Product analytics       | In-repo adapter. Prod defaults to Vercel Analytics (`@vercel/analytics`) when `VITE_ANALYTICS_BACKEND` is unset (skipped on `localhost`/`127.0.0.1`). Explicit `posthog`, `amplitude`, `vercel`, `console`, or `noop` overrides are supported. No third-party vendor key is committed. | `src/lib/observability/analytics.ts` |
 | Structured logs         | Console in dev, Sentry breadcrumbs, optional HTTP POST | `src/lib/observability/logger.ts`    |
 | Database backups        | Supabase daily backups. PITR is a Kyle decision. | [backup-and-restore.md](./backup-and-restore.md) |
 | Uptime paging           | Not wired. No PagerDuty, Better Uptime, or Pingdom account in this repo. | Kyle |
@@ -66,12 +66,14 @@ point inside components.
 
 ### Choosing a backend
 
-| Env value                         | Adapter               |
-| --------------------------------- | --------------------- |
-| `VITE_ANALYTICS_BACKEND=amplitude`| Amplitude HTTP V2     |
-| `VITE_ANALYTICS_BACKEND=posthog`  | PostHog capture       |
-| `VITE_ANALYTICS_BACKEND=console`  | Console (dev default) |
-| unset (prod)                      | No-op                 |
+| Env value                         | Adapter                                                |
+| --------------------------------- | ------------------------------------------------------ |
+| `VITE_ANALYTICS_BACKEND=vercel`   | Vercel Analytics (`@vercel/analytics`)                 |
+| `VITE_ANALYTICS_BACKEND=amplitude`| Amplitude HTTP V2                                      |
+| `VITE_ANALYTICS_BACKEND=posthog`  | PostHog capture                                        |
+| `VITE_ANALYTICS_BACKEND=console`  | Console (dev default)                                  |
+| `VITE_ANALYTICS_BACKEND=noop`     | No-op (test / SSR default)                             |
+| unset (prod)                      | Vercel Analytics (skipped on `localhost`/`127.0.0.1`)  |
 
 Additional env vars:
 
@@ -91,7 +93,7 @@ Exact event names (also listed in `REGISTERED_EVENTS`). Payloads are `guest` + o
 
 `guest` is `true` when there is no session (placeholder/demo mode counts as signed-in for local). Helper: `src/lib/funnel-events.ts` (`trackFunnel`).
 
-Share arrival (`/venue/:id?from=share`) fires `venue_open` with `fromShare: true`. The auth page fires `auth_start`. The first successful create fires `first_pulse_create`. If `VITE_ANALYTICS_BACKEND` is unset in production, the adapter is a no-op (WC-0.5 is human env work — do not add a new vendor key from the repo).
+Share arrival (`/venue/:id?from=share`) fires `venue_open` with `fromShare: true`. The auth page fires `auth_start`. The first successful create fires `first_pulse_create`. In production builds, unset `VITE_ANALYTICS_BACKEND` defaults to `vercelAdapter` (`@vercel/analytics`, skipped on local preview hosts `localhost` and `127.0.0.1`). Setting `VITE_ANALYTICS_BACKEND=posthog` or `amplitude` + provider key remains optional if migrating to a dedicated product analytics vendor later.
 
 ### Realtime reflection (WC-2)
 
