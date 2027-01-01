@@ -1,4 +1,5 @@
-import type { EnergyRating } from './types'
+import type { EnergyRating, PulseKind } from './types'
+import type { DoorChip } from './door-chips'
 
 /**
  * Offline-First Pulse Queue with Background Sync
@@ -16,7 +17,13 @@ export interface QueuedPulse {
   energyRating: EnergyRating
   caption?: string
   photos: string[]
+  video?: string
   hashtags?: string[]
+  crewId?: string
+  kind?: PulseKind
+  doorChips?: DoorChip[]
+  lat?: number
+  lng?: number
   queuedAt: string
   retryCount: number
   status: 'pending' | 'syncing' | 'failed'

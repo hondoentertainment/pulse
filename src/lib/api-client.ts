@@ -13,7 +13,7 @@
  */
 
 export type ApiSuccess<T> = { ok: true; data: T }
-export type ApiFailure = { ok: false; status: number; error: string }
+export type ApiFailure = { ok: false; status: number; error: string; code?: string }
 export type ApiResult<T> = ApiSuccess<T> | ApiFailure
 
 export interface ApiClientOptions {
@@ -46,11 +46,21 @@ async function parse<T>(response: Response): Promise<ApiResult<T>> {
     // body may be empty; fall through
   }
   if (!response.ok) {
+    const rawError =
+      payload && typeof payload === 'object' && 'error' in payload
+        ? (payload as { error: unknown }).error
+        : null
+    const code =
+      rawError && typeof rawError === 'object' && 'code' in rawError
+        ? String((rawError as { code: unknown }).code)
+        : undefined
     const error =
-      (payload && typeof payload === 'object' && 'error' in payload
-        ? String((payload as { error: unknown }).error)
-        : null) ?? `Request failed (${response.status})`
-    return { ok: false, status: response.status, error }
+      rawError && typeof rawError === 'object' && 'message' in rawError
+        ? String((rawError as { message: unknown }).message)
+        : typeof rawError === 'string'
+          ? rawError
+          : `Request failed (${response.status})`
+    return { ok: false, status: response.status, error, code }
   }
   const data =
     payload && typeof payload === 'object' && 'data' in payload

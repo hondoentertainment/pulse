@@ -17,7 +17,8 @@ import { updateHashtagUsage } from '@/lib/seeded-hashtags'
 import { updateVenueWithCheckIn } from '@/lib/venue-trending'
 
 import { postEventToApi } from '@/lib/server-api'
-import { togglePulseReactionInSupabase, uploadPulseToSupabase } from '@/lib/supabase-api'
+import { togglePulseReactionInSupabase, submitPulseToApi } from '@/lib/supabase-api'
+import { enqueuePulse, getPendingCount } from '@/lib/offline-queue'
 import { hasSupabaseConfig } from '@/lib/supabase'
 import { trackEvent } from '@/lib/analytics'
 import { isPromotionActive, recordImpression, recordClick } from '@/lib/promoted-discoveries'
@@ -86,6 +87,7 @@ export function useAppHandlers() {
     notificationSettings,
     crewCheckIns,
     crews,
+    setQueuedPulseCount,
   } = state
 
   const handleCreatePulse = useCallback((venueId: string) => {
@@ -294,26 +296,63 @@ export function useAppHandlers() {
     }
 
     let syncOnline = false
+    let authoritativePulse: Pulse = newPulse
     try {
-      syncOnline = await uploadPulseToSupabase(newPulse)
-      if (!syncOnline) {
-        toast.message('Saved offline! The Service Worker will sync it when connection is restored.')
+      const apiResult = await submitPulseToApi(newPulse, {
+        accessToken: session?.access_token ?? null,
+        userLocation,
+      })
+
+      if (apiResult.ok) {
+        syncOnline = true
+        authoritativePulse = apiResult.pulse
+        const optimisticId = newPulse.id
+        setPulses(current => {
+          if (!current) return [authoritativePulse]
+          return current.map(p => (p.id === optimisticId ? authoritativePulse : p))
+        })
+        queryClient.setQueryData(['pulses'], (current: Pulse[] | undefined) => {
+          if (!current) return [authoritativePulse]
+          return current.map(p => (p.id === optimisticId ? authoritativePulse : p))
+        })
+        setStories(current => {
+          if (!current) return []
+          return current.map(s => (s.id === story.id ? { ...s, caption: authoritativePulse.caption, createdAt: authoritativePulse.createdAt } : s))
+        })
+        if (locationVerified && authoritativePulse.locationVerified === false) {
+          toast.message('Posted as unverified', {
+            description: 'Server could not verify your location within the venue check-in radius.',
+          })
+        }
+      } else if (!apiResult.offline && apiResult.status && apiResult.status >= 400 && apiResult.status < 500) {
+        // Authoritative server rejection (rate limit, venue cooldown, moderation, validation)
+        const optimisticId = newPulse.id
+        setPulses(current => (current ? current.filter(p => p.id !== optimisticId) : []))
+        queryClient.setQueryData(['pulses'], (current: Pulse[] | undefined) =>
+          current ? current.filter(p => p.id !== optimisticId) : [],
+        )
+        setStories(current => (current ? current.filter(s => s.id !== story.id) : []))
+        const limit = pulseRateLimitFromUnknown(new Error(apiResult.error))
+        const errorMessage = limit ?? apiResult.error
+        toast.error(errorMessage)
+        return { error: errorMessage }
       } else {
-        void fetch('/api/push/notify-live', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-          },
-          body: JSON.stringify({
-            venueId: venueForPulse.id,
-            venueName: venueForPulse.name,
-            caption: captionCheck.caption,
-            energyRating: data.energyRating,
-            lat: venueForPulse.location.lat,
-            lng: venueForPulse.location.lng,
-          }),
-        }).catch(() => undefined)
+        enqueuePulse({
+          id: newPulse.id,
+          venueId: newPulse.venueId,
+          energyRating: newPulse.energyRating,
+          caption: newPulse.caption,
+          photos: newPulse.photos,
+          video: newPulse.video,
+          hashtags: newPulse.hashtags,
+          crewId: newPulse.crewId,
+          kind: newPulse.kind,
+          doorChips: newPulse.doorChips,
+          lat: userLocation?.lat,
+          lng: userLocation?.lng,
+        })
+        setQueuedPulseCount(getPendingCount())
+        toast.message('Saved offline! The Service Worker will sync it when connection is restored.')
       }
     } catch (err) {
       const limit = pulseRateLimitFromUnknown(err)
@@ -321,6 +360,21 @@ export function useAppHandlers() {
         toast.error(limit)
         return { error: limit }
       }
+      enqueuePulse({
+        id: newPulse.id,
+        venueId: newPulse.venueId,
+        energyRating: newPulse.energyRating,
+        caption: newPulse.caption,
+        photos: newPulse.photos,
+        video: newPulse.video,
+        hashtags: newPulse.hashtags,
+        crewId: newPulse.crewId,
+        kind: newPulse.kind,
+        doorChips: newPulse.doorChips,
+        lat: userLocation?.lat,
+        lng: userLocation?.lng,
+      })
+      setQueuedPulseCount(getPendingCount())
       toast.message('Saved offline! The Service Worker will sync it when connection is restored.')
     }
 
@@ -342,14 +396,16 @@ export function useAppHandlers() {
       }
     }
 
-    setPulses(current => { if (!current) return []; return current.map(p => p.id === newPulse.id ? { ...p, isPending: false, uploadError: false } : p) })
+    if (!syncOnline) {
+      setPulses(current => { if (!current) return []; return current.map(p => p.id === newPulse.id ? { ...p, isPending: false, uploadError: false } : p) })
+    }
 
-    const updatedVenuePulses = [...(pulses || []), newPulse].filter(p => p.venueId === venueForPulse.id)
+    const updatedVenuePulses = [...(pulses || []), authoritativePulse].filter(p => p.venueId === venueForPulse.id)
     const newScore = calculatePulseScore(updatedVenuePulses)
 
     if (notificationSettings?.friendPulses && currentUser.friends.length > 0) {
       setNotifications(current => {
-        const n = { id: `notif-${Date.now()}`, type: 'friend_pulse' as const, userId: currentUser.id, pulseId: newPulse.id, venueId: venueForPulse.id, createdAt: now.toISOString(), read: false }
+        const n = { id: `notif-${Date.now()}`, type: 'friend_pulse' as const, userId: currentUser.id, pulseId: authoritativePulse.id, venueId: venueForPulse.id, createdAt: authoritativePulse.createdAt, read: false }
         return current ? [n, ...current] : [n]
       })
     }
@@ -357,7 +413,7 @@ export function useAppHandlers() {
     if ((previousScore < 50 && newScore >= 50) || (previousScore < 75 && newScore >= 75)) {
       const thresholdLabel = newScore >= 75 ? 'Electric ⚡' : 'Buzzing 🔥'
       setNotifications(current => {
-        const n = { id: `notif-impact-${Date.now()}`, type: 'impact' as const, userId: currentUser.id, pulseId: newPulse.id, venueId: venueForPulse.id, energyThreshold: (newScore >= 75 ? 'electric' : 'buzzing') as 'electric' | 'buzzing', createdAt: now.toISOString(), read: false }
+        const n = { id: `notif-impact-${Date.now()}`, type: 'impact' as const, userId: currentUser.id, pulseId: authoritativePulse.id, venueId: venueForPulse.id, energyThreshold: (newScore >= 75 ? 'electric' : 'buzzing') as 'electric' | 'buzzing', createdAt: authoritativePulse.createdAt, read: false }
         return current ? [n, ...current] : [n]
       })
       toast.success('You moved the needle!', { description: `Your pulse pushed ${venueForPulse.name} into ${thresholdLabel}`, duration: 5000 })
@@ -387,6 +443,7 @@ export function useAppHandlers() {
     setVenueForPulse,
     setHashtags,
     setNotifications,
+    setQueuedPulseCount,
     setPulses,
     setStories,
     setVenues,

@@ -11,7 +11,6 @@ import { requireUserId } from '@/lib/auth/require-auth'
 import { fromAlive, unwrap, unwrapMaybe, type SupabaseResult } from '@/lib/auth/rls-helpers'
 import type { EnergyRating, Pulse, PulseKind } from '@/lib/types'
 import { sanitizeDoorChips, type DoorChip } from '@/lib/door-chips'
-import { PULSE_DECAY_MINUTES } from '@/lib/types'
 import { mapLiveReviewFields, validateLiveReviewCaption } from '@/lib/live-reviews'
 
 // ── Row <-> Domain mapping ───────────────────────────────────────────────
@@ -206,6 +205,9 @@ export interface CreatePulseInput {
   kind?: PulseKind
   locationVerified?: boolean
   doorChips?: DoorChip[]
+  lat?: number
+  lng?: number
+  accessToken?: string | null
 }
 
 export async function createPulse(input: CreatePulseInput): Promise<Pulse> {
@@ -217,43 +219,70 @@ export async function createPulse(input: CreatePulseInput): Promise<Pulse> {
     }
   }
 
-  const userId = await requireUserId({ action: 'post a live review' })
-  const createdAt = new Date()
-  const expiresAt = new Date(createdAt.getTime() + PULSE_DECAY_MINUTES * 60 * 1000)
-
-  const gate = await supabase.rpc('assert_pulse_rate_limit', {
-    p_user_id: userId,
-    p_venue_id: input.venueId,
-  })
-  if (gate.error) {
-    throw Object.assign(new Error(gate.error.message), { cause: gate.error })
+  await requireUserId({ action: 'post a live review' })
+  let accessToken = input.accessToken ?? null
+  if (!accessToken && supabase.auth && typeof supabase.auth.getSession === 'function') {
+    const { data } = await supabase.auth.getSession()
+    accessToken = data?.session?.access_token ?? null
+  }
+  if (!accessToken) {
+    throw new Error('Sign in required to post a live review')
   }
 
-  const result = await supabase
-    .from('pulses')
-    .insert({
-      user_id: userId,
-      venue_id: input.venueId,
-      crew_id: input.crewId ?? null,
-      photos: input.photos ?? [],
-      video_url: input.video ?? null,
-      energy_rating: input.energyRating,
-      caption: input.caption ?? null,
-      hashtags: input.hashtags ?? [],
-      views: 0,
-      is_pioneer: input.isPioneer ?? false,
-      credibility_weight: input.credibilityWeight ?? 1.0,
-      reactions: { fire: [], eyes: [], skull: [], lightning: [] },
-      created_at: createdAt.toISOString(),
-      expires_at: expiresAt.toISOString(),
-      kind,
-      location_verified: input.locationVerified ?? false,
-      door_chips: sanitizeDoorChips(input.doorChips),
-    })
-    .select(SELECT_COLUMNS)
-    .single()
+  const body: Record<string, unknown> = {
+    venueId: input.venueId,
+    energyRating: input.energyRating,
+    caption: input.caption,
+    photos: input.photos ?? [],
+    video: input.video ?? null,
+    hashtags: input.hashtags ?? [],
+    crewId: input.crewId ?? null,
+    kind,
+    doorChips: sanitizeDoorChips(input.doorChips),
+  }
+  if (typeof input.lat === 'number' && Number.isFinite(input.lat) && typeof input.lng === 'number' && Number.isFinite(input.lng)) {
+    body.lat = input.lat
+    body.lng = input.lng
+  }
 
-  const row = unwrap<PulseRow>(result)
+  const response = await fetch('/api/pulses/create', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(body),
+  })
+
+  let payload: unknown = null
+  try {
+    payload = await response.json()
+  } catch {
+    // empty body
+  }
+
+  if (!response.ok) {
+    const errObj =
+      payload && typeof payload === 'object' && 'error' in payload
+        ? (payload as { error: unknown }).error
+        : null
+    const message =
+      errObj && typeof errObj === 'object' && 'message' in errObj
+        ? String((errObj as { message: unknown }).message)
+        : typeof errObj === 'string'
+          ? errObj
+          : `Failed to create pulse (${response.status})`
+    throw new Error(message)
+  }
+
+  const dataEnvelope =
+    payload && typeof payload === 'object' && 'data' in payload
+      ? (payload as { data?: { pulse?: PulseRow } }).data
+      : (payload as { pulse?: PulseRow } | null)
+  const row = dataEnvelope?.pulse
+  if (!row) {
+    throw new Error('Server did not return a pulse record')
+  }
   return rowToPulse(row)
 }
 

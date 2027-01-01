@@ -27,7 +27,8 @@ import { unreadYouBadgeCount } from '@/lib/in-app-notify'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import { initializeSeededHashtags, applyHashtagDecay } from '@/lib/seeded-hashtags'
 import { calculateScoreVelocity, TRENDING_THRESHOLDS } from '@/lib/venue-trending'
-import { fetchEventsFromApi } from '@/lib/server-api'
+import { fetchEventsFromApi, syncQueuedPulseToApi } from '@/lib/server-api'
+import { getPendingCount, isOnline, processQueue, registerConnectivityListeners } from '@/lib/offline-queue'
 import { listCatalogEvents } from '@/lib/data/events'
 import { catalogEventsToVenueEvents } from '@/lib/events-tonight'
 import { fetchPulsesFromSupabase } from '@/lib/supabase-api'
@@ -246,7 +247,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [integrationVenue, setIntegrationVenue] = useState<Venue | null>(null)
   const [simulatedLocation, setSimulatedLocation] = useState<{ lat: number; lng: number } | null>(null)
   const [locationPermissionDenied, setLocationPermissionDenied] = useState(false)
-  const [queuedPulseCount, setQueuedPulseCount] = useState(0)
+  const [queuedPulseCount, setQueuedPulseCount] = useState(() => getPendingCount())
+
+  useEffect(() => {
+    const replay = () => {
+      if (!isOnline() || getPendingCount() === 0) {
+        setQueuedPulseCount(getPendingCount())
+        return
+      }
+      void processQueue(syncQueuedPulseToApi).then(() => {
+        setQueuedPulseCount(getPendingCount())
+      })
+    }
+
+    replay()
+    return registerConnectivityListeners(replay, () => {
+      setQueuedPulseCount(getPendingCount())
+    })
+  }, [])
 
   const integrationsEnabled = isFeatureEnabled('integrations')
   const socialDashboardEnabled = isFeatureEnabled('socialDashboard')

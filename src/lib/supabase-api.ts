@@ -203,46 +203,165 @@ export async function fetchPulsesFromSupabase(): Promise<Pulse[] | null> {
   }))
 }
 
-const PULSE_ID_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+export interface UploadPulseOptions {
+  accessToken?: string | null
+  userLocation?: { lat: number; lng: number } | null
+}
 
-export async function uploadPulseToSupabase(pulse: Pulse): Promise<boolean> {
-  const pulseId = PULSE_ID_UUID.test(pulse.id) ? pulse.id : crypto.randomUUID()
-  if (typeof supabase.rpc === 'function') {
-    const gate = await supabase.rpc('assert_pulse_rate_limit', {
-      p_user_id: pulse.userId,
-      p_venue_id: pulse.venueId,
+export type SubmitPulseResult =
+  | { ok: true; pulse: Pulse }
+  | { ok: false; offline: boolean; status?: number; code?: string; error: string }
+
+function mapApiPulseRow(row: Record<string, unknown>, fallback: Pulse): Pulse {
+  const reactions = (row.reactions && typeof row.reactions === 'object')
+    ? (row.reactions as Pulse['reactions'])
+    : fallback.reactions
+  return {
+    id: typeof row.id === 'string' ? row.id : fallback.id,
+    userId: typeof row.user_id === 'string' ? row.user_id : fallback.userId,
+    venueId: typeof row.venue_id === 'string' ? row.venue_id : fallback.venueId,
+    crewId: typeof row.crew_id === 'string' ? row.crew_id : fallback.crewId,
+    photos: Array.isArray(row.photos) ? (row.photos as string[]) : fallback.photos,
+    video: typeof row.video_url === 'string' ? row.video_url : fallback.video,
+    energyRating: (typeof row.energy_rating === 'string'
+      ? row.energy_rating
+      : fallback.energyRating) as EnergyRating,
+    caption: typeof row.caption === 'string' ? row.caption : fallback.caption,
+    hashtags: Array.isArray(row.hashtags) ? (row.hashtags as string[]) : fallback.hashtags,
+    views: typeof row.views === 'number' ? row.views : fallback.views,
+    isPioneer: typeof row.is_pioneer === 'boolean' ? row.is_pioneer : fallback.isPioneer,
+    credibilityWeight: typeof row.credibility_weight === 'number'
+      ? row.credibility_weight
+      : fallback.credibilityWeight,
+    reactions,
+    createdAt: typeof row.created_at === 'string' ? row.created_at : fallback.createdAt,
+    expiresAt: typeof row.expires_at === 'string' ? row.expires_at : fallback.expiresAt,
+    isPending: false,
+    uploadError: false,
+    ...mapLiveReviewFields({
+      kind: row.kind ?? fallback.kind,
+      location_verified: row.location_verified ?? false,
+      caption: row.caption ?? fallback.caption,
+    }),
+    doorChips: sanitizeDoorChips(row.door_chips ?? fallback.doorChips),
+  }
+}
+
+async function resolveSessionAccessToken(explicit?: string | null): Promise<string | null> {
+  if (explicit) return explicit
+  try {
+    if (supabase.auth && typeof supabase.auth.getSession === 'function') {
+      const { data } = await supabase.auth.getSession()
+      return data?.session?.access_token ?? null
+    }
+  } catch {
+    // Ignore session lookup errors in mock/offline environments
+  }
+  return null
+}
+
+/**
+ * Submit a pulse through the server-verified `POST /api/pulses/create` endpoint.
+ * Never writes directly to Supabase `pulses` from the browser.
+ */
+export async function submitPulseToApi(
+  pulse: Pulse,
+  options?: UploadPulseOptions,
+): Promise<SubmitPulseResult> {
+  const token = await resolveSessionAccessToken(options?.accessToken)
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const payload: Record<string, unknown> = {
+    venueId: pulse.venueId,
+    energyRating: pulse.energyRating,
+    caption: pulse.caption,
+    photos: pulse.photos,
+    video: pulse.video ?? null,
+    hashtags: pulse.hashtags ?? [],
+    crewId: pulse.crewId ?? null,
+    kind: pulse.kind ?? 'review',
+    doorChips: sanitizeDoorChips(pulse.doorChips),
+  }
+  if (
+    options?.userLocation &&
+    typeof options.userLocation.lat === 'number' &&
+    Number.isFinite(options.userLocation.lat) &&
+    typeof options.userLocation.lng === 'number' &&
+    Number.isFinite(options.userLocation.lng)
+  ) {
+    payload.lat = options.userLocation.lat
+    payload.lng = options.userLocation.lng
+  }
+
+  let response: Response
+  try {
+    response = await fetch('/api/pulses/create', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
     })
-    if (gate.error) {
-      throw Object.assign(new Error(gate.error.message), { cause: gate.error })
+  } catch (err) {
+    console.error('Error uploading pulse:', err)
+    return {
+      ok: false,
+      offline: true,
+      error: err instanceof Error ? err.message : 'Network error',
     }
   }
 
-  const { error } = await supabase.from('pulses').insert({
-    id: pulseId,
-    user_id: pulse.userId,
-    venue_id: pulse.venueId,
-    crew_id: pulse.crewId,
-    photos: pulse.photos,
-    video_url: pulse.video,
-    energy_rating: pulse.energyRating,
-    caption: pulse.caption,
-    hashtags: pulse.hashtags,
-    views: pulse.views,
-    is_pioneer: pulse.isPioneer,
-    credibility_weight: pulse.credibilityWeight,
-    reactions: pulse.reactions,
-    created_at: pulse.createdAt,
-    expires_at: pulse.expiresAt,
-    kind: pulse.kind ?? 'review',
-    location_verified: pulse.locationVerified ?? false,
-    door_chips: pulse.doorChips ?? [],
-  })
-  
-  if (error) {
-    console.error('Error uploading pulse:', error)
-    return false
+  let body: unknown = null
+  try {
+    body = await response.json()
+  } catch {
+    // Body may be empty
   }
-  return true
+
+  if (!response.ok) {
+    const errObj =
+      body && typeof body === 'object' && 'error' in body
+        ? (body as { error: unknown }).error
+        : null
+    const code =
+      errObj && typeof errObj === 'object' && 'code' in errObj
+        ? String((errObj as { code: unknown }).code)
+        : undefined
+    const message =
+      errObj && typeof errObj === 'object' && 'message' in errObj
+        ? String((errObj as { message: unknown }).message)
+        : typeof errObj === 'string'
+          ? errObj
+          : `Request failed (${response.status})`
+
+    console.error('Error uploading pulse:', { status: response.status, code, message })
+    return {
+      ok: false,
+      offline: response.status >= 500 || response.status === 0,
+      status: response.status,
+      code,
+      error: message,
+    }
+  }
+
+  const dataEnvelope =
+    body && typeof body === 'object' && 'data' in body
+      ? (body as { data?: { pulse?: Record<string, unknown> } }).data
+      : (body as { pulse?: Record<string, unknown> } | null)
+  const serverRow = dataEnvelope?.pulse
+  const authoritativePulse = serverRow ? mapApiPulseRow(serverRow, pulse) : { ...pulse, isPending: false, uploadError: false }
+  return { ok: true, pulse: authoritativePulse }
+}
+
+export async function uploadPulseToSupabase(
+  pulse: Pulse,
+  options?: UploadPulseOptions,
+): Promise<boolean> {
+  const result = await submitPulseToApi(pulse, options)
+  if (result.ok) return true
+  if (result.status === 429 || result.code === 'rate_limited' || result.code === 'venue_cooldown') {
+    throw new Error(result.error)
+  }
+  return false
 }
 
 export function mapVenueLiveReport(row: VenueLiveReportRow): LiveReport {

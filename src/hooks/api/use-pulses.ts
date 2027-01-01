@@ -12,7 +12,10 @@ export const pulseKeys = {
   byVenue: (venueId: string) => ['pulses', { venueId }] as const,
 }
 
-function mapPulseToCreateInput(pulse: Pulse) {
+function mapPulseToCreateInput(
+  pulse: Pulse & { lat?: number; lng?: number },
+  accessToken?: string | null,
+) {
   return {
     venueId: pulse.venueId,
     energyRating: pulse.energyRating,
@@ -21,8 +24,11 @@ function mapPulseToCreateInput(pulse: Pulse) {
     video: pulse.video,
     hashtags: pulse.hashtags,
     crewId: pulse.crewId,
-    credibilityWeight: pulse.credibilityWeight,
-    isPioneer: pulse.isPioneer,
+    kind: pulse.kind,
+    doorChips: pulse.doorChips,
+    lat: pulse.lat,
+    lng: pulse.lng,
+    accessToken,
   }
 }
 
@@ -115,18 +121,20 @@ export function useVenuePulsesInfinite(venueId: string | undefined, pageSize = 5
 }
 
 /**
- * Create a pulse via Supabase. In mock-only mode echoes the pulse back (local state owns persistence).
+ * Create a pulse via `POST /api/pulses/create`. In mock-only mode echoes the
+ * pulse back (local state owns persistence).
  */
 export function useCreatePulse() {
   const queryClient = useQueryClient()
+  const { session } = useSupabaseAuth()
 
-  return useMutation<Pulse, Error, Pulse>({
+  return useMutation<Pulse, Error, Pulse & { lat?: number; lng?: number }>({
     mutationFn: async (pulse) => {
       if (!hasSupabaseEnv()) {
         return pulse
       }
       await assertWriteAllowed('create a pulse')
-      return PulseData.createPulse(mapPulseToCreateInput(pulse))
+      return PulseData.createPulse(mapPulseToCreateInput(pulse, session?.access_token ?? null))
     },
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: [...pulseKeys.all] })
