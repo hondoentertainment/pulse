@@ -10,7 +10,8 @@
  *     lng?: number
  *     label?: string
  *   }
- *   contacts?: Array<{ id: string; phone_e164: string; name: string; method: 'sms'|'push' }>
+ *   contactIds?: string[]                 (UUIDs of verified emergency_contacts owned by caller)
+ *   contacts?: Array<{ id: string }>      (legacy; only `id` is read, other fields ignored)
  *   notes?: string
  */
 
@@ -32,14 +33,14 @@ import {
   asInteger,
   asNumber,
   asString,
+  asUuid,
   isPlainObject,
 } from '../../_lib/validate.js'
 
 const KINDS = ['safe_walk', 'share_night', 'panic'] as const
 type Kind = (typeof KINDS)[number]
 
-const METHODS = ['sms', 'push'] as const
-type Method = (typeof METHODS)[number]
+type Method = 'sms' | 'push'
 
 const MAX_DURATION_MINUTES = 8 * 60 // 8 hours absolute ceiling
 const DEFAULT_DURATION_MINUTES = 20
@@ -47,8 +48,12 @@ const MAX_CONTACTS = 20
 const MAX_NOTES_LEN = 500
 const MAX_LABEL_LEN = 200
 
-// E.164: plus sign, 7-15 digits, leading digit non-zero.
-const E164_RE = /^\+[1-9][0-9]{6,14}$/
+interface ContactSnapshotEntry {
+  id: string
+  phone_e164: string
+  name: string
+  method: Method
+}
 
 interface StartBody {
   kind: Kind
@@ -59,7 +64,7 @@ interface StartBody {
     lng?: number
     label?: string
   }
-  contacts: Array<{ id: string; phone_e164: string; name: string; method: Method }>
+  contactIds: string[]
   notes?: string
 }
 
@@ -108,22 +113,32 @@ function validate(
     destination = dest
   }
 
-  const contacts: StartBody['contacts'] = []
+  const contactIdSet = new Set<string>()
+  if (body.contactIds !== undefined) {
+    if (!Array.isArray(body.contactIds)) return { ok: false, error: 'invalid-contact-ids' }
+    if (body.contactIds.length > MAX_CONTACTS) return { ok: false, error: 'too-many-contacts' }
+    for (const raw of body.contactIds) {
+      const id = asUuid(raw)
+      if (!id) return { ok: false, error: 'invalid-contact-id' }
+      contactIdSet.add(id)
+    }
+  }
   if (body.contacts !== undefined) {
     if (!Array.isArray(body.contacts)) return { ok: false, error: 'invalid-contacts' }
     if (body.contacts.length > MAX_CONTACTS) return { ok: false, error: 'too-many-contacts' }
     for (const raw of body.contacts) {
       if (!isPlainObject(raw)) return { ok: false, error: 'invalid-contact-entry' }
-      const id = asString(raw.id, 1, 128)
-      const phone_e164 = typeof raw.phone_e164 === 'string' ? raw.phone_e164 : null
-      const name = asString(raw.name, 1, 200)
-      const method = asEnum<Method>(raw.method, METHODS)
-      if (!id || !phone_e164 || !E164_RE.test(phone_e164) || !name || !method) {
-        return { ok: false, error: 'invalid-contact-entry' }
-      }
-      contacts.push({ id, phone_e164, name, method })
+      // Backward compatibility: only extract `id`; ignore client-supplied
+      // `phone_e164`, `name`, and `method` values.
+      const id = asUuid(raw.id)
+      if (!id) return { ok: false, error: 'invalid-contact-entry' }
+      contactIdSet.add(id)
     }
   }
+  if (contactIdSet.size > MAX_CONTACTS) {
+    return { ok: false, error: 'too-many-contacts' }
+  }
+  const contactIds = Array.from(contactIdSet)
 
   let notes: string | undefined
   if (body.notes !== undefined && body.notes !== null) {
@@ -134,7 +149,7 @@ function validate(
 
   return {
     ok: true,
-    value: { kind, expectedDurationMinutes, destination, contacts, notes },
+    value: { kind, expectedDurationMinutes, destination, contactIds, notes },
   }
 }
 
@@ -182,7 +197,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const client = getServiceClient()
   if (!client) {
     // Dev / missing-env fallback: echo back a synthetic row so the client UX
-    // works end-to-end without Supabase configured.
+    // works end-to-end without Supabase configured. Never echo untrusted
+    // client-supplied contact details.
     res.status(201).json({
       data: {
         id: `dev-${Date.now()}`,
@@ -195,11 +211,44 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         destination_lat: body.destination?.lat ?? null,
         destination_lng: body.destination?.lng ?? null,
         destination_label: body.destination?.label ?? null,
-        contacts_snapshot: body.contacts,
+        contacts_snapshot: [],
       },
       devFallback: true,
     })
     return
+  }
+
+  let contactsSnapshot: ContactSnapshotEntry[] = []
+  if (body.contactIds.length > 0) {
+    const { data: verifiedRows, error: contactsError } = await client
+      .from('emergency_contacts')
+      .select('id, name, phone_e164, preferred_contact_method, verified_at')
+      .eq('user_id', userId)
+      .in('id', body.contactIds)
+      .not('verified_at', 'is', null)
+
+    if (contactsError) {
+      serverError(res, contactsError.message)
+      return
+    }
+
+    const verifiedById = new Map<string, ContactSnapshotEntry>()
+    for (const row of verifiedRows ?? []) {
+      verifiedById.set(row.id, {
+        id: row.id,
+        name: row.name,
+        phone_e164: row.phone_e164,
+        method: (row.preferred_contact_method === 'push' ? 'push' : 'sms') as Method,
+      })
+    }
+
+    const missingIds = body.contactIds.filter(id => !verifiedById.has(id))
+    if (missingIds.length > 0) {
+      badRequest(res, 'unverified-or-unknown-contacts')
+      return
+    }
+
+    contactsSnapshot = body.contactIds.map(id => verifiedById.get(id)!)
   }
 
   const { data, error } = await client
@@ -214,7 +263,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       destination_lat: body.destination?.lat ?? null,
       destination_lng: body.destination?.lng ?? null,
       destination_label: body.destination?.label ?? null,
-      contacts_snapshot: body.contacts,
+      contacts_snapshot: contactsSnapshot,
       notes: body.notes ?? null,
     })
     .select()

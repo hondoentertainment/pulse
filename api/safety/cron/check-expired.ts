@@ -25,12 +25,20 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../../_lib/safety-server.js'
+import { asUuid } from '../../_lib/validate.js'
 
 interface ContactSnapshotEntry {
   id?: string
   name?: string
   phone_e164?: string
   method?: 'sms' | 'push'
+}
+
+interface VerifiedContact {
+  id: string
+  name: string
+  phone_e164: string
+  method: 'sms' | 'push'
 }
 
 const PING_RETENTION_DAYS = 30
@@ -93,9 +101,53 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const notified: Array<{ sessionId: string; count: number }> = []
 
   for (const session of expired ?? []) {
-    const contacts = Array.isArray(session.contacts_snapshot)
+    const snapshotContacts = Array.isArray(session.contacts_snapshot)
       ? (session.contacts_snapshot as ContactSnapshotEntry[])
       : []
+
+    // Defense-in-depth: re-verify snapshot contact IDs against emergency_contacts
+    // owned by session.user_id with verified_at IS NOT NULL so tampered or stale
+    // snapshots cannot trigger SMS or push alerts.
+    const candidateIds = Array.from(
+      new Set(
+        snapshotContacts
+          .map(entry => asUuid(entry?.id))
+          .filter((id): id is string => id !== null),
+      ),
+    )
+
+    let verifiedContacts: VerifiedContact[] = []
+    if (candidateIds.length > 0) {
+      const { data: verifiedRows, error: contactsError } = await client
+        .from('emergency_contacts')
+        .select('id, name, phone_e164, preferred_contact_method, verified_at')
+        .eq('user_id', session.user_id)
+        .in('id', candidateIds)
+        .not('verified_at', 'is', null)
+
+      if (contactsError) {
+        console.error('[safety-cron] verified contact lookup failed', {
+          sessionId: session.id,
+          error: contactsError.message,
+        })
+        continue
+      }
+
+      const verifiedById = new Map<string, VerifiedContact>()
+      for (const row of verifiedRows ?? []) {
+        verifiedById.set(row.id, {
+          id: row.id,
+          name: row.name,
+          phone_e164: row.phone_e164,
+          method: row.preferred_contact_method === 'push' ? 'push' : 'sms',
+        })
+      }
+
+      verifiedContacts = candidateIds
+        .map(id => verifiedById.get(id))
+        .filter((contact): contact is VerifiedContact => contact !== undefined)
+    }
+
     const lat = session.last_location_lat
     const lng = session.last_location_lng
     const mapLink = lat != null && lng != null
@@ -104,7 +156,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     const smsBody = `Pulse Safety Alert: a friend's safe-walk timer expired without check-in.${mapLink}`
 
     const results = await Promise.all(
-      contacts.map(async contact => {
+      verifiedContacts.map(async contact => {
         if (contact.method === 'push' && contact.id) {
           const r = await sendPush({
             userId: contact.id,

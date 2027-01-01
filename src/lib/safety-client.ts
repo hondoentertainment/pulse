@@ -88,7 +88,9 @@ export interface StartSessionInput {
     lng?: number
     label?: string
   }
-  contacts: SafetyContactSnapshot[]
+  contactIds?: string[]
+  /** @deprecated Pass `contactIds` instead; server hydrates details from verified contacts. */
+  contacts?: SafetyContactSnapshot[]
   notes?: string
 }
 
@@ -96,7 +98,18 @@ export function startSafetySession(
   input: StartSessionInput,
   deps?: { fetch?: FetchLike },
 ): Promise<SafetyResult<SafetySession>> {
-  return post<SafetySession>('/api/safety/session/start', input, deps)
+  const contactIds = input.contactIds ?? (input.contacts ?? []).map(contact => contact.id)
+  return post<SafetySession>(
+    '/api/safety/session/start',
+    {
+      kind: input.kind,
+      expectedDurationMinutes: input.expectedDurationMinutes,
+      destination: input.destination,
+      contactIds,
+      notes: input.notes,
+    },
+    deps,
+  )
 }
 
 export interface PingInput {

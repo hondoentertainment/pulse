@@ -31,13 +31,20 @@ function makeFetchMock(response: {
 }
 
 describe('safety-client', () => {
-  it('startSafetySession posts to /api/safety/session/start', async () => {
+  it('startSafetySession posts contactIds to /api/safety/session/start and strips raw contact fields', async () => {
     const mock = makeFetchMock({ body: { data: { id: 's1' } } })
     const result = await startSafetySession(
       {
         kind: 'safe_walk',
         expectedDurationMinutes: 15,
-        contacts: [],
+        contacts: [
+          {
+            id: '11111111-1111-4111-8111-111111111111',
+            name: 'Alice',
+            phone_e164: '+12065550101',
+            method: 'sms',
+          },
+        ],
       },
       { fetch: mock.fetch },
     )
@@ -46,9 +53,13 @@ describe('safety-client', () => {
     const body = JSON.parse((mock.calls[0].init?.body as string) ?? '{}') as {
       kind: string
       expectedDurationMinutes: number
+      contactIds?: string[]
+      contacts?: unknown
     }
     expect(body.kind).toBe('safe_walk')
     expect(body.expectedDurationMinutes).toBe(15)
+    expect(body.contactIds).toEqual(['11111111-1111-4111-8111-111111111111'])
+    expect(body.contacts).toBeUndefined()
   })
 
   it('pingSafetySession posts to the ping endpoint', async () => {
