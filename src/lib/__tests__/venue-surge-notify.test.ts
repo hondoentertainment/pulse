@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   decideVenueSurgeNotify,
+  DEFAULT_PUSH_TIMEZONE,
+  isValidIanaTimeZone,
   isWithinQuietHours,
+  localHourInTimeZone,
   parseQuietHour,
+  resolvePushTimeZone,
   shouldDeliverSurgePush,
   surgeRateLimitOpen,
   venueSurgeNotifyPayload,
@@ -83,6 +87,44 @@ describe('quiet hours and mute', () => {
       quietEnd: 7,
       hour: 21,
     })).toBe(true)
+  })
+
+  it('evaluates quiet hours per subscriber timezone for the same UTC instant', () => {
+    // 2026-10-10T03:00:00Z = 23:00 EDT (America/New_York) and 20:00 PDT (America/Los_Angeles)
+    const instant = new Date('2026-10-10T03:00:00.000Z')
+    const easternHour = localHourInTimeZone(instant, 'America/New_York')
+    const pacificHour = localHourInTimeZone(instant, 'America/Los_Angeles')
+    expect(easternHour).toBe(23)
+    expect(pacificHour).toBe(20)
+
+    expect(isWithinQuietHours({ hour: easternHour, start: 22, end: 7 })).toBe(true)
+    expect(isWithinQuietHours({ hour: pacificHour, start: 22, end: 7 })).toBe(false)
+
+    expect(shouldDeliverSurgePush({
+      muted: false,
+      quietStart: 22,
+      quietEnd: 7,
+      hour: easternHour,
+    })).toBe(false)
+    expect(shouldDeliverSurgePush({
+      muted: false,
+      quietStart: 22,
+      quietEnd: 7,
+      hour: pacificHour,
+    })).toBe(true)
+  })
+
+  it('validates IANA timezones and falls back safely to America/Los_Angeles', () => {
+    expect(isValidIanaTimeZone('America/New_York')).toBe(true)
+    expect(isValidIanaTimeZone('America/Chicago')).toBe(true)
+    expect(isValidIanaTimeZone('Not/A_Real_Zone')).toBe(false)
+    expect(isValidIanaTimeZone('')).toBe(false)
+    expect(isValidIanaTimeZone(null)).toBe(false)
+    expect(resolvePushTimeZone('Invalid/Zone')).toBe(DEFAULT_PUSH_TIMEZONE)
+    expect(resolvePushTimeZone('America/Chicago')).toBe('America/Chicago')
+
+    const instant = new Date('2026-10-10T03:00:00.000Z')
+    expect(localHourInTimeZone(instant, 'Invalid/Zone')).toBe(20)
   })
 })
 

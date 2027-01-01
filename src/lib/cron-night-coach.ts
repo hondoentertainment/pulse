@@ -45,25 +45,28 @@ export function planNightCoachJob(input: {
   venues: readonly Venue[]
   pulses: readonly Pulse[]
   followedVenueIds: readonly string[]
+  timeZone?: string
 }): {
   digest: TonightDigestResult | null
   quiet: QuietNightNote | null
 } {
   const now = input.now ?? new Date()
-  const digest = isTonightDigestHour(now)
+  const digest = isTonightDigestHour(now, input.timeZone)
     ? buildTonightDigest({
       venues: input.venues,
       pulses: input.pulses,
       followedVenueIds: input.followedVenueIds,
       now,
+      timeZone: input.timeZone,
     })
     : null
-  const quiet = isQuietNightHour(now) && isSurgingEmpty(input.pulses, now.getTime())
+  const quiet = isQuietNightHour(now, input.timeZone) && isSurgingEmpty(input.pulses, now.getTime())
     ? buildQuietNightNote({
       venues: input.venues,
       pulses: input.pulses,
       followedVenueIds: input.followedVenueIds,
       now,
+      timeZone: input.timeZone,
     })
     : null
   return { digest, quiet }

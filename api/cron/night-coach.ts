@@ -13,7 +13,8 @@
 import { createAdminClient } from '../_lib/supabase-server.js'
 import { hasVapidKeys } from '../_lib/web-push-live.js'
 import { notifyLaunchQuietCity } from '../_lib/launch-quiet-push.js'
-import { launchQuietCities, venuesInCoastCity } from '../../src/lib/launch-city-quiet.js'
+import { coastCityByKey } from '../../src/lib/coast-cities.js'
+import { activeMarketCities, cityKeyForVenue, venuesInCoastCity } from '../../src/lib/launch-city-quiet.js'
 import {
   authorizeCronNightCoach,
   cronNightCoachNoopPayload,
@@ -88,12 +89,64 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
 
   const now = new Date()
   const since = new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString()
+  const sundayInSeattle = isSundayInSeattle(now)
 
-  const [{ data: followRows }, { data: pulseRows }, { data: venueRows }] = await Promise.all([
+  const [{ data: followRows }, { data: pulseRows }, claimResult] = await Promise.all([
     admin.from('follows').select('follower_id, target_venue_id, target_kind').is('deleted_at', null).eq('target_kind', 'venue'),
     admin.from('pulses').select('id, user_id, venue_id, created_at, energy_rating, photos, expires_at, reactions, views').gte('created_at', since).is('deleted_at', null),
-    admin.from('venues').select('id, name, neighborhood, city, state, inventory_source, seeded, claim_verified').limit(800),
+    sundayInSeattle
+      ? admin.from('venue_claims').select('venue_id, user_id, status').eq('status', 'verified')
+      : Promise.resolve({ data: [] as Array<{ venue_id?: string; user_id?: string; status?: string }> }),
   ])
+
+  const claimRows = claimResult.data ?? []
+  const scopedVenueIds = new Set<string>()
+  for (const row of followRows ?? []) {
+    const venueId = (row as { target_venue_id?: string }).target_venue_id
+    if (venueId) scopedVenueIds.add(venueId)
+  }
+  for (const claim of claimRows) {
+    const venueId = (claim as { venue_id?: string }).venue_id
+    if (venueId) scopedVenueIds.add(venueId)
+  }
+
+  const VENUE_SELECT = 'id, name, neighborhood, city, state, inventory_source, seeded, claim_verified'
+  const VENUE_ID_CHUNK = 200
+  const idList = [...scopedVenueIds]
+  const idChunks: string[][] = []
+  for (let i = 0; i < idList.length; i += VENUE_ID_CHUNK) {
+    idChunks.push(idList.slice(i, i + VENUE_ID_CHUNK))
+  }
+
+  const [curatedResult, ...followedVenueResults] = await Promise.all([
+    admin
+      .from('venues')
+      .select(VENUE_SELECT)
+      .or('inventory_source.eq.curated-seed,seeded.eq.true'),
+    ...idChunks.map((chunk) =>
+      admin.from('venues').select(VENUE_SELECT).in('id', chunk),
+    ),
+  ])
+
+  const venueById = new Map<string, {
+    id: string
+    name?: string
+    neighborhood?: string | null
+    city?: string | null
+    state?: string | null
+    inventory_source?: string | null
+    seeded?: boolean | null
+    claim_verified?: boolean | null
+  }>()
+  for (const row of curatedResult.data ?? []) {
+    if (row && typeof row.id === 'string') venueById.set(row.id, row)
+  }
+  for (const result of followedVenueResults) {
+    for (const row of result.data ?? []) {
+      if (row && typeof row.id === 'string') venueById.set(row.id, row)
+    }
+  }
+  const venueRows = [...venueById.values()]
 
   const venues = (venueRows ?? []).map((row: {
     id: string
@@ -150,9 +203,22 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   let inApp = 0
   const vapidReady = hasCronVapid(processEnv) || hasVapidKeys(processEnv)
   let pushAttempted = false
+  let pushSent = 0
 
+  const venueMap = new Map(venues.map((v) => [v.id, v]))
   for (const [userId, followedVenueIds] of followsByUser) {
-    const plan = planNightCoachJob({ now, venues, pulses, followedVenueIds })
+    let userTimeZone: string | undefined
+    for (const venueId of followedVenueIds) {
+      const followedVenue = venueMap.get(venueId)
+      if (!followedVenue) continue
+      const key = cityKeyForVenue(followedVenue)
+      const city = key ? coastCityByKey(key) : null
+      if (city?.timeZone) {
+        userTimeZone = city.timeZone
+        break
+      }
+    }
+    const plan = planNightCoachJob({ now, venues, pulses, followedVenueIds, timeZone: userTimeZone })
     if (plan.digest) {
       const { error } = await admin.from('notifications').insert({
         user_id: userId,
@@ -175,11 +241,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     }
   }
 
-  if (isSundayInSeattle(now)) {
-    const { data: claimRows } = await admin
-      .from('venue_claims')
-      .select('venue_id, user_id, status')
-      .eq('status', 'verified')
+  if (sundayInSeattle) {
     const { data: presenceRows } = await admin
       .from('presence')
       .select('venue_id')
@@ -191,7 +253,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       if (!id) continue
       hereByVenue.set(id, (hereByVenue.get(id) ?? 0) + 1)
     }
-    for (const claim of claimRows ?? []) {
+    for (const claim of claimRows) {
       const venueId = (claim as { venue_id?: string }).venue_id
       const ownerId = (claim as { user_id?: string }).user_id
       if (!venueId || !ownerId) continue
@@ -218,15 +280,19 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
 
   if (vapidReady) {
     pushAttempted = true
-    for (const city of launchQuietCities(venues)) {
+    for (const city of activeMarketCities(venues)) {
       try {
         const quietPush = await notifyLaunchQuietCity(admin, {
+          city,
           venues: venuesInCoastCity(venues, city),
           pulses,
           now,
           env: processEnv,
         })
-        if (quietPush.sent > 0) pushAttempted = true
+        if (quietPush.sent > 0) {
+          pushAttempted = true
+          pushSent += quietPush.sent
+        }
       } catch (err) {
         console.error('[night-coach] launch quiet push skipped', city.key, err)
       }
@@ -238,6 +304,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     noop: inApp === 0 && !pushAttempted,
     inApp,
     push: vapidReady ? 'attempted' : 'skipped_no_vapid',
+    pushSent,
     followers: followsByUser.size,
   })
 }

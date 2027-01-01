@@ -5,6 +5,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { CoastCity } from '../../src/lib/coast-cities.js'
 import {
   launchQuietCity,
   launchQuietRateOpen,
@@ -13,7 +14,7 @@ import {
   type LaunchQuietPushPlan,
 } from '../../src/lib/launch-city-quiet.js'
 import { isQuietNightHour } from '../../src/lib/quiet-night.js'
-import { seattleHour } from '../../src/lib/venue-surge-notify.js'
+import { localHourInTimeZone } from '../../src/lib/venue-surge-notify.js'
 import type { Pulse, Venue } from '../../src/lib/types.js'
 import { deliverWebPush, hasVenueSurgeVapid, type WebPushEnv } from './web-push-live.js'
 
@@ -51,18 +52,19 @@ export async function notifyLaunchQuietCity(
   input: {
     venues: readonly Venue[]
     pulses: readonly Pulse[]
+    city?: CoastCity
     now?: Date
     env?: WebPushEnv
   },
 ): Promise<LaunchQuietPushResult> {
   const now = input.now ?? new Date()
   const env = input.env ?? process.env
-  if (!isQuietNightHour(now)) {
-    return { attempted: false, sent: 0, skipped: 0, reason: 'off_hour' }
-  }
-  const city = launchQuietCity(input.venues)
+  const city = input.city ?? launchQuietCity(input.venues)
   if (!city) {
     return { attempted: false, sent: 0, skipped: 0, reason: 'not_quiet' }
+  }
+  if (!isQuietNightHour(now, city.timeZone)) {
+    return { attempted: false, sent: 0, skipped: 0, reason: 'off_hour' }
   }
   if (!hasVenueSurgeVapid(env)) {
     console.info('[web-push] launch quiet no-op (VAPID keys missing)')
@@ -79,7 +81,7 @@ export async function notifyLaunchQuietCity(
     return { attempted: false, sent: 0, skipped: 0, reason: 'rate_limit_unavailable' }
   }
   const lastNotifiedAt = typeof notice.data?.notified_at === 'string' ? notice.data.notified_at : null
-  if (!launchQuietRateOpen(lastNotifiedAt, now)) {
+  if (!launchQuietRateOpen(lastNotifiedAt, now, city.timeZone)) {
     return { attempted: false, sent: 0, skipped: 0, reason: 'rate_limited' }
   }
 
@@ -108,6 +110,7 @@ export async function notifyLaunchQuietCity(
     venues: input.venues,
     pulses: visiblePulses,
     followedVenueIds,
+    city,
     now,
     lastNotifiedAt,
   })
@@ -125,16 +128,25 @@ async function sendPlan(
   env: WebPushEnv,
   follows: ReadonlyArray<{ follower_id?: string | null; target_venue_id?: string | null; surge_muted?: boolean | null }>,
 ): Promise<LaunchQuietPushResult> {
-  const [{ data: mutes, error: muteError }, { data: subs }] = await Promise.all([
+  const [{ data: mutes, error: muteError }, subResult] = await Promise.all([
     admin.from('launch_quiet_mutes').select('user_id').eq('city_key', plan.cityKey),
     admin
       .from('push_tokens')
-      .select('user_id, token, p256dh, auth, quiet_hours_start, quiet_hours_end')
+      .select('user_id, token, p256dh, auth, quiet_hours_start, quiet_hours_end, timezone')
       .eq('platform', 'web'),
   ])
   if (muteError && !missingTable(muteError)) {
     console.error('[web-push] launch quiet audience unavailable', muteError.message)
     return { attempted: false, sent: 0, skipped: 0, reason: 'rate_limit_unavailable' }
+  }
+
+  let subs: Array<Record<string, unknown>> | null = subResult.data as Array<Record<string, unknown>> | null
+  if (subResult.error && /timezone/i.test(subResult.error.message ?? '')) {
+    const fallbackSubs = await admin
+      .from('push_tokens')
+      .select('user_id, token, p256dh, auth, quiet_hours_start, quiet_hours_end')
+      .eq('platform', 'web')
+    subs = fallbackSubs.data as Array<Record<string, unknown>> | null
   }
 
   const cityMuted = new Set(
@@ -152,7 +164,6 @@ async function sendPlan(
       .map((row) => (typeof row.follower_id === 'string' ? row.follower_id : ''))
       .filter(Boolean),
   )
-  const hour = seattleHour(now)
   const vapidPublic = env.VAPID_PUBLIC_KEY?.trim() ?? ''
   const vapidPrivate = env.VAPID_PRIVATE_KEY?.trim() ?? ''
   const vapid = {
@@ -164,6 +175,7 @@ async function sendPlan(
   let skipped = 0
   for (const row of subs ?? []) {
     const userId = typeof row.user_id === 'string' ? row.user_id : ''
+    const hour = localHourInTimeZone(now, typeof row.timezone === 'string' ? row.timezone : null)
     const send = shouldSendLaunchQuietPush({
       followsCity: followers.has(userId),
       muted: cityMuted.has(userId) || surgeMuted.has(userId),

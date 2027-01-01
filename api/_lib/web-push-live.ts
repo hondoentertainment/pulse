@@ -12,8 +12,8 @@ import {
 import { encodeGlancePush, type GlancePushPayload } from '../../src/lib/glance-push.js'
 import {
   decideVenueSurgeNotify,
+  localHourInTimeZone,
   parseQuietHour,
-  seattleHour,
   shouldDeliverSurgePush,
   venueSurgeNotifyPayload,
 } from '../../src/lib/venue-surge-notify.js'
@@ -123,7 +123,7 @@ export async function notifyLivePulse(
   }
 
   const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-  const [{ data: followRows, error: followError }, { data: subRows }, { data: recentRows }, noticeResult] = await Promise.all([
+  const [{ data: followRows, error: followError }, subResult, { data: recentRows }, noticeResult] = await Promise.all([
     admin
       .from('follows')
       .select('follower_id, surge_muted')
@@ -132,7 +132,7 @@ export async function notifyLivePulse(
       .is('deleted_at', null),
     admin
       .from('push_tokens')
-      .select('user_id, token, p256dh, auth, lat, lng, scope, platform, quiet_hours_start, quiet_hours_end')
+      .select('user_id, token, p256dh, auth, lat, lng, scope, platform, quiet_hours_start, quiet_hours_end, timezone')
       .eq('platform', 'web'),
     admin
       .from('pulses')
@@ -147,6 +147,15 @@ export async function notifyLivePulse(
       .eq('venue_id', input.venueId)
       .maybeSingle(),
   ])
+
+  let subRows: Array<Record<string, unknown>> | null = subResult.data as Array<Record<string, unknown>> | null
+  if (subResult.error && /timezone/i.test(subResult.error.message ?? '')) {
+    const fallbackSubs = await admin
+      .from('push_tokens')
+      .select('user_id, token, p256dh, auth, lat, lng, scope, platform, quiet_hours_start, quiet_hours_end')
+      .eq('platform', 'web')
+    subRows = fallbackSubs.data as Array<Record<string, unknown>> | null
+  }
 
   let resolvedFollows = followRows
   if (followError) {
@@ -229,7 +238,7 @@ export async function notifyLivePulse(
     venueId: input.venueId,
     venueName: input.venueName,
   })
-  const hour = seattleHour(new Date())
+  const now = new Date()
   const deliverable: Array<{ token: string; p256dh: string; auth: string }> = []
   let skipped = 0
   for (const row of subRows ?? []) {
@@ -238,6 +247,7 @@ export async function notifyLivePulse(
       skipped += 1
       continue
     }
+    const hour = localHourInTimeZone(now, typeof row.timezone === 'string' ? row.timezone : null)
     const deliver = shouldDeliverSurgePush({
       muted: mutedUserIds.has(row.user_id),
       quietStart: parseQuietHour(row.quiet_hours_start),

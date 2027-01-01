@@ -74,6 +74,7 @@ export function buildTonightDigest(input: {
   pulses: readonly Pulse[]
   followedVenueIds: readonly string[]
   now?: Date
+  timeZone?: string
 }): TonightDigestResult {
   const now = input.now ?? new Date()
   const live = listFollowedVenuesThatWentLive(
@@ -82,7 +83,7 @@ export function buildTonightDigest(input: {
     input.followedVenueIds,
     now.getTime(),
   )
-  const key = localDateKey(now)
+  const key = localDateKey(now, input.timeZone)
   if (live.length > 0) {
     const names = live.map((venue) => venue.name).join(', ')
     return {

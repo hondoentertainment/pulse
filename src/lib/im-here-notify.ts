@@ -12,7 +12,7 @@
 
 import { glanceText, type GlancePushPayload } from './glance-push.js'
 import { getImHereMapPath } from './im-here.js'
-import { isWithinQuietHours } from './venue-surge-notify.js'
+import { isWithinQuietHours, localHourInTimeZone } from './venue-surge-notify.js'
 
 export const IM_HERE_KIND = 'im_here'
 /** Matches the 90-minute here-now window. */
@@ -29,6 +29,7 @@ export interface ImHereTokenRow {
   auth: string
   quietStart: number | null
   quietEnd: number | null
+  timeZone?: string | null
 }
 
 export interface ImHereDelivery extends ImHereTokenRow {
@@ -163,7 +164,8 @@ function tokenReady(token: ImHereTokenRow): boolean {
  */
 export function selectImHereDeliveries(input: {
   actorUserId: string
-  hour: number
+  hour?: number
+  now?: Date
   rateLimitOpen: boolean
   notifyFollowers: boolean
   followerIds: ReadonlySet<string>
@@ -179,8 +181,11 @@ export function selectImHereDeliveries(input: {
     }
     if (!input.notifyFollowers) continue
     if (!input.followerIds.has(token.userId)) continue
+    const tokenHour = input.now
+      ? localHourInTimeZone(input.now, token.timeZone)
+      : (input.hour ?? localHourInTimeZone(new Date(), token.timeZone))
     if (imHereFollowerInQuietHours({
-      hour: input.hour,
+      hour: tokenHour,
       quietStart: token.quietStart,
       quietEnd: token.quietEnd,
     })) {

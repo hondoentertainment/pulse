@@ -18,7 +18,7 @@ import {
   selectImHereDeliveries,
   type ImHereTokenRow,
 } from '../../src/lib/im-here-notify.js'
-import { parseQuietHour, seattleHour } from '../../src/lib/venue-surge-notify.js'
+import { parseQuietHour } from '../../src/lib/venue-surge-notify.js'
 
 export const IM_HERE_FOLLOWER_CAP = 40
 
@@ -50,6 +50,7 @@ function asToken(row: Record<string, unknown>): ImHereTokenRow | null {
     auth: row.auth,
     quietStart: parseQuietHour(row.quiet_hours_start),
     quietEnd: parseQuietHour(row.quiet_hours_end),
+    timeZone: typeof row.timezone === 'string' ? row.timezone : null,
   }
 }
 
@@ -150,11 +151,21 @@ export async function notifyImHere(
   }
 
   const tokenUserIds = [input.userId, ...followerIds]
-  const { data: tokenRows, error: tokenError } = await admin
+  let { data: tokenRows, error: tokenError } = await admin
     .from('push_tokens')
-    .select('user_id, token, p256dh, auth, quiet_hours_start, quiet_hours_end')
+    .select('user_id, token, p256dh, auth, quiet_hours_start, quiet_hours_end, timezone')
     .eq('platform', 'web')
     .in('user_id', tokenUserIds)
+
+  if (tokenError && /timezone/i.test(tokenError.message ?? '')) {
+    const fallback = await admin
+      .from('push_tokens')
+      .select('user_id, token, p256dh, auth, quiet_hours_start, quiet_hours_end')
+      .eq('platform', 'web')
+      .in('user_id', tokenUserIds)
+    tokenRows = fallback.data as typeof tokenRows
+    tokenError = fallback.error
+  }
 
   if (tokenError) {
     console.error('[web-push] im-here token lookup failed', tokenError.message)
@@ -167,7 +178,7 @@ export async function notifyImHere(
 
   const deliveries = selectImHereDeliveries({
     actorUserId: input.userId,
-    hour: seattleHour(new Date()),
+    now: new Date(),
     rateLimitOpen,
     notifyFollowers: notifyFollowers && followerIds.size > 0,
     followerIds,

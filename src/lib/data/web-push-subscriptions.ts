@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { requireUserId } from '@/lib/auth/require-auth'
 import { WEB_PUSH_SCOPE } from '@/lib/web-push-client'
 import { readQuietHours, type QuietHours } from '@/lib/surge-prefs'
+import { detectBrowserTimeZone, resolvePushTimeZone } from '@/lib/venue-surge-notify'
 
 /** Inspected prod RLS — do not add a second policy set. */
 export const PUSH_TOKENS_RLS = {
@@ -37,6 +38,8 @@ export interface PersistWebPushInput {
   lng?: number | null
   /** When omitted, quiet hours already saved on this device are copied onto the row. */
   quietHours?: QuietHours | null
+  /** Browser IANA timezone (e.g. America/New_York). Defaults to detected browser timezone. */
+  timezone?: string | null
 }
 
 export async function persistWebPushSubscription(input: PersistWebPushInput): Promise<void> {
@@ -48,6 +51,7 @@ export async function persistWebPushSubscription(input: PersistWebPushInput): Pr
   }
   const hours = input.quietHours === undefined ? readQuietHours() : input.quietHours
   const withQuiet = hours != null && hours.start != null && hours.end != null
+  const timezone = resolvePushTimeZone(input.timezone ?? detectBrowserTimeZone())
   const base = {
     user_id: userId,
     token: input.endpoint,
@@ -59,17 +63,31 @@ export async function persistWebPushSubscription(input: PersistWebPushInput): Pr
     scope: WEB_PUSH_SCOPE,
     last_seen_at: new Date().toISOString(),
   }
+  const withTz = { ...base, timezone }
   const row = withQuiet
-    ? { ...base, quiet_hours_start: hours.start, quiet_hours_end: hours.end }
-    : base
-  const save = (payload: typeof row) => supabase.from('push_tokens').upsert(
+    ? { ...withTz, quiet_hours_start: hours.start, quiet_hours_end: hours.end }
+    : withTz
+  const save = (payload: Record<string, unknown>) => supabase.from('push_tokens').upsert(
     payload,
     { onConflict: 'user_id,token' },
   )
   let { error } = await save(row)
-  if (error && withQuiet && /quiet_hours/i.test(error.message ?? '')) {
-    const retry = await save(base)
+  if (error && /timezone|quiet_hours/i.test(error.message ?? '')) {
+    const missingTz = /timezone/i.test(error.message ?? '')
+    const missingQuiet = /quiet_hours/i.test(error.message ?? '')
+    const fallbackPayload: Record<string, unknown> = {
+      ...base,
+      ...(!missingTz ? { timezone } : {}),
+      ...(withQuiet && !missingQuiet
+        ? { quiet_hours_start: hours.start, quiet_hours_end: hours.end }
+        : {}),
+    }
+    const retry = await save(fallbackPayload)
     error = retry.error
+    if (error && /timezone|quiet_hours/i.test(error.message ?? '')) {
+      const bareRetry = await save(base)
+      error = bareRetry.error
+    }
   }
   if (error) {
     throw Object.assign(new Error(error.message), { cause: error })

@@ -55,12 +55,13 @@ describe('persistWebPushSubscription', () => {
     })
   })
 
-  it('upserts platform=web on push_tokens using the endpoint as token', async () => {
+  it('upserts platform=web on push_tokens using the endpoint as token and includes timezone', async () => {
     await persistWebPushSubscription({
       endpoint: 'https://push.example/1',
       keys: { p256dh: 'p', auth: 'a' },
       lat: 47.61,
       lng: -122.32,
+      timezone: 'America/New_York',
     })
     expect(from).toHaveBeenCalledWith('push_tokens')
     expect(upsert).toHaveBeenCalledWith(
@@ -73,6 +74,7 @@ describe('persistWebPushSubscription', () => {
         lat: 47.61,
         lng: -122.32,
         scope: 'followed_or_nearby',
+        timezone: 'America/New_York',
         last_seen_at: expect.any(String),
       },
       { onConflict: 'user_id,token' },
@@ -89,6 +91,7 @@ describe('persistWebPushSubscription', () => {
       expect.objectContaining({
         quiet_hours_start: 22,
         quiet_hours_end: 7,
+        timezone: expect.any(String),
       }),
       { onConflict: 'user_id,token' },
     )

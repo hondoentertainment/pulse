@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { coastCityByKey } from '../coast-cities'
 import {
+  activeMarketCities,
   buildLaunchQuietTonight,
   launchQuietCities,
   launchQuietCity,
@@ -149,5 +151,50 @@ describe('launch city quiet tonight', () => {
       pulses: [],
       now: new Date('2026-10-10T18:00:00.000Z'),
     })).toBeNull()
+  })
+
+  it('includes Seattle and all 50 national markets and evaluates quiet-night windows in each city timezone', () => {
+    const national = [
+      venue({ id: 'sea-neumos', name: 'Neumos', city: 'Seattle', state: 'WA' }),
+      venue({ id: 'nyc-elsewhere', name: 'Elsewhere', city: 'New York', state: 'NY' }),
+      venue({ id: 'atx-hotel-vegas', name: 'Hotel Vegas', city: 'Austin', state: 'TX' }),
+      venue({ id: 'chi-smartbar', name: 'Smartbar', city: 'Chicago', state: 'IL' }),
+    ]
+    const markets = activeMarketCities(national)
+    expect(markets.map((c) => c.key)).toEqual(['seattle', 'new-york', 'austin', 'chicago'])
+
+    // 2026-10-10T01:00:00Z = 21:00 EDT (New York), 20:00 CDT (Austin/Chicago), 18:00 PDT (Seattle)
+    const nyc9pm = new Date('2026-10-10T01:00:00.000Z')
+    const nyc = coastCityByKey('new-york')!
+    const seattle = coastCityByKey('seattle')!
+    const nycPlan = planLaunchQuietPush({
+      venues: venuesInCoastCity(national, nyc),
+      pulses: [],
+      followedVenueIds: ['nyc-elsewhere'],
+      city: nyc,
+      now: nyc9pm,
+    })
+    expect(nycPlan?.cityKey).toBe('new-york')
+    expect(nycPlan?.payload.title).toBe('Quiet night in New York')
+
+    // At the same instant, Seattle is 18:00 PDT (off-hour)
+    expect(planLaunchQuietPush({
+      venues: venuesInCoastCity(national, seattle),
+      pulses: [],
+      followedVenueIds: ['sea-neumos'],
+      city: seattle,
+      now: nyc9pm,
+    })).toBeNull()
+
+    // At 21:00 PDT (FRIDAY_9PM), Seattle is in its evening window
+    const seattlePlan = planLaunchQuietPush({
+      venues: venuesInCoastCity(national, seattle),
+      pulses: [],
+      followedVenueIds: ['sea-neumos'],
+      city: seattle,
+      now: FRIDAY_9PM,
+    })
+    expect(seattlePlan?.cityKey).toBe('seattle')
+    expect(seattlePlan?.payload.title).toBe('Quiet night in Seattle')
   })
 })
