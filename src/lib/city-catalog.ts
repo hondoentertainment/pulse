@@ -172,9 +172,11 @@ export async function loadCityCuratedCatalog(key: CoastCityKey): Promise<Venue[]
 
 /**
  * Load one city's rooms. Does not import or query the other cities.
- * Seattle still uses the existing live-intelligence read, then drops any row
- * that is not Seattle. Portland and San Francisco use a city-scoped query
- * and the curated seed when that query is empty.
+ * When Supabase is not configured (offline, visual preview, smoke tests),
+ * local curated and national-directory JSON fixtures are loaded.
+ * When Supabase is configured, Seattle uses the live-intelligence read with
+ * curated fallback, while non-Seattle markets return only server-confirmed
+ * public.venues rows so unseeded local fixtures are never exposed as writable.
  */
 export async function loadCityCatalog(
   key: CoastCityKey,
@@ -184,11 +186,14 @@ export async function loadCityCatalog(
   if (!city) return { key, venues: [], usedFallback: false }
 
   const loadCurated = deps.loadCurated ?? loadCityCuratedCatalog
-  const curated = await loadCurated(key)
   const hasServer = deps.hasServer ?? hasSupabaseConfig
-  if (!hasServer) return { key, venues: curated, usedFallback: false }
+  if (!hasServer) {
+    const curated = await loadCurated(key)
+    return { key, venues: curated, usedFallback: false }
+  }
 
   if (key === 'seattle') {
+    const curated = await loadCurated(key)
     const fetchSeattle = deps.fetchSeattle ?? fetchVenuesFromSupabase
     const server = await fetchSeattle()
     const scoped = (server ?? []).filter((venue) => sameMarket(venue, city.city, city.state))
@@ -201,8 +206,7 @@ export async function loadCityCatalog(
   const fetchCity = deps.fetchCity ?? fetchVenuesForCity
   const server = await fetchCity(city.city, city.state)
   const scoped = (server ?? []).filter((venue) => sameMarket(venue, city.city, city.state))
-  if (scoped.length === 0) return { key, venues: curated, usedFallback: false }
-  return { key, venues: mergeCuratedWithServer(curated, scoped), usedFallback: false }
+  return { key, venues: scoped, usedFallback: false }
 }
 
 export function cityColdStartSplit<T extends Pick<Venue, 'inventorySource' | 'seeded'>>(venues: readonly T[]) {

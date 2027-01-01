@@ -147,23 +147,38 @@ export async function fetchVenuesFromSupabase(): Promise<Venue[] | null> {
   }))
 }
 
-/** One city only. Does not call the all-venues intelligence RPC. */
+const CITY_VENUES_PAGE_SIZE = 500
+const MAX_CITY_VENUES = 5000
+
+/** One city only. Paginates so high-cap markets (up to 500+ venues) load completely without truncation. */
 export async function fetchVenuesForCity(city: string, state: string): Promise<Venue[] | null> {
-  const { data, error } = await supabase
-    .from('venues')
-    .select('*, venue_live_aggregates(*)')
-    .eq('city', city)
-    .eq('state', state)
-    .is('deleted_at',null)
-    .order('pulse_score', { ascending: false })
-  if (error || !data) {
-    console.error('Error fetching venues for city:', error)
-    return null
+  const mapped: Venue[] = []
+
+  for (let from = 0; from < MAX_CITY_VENUES; from += CITY_VENUES_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('venues')
+      .select('*, venue_live_aggregates(*)')
+      .eq('city', city)
+      .eq('state', state)
+      .is('deleted_at', null)
+      .order('pulse_score', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + CITY_VENUES_PAGE_SIZE - 1)
+
+    if (error || !data) {
+      console.error('Error fetching venues for city:', error)
+      return null
+    }
+
+    for (const row of data) {
+      const liveAggregate = getJoinedLiveAggregate(row.venue_live_aggregates)
+      mapped.push(mapVenueRow(row, liveAggregate))
+    }
+
+    if (data.length < CITY_VENUES_PAGE_SIZE) break
   }
-  return overlayClaimVerified(data.map(row => {
-    const liveAggregate = getJoinedLiveAggregate(row.venue_live_aggregates)
-    return mapVenueRow(row, liveAggregate)
-  }))
+
+  return overlayClaimVerified(mapped)
 }
 
 export async function fetchPulsesFromSupabase(): Promise<Pulse[] | null> {
