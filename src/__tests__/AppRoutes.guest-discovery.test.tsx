@@ -31,6 +31,9 @@ const appState = vi.hoisted(() => {
     guest,
     hasCompletedOnboarding: true as boolean,
     setHasCompletedOnboarding: vi.fn(),
+    setSelectedMarketKey: vi.fn(),
+    setLocationPermissionDenied: vi.fn(),
+    syncOnboardingNotifications: vi.fn(),
     createDialogOpen: false,
     setCreateDialogOpen: vi.fn((open: boolean) => {
       appState.createDialogOpen = open
@@ -105,10 +108,12 @@ vi.mock('@/hooks/use-app-state', () => ({
     realtimeLocation: null,
     userLocation: null,
     locationPermissionDenied: false,
+    setLocationPermissionDenied: appState.setLocationPermissionDenied,
     queuedPulseCount: 0,
     sortedVenues: [appState.venue],
     selectedMarketKey: 'seattle',
-    setSelectedMarketKey: vi.fn(),
+    setSelectedMarketKey: appState.setSelectedMarketKey,
+    syncOnboardingNotifications: appState.syncOnboardingNotifications,
     availableMarkets: [],
     unreadNotificationCount: 0,
     setCurrentUser: vi.fn(),
@@ -163,6 +168,9 @@ describe('guest map discovery vs auth-gated create', () => {
     authState.isLoading = false
     appState.hasCompletedOnboarding = true
     appState.setHasCompletedOnboarding.mockClear()
+    appState.setSelectedMarketKey.mockClear()
+    appState.setLocationPermissionDenied.mockClear()
+    appState.syncOnboardingNotifications.mockClear()
     appState.createDialogOpen = false
     appState.setCreateDialogOpen.mockClear()
     appState.setVenueForPulse.mockClear()
@@ -186,6 +194,27 @@ describe('guest map discovery vs auth-gated create', () => {
     expect(await screen.findByRole('button', { name: /Get Started/i })).toBeInTheDocument()
     expect(screen.queryByText('Venue')).not.toBeInTheDocument()
     expect(screen.queryByTestId('map-browse')).not.toBeInTheDocument()
+  })
+
+  it('persists chosen city and notification opt-in when onboarding completes', async () => {
+    appState.hasCompletedOnboarding = false
+    renderAt('/')
+
+    fireEvent.click(await screen.findByRole('button', { name: /Get Started/i }))
+    fireEvent.change(screen.getByRole('searchbox', { name: /Search cities/i }), {
+      target: { value: 'Austin' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Austin, TX/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Bars & Pubs/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Start Exploring/i }))
+
+    expect(appState.setSelectedMarketKey).toHaveBeenCalledWith('austin')
+    expect(appState.syncOnboardingNotifications).toHaveBeenCalledWith(false)
+    expect(appState.setHasCompletedOnboarding).toHaveBeenCalledWith(true)
   })
 
   it('lets an onboarded guest reach map + venues instead of the discovery AuthGate', async () => {

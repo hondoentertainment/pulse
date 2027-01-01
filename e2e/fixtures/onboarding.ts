@@ -8,6 +8,7 @@ import type { Page } from '@playwright/test'
  * E2E suites for pulse creation, search, and social flows can reuse it.
  */
 export async function completeOnboarding(page: Page, options?: {
+  city?: string
   category?: RegExp
   timePreference?: 'skip' | RegExp
   locationEnabled?: boolean
@@ -24,6 +25,14 @@ export async function completeOnboarding(page: Page, options?: {
   const timePref = options?.timePreference ?? 'skip'
 
   await getStarted.click()
+
+  // City step
+  if (options?.city) {
+    await page.getByRole('searchbox', { name: /Search cities/i }).fill(options.city)
+    await page.getByRole('button', { name: new RegExp(options.city, 'i') }).first().click()
+  }
+  await page.getByRole('button', { name: /^Continue$/i }).click()
+
   await page.getByRole('button', { name: category }).click()
   await page.getByRole('button', { name: /^Continue$/i }).click()
 

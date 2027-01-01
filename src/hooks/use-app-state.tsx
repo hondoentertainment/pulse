@@ -163,6 +163,7 @@ export interface AppState {
   // Preferences
   unitSystem: 'imperial' | 'metric'
   notificationSettings: ReturnType<typeof useNotificationSettings>['settings']
+  syncOnboardingNotifications?: (enabled: boolean) => void
 
   // Feature flags
   integrationsEnabled: boolean
@@ -264,7 +265,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const integrationsEnabled = isFeatureEnabled('integrations')
   const socialDashboardEnabled = isFeatureEnabled('socialDashboard')
   const { unitSystem } = useUnitPreference()
-  const { settings: notificationSettings } = useNotificationSettings()
+  const {
+    settings: notificationSettings,
+    applyOnboardingNotificationPreference: syncOnboardingNotifications,
+  } = useNotificationSettings()
   const { location: realtimeLocation, error: locationError, isTracking } = useRealtimeLocation({
     enableHighAccuracy: true,
     distanceFilter: 0.001,
@@ -794,7 +798,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     simulatedLocation, setSimulatedLocation,
     selectedMarketKey, setSelectedMarketKey,
     selectedMarket, availableMarkets, coastCities,
-    unitSystem, notificationSettings,
+    unitSystem, notificationSettings, syncOnboardingNotifications,
     integrationsEnabled, socialDashboardEnabled,
     createDialogOpen, setCreateDialogOpen,
     venueForPulse, setVenueForPulse,
@@ -844,6 +848,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     coastCities,
     unitSystem,
     notificationSettings,
+    syncOnboardingNotifications,
     integrationsEnabled,
     socialDashboardEnabled,
     createDialogOpen,

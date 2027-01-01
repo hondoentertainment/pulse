@@ -2,6 +2,7 @@
 import { US_CITIES } from './us-cities.js'
 import { matchesLaunchedMarket, type LaunchedMarket } from './geo-launch.js'
 import { resolveTaggedNeighborhoodPage } from './neighborhood-slugs.js'
+import { calculateDistance } from './pulse-engine.js'
 
 export const COAST_CITY_KEYS = US_CITIES.map((city) => city.key)
 export type CoastCityKey = (typeof US_CITIES)[number]['key']
@@ -88,4 +89,82 @@ export function coastCityKeyForNeighborhoodSlug(slug: string | null | undefined)
   if (!page) return null
   const city = COAST_CITIES.find((entry) => entry.city === page.city)
   return city?.key ?? null
+}
+
+/** Resolve the closest supported market to a coordinate pair using Haversine distance. */
+export function findNearestCoastCity<T extends Pick<CoastCity, 'lat' | 'lng'> = CoastCity>(
+  lat: number,
+  lng: number,
+  cities: readonly T[] = COAST_CITIES as unknown as readonly T[],
+): T | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || cities.length === 0) return null
+  let nearest: T | null = null
+  let bestDistance = Number.POSITIVE_INFINITY
+  for (const city of cities) {
+    if (!Number.isFinite(city.lat) || !Number.isFinite(city.lng)) continue
+    const distance = calculateDistance(lat, lng, city.lat, city.lng)
+    if (distance < bestDistance) {
+      bestDistance = distance
+      nearest = city
+    }
+  }
+  return nearest
+}
+
+type SearchableCoastCity = Pick<CoastCity, 'key' | 'city'> &
+  Partial<Pick<CoastCity, 'state' | 'name' | 'rank'>>
+
+/** Filter markets by city name, state abbreviation, or full "City, ST" label. */
+export function filterCoastCities<T extends SearchableCoastCity>(
+  cities: readonly T[],
+  query: string,
+): T[] {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) return [...cities]
+
+  const matches = cities.filter((entry) => {
+    const full = coastCityByKey(entry.key)
+    const cityName = (entry.city ?? full?.city ?? '').toLowerCase()
+    const state = (entry.state ?? full?.state ?? '').toLowerCase()
+    const displayName = (entry.name ?? full?.name ?? `${entry.city}${state ? `, ${state}` : ''}`).toLowerCase()
+    const key = entry.key.toLowerCase()
+    return (
+      cityName.includes(normalized) ||
+      state === normalized ||
+      state.startsWith(normalized) ||
+      displayName.includes(normalized) ||
+      key.includes(normalized)
+    )
+  })
+
+  return matches.sort((a, b) => {
+    const aCity = a.city.toLowerCase()
+    const bCity = b.city.toLowerCase()
+    const aPrefix = aCity.startsWith(normalized) ? 0 : 1
+    const bPrefix = bCity.startsWith(normalized) ? 0 : 1
+    if (aPrefix !== bPrefix) return aPrefix - bPrefix
+    const aRank = a.rank ?? coastCityByKey(a.key)?.rank ?? Number.MAX_SAFE_INTEGER
+    const bRank = b.rank ?? coastCityByKey(b.key)?.rank ?? Number.MAX_SAFE_INTEGER
+    if (aRank !== bRank) return aRank - bRank
+    return a.city.localeCompare(b.city)
+  })
+}
+
+/** Split markets into top cities by population rank and the remaining cities alphabetically. */
+export function partitionPopularCoastCities<T extends SearchableCoastCity>(
+  cities: readonly T[],
+  topCount = 8,
+): { popular: T[]; other: T[] } {
+  const byRank = [...cities].sort((a, b) => {
+    const aRank = a.rank ?? coastCityByKey(a.key)?.rank ?? Number.MAX_SAFE_INTEGER
+    const bRank = b.rank ?? coastCityByKey(b.key)?.rank ?? Number.MAX_SAFE_INTEGER
+    if (aRank !== bRank) return aRank - bRank
+    return a.city.localeCompare(b.city)
+  })
+  const popular = byRank.slice(0, topCount)
+  const popularKeys = new Set(popular.map((c) => c.key))
+  const other = cities
+    .filter((c) => !popularKeys.has(c.key))
+    .sort((a, b) => a.city.localeCompare(b.city))
+  return { popular, other }
 }

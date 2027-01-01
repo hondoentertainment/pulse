@@ -1,10 +1,16 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function selectCity(page: Page, query: string, optionName: string) {
+  await page.getByTestId('coast-city-switcher').click()
+  await page.getByRole('searchbox', { name: /Search cities/i }).fill(query)
+  await page.getByRole('option', { name: optionName }).click()
+}
 
 test('guest compares venues and opens a shared plan in another city', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore as a guest' }).click()
-  await page.getByLabel('Explore city').selectOption('el-paso')
+  await selectCity(page, 'El Paso', 'El Paso, TX')
   await expect(page.getByText(/\d+ listings · El Paso/)).toBeVisible()
   await expect(page.getByText('No live signal').first()).toBeVisible()
   const compare = (name: string) => page.getByRole('article')
@@ -17,10 +23,10 @@ test('guest compares venues and opens a shared plan in another city', async ({ p
   await compare('Don Haskins Center').click()
   await expect(page.getByText('My night · 2/4')).toBeVisible()
   const link = page.url()
-  await page.getByLabel('Explore city').selectOption('seattle')
+  await selectCity(page, 'Seattle', 'Seattle, WA')
   await page.goto(link)
   await expect(page.getByText('My night · 2/4')).toBeVisible()
-  await expect(page.getByLabel('Explore city')).toHaveValue('el-paso')
+  await expect(page.getByTestId('coast-city-switcher')).toHaveAttribute('data-city-key', 'el-paso')
   await page.getByTestId('tab-Pulse').click()
   await expect(page.getByText('Post here').first()).toBeVisible()
 })
@@ -28,7 +34,7 @@ test('guest compares venues and opens a shared plan in another city', async ({ p
 test('bakersfield hides chain restaurants and museums', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore as a guest' }).click()
-  await page.getByLabel('Explore city').selectOption('bakersfield')
+  await selectCity(page, 'Bakersfield', 'Bakersfield, CA')
   await expect(page.getByText(/\d+ listings · Bakersfield/)).toBeVisible()
   await expect(page.getByRole('button', { name: "Open Applebee's" })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Open Kern County Museum' })).toHaveCount(0)
@@ -38,7 +44,7 @@ test('bakersfield hides chain restaurants and museums', async ({ page }) => {
 test('virginia beach hides dance schools on Tonight', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore as a guest' }).click()
-  await page.getByLabel('Explore city').selectOption('virginia-beach')
+  await selectCity(page, 'Virginia Beach', 'Virginia Beach, VA')
   await expect(page.getByText(/\d+ listings · Virginia Beach/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Open Arthur Murray Dance Center' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: "Open Studio Rio's Twisted Fitness" })).toHaveCount(0)
@@ -61,7 +67,7 @@ test('discover and challenges stay honest', async ({ page }) => {
 test('posting venue picker ignores undisplayed browsing filters', async ({ page }) => {
   await page.goto('/trending')
   await page.getByRole('button', { name: 'Explore as a guest' }).click()
-  await page.getByLabel('Explore city').selectOption('el-paso')
+  await selectCity(page, 'El Paso', 'El Paso, TX')
   await page.getByRole('button', { name: 'Saved', exact: true }).click()
   await expect(page.getByText('No matches for these filters.')).toBeVisible()
   await page.getByTestId('tab-Pulse').click()

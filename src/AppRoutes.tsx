@@ -95,9 +95,10 @@ export function AppRoutes() {
     createDialogOpen, setCreateDialogOpen,
     venueForPulse,
     locationName, isTracking, realtimeLocation,
-    locationPermissionDenied, queuedPulseCount,
+    locationPermissionDenied, setLocationPermissionDenied, queuedPulseCount,
     selectedMarketKey, setSelectedMarketKey,
     coastCities = [],
+    syncOnboardingNotifications,
     unreadNotificationCount,
     setCurrentUser,
     storyViewerOpen, storyViewerStories,
@@ -182,10 +183,17 @@ export function AppRoutes() {
     return (
       <Suspense fallback={<PageSkeleton />}>
         <OnboardingFlow
+          initialMarketKey={selectedMarketKey}
+          cities={coastCities}
           onComplete={(prefs: OnboardingPreferences) => {
             try {
               localStorage.setItem('pulse.taste', JSON.stringify({favoriteCategories:prefs.favoriteCategories,preferredTimes:prefs.preferredTimes}))
             } catch { /* Optional local preferences */ }
+            if (prefs.selectedMarketKey) {
+              setSelectedMarketKey(prefs.selectedMarketKey)
+            }
+            setLocationPermissionDenied?.(prefs.locationPermissionStatus === 'denied')
+            syncOnboardingNotifications?.(prefs.enableNotifications)
             if (prefs.favoriteCategories.length > 0) {
               setCurrentUser((prev) =>
                 prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!,
