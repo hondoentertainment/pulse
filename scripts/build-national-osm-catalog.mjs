@@ -18,7 +18,6 @@ const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
 const DIRECTORY_PATH = resolve(ROOT, 'src/lib/national-venues.json')
 const CITY_DIRECTORY_DIR = resolve(ROOT, 'src/lib/national-directory')
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
-const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261219180000_national_directory_expand.sql')
 const SPARSE_CITY_KEYS = new Set([
   'bakersfield',
   'el-paso',
@@ -228,8 +227,10 @@ async function fetchOverpass(query) {
 async function loadCityDump(city) {
   mkdirSync(CACHE_DIR, { recursive: true })
   const cachePath = resolve(CACHE_DIR, `${city.key}.json`)
-  if (SKIP_FETCH && existsSync(cachePath)) {
-    return JSON.parse(readFileSync(cachePath, 'utf8'))
+  if (SKIP_FETCH) {
+    return existsSync(cachePath)
+      ? JSON.parse(readFileSync(cachePath, 'utf8'))
+      : { elements: [] }
   }
   const refreshSparse = process.argv.includes('--refresh-sparse') && SPARSE_CITY_KEYS.has(city.key)
   if (existsSync(cachePath) && !process.argv.includes('--refresh') && !refreshSparse) {
@@ -252,46 +253,6 @@ async function loadCityDump(city) {
 
 function existingDirectory() {
   return JSON.parse(readFileSync(DIRECTORY_PATH, 'utf8'))
-}
-
-function sqlEscape(value) {
-  return String(value).replace(/'/g, "''")
-}
-
-function writeMigration(rows, previousIds) {
-  const inserts = rows.filter((row) => !previousIds.has(row[1]))
-  const hourUpdates = rows.filter((row) => row[7])
-  const lines = [
-    '-- Expand the national directory with OpenStreetMap nightlife listings.',
-    '-- Existing IDs stay. Hours are written only when OSM opening_hours parsed cleanly.',
-    '-- No live energy, events, or door status is seeded.',
-    '',
-  ]
-  if (inserts.length > 0) {
-    lines.push('WITH listings(id,name,lat,lng,address,city,state,category) AS (')
-    lines.push('VALUES')
-    inserts.forEach((row, index) => {
-      const city = CITIES.find((item) => item.key === row[0])
-      const comma = index === inserts.length - 1 ? '' : ','
-      lines.push(
-        `  ('${sqlEscape(row[1])}', '${sqlEscape(row[2])}', ${row[4]}, ${row[5]}, '${sqlEscape(row[3])}', '${sqlEscape(city.city)}', '${city.state}', '${sqlEscape(row[6])}')${comma}`,
-      )
-    })
-    lines.push(')')
-    lines.push('INSERT INTO public.venues(id,name,location_lat,location_lng,location_address,city,state,category,pulse_score,score_velocity,seeded,inventory_source)')
-    lines.push("SELECT id::uuid,name,lat,lng,address,city,state,category,0,0,true,'osm'")
-    lines.push('FROM listings l WHERE NOT EXISTS (')
-    lines.push(' SELECT 1 FROM public.venues v WHERE v.id=l.id::uuid')
-    lines.push(' OR (lower(v.city)=lower(l.city) AND v.state=l.state AND lower(v.name)=lower(l.name))')
-    lines.push(') ON CONFLICT DO NOTHING;')
-    lines.push('')
-  }
-  for (const row of hourUpdates) {
-    lines.push(
-      `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
-    )
-  }
-  writeFileSync(MIGRATION_PATH, lines.join('\n') + '\n')
 }
 
 const previous = existingDirectory()
@@ -385,6 +346,5 @@ for (const city of CITIES) {
   const rows = next.filter((row) => row[0] === city.key)
   writeFileSync(resolve(CITY_DIRECTORY_DIR, `${city.key}.json`), JSON.stringify(rows) + '\n')
 }
-writeMigration(next, previousIds)
-console.log(`Wrote ${next.length} directory rows`)
+console.log(`Wrote ${next.length} directory rows (sync to Postgres/Supabase via: npm run national-venues:sync)`)
 console.table(summary)

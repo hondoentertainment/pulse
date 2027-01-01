@@ -25,6 +25,8 @@
         "seattle-osm:hours": "node scripts/add-seattle-osm-hours.mjs",
         "national-osm:build": "node scripts/build-national-osm-catalog.mjs",
         "national-osm:refresh-sparse": "node scripts/build-national-osm-catalog.mjs --refresh-sparse",
+        "national-venues:sync": "node scripts/sync-national-venues.mjs",
+        "national-venues:check": "node scripts/check-venue-coverage.mjs --strict",
         "catalog-quality": "node scripts/catalog-quality.mjs",
         "release-check": "npm run check:bun-lock && npm run lint && npm run test && npm run build && npm run audit",
         "optimize": "vite optimize",
