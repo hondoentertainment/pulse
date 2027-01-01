@@ -4,7 +4,8 @@
  *
  * Body: { token: string, platform: 'ios' | 'android', deviceId?: string, appVersion?: string }
  */
-import { getAuthenticatedUserId } from '../_lib/auth.js'
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
+import { createUserClient } from '../_lib/supabase-server.js'
 
 type RequestLike = {
   method?: string
@@ -56,8 +57,9 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     return
   }
 
-  const userId = getAuthenticatedUserId(req)
-  if (!userId) {
+  const auth = await verifySupabaseJwt(req)
+  const token = extractBearer(req)
+  if (!auth.ok || !auth.user || !token) {
     res.status(401).json({ error: 'Unauthorized' })
     return
   }
@@ -68,42 +70,25 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
   }
 
   const body = req.body
-  const supabaseUrl = process.env.SUPABASE_URL
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE
-
-  // Dev / local fallback: no Supabase config — accept the registration and
-  // return success so the client can continue. Real installs must set envs.
-  if (!supabaseUrl || !supabaseKey) {
-    console.info('[push/register] log-only (Supabase env missing)', {
-      userId,
-      platform: body.platform,
-    })
-    res.status(200).json({ data: { registered: true, logOnly: true } })
-    return
-  }
 
   try {
-    const upsertRes = await fetch(`${supabaseUrl}/rest/v1/push_tokens?on_conflict=user_id,token`, {
-      method: 'POST',
-      headers: {
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates,return=representation',
-      },
-      body: JSON.stringify({
-        user_id: userId,
-        token: body.token,
-        platform: body.platform,
-        device_id: body.deviceId ?? null,
-        app_version: body.appVersion ?? null,
-        last_seen_at: new Date().toISOString(),
-      }),
-    })
+    const supabase = createUserClient(token)
+    const { error } = await supabase
+      .from('push_tokens')
+      .upsert(
+        {
+          user_id: auth.user.id,
+          token: body.token,
+          platform: body.platform,
+          device_id: body.deviceId ?? null,
+          app_version: body.appVersion ?? null,
+          last_seen_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,token' },
+      )
 
-    if (!upsertRes.ok) {
-      const text = await upsertRes.text()
-      console.error('[push/register] upsert failed', upsertRes.status, text)
+    if (error) {
+      console.error('[push/register] upsert failed', error.message)
       res.status(502).json({ error: 'Upstream error' })
       return
     }

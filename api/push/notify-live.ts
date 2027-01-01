@@ -11,7 +11,7 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth } from '../_lib/auth.js'
+import { verifySupabaseJwt } from '../_lib/auth.js'
 import { asString, isPlainObject } from '../_lib/validate.js'
 import { notifyLivePulse } from '../_lib/web-push-live.js'
 
@@ -22,9 +22,9 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
-  const auth = requireAuth(req)
-  if (!auth.ok) {
-    fail(res, auth.status, auth.code, auth.message)
+  const auth = await verifySupabaseJwt(req)
+  if (!auth.ok || !auth.user) {
+    fail(res, 401, 'unauthenticated', auth.error ?? 'Unauthorized')
     return
   }
 
@@ -50,7 +50,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     venueName,
     caption,
     energyRating,
-    authorUserId: auth.context.userId,
+    authorUserId: auth.user.id,
     venueLocation: lat !== undefined && lng !== undefined ? { lat, lng } : null,
   })
 

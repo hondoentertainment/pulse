@@ -15,7 +15,7 @@
  * }
  */
 
-import { authenticate } from '../_lib/auth.js'
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
 import {
   badRequest,
   handlePreflight,
@@ -36,10 +36,11 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   if (handlePreflight(req, res)) return
   if (req.method !== 'POST') return methodNotAllowed(res)
 
-  const auth = await authenticate(req)
-  if (!auth) return unauthorized(res)
+  const auth = await verifySupabaseJwt(req)
+  const token = extractBearer(req)
+  if (!auth.ok || !auth.user || !token) return unauthorized(res)
 
-  const rl = await assertWriteRateLimit(auth.token, 'reservation_request', 30, 60_000)
+  const rl = await assertWriteRateLimit(token, 'reservation_request', 30, 60_000)
   if (!rl.ok) {
     res.status(429).json({ error: 'Rate limit exceeded', resetAt: rl.resetAt })
     return
@@ -79,7 +80,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       .from('reservations')
       .insert({
         venue_id: body.venue_id,
-        user_id: auth.userId,
+        user_id: auth.user.id,
         party_size: body.party_size,
         starts_at: body.starts_at,
         ends_at: body.ends_at ?? null,
@@ -109,7 +110,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         metadata: {
           reservation_id: reservation.id,
           venue_id: body.venue_id,
-          user_id: auth.userId,
+          user_id: auth.user.id,
           kind: 'reservation_deposit',
         },
         idempotencyKey: `reservation:${reservation.id}`,
