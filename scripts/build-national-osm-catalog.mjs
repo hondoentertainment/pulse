@@ -7,7 +7,7 @@
  *   node scripts/build-national-osm-catalog.mjs --skip-fetch
  */
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOsmHours } from './osm-hours.mjs'
@@ -18,7 +18,8 @@ const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
 const DIRECTORY_PATH = resolve(ROOT, 'src/lib/national-venues.json')
 const CITY_DIRECTORY_DIR = resolve(ROOT, 'src/lib/national-directory')
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
-const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261219180000_national_directory_expand.sql')
+const MIGRATIONS_DIR = resolve(ROOT, 'supabase/migrations')
+const MIGRATION_BATCH_SIZE = 500
 const SPARSE_CITY_KEYS = new Set([
   'bakersfield',
   'el-paso',
@@ -258,32 +259,60 @@ function sqlEscape(value) {
   return String(value).replace(/'/g, "''")
 }
 
-function writeMigration(rows, previousIds) {
+function nextMigrationPath() {
+  const existing = existsSync(MIGRATIONS_DIR) ? readdirSync(MIGRATIONS_DIR) : []
+  let maxStamp = 0n
+  for (const name of existing) {
+    const match = /^(\d{14})_/.exec(name)
+    if (match) {
+      const value = BigInt(match[1])
+      if (value > maxStamp) maxStamp = value
+    }
+  }
+  const now = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  let stamp = BigInt(
+    `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`,
+  )
+  if (stamp <= maxStamp) stamp = maxStamp + 1n
+  while (existsSync(resolve(MIGRATIONS_DIR, `${stamp}_national_directory_expand.sql`))) {
+    stamp += 1n
+  }
+  return resolve(MIGRATIONS_DIR, `${stamp}_national_directory_expand.sql`)
+}
+
+function writeMigration(rows, previousIds, previousHadHours) {
   const inserts = rows.filter((row) => !previousIds.has(row[1]))
-  const hourUpdates = rows.filter((row) => row[7])
+  const hourUpdates = rows.filter(
+    (row) => previousIds.has(row[1]) && row[7] && !previousHadHours.has(row[1]),
+  )
+  if (inserts.length === 0 && hourUpdates.length === 0) {
+    console.log('No new national venues or hours to migrate; skipping migration file.')
+    return null
+  }
   const lines = [
-    '-- Expand the national directory with OpenStreetMap nightlife listings.',
+    '-- Additive national directory expansion from OpenStreetMap nightlife listings.',
     '-- Existing IDs stay. Hours are written only when OSM opening_hours parsed cleanly.',
     '-- No live energy, events, or door status is seeded.',
     '',
   ]
-  if (inserts.length > 0) {
-    lines.push('WITH listings(id,name,lat,lng,address,city,state,category) AS (')
+  for (let i = 0; i < inserts.length; i += MIGRATION_BATCH_SIZE) {
+    const batch = inserts.slice(i, i + MIGRATION_BATCH_SIZE)
+    lines.push('WITH listings(id, name, lat, lng, address, city, state, category, hours) AS (')
     lines.push('VALUES')
-    inserts.forEach((row, index) => {
+    batch.forEach((row, index) => {
       const city = CITIES.find((item) => item.key === row[0])
-      const comma = index === inserts.length - 1 ? '' : ','
+      const hoursSql = row[7] ? `'${sqlEscape(JSON.stringify(row[7]))}'::jsonb` : 'NULL::jsonb'
+      const comma = index === batch.length - 1 ? '' : ','
       lines.push(
-        `  ('${sqlEscape(row[1])}', '${sqlEscape(row[2])}', ${row[4]}, ${row[5]}, '${sqlEscape(row[3])}', '${sqlEscape(city.city)}', '${city.state}', '${sqlEscape(row[6])}')${comma}`,
+        `  ('${sqlEscape(row[1])}', '${sqlEscape(row[2])}', ${row[4]}, ${row[5]}, '${sqlEscape(row[3])}', '${sqlEscape(city.city)}', '${city.state}', '${sqlEscape(row[6])}', ${hoursSql})${comma}`,
       )
     })
     lines.push(')')
-    lines.push('INSERT INTO public.venues(id,name,location_lat,location_lng,location_address,city,state,category,pulse_score,score_velocity,seeded,inventory_source)')
-    lines.push("SELECT id::uuid,name,lat,lng,address,city,state,category,0,0,true,'osm'")
-    lines.push('FROM listings l WHERE NOT EXISTS (')
-    lines.push(' SELECT 1 FROM public.venues v WHERE v.id=l.id::uuid')
-    lines.push(' OR (lower(v.city)=lower(l.city) AND v.state=l.state AND lower(v.name)=lower(l.name))')
-    lines.push(') ON CONFLICT DO NOTHING;')
+    lines.push('INSERT INTO public.venues(id, name, location_lat, location_lng, location_address, city, state, category, hours, pulse_score, score_velocity, seeded, inventory_source)')
+    lines.push("SELECT id::uuid, name, lat, lng, address, city, state, category, hours, 0, 0, true, 'osm'")
+    lines.push('FROM listings')
+    lines.push('ON CONFLICT DO NOTHING;')
     lines.push('')
   }
   for (const row of hourUpdates) {
@@ -291,11 +320,15 @@ function writeMigration(rows, previousIds) {
       `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
     )
   }
-  writeFileSync(MIGRATION_PATH, lines.join('\n') + '\n')
+  const migrationPath = nextMigrationPath()
+  writeFileSync(migrationPath, lines.join('\n') + '\n')
+  console.log(`Wrote additive migration ${migrationPath} (${inserts.length} inserts, ${hourUpdates.length} hour updates)`)
+  return migrationPath
 }
 
 const previous = existingDirectory()
 const previousIds = new Set(previous.map((row) => row[1]))
+const previousHadHours = new Set(previous.filter((row) => Boolean(row[7])).map((row) => row[1]))
 const previousByCity = new Map()
 for (const row of previous) {
   const list = previousByCity.get(row[0]) ?? []
@@ -385,6 +418,6 @@ for (const city of CITIES) {
   const rows = next.filter((row) => row[0] === city.key)
   writeFileSync(resolve(CITY_DIRECTORY_DIR, `${city.key}.json`), JSON.stringify(rows) + '\n')
 }
-writeMigration(next, previousIds)
+writeMigration(next, previousIds, previousHadHours)
 console.log(`Wrote ${next.length} directory rows`)
 console.table(summary)

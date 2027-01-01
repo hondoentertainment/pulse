@@ -50,7 +50,7 @@ describe('loadCityCatalog', () => {
     expect(cityColdStartSplit(result.venues).deferred).toEqual([])
   })
 
-  it('loads Portland curated rooms without fetching Seattle or San Francisco', async () => {
+  it('returns no unseeded local rooms for Portland when Supabase is configured and returns empty', async () => {
     const seen: string[] = []
     let seattleFetched = false
     let cityQuery: string | null = null
@@ -69,16 +69,16 @@ describe('loadCityCatalog', () => {
         return []
       },
     })
-    expect(seen).toEqual(['portland'])
+    expect(seen).toEqual([])
     expect(seattleFetched).toBe(false)
     expect(cityQuery).toBe('Portland,OR')
     expect(result.usedFallback).toBe(false)
-    expect(result.venues.map((row) => row.city)).toEqual(result.venues.map(() => 'Portland'))
-    expect(result.venues.some((row) => row.city === 'Seattle' || row.city === 'San Francisco')).toBe(false)
+    expect(result.venues).toEqual([])
   })
 
-  it('loads San Francisco curated rooms and keeps a larger catalog behind the cold start', async () => {
+  it('returns only server-backed San Francisco rooms without appending unseeded local fixtures and preserves cold-start split', async () => {
     const curated = getSanFranciscoLaunchVenues()
+    const serverCurated = curated[0]
     const osm = venue({
       id: 'sf-osm-1',
       name: 'Uncurated Room',
@@ -87,24 +87,83 @@ describe('loadCityCatalog', () => {
       inventorySource: 'osm',
       seeded: true,
     })
+    let curatedLoaded = false
     const result = await loadCityCatalog('san-francisco', {
       hasServer: true,
-      loadCurated: async () => curated,
+      loadCurated: async () => {
+        curatedLoaded = true
+        return curated
+      },
       fetchSeattle: async () => {
         throw new Error('seattle fetch')
       },
-      fetchCity: async () => [osm, venue({
+      fetchCity: async () => [serverCurated, osm, venue({
         id: 'pdx-stray',
         name: 'Stray',
         city: 'Portland',
         state: 'OR',
       })],
     })
+    expect(curatedLoaded).toBe(false)
+    expect(result.venues.map((row) => row.id)).toEqual([serverCurated.id, 'sf-osm-1'])
     expect(result.venues.every((row) => row.city === 'San Francisco')).toBe(true)
     const split = cityColdStartSplit(result.venues)
-    expect(split.launch.every((row) => row.inventorySource === 'curated-seed')).toBe(true)
+    expect(split.launch.map((row) => row.id)).toEqual([serverCurated.id])
     expect(split.deferred.map((row) => row.id)).toEqual(['sf-osm-1'])
-    expect(split.launch).toHaveLength(curated.length)
+  })
+
+  it('omits unseeded local national-directory fixtures when Supabase returns a partial city subset or null', async () => {
+    const seededServerVenue = venue({
+      id: 'f55a2bdc-b302-5e80-83f1-977de9bda7d1',
+      name: '1 2 3 Burger Shot Beer',
+      city: 'New York',
+      state: 'NY',
+      inventorySource: 'osm',
+      seeded: true,
+      location: { lat: 40.764845, lng: -73.991463, address: '738 10th Avenue, New York, NY' },
+    })
+    let curatedLoaded = false
+    const partial = await loadCityCatalog('new-york', {
+      hasServer: true,
+      loadCurated: async () => {
+        curatedLoaded = true
+        return [
+          seededServerVenue,
+          venue({ id: 'f55a2bdc-ghost', name: 'Unseeded Ghost Bar', city: 'New York', state: 'NY' }),
+        ]
+      },
+      fetchCity: async () => [seededServerVenue],
+    })
+    expect(curatedLoaded).toBe(false)
+    expect(partial.venues.map((row) => row.id)).toEqual([seededServerVenue.id])
+    expect(partial.usedFallback).toBe(false)
+
+    const serverError = await loadCityCatalog('new-york', {
+      hasServer: true,
+      loadCurated: async () => {
+        curatedLoaded = true
+        return [seededServerVenue]
+      },
+      fetchCity: async () => null,
+    })
+    expect(curatedLoaded).toBe(false)
+    expect(serverError.venues).toEqual([])
+    expect(serverError.usedFallback).toBe(false)
+  })
+
+  it('loads local national-directory JSON fixtures when Supabase is not configured', async () => {
+    let fetchCityCalled = false
+    const result = await loadCityCatalog('el-paso', {
+      hasServer: false,
+      fetchCity: async () => {
+        fetchCityCalled = true
+        return []
+      },
+    })
+    expect(fetchCityCalled).toBe(false)
+    expect(result.usedFallback).toBe(false)
+    expect(result.venues.length).toBeGreaterThan(0)
+    expect(result.venues.every((row) => row.city === 'El Paso' && row.state === 'TX')).toBe(true)
   })
 
   it('keeps Seattle server rows and still partitions curated ahead of OSM', async () => {
