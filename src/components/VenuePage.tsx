@@ -131,6 +131,7 @@ interface VenuePageProps {
   onSameAgree?: (pulseId: string, venueId: string) => void
   onBlockUser?: (userId: string, venueId?: string) => void
   onCrewTonight?: (venueId: string, memberIds: string[]) => void
+  followedPeople?: { id: string; username: string }[]
   crewHere?: readonly CrewPresenceRow[]
   onOwnerReplyNotices?: (replies: OwnerReplyNoticeInput[]) => void
   onDoorPin?: (venueId: string, pulseId: string) => void
@@ -177,6 +178,7 @@ export function VenuePage({
   onSameAgree,
   onBlockUser,
   onCrewTonight,
+  followedPeople,
   crewHere = [],
   onOwnerReplyNotices,
   onDoorPin,
@@ -219,30 +221,32 @@ export function VenuePage({
   const [arrivalTick, setArrivalTick] = useState(0)
   const liveReportsQueryKey = ['venue-live-reports', venue.id]
   const viewerId = currentUser?.id
-  const selfHeading = Boolean(viewerId && ownHeading && ownHeading.userId === viewerId && !ownHeading.cancelledAt)
 
-  useEffect(() => {
-    let cancelled = false
-    setHopLookupDone(false)
-    void import('@/lib/heading-there-client').then(async ({ loadHeadingById, loadOwnHeading }) => {
+  const {
+    data: headingLookup,
+    isFetched: headingQueryFetched,
+    refetch: refetchHeadings,
+  } = useQuery({
+    queryKey: ['venue-headings', hopVenueId, hopHeadingId ?? '', viewerId ?? ''],
+    queryFn: async () => {
+      const { loadHeadingById, loadOwnHeading } = await import('@/lib/heading-there-client')
       const [banner, own] = await Promise.all([
         hopHeadingId ? loadHeadingById(hopVenueId, hopHeadingId) : Promise.resolve(null),
         viewerId ? loadOwnHeading(viewerId, hopVenueId) : Promise.resolve(null),
       ])
-      if (cancelled) return
-      setBannerHeading(banner)
-      setOwnHeading(own)
-      setHopLookupDone(true)
-    }).catch(() => {
-      if (cancelled) return
-      setBannerHeading(null)
-      setOwnHeading(null)
-      setHopLookupDone(true)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [hopHeadingId, hopVenueId, viewerId])
+      return { banner, own }
+    },
+    staleTime: 10_000,
+  })
+
+  useEffect(() => {
+    if (!headingQueryFetched) return
+    setBannerHeading(headingLookup?.banner ?? null)
+    setOwnHeading(headingLookup?.own ?? null)
+    setHopLookupDone(true)
+  }, [headingLookup, headingQueryFetched])
+
+  const selfHeading = Boolean(viewerId && ownHeading && ownHeading.userId === viewerId && !ownHeading.cancelledAt)
 
   const onHeadingThere = async () => {
     const action = headingWriteAction({
@@ -266,6 +270,8 @@ export function VenuePage({
     })
     setOwnHeading(record)
     setHeadingOpen(true)
+    void queryClient.invalidateQueries({ queryKey: ['venue-headings', hopVenueId] })
+    void queryClient.invalidateQueries({ queryKey: ['crew-tonight'] })
   }
 
   const onCancelHeading = async () => {
@@ -277,6 +283,8 @@ export function VenuePage({
     await cancelHeading(currentUser.id, hopVenueId)
     setOwnHeading(null)
     setHeadingOpen(false)
+    void refetchHeadings()
+    void queryClient.invalidateQueries({ queryKey: ['crew-tonight'] })
     toast.success('Heading there cancelled')
   }
 
@@ -676,10 +684,17 @@ export function VenuePage({
         )}
         {onCrewTonight && (
           <CrewTonightPicker
-            followedPeople={(currentUser?.friends ?? []).map((id) => ({
-              id,
-              username: id.slice(0, 8),
-            }))}
+            followedPeople={
+              followedPeople && followedPeople.length > 0
+                ? followedPeople
+                : (currentUser?.friends ?? []).map((id) => {
+                    const author = venuePulses.find((p) => p.user.id === id)?.user
+                    return {
+                      id,
+                      username: author?.username?.trim() || id.slice(0, 8),
+                    }
+                  })
+            }
             ownerId={currentUser?.id}
             pinned={myNightPinned}
             onSave={(ids) => onCrewTonight(venue.id, ids)}

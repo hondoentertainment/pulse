@@ -29,8 +29,11 @@ export function shouldBypassFirstRunOnboarding(input: {
   if (/^\/venue\/[^/]+\/?$/.test(pathname)) return true
   const raw = input.search ?? ''
   const query = raw.startsWith('?') ? raw.slice(1) : raw
-  const from = new URLSearchParams(query).get('from')
-  return from === 'share' || from === 'invite'
+  const params = new URLSearchParams(query)
+  const from = params.get('from')
+  if (from === 'share' || from === 'invite') return true
+  const poll = params.get('poll')
+  return Boolean(poll && poll.trim().length > 0)
 }
 
 /**

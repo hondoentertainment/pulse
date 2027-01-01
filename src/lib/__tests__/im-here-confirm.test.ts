@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requestImHereGlance } from '@/lib/data/im-here-push'
+import { cancelHeading } from '@/lib/heading-there-client'
 import {
   confirmImHere,
   defaultConfirmImHereDeps,
@@ -101,5 +102,30 @@ describe('confirmImHere', () => {
     await expect(confirmImHere(input, harness)).rejects.toThrow('rls')
     expect(harness.writePresence).not.toHaveBeenCalled()
     expect(harness.requestGlance).not.toHaveBeenCalled()
+  })
+
+  it('wires cancelHeading by default and cancels active heading on arrival', async () => {
+    expect(defaultConfirmImHereDeps().cancelHeading).toBe(cancelHeading)
+
+    const cancelHeadingMock = vi.fn(async () => undefined)
+    const harness = deps({
+      cancelHeading: cancelHeadingMock,
+      getUserId: vi.fn(async () => 'user-42'),
+    })
+    const result = await confirmImHere(input, harness)
+    expect(result).toEqual({ notified: true, reason: 'confirmed' })
+    expect(cancelHeadingMock).toHaveBeenCalledWith('user-42', 'neumos')
+  })
+
+  it('still confirms arrival if cancelling heading throws', async () => {
+    const cancelHeadingMock = vi.fn(async () => {
+      throw new Error('heading cancel error')
+    })
+    const harness = deps({
+      cancelHeading: cancelHeadingMock,
+    })
+    const result = await confirmImHere({ ...input, userId: 'user-99' }, harness)
+    expect(result).toEqual({ notified: true, reason: 'confirmed' })
+    expect(cancelHeadingMock).toHaveBeenCalledWith('user-99', 'neumos')
   })
 })

@@ -293,6 +293,48 @@ export function useRealtimeSubscription(enabled = true) {
           trackPerformance('realtime_venue_live_aggregate_lag_ms', Date.now() - new Date(summary.updatedAt).getTime())
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'crew_tonight' },
+        (payload) => {
+          const row = (payload.new ?? payload.old) as { venue_id?: unknown } | null
+          const venueId = typeof row?.venue_id === 'string' ? row.venue_id : null
+          void queryClient.invalidateQueries({ queryKey: ['crew-tonight'] })
+          void queryClient.invalidateQueries({
+            queryKey: venueId ? ['crew-im-here', venueId] : ['crew-im-here'],
+          })
+          trackPerformance('realtime_crew_tonight', 1)
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'venue_headings' },
+        (payload) => {
+          const row = (payload.new ?? payload.old) as { venue_id?: unknown } | null
+          const venueId = typeof row?.venue_id === 'string' ? row.venue_id : null
+          void queryClient.invalidateQueries({ queryKey: ['crew-tonight'] })
+          void queryClient.invalidateQueries({
+            queryKey: venueId ? ['venue-headings', venueId] : ['venue-headings'],
+          })
+          trackPerformance('realtime_venue_heading', 1)
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'presence' },
+        (payload) => {
+          const row = (payload.new ?? payload.old) as { venue_id?: unknown } | null
+          const venueId = typeof row?.venue_id === 'string' ? row.venue_id : null
+          void queryClient.invalidateQueries({ queryKey: ['crew-tonight'] })
+          void queryClient.invalidateQueries({
+            queryKey: venueId ? ['crew-im-here', venueId] : ['crew-im-here'],
+          })
+          void queryClient.invalidateQueries({
+            queryKey: venueId ? ['here-now', venueId] : ['here-now'],
+          })
+          trackPerformance('realtime_crew_presence', 1)
+        }
+      )
       .subscribe()
 
     channelRef.current = channel

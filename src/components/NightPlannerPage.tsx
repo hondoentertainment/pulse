@@ -25,7 +25,7 @@ interface NightPlannerPageProps {
   allUsers: User[]
   venues: Venue[]
   pulses: Pulse[]
-  crews: Crew[]
+  crews?: Crew[]
   userLocation?: { lat: number; lng: number } | null
   onBack: () => void
   onVenueClick: (venue: Venue) => void
@@ -36,7 +36,7 @@ export function NightPlannerPage({
   allUsers: _allUsers,
   venues,
   pulses,
-  crews,
+  crews = [],
   userLocation,
   onBack,
   onVenueClick,

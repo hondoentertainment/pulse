@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAppState } from '@/hooks/use-app-state'
 import { useAppHandlers } from '@/hooks/use-app-handlers'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
@@ -12,7 +13,7 @@ import { toast } from 'sonner'
 import { AUTH_PATH, getWriteAuthRedirect, WRITE_AUTH_COPY } from '@/lib/guest-discovery'
 import { parseComposeVenueId, venueComposePath } from '@/lib/auth-return-intent'
 import { isInviteArrival } from '@/lib/invite-friend'
-import { emptyHereNow, type HereNowSummary } from '@/lib/here-now'
+import { emptyHereNow } from '@/lib/here-now'
 import { DoorPinData, FollowData, PulseAgreeData, PulseReplyData, VenueClaimData } from '@/lib/data'
 import type { PulseReply } from '@/lib/pulse-thread'
 import type { PulseAgree } from '@/lib/pulse-same'
@@ -26,7 +27,6 @@ import { resolveShareVenueReady } from '@/lib/share-landing'
 import { VenueNotFound } from '@/components/VenueNotFound'
 import { VenuePageSkeleton } from '@/components/VenuePageSkeleton'
 import { filterModeratedPulses } from '@/lib/content-moderation'
-import type { CrewPresenceRow } from '@/lib/crew-im-here'
 
 const VenuePage = lazy(() => import('@/components/VenuePage').then(m => ({ default: m.VenuePage })))
 
@@ -36,6 +36,7 @@ export function VenueRoute() {
   const { venueId } = useParams<{ venueId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
   const state = useAppState()
   const handlers = useAppHandlers()
   const { session, isPlaceholder } = useSupabaseAuth()
@@ -72,7 +73,6 @@ export function VenueRoute() {
     handleToggleFavorite,
     handleToggleFollow,
     handleToggleFriendFollow,
-    handleStartCrewCheckIn,
     handlePulseReply,
     handleSameAgree,
     handleBlockUser,
@@ -86,8 +86,6 @@ export function VenueRoute() {
   const [serverLookupSettled, setServerLookupSettled] = useState(false)
   const [seedVenue, setSeedVenue] = useState<Venue | null>(null)
   const [seedLookupSettled, setSeedLookupSettled] = useState(false)
-  const [hereNow, setHereNow] = useState<HereNowSummary>(emptyHereNow)
-  const [crewHere, setCrewHere] = useState<CrewPresenceRow[]>([])
   const [replies, setReplies] = useState<PulseReply[]>([])
   const [agrees, setAgrees] = useState<PulseAgree[]>([])
   const [doorPin, setDoorPin] = useState<VenueDoorPin | null>(null)
@@ -181,21 +179,40 @@ export function VenueRoute() {
     }
   }, [pinWritableVenue, setSelectedMarketKey, venueId, venues])
 
-  useEffect(() => {
-    if (!pulseLookupId || !session?.user?.id) {
-      setCrewHere([])
-      return
-    }
-    let cancelled = false
-    void CrewTonightData.listCrewImHere(pulseLookupId).then((rows) => {
-      if (!cancelled) setCrewHere(rows)
-    }).catch(() => {
-      if (!cancelled) setCrewHere([])
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [pulseLookupId, session?.user?.id])
+  const friendIds = useMemo(
+    () => [...new Set((currentUser?.friends ?? []).filter(Boolean))],
+    [currentUser?.friends],
+  )
+
+  const { data: crewHere = [] } = useQuery({
+    queryKey: ['crew-im-here', pulseLookupId ?? '', session?.user?.id ?? ''],
+    queryFn: () => CrewTonightData.listCrewImHere(pulseLookupId!),
+    enabled: Boolean(pulseLookupId && session?.user?.id),
+    staleTime: 15_000,
+  })
+
+  const { data: hereNow = emptyHereNow() } = useQuery({
+    queryKey: ['here-now', pulseLookupId ?? '', Boolean(session)],
+    queryFn: () => PresenceData.fetchHereNowSummary(pulseLookupId!, Boolean(session)),
+    enabled: Boolean(pulseLookupId),
+    staleTime: 15_000,
+  })
+
+  const { data: followedPeople = [] } = useQuery({
+    queryKey: ['crew-followed-profiles', ...friendIds],
+    queryFn: async () => {
+      if (friendIds.length === 0) return []
+      if (!USE_SUPABASE_BACKEND) {
+        return friendIds.map((id) => ({
+          id,
+          username: resolvePulseUser(id).username || id.slice(0, 8),
+        }))
+      }
+      return CrewTonightData.listFollowedProfiles(friendIds)
+    },
+    enabled: friendIds.length > 0,
+    staleTime: 60_000,
+  })
 
   useEffect(() => {
     if (!pulseLookupId) return
@@ -220,14 +237,9 @@ export function VenueRoute() {
       void FollowData.listPinnedVenues(session.user.id).then((ids) => {
         if (!cancelled) setMyNightPinned(ids.includes(pulseLookupId))
       }).catch(() => undefined)
+    } else {
+      setMyNightPinned(false)
     }
-    void PresenceData.fetchHereNowSummary(pulseLookupId, Boolean(session))
-      .then((summary) => {
-        if (!cancelled) setHereNow(summary)
-      })
-      .catch(() => {
-        if (!cancelled) setHereNow(emptyHereNow())
-      })
     return () => {
       cancelled = true
     }
@@ -328,11 +340,14 @@ export function VenueRoute() {
           venueId: venue.id,
           venueName: venue.name,
           signedIn: true,
+          userId: session?.user?.id,
           lat: userLocation?.lat,
           lng: userLocation?.lng,
         })
-        const summary = await PresenceData.fetchHereNowSummary(venue.id, true).catch(() => emptyHereNow())
-        setHereNow(summary)
+        void queryClient.invalidateQueries({ queryKey: ['here-now', venue.id] })
+        void queryClient.invalidateQueries({ queryKey: ['crew-im-here', venue.id] })
+        void queryClient.invalidateQueries({ queryKey: ['venue-headings', venue.id] })
+        void queryClient.invalidateQueries({ queryKey: ['crew-tonight'] })
         toast.success('I’m here · 90 min', { description: venue.name })
       } catch (error) {
         if (error instanceof AuthRequiredError) {
@@ -372,18 +387,23 @@ export function VenueRoute() {
           currentUser={currentUser}
           onBack={() => location.state?.fromDiscovery ? navigate(-1) : navigate('/map')}
           onCreatePulse={handleCheckIn}
-          onStartCrewCheckIn={() => handleStartCrewCheckIn(venue.id)}
           onReaction={handleReaction}
           onReportPulse={handlePulseReport}
           onToggleFavorite={() => handleToggleFavorite(venue.id)}
           onToggleFollow={() => handleToggleFollow(venue.id)}
-          onPinMyNight={() => handlePinMyNight(venue.id)}
+          onPinMyNight={async () => {
+            const pinned = await handlePinMyNight(venue.id)
+            if (typeof pinned === 'boolean') {
+              setMyNightPinned(pinned)
+            }
+          }}
           onHidePulse={handleHidePulse}
           onFollowUser={handleToggleFriendFollow}
           onPulseReply={handlePulseReply}
           onSameAgree={handleSameAgree}
           onBlockUser={handleBlockUser}
           onCrewTonight={handleCrewTonight}
+          followedPeople={followedPeople}
           crewHere={crewHere}
           onOwnerReplyNotices={handleOwnerReplyNotices}
           onDoorPin={async (vid, pid) => {

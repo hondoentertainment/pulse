@@ -28,11 +28,11 @@ export function SubPageRouter() {
   const { updateProfile } = useSupabaseAuth()
   const {
     subPage, setSubPage,
-    currentUser, moderatedPulses, venues, visibleVenues, crews, crewCheckIns,
+    currentUser, moderatedPulses, venues, visibleVenues,
     events, playlists, pulses, pulsesWithUsers, contentReports,
     userLocation, followedVenues, integrationVenue, setIntegrationVenue,
     integrationsEnabled, setSelectedVenue, setSimulatedLocation,
-    setCrews, setCrewCheckIns, setPlaylists,
+    setPlaylists,
     setContentReports,
   } = state
 
@@ -47,7 +47,7 @@ export function SubPageRouter() {
     achievements: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <AchievementsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} crews={crews || []} onBack={() => navigate('/profile')} />
+          <AchievementsPage currentUser={currentUser} pulses={moderatedPulses} venues={venues} onBack={() => navigate('/profile')} />
         </Suspense>
       </>
     ),
@@ -61,7 +61,13 @@ export function SubPageRouter() {
     crews: () => (
       <>
         <Suspense fallback={pageFallback}>
-          <CrewPage currentUser={currentUser} allUsers={people} crews={crews || []} crewCheckIns={crewCheckIns || []} venues={catalogVenues} onBack={() => navigate('/profile')} onCrewsUpdate={setCrews} onCheckInsUpdate={setCrewCheckIns} />
+          <CrewPage
+            currentUser={currentUser}
+            venues={catalogVenues}
+            onBack={() => navigate('/profile')}
+            onVenueClick={(venueId) => navigate(`/venue/${encodeURIComponent(venueId)}`)}
+            onBrowseVenues={() => navigate('/map')}
+          />
         </Suspense>
       </>
     ),
@@ -115,7 +121,6 @@ export function SubPageRouter() {
             allUsers={people}
             venues={catalogVenues}
             pulses={pulses || []}
-            crews={crews || []}
             userLocation={userLocation}
             onBack={() => navigate('/profile')}
             onVenueClick={(venue) => { setSelectedVenue(venue); navigate('/venue/'+venue.id) }}

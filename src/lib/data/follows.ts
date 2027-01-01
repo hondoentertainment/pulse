@@ -158,18 +158,21 @@ export async function listPinnedVenues(followerId: string): Promise<string[]> {
   }
 }
 
-export async function pinFollowedVenue(venueId: string): Promise<void> {
+export async function pinFollowedVenue(venueId: string): Promise<boolean> {
   const followerId = await requireUserId({ action: 'pin this room' })
   const pinned = await listPinnedVenues(followerId)
   if (pinned.includes(venueId)) {
-    await supabase
+    const { error } = await supabase
       .from('follows')
       .update({ pinned_at: null })
       .eq('follower_id', followerId)
       .eq('target_kind', 'venue')
       .eq('target_venue_id', venueId)
       .is('deleted_at', null)
-    return
+    if (error) {
+      throw Object.assign(new Error(error.message), { cause: error })
+    }
+    return false
   }
   if (pinned.length >= 3) {
     throw new Error('Pin up to 3 rooms for My night')
@@ -185,6 +188,7 @@ export async function pinFollowedVenue(venueId: string): Promise<void> {
   if (result.error) {
     throw Object.assign(new Error(result.error.message), { cause: result.error })
   }
+  return true
 }
 
 export async function unfollowVenue(venueId: string): Promise<void> {

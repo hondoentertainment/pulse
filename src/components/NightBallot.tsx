@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
@@ -8,8 +8,14 @@ import { buildAuthPath } from '@/lib/auth-return-intent'
 
 type Count = { venue_id: string; votes: number; mine: boolean; closes: string }
 
+export function nightPollChannelName(pollId: string): string {
+  return `night-poll:${pollId}`
+}
+
 export function NightBallot({ id, rows, user }: { id: string; rows: PickRow[]; user?: string }) {
   const [busy, setBusy] = useState(false)
+  const queryClient = useQueryClient()
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const result = useQuery({
     queryKey: ['night-ballot', id, user],
     queryFn: async () => {
@@ -20,12 +26,35 @@ export function NightBallot({ id, rows, user }: { id: string; rows: PickRow[]; u
     refetchInterval: 20000,
     retry: false,
   })
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(nightPollChannelName(id), {
+        config: { broadcast: { self: false } },
+      })
+      .on('broadcast', { event: 'vote' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['night-ballot', id] })
+      })
+      .subscribe()
+
+    channelRef.current = channel
+    return () => {
+      void channel.unsubscribe()
+      channelRef.current = null
+    }
+  }, [id, queryClient])
+
   async function vote(choice: string) {
     setBusy(true)
     try {
       const { error } = await supabase.rpc('night_ballot', { poll_id: id, venue_choice: choice })
       if (error) throw error
       await result.refetch()
+      void channelRef.current?.send({
+        type: 'broadcast',
+        event: 'vote',
+        payload: { pollId: id, updatedAt: Date.now() },
+      })
     } catch {
       toast.error('Vote was not saved. Check your connection and whether voting is still open.')
     } finally {

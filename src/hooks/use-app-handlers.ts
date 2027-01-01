@@ -22,7 +22,6 @@ import { hasSupabaseConfig } from '@/lib/supabase'
 import { trackEvent } from '@/lib/analytics'
 import { isPromotionActive, recordImpression, recordClick } from '@/lib/promoted-discoveries'
 import { createStory } from '@/lib/stories'
-import { initiateCrewCheckIn, getUserCrews, getActiveCrewCheckIns } from '@/lib/crew-mode'
 import type { TabId } from '@/components/BottomNav'
 import { useNavigate } from 'react-router-dom'
 import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
@@ -78,7 +77,6 @@ export function useAppHandlers() {
     setHashtags,
     setStories,
     setEvents,
-    setCrewCheckIns,
     setPromotions,
     setContentReports,
     setUserBlocks,
@@ -87,8 +85,6 @@ export function useAppHandlers() {
     setCreateDialogOpen,
     setQueuedPulseCount,
     notificationSettings,
-    crewCheckIns,
-    crews,
   } = state
 
   const handleCreatePulse = useCallback((venueId: string) => {
@@ -192,8 +188,6 @@ export function useAppHandlers() {
     const expiresAt = new Date(now.getTime() + 90 * 60 * 1000)
     const previousScore = venueForPulse.pulseScore
     const userCredibility = calculateUserCredibility(currentUser, pulses || [])
-    const activeCrewCheckIns = getActiveCrewCheckIns(crewCheckIns || [], venueForPulse.id)
-    const currentCrewCheckIn = activeCrewCheckIns.find(ci => ci.initiatorId === currentUser.id || ci.confirmations[currentUser.id])
     const today = now.toISOString().split('T')[0]
     const venuePulsesToday = (pulses || []).filter(p => p.venueId === venueForPulse.id && new Date(p.createdAt).toISOString().split('T')[0] === today)
     const isPioneer = venuePulsesToday.length === 0
@@ -205,7 +199,6 @@ export function useAppHandlers() {
       id: crypto.randomUUID(),
       userId: currentUser.id,
       venueId: venueForPulse.id,
-      crewId: currentCrewCheckIn?.crewId,
       photos: data.photos,
       video: data.video,
       energyRating: data.energyRating,
@@ -304,7 +297,6 @@ export function useAppHandlers() {
       lat: userLocation?.lat,
       lng: userLocation?.lng,
       distanceFromVenueMi: distMi,
-      crewId: currentCrewCheckIn?.crewId,
       source: (userLocation ? 'geo' : 'manual') as 'geo' | 'manual',
     }
     const notifyLivePayload = {
@@ -410,7 +402,6 @@ export function useAppHandlers() {
 
     setCreateDialogOpen(false)
   }, [
-    crewCheckIns,
     currentUser,
     isPlaceholder,
     navigate,
@@ -517,18 +508,6 @@ export function useAppHandlers() {
     setPromotions(current => { if (!current) return []; return current.map(promo => promo.id !== promotionId || !isPromotionActive(promo) ? promo : recordClick(promo)) })
   }, [setPromotions])
 
-  const handleStartCrewCheckIn = useCallback((venueId: string) => {
-    if (!currentUser) return
-    const userCrews = getUserCrews(crews || [], currentUser.id)
-    const targetCrew = userCrews.find(crew => crew.memberIds.length > 1)
-    if (!targetCrew) { toast.error('Create a crew first to check in together'); return }
-    const hasActive = (crewCheckIns || []).some(ci => ci.crewId === targetCrew.id && ci.venueId === venueId && ci.status !== 'completed')
-    if (hasActive) { toast.message(`${targetCrew.name} already has an active check-in here`); return }
-    const newCheckIn = initiateCrewCheckIn(targetCrew, venueId, currentUser.id, 'buzzing')
-    setCrewCheckIns(current => [newCheckIn, ...(current || [])])
-    toast.success(`Crew check-in started for ${targetCrew.name}`)
-  }, [crewCheckIns, crews, currentUser, setCrewCheckIns])
-
   const handleToggleFavorite = useCallback((venueId: string) => {
     if (!currentUser) return
     const favorites = currentUser.favoriteVenues || []
@@ -627,7 +606,7 @@ export function useAppHandlers() {
     if (navigator.vibrate) navigator.vibrate([30])
   }, [currentUser, handleToggleFriendFollow])
 
-  const handlePinMyNight = useCallback(async (venueId: string) => {
+  const handlePinMyNight = useCallback(async (venueId: string): Promise<boolean | undefined> => {
     const writeRedirect = getWriteAuthRedirect({
       isPlaceholder,
       hasSession: Boolean(session),
@@ -636,13 +615,15 @@ export function useAppHandlers() {
     if (writeRedirect) {
       toast.error('Sign in to pin My night', { description: WRITE_AUTH_COPY.follow.description })
       navigate(writeRedirect)
-      return
+      return undefined
     }
     try {
-      await FollowData.pinFollowedVenue(venueId)
-      toast.success('My night updated')
+      const pinned = await FollowData.pinFollowedVenue(venueId)
+      toast.success(pinned ? 'Pinned to My night' : 'Removed from My night')
+      return pinned
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not pin room')
+      return undefined
     }
   }, [isPlaceholder, navigate, session])
 
@@ -735,6 +716,8 @@ export function useAppHandlers() {
         memberUserIds,
         followedUserIds: currentUser?.friends ?? [],
       })
+      void queryClient.invalidateQueries({ queryKey: ['crew-tonight'] })
+      void queryClient.invalidateQueries({ queryKey: ['crew-im-here', venueId] })
       toast.success('Crew tonight saved')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save crew')
@@ -772,7 +755,6 @@ export function useAppHandlers() {
     handlePulseReport,
     handlePromotionImpression,
     handlePromotionClick,
-    handleStartCrewCheckIn,
     handleHidePulse,
     handlePinMyNight,
     handleToggleFavorite,
@@ -795,7 +777,6 @@ export function useAppHandlers() {
     handlePromotionImpression,
     handlePulseReport,
     handleReaction,
-    handleStartCrewCheckIn,
     handleStoryReact,
     handleSubmitPulse,
     handleTabChange,

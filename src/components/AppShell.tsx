@@ -67,7 +67,7 @@ export function AppShell() {
 
   const {
     handleCreatePulse, handleSubmitPulse, handleReaction,
-    handleStartCrewCheckIn, handleToggleFavorite, handleToggleFollow,
+    handleToggleFavorite, handleToggleFollow,
     handleTabChange, handleStoryReact, handlePulseReport,
   } = handlers
 
@@ -122,7 +122,6 @@ export function AppShell() {
             onOpenPresence={() => setPresenceSheetOpen(true)}
             onBack={() => setSelectedVenue(null)}
             onCreatePulse={() => handleCreatePulse(selectedVenue.id)}
-            onStartCrewCheckIn={() => handleStartCrewCheckIn(selectedVenue.id)}
             onReaction={handleReaction}
             onReportPulse={handlePulseReport}
             onToggleFavorite={() => handleToggleFavorite(selectedVenue.id)}
