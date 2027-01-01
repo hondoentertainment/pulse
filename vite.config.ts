@@ -59,6 +59,8 @@ export default defineConfig(({ command }) => {
             if (normalizedId.includes('/mapbox-gl/')) {
               return 'mapbox-gl'
             }
+            // Retain `/d3-` after removing top-level `d3`: it groups transitive
+            // `d3-*` sub-packages required by `recharts` via `victory-vendor`.
             if (normalizedId.includes('/recharts/') || normalizedId.includes('/d3-')) {
               return 'charts-vendor'
             }

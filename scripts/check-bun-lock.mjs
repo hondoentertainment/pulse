@@ -53,14 +53,21 @@ function parseJsonc(text) {
 
 function collectRanges(manifest) {
   const ranges = new Map()
+  const sections = new Map()
   const conflicts = []
   for (const group of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     for (const [name, range] of Object.entries(manifest[group] ?? {})) {
       const previous = ranges.get(name)
-      if (previous !== undefined && previous !== range) {
-        conflicts.push(`${name} is ${previous} in one section and ${range} in ${group}`)
+      if (previous !== undefined) {
+        const prevGroup = sections.get(name)
+        if (previous !== range) {
+          conflicts.push(`${name} is duplicated in ${prevGroup} (${previous}) and ${group} (${range})`)
+        } else {
+          conflicts.push(`${name} is duplicated in ${prevGroup} and ${group} (${range})`)
+        }
       } else {
         ranges.set(name, range)
+        sections.set(name, group)
       }
     }
   }
@@ -69,14 +76,21 @@ function collectRanges(manifest) {
 
 function lockRanges(workspace) {
   const ranges = new Map()
+  const sections = new Map()
   const conflicts = []
   for (const group of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     for (const [name, range] of Object.entries(workspace?.[group] ?? {})) {
       const previous = ranges.get(name)
-      if (previous !== undefined && previous !== range) {
-        conflicts.push(`bun.lock lists ${name} as both ${previous} and ${range}`)
+      if (previous !== undefined) {
+        const prevGroup = sections.get(name)
+        if (previous !== range) {
+          conflicts.push(`bun.lock lists ${name} in both ${prevGroup} (${previous}) and ${group} (${range})`)
+        } else {
+          conflicts.push(`bun.lock lists ${name} in both ${prevGroup} and ${group} (${range})`)
+        }
       } else {
         ranges.set(name, range)
+        sections.set(name, group)
       }
     }
   }
