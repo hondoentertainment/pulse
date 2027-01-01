@@ -52,8 +52,11 @@ describe('deep links', () => {
     expect(getPublicAppOrigin({ locationOrigin: 'https://example.com/' })).toBe('https://example.com')
   })
 
-  it('generates pulse deep link', () => {
+  it('generates pulse deep link with live origin by default', () => {
     expect(getPulseDeepLink('p1', 'https://pulse.app')).toBe('https://pulse.app/pulse/p1')
+    const defaultLink = getPulseDeepLink('p1')
+    expect(defaultLink).toContain('/pulse/p1')
+    expect(defaultLink).not.toContain('https://pulse.app')
   })
 
   it('supports custom base URL', () => {
@@ -189,5 +192,33 @@ describe('share helpers', () => {
     const result = await shareVenueFromSurface(venue, { canShare: false, writeText })
     expect(result).toBe('copied')
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/api/share/venue?venueId=v1'))
+  })
+
+  it('passes custom inviteUrl to native Web Share and copies a single URL on clipboard fallback', async () => {
+    const inviteUrl = 'https://pulse-chi-nine.vercel.app/api/share/venue?venueId=v1&from=invite'
+    const share = vi.fn().mockResolvedValue(undefined)
+    const shared = await shareVenueFromSurface(venue, {
+      share,
+      canShare: true,
+      url: inviteUrl,
+      title: 'Meet me here on Pulse · Test Bar',
+      text: 'I’m heading here — open the pin and tap I’m here.',
+    })
+    expect(shared).toBe('shared')
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({
+      url: inviteUrl,
+    }))
+
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    const copied = await shareVenueFromSurface(venue, {
+      canShare: false,
+      writeText,
+      url: inviteUrl,
+      clipboardText: `Meet me here on Pulse: Test Bar\n${inviteUrl}`,
+    })
+    expect(copied).toBe('copied')
+    const written = writeText.mock.calls[0][0] as string
+    expect(written.match(/https?:\/\//g)?.length).toBe(1)
+    expect(written).toContain(inviteUrl)
   })
 })

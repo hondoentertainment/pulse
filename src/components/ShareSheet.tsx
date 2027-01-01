@@ -49,6 +49,39 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
     }
   }
 
+  const smsHref = `sms:?&body=${encodeURIComponent(buildClipboardShareText(card))}`
+
+  const handleStoryShare = async () => {
+    const storyText = `${card.imageText || card.title}\n${card.description}\n${card.url}`
+    const payload = {
+      title: card.title,
+      text: `${card.imageText || card.title} — ${card.description}`,
+      url: card.url,
+    }
+    if (isNative()) {
+      const ok = await Platform.share(payload)
+      if (ok) {
+        onOpenChange(false)
+        return
+      }
+    } else if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share(payload)
+        onOpenChange(false)
+        return
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(storyText)
+      toast.success('Story text copied!')
+      onOpenChange(false)
+    } catch {
+      toast.error('Failed to copy story text')
+    }
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="bg-card border-border rounded-t-2xl">
@@ -100,22 +133,18 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
             <span className="text-[10px] text-muted-foreground">{copied ? 'Copied!' : 'Copy Link'}</span>
           </button>
 
-          <button
-            onClick={() => {
-              toast.info('Opening Messages...')
-              onOpenChange(false)
-            }}
+          <a
+            href={smsHref}
+            onClick={() => onOpenChange(false)}
             className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-background hover:bg-muted transition-colors"
           >
             <ChatCircle size={24} weight="fill" className="text-foreground" />
             <span className="text-[10px] text-muted-foreground">Message</span>
-          </button>
+          </a>
 
           <button
-            onClick={() => {
-              toast.info('Opening Story editor...')
-              onOpenChange(false)
-            }}
+            type="button"
+            onClick={() => { void handleStoryShare() }}
             className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-background hover:bg-muted transition-colors"
           >
             <InstagramLogo size={24} weight="fill" className="text-foreground" />

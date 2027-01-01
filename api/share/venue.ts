@@ -17,6 +17,7 @@ import { loadShareNeighborhoodOg, loadShareOgEnergy } from '../_lib/share-og-loo
 import { SHARE_OG_HEIGHT, SHARE_OG_WIDTH } from '../_lib/share-og-png.js'
 import { parseNeighborhoodShareSlug } from '../../src/lib/neighborhood-slugs.js'
 import { buildHopOgCopy, hopLandingPath, isHopArrival, readHeadingId } from '../../src/lib/heading-there.js'
+import { appendAttributionParams } from '../../src/lib/auth-return-intent.js'
 import { loadHopHeadingName } from '../_lib/hop-heading-lookup.js'
 
 function escapeHtml(value: string): string {
@@ -76,13 +77,14 @@ export default async function handler(
     const hop = isHopArrival({ get: queryValue })
     const headingId = hop ? readHeadingId({ get: queryValue }) : null
     const landingFrom = hop ? 'hop' : from === 'invite' ? 'invite' : 'share'
-    const target = venueId
+    const baseTarget = venueId
       ? hop
         ? `${origin}${hopLandingPath(venueId, headingId)}`
         : `${origin}/venue/${encodeURIComponent(venueId)}?from=${landingFrom}`
       : neighborhoodSlug
         ? `${origin}/n/${encodeURIComponent(neighborhoodSlug)}`
         : `${origin}/?here=${encodeURIComponent(venueId ?? '')}`
+    const target = appendAttributionParams(baseTarget, req.query, { includeFrom: false })
     const humanUrl = venueId && landingFrom === 'share' ? `${target}#energy` : target
     const ogImage = venueId
       ? `${origin}/api/share/og?venueId=${encodeURIComponent(venueId)}`

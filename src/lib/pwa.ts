@@ -18,6 +18,53 @@ export interface InstallPromptState {
 }
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null
+let appInstalled = false
+let windowListenersAttached = false
+const promptSubscribers = new Set<() => void>()
+const installedSubscribers = new Set<() => void>()
+
+function handleBeforeInstallPrompt(e: Event): void {
+  e.preventDefault()
+  deferredPrompt = e as BeforeInstallPromptEvent
+  for (const cb of promptSubscribers) cb()
+}
+
+function handleAppInstalled(): void {
+  appInstalled = true
+  deferredPrompt = null
+  for (const cb of installedSubscribers) cb()
+  for (const cb of promptSubscribers) cb()
+}
+
+function attachWindowInstallListeners(): void {
+  if (typeof window === 'undefined' || windowListenersAttached) return
+  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+  window.addEventListener('appinstalled', handleAppInstalled)
+  windowListenersAttached = true
+}
+
+function detachWindowInstallListenersIfIdle(): void {
+  if (typeof window === 'undefined' || !windowListenersAttached) return
+  if (promptSubscribers.size > 0 || installedSubscribers.size > 0) return
+  window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+  window.removeEventListener('appinstalled', handleAppInstalled)
+  windowListenersAttached = false
+}
+
+/**
+ * Reset module-level install prompt state (for unit tests).
+ */
+export function resetInstallPromptStateForTest(): void {
+  deferredPrompt = null
+  appInstalled = false
+  promptSubscribers.clear()
+  installedSubscribers.clear()
+  if (typeof window !== 'undefined' && windowListenersAttached) {
+    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.removeEventListener('appinstalled', handleAppInstalled)
+  }
+  windowListenersAttached = false
+}
 
 /**
  * Register the service worker.
@@ -34,30 +81,60 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 }
 
 /**
- * Listen for the beforeinstallprompt event.
+ * Listen for the beforeinstallprompt (and appinstalled) events.
+ * Multiple callers (e.g. AppBootstrap + InstallAffordance) share a single
+ * window listener so early prompts captured at startup remain available.
  * Returns cleanup function.
  */
 export function listenForInstallPrompt(
-  onPromptAvailable: () => void
+  onPromptAvailable: () => void,
 ): () => void {
-  const handler = (e: Event) => {
-    e.preventDefault()
-    deferredPrompt = e as BeforeInstallPromptEvent
-    onPromptAvailable()
+  if (typeof window === 'undefined') return () => {}
+  promptSubscribers.add(onPromptAvailable)
+  attachWindowInstallListeners()
+  return () => {
+    promptSubscribers.delete(onPromptAvailable)
+    detachWindowInstallListenersIfIdle()
   }
-  window.addEventListener('beforeinstallprompt', handler)
-  return () => window.removeEventListener('beforeinstallprompt', handler)
 }
 
 /**
- * Show the browser install prompt.
+ * Listen for the browser `appinstalled` event.
+ * Returns cleanup function.
+ */
+export function listenForAppInstalled(
+  onInstalled: () => void,
+): () => void {
+  if (typeof window === 'undefined') return () => {}
+  installedSubscribers.add(onInstalled)
+  attachWindowInstallListeners()
+  return () => {
+    installedSubscribers.delete(onInstalled)
+    detachWindowInstallListenersIfIdle()
+  }
+}
+
+/**
+ * Show the browser install prompt and resolve whether the user accepted.
  */
 export async function showInstallPrompt(): Promise<boolean> {
   if (!deferredPrompt) return false
-  deferredPrompt.prompt()
-  const { outcome } = await deferredPrompt.userChoice
+  const promptEvent = deferredPrompt
   deferredPrompt = null
-  return outcome === 'accepted'
+  try {
+    await promptEvent.prompt()
+    const { outcome } = await promptEvent.userChoice
+    if (outcome === 'accepted') {
+      appInstalled = true
+      for (const cb of promptSubscribers) cb()
+      return true
+    }
+    for (const cb of promptSubscribers) cb()
+    return false
+  } catch {
+    for (const cb of promptSubscribers) cb()
+    return false
+  }
 }
 
 /**
@@ -67,6 +144,7 @@ export function getInstallState(): InstallPromptState {
   const native = isNative()
   const isInstalled =
     native ||
+    appInstalled ||
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as unknown as { standalone?: boolean }).standalone === true
 
@@ -83,7 +161,7 @@ export function getInstallState(): InstallPromptState {
   else if (/win|mac|linux/.test(ua)) platform = 'desktop'
 
   return {
-    canInstall: !native && !!deferredPrompt,
+    canInstall: !native && !isInstalled && !!deferredPrompt,
     isInstalled,
     platform,
   }

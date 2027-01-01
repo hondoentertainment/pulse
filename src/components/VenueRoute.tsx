@@ -314,7 +314,7 @@ export function VenueRoute() {
     const authRedirect = getWriteAuthRedirect({
       isPlaceholder,
       hasSession: Boolean(session),
-      next: venueComposePath(venue.id),
+      next: venueComposePath(venue.id, location.search),
     })
     if (authRedirect) {
       toast.error(WRITE_AUTH_COPY.checkIn.title, { description: WRITE_AUTH_COPY.checkIn.description })
@@ -340,7 +340,7 @@ export function VenueRoute() {
           navigate(getWriteAuthRedirect({
             isPlaceholder,
             hasSession: false,
-            next: venueComposePath(venue.id),
+            next: venueComposePath(venue.id, location.search),
           }) ?? AUTH_PATH)
           return
         }

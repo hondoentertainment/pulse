@@ -126,20 +126,26 @@ describe('generateActivityDigest', () => {
 })
 
 describe('createFriendInviteLink', () => {
-  it('creates a valid invite link', () => {
+  it('creates a valid invite link with live origin and optional matching code', () => {
     const link = createFriendInviteLink('user-1')
     expect(link.type).toBe('friend_invite')
     expect(link.url).toContain('/invite/')
+    expect(link.url).not.toContain('https://pulse.app')
     expect(link.code.length).toBe(8)
     expect(link.referralId).toContain('user-1')
+
+    const matched = createFriendInviteLink('user-1', 'https://live.example', 'ABC123')
+    expect(matched.code).toBe('ABC123')
+    expect(matched.url).toBe('https://live.example/invite/ABC123')
   })
 })
 
 describe('createVenueShareLink', () => {
-  it('creates a valid venue share link', () => {
+  it('creates a valid venue share link with live origin', () => {
     const link = createVenueShareLink('v1', 'user-1')
     expect(link.type).toBe('venue_share')
     expect(link.url).toContain('/venue/v1')
+    expect(link.url).not.toContain('https://pulse.app')
   })
 })
 

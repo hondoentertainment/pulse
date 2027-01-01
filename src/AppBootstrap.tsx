@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 
 import { trackError } from '@/lib/analytics'
 import { initWebVitals } from '@/lib/observability/web-vitals'
+import { listenForInstallPrompt } from '@/lib/pwa'
 
 /**
  * Lazily initialise Sentry **after** first paint.
@@ -82,10 +83,14 @@ function registerGlobalErrorHandlers() {
  */
 export function AppBootstrap({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const cleanup = registerGlobalErrorHandlers()
+    const cleanupErrors = registerGlobalErrorHandlers()
+    const cleanupInstall = listenForInstallPrompt(() => {})
     scheduleSentryInit()
     initWebVitals()
-    return cleanup
+    return () => {
+      cleanupErrors?.()
+      cleanupInstall()
+    }
   }, [])
 
   return <>{children}</>

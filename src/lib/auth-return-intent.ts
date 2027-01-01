@@ -11,7 +11,130 @@ export const AUTH_NEXT_STORAGE_KEY = 'pulse_auth_next_v1'
 export const AUTH_NEXT_QUERY = 'next'
 export const COMPOSE_QUERY = 'compose'
 
-const MAX_NEXT_LENGTH = 240
+const MAX_NEXT_LENGTH = 320
+const MAX_ATTRIBUTION_VALUE_LENGTH = 64
+
+export const ATTRIBUTION_QUERY_PARAMS = [
+  'from',
+  'ref',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+] as const
+
+export const REFERRAL_ATTRIBUTION_PARAMS = [
+  'ref',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+] as const
+
+const ALLOWED_AUTH_NEXT_QUERY_PARAMS = new Set<string>([
+  ...ATTRIBUTION_QUERY_PARAMS,
+  COMPOSE_QUERY,
+  'here',
+  'create',
+  'hop',
+  'h',
+  'reply',
+  'same',
+  'crew',
+  'last',
+  'post',
+  'pulse',
+  'notify',
+  'city',
+  'hood',
+  'vibe',
+  'pick',
+  'stops',
+  'poll',
+  'plan',
+  'invite',
+])
+
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
+}
+
+function sanitizeQueryParamValue(raw: string | null | undefined, maxLength = MAX_ATTRIBUTION_VALUE_LENGTH): string | null {
+  if (!raw || typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.length > maxLength) return null
+  if (hasControlChars(trimmed)) return null
+  return trimmed
+}
+
+export type AttributionSearchInput =
+  | string
+  | URLSearchParams
+  | { get(name: string): string | null }
+  | Record<string, string | string[] | undefined>
+  | null
+  | undefined
+
+function readParamFromInput(input: AttributionSearchInput, key: string): string | null {
+  if (!input) return null
+  if (typeof input === 'string') {
+    const query = input.startsWith('?') ? input.slice(1) : input
+    return new URLSearchParams(query).get(key)
+  }
+  if (typeof (input as { get?: unknown }).get === 'function') {
+    return (input as { get(name: string): string | null }).get(key)
+  }
+  const raw = (input as Record<string, string | string[] | undefined>)[key]
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' ? value : null
+}
+
+/**
+ * Extract allowlisted attribution params (`from`, `ref`, `utm_*`) from a query string,
+ * URLSearchParams, or request query map.
+ */
+export function extractAttributionParams(
+  input: AttributionSearchInput,
+  options: { includeFrom?: boolean } = {},
+): URLSearchParams {
+  const keys = options.includeFrom === false
+    ? REFERRAL_ATTRIBUTION_PARAMS
+    : ATTRIBUTION_QUERY_PARAMS
+  const out = new URLSearchParams()
+  for (const key of keys) {
+    const clean = sanitizeQueryParamValue(readParamFromInput(input, key))
+    if (clean) out.set(key, clean)
+  }
+  return out
+}
+
+/**
+ * Append extracted attribution params to a relative or absolute path without
+ * overwriting keys already present on the target URL.
+ */
+export function appendAttributionParams(
+  path: string,
+  input: AttributionSearchInput,
+  options: { includeFrom?: boolean } = {},
+): string {
+  const extra = extractAttributionParams(input, options)
+  if ([...extra.keys()].length === 0) return path
+  const [beforeHash, hash] = path.split('#')
+  const [basePath, existingQuery = ''] = beforeHash.split('?')
+  const merged = new URLSearchParams(existingQuery)
+  for (const [key, value] of extra.entries()) {
+    if (!merged.has(key)) merged.set(key, value)
+  }
+  const qs = merged.toString()
+  const rebuilt = qs ? `${basePath}?${qs}` : basePath
+  return hash !== undefined ? `${rebuilt}#${hash}` : rebuilt
+}
 
 export function sanitizeAuthNext(raw: string | null | undefined): string | null {
   if (!raw || typeof raw !== 'string') return null
@@ -31,7 +154,21 @@ export function sanitizeAuthNext(raw: string | null | undefined): string | null 
   if (!pathAndQuery || pathAndQuery === AUTH_PATH || pathAndQuery.startsWith(`${AUTH_PATH}?`)) {
     return null
   }
-  return pathAndQuery
+  const queryIndex = pathAndQuery.indexOf('?')
+  if (queryIndex === -1) return pathAndQuery
+  const basePath = pathAndQuery.slice(0, queryIndex)
+  const rawQuery = pathAndQuery.slice(queryIndex + 1)
+  if (!basePath || basePath === AUTH_PATH) return null
+  const incoming = new URLSearchParams(rawQuery)
+  const filtered = new URLSearchParams()
+  for (const [key, val] of incoming.entries()) {
+    if (!ALLOWED_AUTH_NEXT_QUERY_PARAMS.has(key)) continue
+    const clean = sanitizeQueryParamValue(val, 120)
+    if (clean !== null) filtered.set(key, clean)
+  }
+  const qs = filtered.toString()
+  const sanitized = qs ? `${basePath}?${qs}` : basePath
+  return sanitized.length <= MAX_NEXT_LENGTH ? sanitized : null
 }
 
 export function persistAuthNext(
@@ -91,10 +228,18 @@ export function buildAuthPath(next?: string | null): string {
   return `${AUTH_PATH}?${AUTH_NEXT_QUERY}=${encodeURIComponent(safe)}`
 }
 
-export function venueComposePath(venueId: string): string {
+export function venueComposePath(
+  venueId: string,
+  incomingSearch?: AttributionSearchInput,
+): string {
   const id = venueId.trim()
-  if (!id) return `/?${COMPOSE_QUERY}=1`
-  return `/venue/${encodeURIComponent(id)}?${COMPOSE_QUERY}=1`
+  const base = id
+    ? `/venue/${encodeURIComponent(id)}?${COMPOSE_QUERY}=1`
+    : `/?${COMPOSE_QUERY}=1`
+  const source = incomingSearch !== undefined
+    ? incomingSearch
+    : (typeof window !== 'undefined' ? window.location.search : '')
+  return appendAttributionParams(base, source)
 }
 
 export function parseComposeVenueId(pathname: string, search: string): string | null {

@@ -25,7 +25,7 @@ vi.mock('@/hooks/use-supabase-auth', () => ({
   useSupabaseAuth: () => authState,
 }))
 
-function renderCard() {
+function renderCard(initialEntry = '/venue/neumos?from=share&ref=abc&utm_source=ig') {
   const venue: Venue = {
     id: 'neumos',
     name: 'Neumos',
@@ -47,7 +47,7 @@ function renderCard() {
     views: 0,
   }]
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <ShareArrivalCard venue={venue} pulses={pulses} />
     </MemoryRouter>,
   )
@@ -62,13 +62,15 @@ describe('ShareArrivalCard', () => {
     authState.isPlaceholder = false
   })
 
-  it('matches the OG card and opens the map for guests', () => {
+  it('matches the OG card and sends signed-out I’m here taps to /auth with preserved attribution', () => {
     renderCard()
     expect(screen.getByText('Someone shared a venue')).toBeInTheDocument()
     expect(screen.getByText('Neumos')).toBeInTheDocument()
     expect(screen.getByText(/DJ just switched/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /I'm here · open map/i }))
-    expect(navigate).toHaveBeenCalledWith('/?here=neumos')
+    expect(navigate).toHaveBeenCalledWith(
+      '/auth?next=%2Fvenue%2Fneumos%3Fcompose%3D1%26from%3Dshare%26ref%3Dabc%26utm_source%3Dig',
+    )
     expect(confirmImHere).not.toHaveBeenCalled()
   })
 

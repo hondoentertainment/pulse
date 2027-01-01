@@ -227,6 +227,13 @@ export function predictEventSurge(event: VenueEvent): EventSurgePrediction {
   }
 }
 
+function getEventAppOrigin(): string {
+  if (typeof window !== 'undefined' && /^https?:\/\//.test(window.location.origin)) {
+    return window.location.origin.replace(/\/$/, '')
+  }
+  return 'https://pulse-chi-nine.vercel.app'
+}
+
 /**
  * Generate an .ics calendar export for an event.
  */
@@ -240,7 +247,7 @@ export function generateCalendarExport(
     location: `${venue.name}, ${venue.location.address}`,
     startTime: event.startTime,
     endTime: event.endTime,
-    url: `https://pulse.app/event/${event.id}`,
+    url: `${getEventAppOrigin()}/events?event=${encodeURIComponent(event.id)}`,
   }
 }
 
