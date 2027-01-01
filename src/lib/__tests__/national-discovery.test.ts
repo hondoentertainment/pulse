@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { clock, signal, rankCity } from '../discovery'
 import { loadCityCuratedCatalog, coastCityKeyForVenueId } from '../city-catalog'
+import { hasValidCatalogCoords } from '../catalog-quality'
 import { COAST_CITIES } from '../coast-cities'
 import { isOpenNow } from '../open-now'
 import type { Pulse, Venue } from '../types'
@@ -106,4 +107,52 @@ describe('national discovery', () => {
     expect(signal(venue, [], +now)).toMatchObject({ cover: 0, wait: 0, score: null })
     expect(signal(venue, [], +now + 1800000)).toMatchObject({ cover: null, wait: null })
   })
+
+  it('contains zero foreign venues and zero cross-city duplicates within 100m across all 49 national directories', async () => {
+    const normalize = (value: string) =>
+      value
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/['’]/g, '')
+        .replace(/^the\s+/, '')
+        .replace(/\b(company|co|incorporated|inc|llc|ltd)\b/g, ' ')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+
+    const haversineM = (aLat: number, aLng: number, bLat: number, bLng: number) => {
+      const toRad = (deg: number) => (deg * Math.PI) / 180
+      const dLat = toRad(bLat - aLat)
+      const dLng = toRad(bLng - aLng)
+      const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2
+      return 6371000 * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))
+    }
+
+    const byName = new Map<string, Array<{ cityKey: string; id: string; lat: number; lng: number }>>()
+    for (const city of COAST_CITIES) {
+      if (city.key === 'seattle') continue
+      const rows = await loadCityCuratedCatalog(city.key)
+      for (const row of rows) {
+        expect(hasValidCatalogCoords(row), `${city.key}:${row.name} (${row.location.lat}, ${row.location.lng})`).toBe(true)
+        const key = normalize(row.name)
+        const list = byName.get(key) ?? []
+        list.push({ cityKey: city.key, id: row.id, lat: row.location.lat, lng: row.location.lng })
+        byName.set(key, list)
+      }
+    }
+
+    const crossCityDuplicates: string[] = []
+    for (const [name, entries] of byName.entries()) {
+      if (entries.length < 2) continue
+      for (let i = 0; i < entries.length; i++) {
+        for (let j = i + 1; j < entries.length; j++) {
+          if (entries[i].cityKey === entries[j].cityKey) continue
+          if (haversineM(entries[i].lat, entries[i].lng, entries[j].lat, entries[j].lng) <= 100) {
+            crossCityDuplicates.push(`${name}: ${entries[i].cityKey} vs ${entries[j].cityKey}`)
+          }
+        }
+      }
+    }
+    expect(crossCityDuplicates).toEqual([])
+  }, 20000)
 })

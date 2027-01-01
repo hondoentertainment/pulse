@@ -6,17 +6,31 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOsmHours } from './osm-hours.mjs'
+import {
+  formatDomesticAddress,
+  haversineM,
+  isDomesticCoord,
+} from './national-osm-geo.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
 const CITY_DIR = resolve(ROOT, 'src/lib/national-directory')
 const DIRECTORY_PATH = resolve(ROOT, 'src/lib/national-venues.json')
-const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261220160000_national_directory_enrich.sql')
+const MIGRATION_FLAG_INDEX = process.argv.indexOf('--write-migration')
+const WRITE_MIGRATION_PATH = MIGRATION_FLAG_INDEX >= 0 && process.argv[MIGRATION_FLAG_INDEX + 1]
+  ? resolve(ROOT, process.argv[MIGRATION_FLAG_INDEX + 1])
+  : null
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
 
 const citiesSource = readFileSync(CITIES_PATH, 'utf8')
-const CITIES = [...citiesSource.matchAll(/\{"key": "([^"]+)", "city": "([^"]+)", "state": "([^"]+)"/g)]
-  .map((match) => ({ key: match[1], city: match[2], state: match[3] }))
+const CITIES = [...citiesSource.matchAll(/\{"key": "([^"]+)", "city": "([^"]+)", "state": "([^"]+)", "lat": ([0-9.-]+), "lng": ([0-9.-]+)/g)]
+  .map((match) => ({
+    key: match[1],
+    city: match[2],
+    state: match[3],
+    lat: Number(match[4]),
+    lng: Number(match[5]),
+  }))
 
 function normalizeName(value) {
   return String(value ?? '')
@@ -30,24 +44,12 @@ function normalizeName(value) {
     .trim()
 }
 
-function haversineM(aLat, aLng, bLat, bLng) {
-  const toRad = (deg) => (deg * Math.PI) / 180
-  const dLat = toRad(bLat - aLat)
-  const dLng = toRad(bLng - aLng)
-  const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2
-  return 6371000 * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s))
-}
-
-function addressFor(tags, city) {
-  const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ').trim()
-  const locality = tags['addr:city'] || city.city
-  const state = tags['addr:state'] || city.state
-  if (street) return `${street}, ${locality}, ${state}`
-  const full = String(tags['addr:full'] ?? '').trim()
-  if (full && /\d/.test(full)) return full
-  return null
+function addressFor(tags, city, coords = null) {
+  return formatDomesticAddress(tags, city, {
+    cities: CITIES,
+    coords,
+    allowCityOnlyFallback: false,
+  })
 }
 
 function hasStreet(address) {
@@ -77,12 +79,13 @@ for (const city of CITIES) {
     const lat = element.lat ?? element.center?.lat
     const lng = element.lon ?? element.center?.lon
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue
+    if (!isDomesticCoord(lat, lng, city.key)) continue
     osm.push({
       name,
       nameKey: normalizeName(name),
       lat,
       lng,
-      address: addressFor(tags, city),
+      address: addressFor(tags, city, { lat, lng }),
       hours: parseOsmHours(tags.opening_hours),
     })
   }
@@ -132,7 +135,9 @@ for (const row of hourUpdates) {
     `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
   )
 }
-writeFileSync(MIGRATION_PATH, lines.join('\n') + '\n')
+if (WRITE_MIGRATION_PATH) {
+  writeFileSync(WRITE_MIGRATION_PATH, lines.join('\n') + '\n')
+}
 console.table(summary)
 console.log(`Filled ${addressUpdates.length} addresses and ${hourUpdates.length} hour rows`)
 console.log(`Wrote ${readdirSync(CITY_DIR).length} city files`)

@@ -8,6 +8,8 @@
 import type { Venue } from './types.js'
 import { calculateDistance } from './pulse-engine.js'
 import { isCuratedVenue } from './map-filters.js'
+import { US_CITIES } from './us-cities.js'
+import { isInForeignBorderExclusion } from './us-border-exclusions.js'
 
 export const BAD_PIN_MIN_LAT = 47.4
 export const BAD_PIN_MAX_LAT = 47.8
@@ -44,18 +46,47 @@ export function hasValidSeattleCoords(venue: Pick<Venue, 'location'>): boolean {
     && lng >= BAD_PIN_MIN_LNG && lng <= BAD_PIN_MAX_LNG
 }
 
-const COAST_CITY_BOXES: Record<string, { minLat: number; maxLat: number; minLng: number; maxLng: number }> = {
-  seattle: {
+interface CityCoordBox {
+  key: string
+  minLat: number
+  maxLat: number
+  minLng: number
+  maxLng: number
+}
+
+const DEFAULT_NATIONAL_BOX_MILES = 25
+
+function buildCityBox(key: string, lat: number, lng: number, miles: number): CityCoordBox {
+  const dLat = miles / 69
+  const dLng = miles / (69 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)))
+  return {
+    key,
+    minLat: lat - dLat,
+    maxLat: lat + dLat,
+    minLng: lng - dLng,
+    maxLng: lng + dLng,
+  }
+}
+
+const COAST_CITY_BOXES: Record<string, CityCoordBox> = (() => {
+  const boxes: Record<string, CityCoordBox> = {}
+  for (const city of US_CITIES) {
+    const box = buildCityBox(city.key, city.lat, city.lng, DEFAULT_NATIONAL_BOX_MILES)
+    boxes[city.city.toLowerCase()] = box
+    boxes[city.key] = box
+  }
+  const seattleBox: CityCoordBox = {
+    key: 'seattle',
     minLat: BAD_PIN_MIN_LAT,
     maxLat: BAD_PIN_MAX_LAT,
     minLng: BAD_PIN_MIN_LNG,
     maxLng: BAD_PIN_MAX_LNG,
-  },
-  portland: { minLat: 45.47, maxLat: 45.6, minLng: -122.75, maxLng: -122.55 },
-  'san francisco': { minLat: 37.73, maxLat: 37.84, minLng: -122.53, maxLng: -122.38 },
-}
+  }
+  boxes.seattle = seattleBox
+  return boxes
+})()
 
-/** Seattle bbox when the row has no city. Portland and San Francisco use their own boxes. */
+/** Seattle bbox when the row has no city. All 50 US_CITIES enforce per-city domestic bounds and border polygons. */
 export function hasValidCatalogCoords(
   venue: Pick<Venue, 'location'> & { city?: string | null },
 ): boolean {
@@ -67,9 +98,16 @@ export function hasValidCatalogCoords(
   const city = (venue.city ?? '').trim().toLowerCase()
   const box = city ? COAST_CITY_BOXES[city] : undefined
   if (box) {
-    return lat >= box.minLat && lat <= box.maxLat && lng >= box.minLng && lng <= box.maxLng
+    if (lat < box.minLat || lat > box.maxLat || lng < box.minLng || lng > box.maxLng) {
+      return false
+    }
+    if (isInForeignBorderExclusion(lat, lng, box.key)) {
+      return false
+    }
+    return true
   }
   if (!city) return hasValidSeattleCoords(venue)
+  if (isInForeignBorderExclusion(lat, lng)) return false
   return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
 }
 
