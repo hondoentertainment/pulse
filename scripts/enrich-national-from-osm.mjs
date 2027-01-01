@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOsmHours } from './osm-hours.mjs'
+import { validateNationalVenueLocation } from './national-geo-validation.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
@@ -15,8 +16,14 @@ const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261220160000_nationa
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
 
 const citiesSource = readFileSync(CITIES_PATH, 'utf8')
-const CITIES = [...citiesSource.matchAll(/\{"key": "([^"]+)", "city": "([^"]+)", "state": "([^"]+)"/g)]
-  .map((match) => ({ key: match[1], city: match[2], state: match[3] }))
+const CITIES = [...citiesSource.matchAll(/\{"key": "([^"]+)", "city": "([^"]+)", "state": "([^"]+)", "lat": ([0-9.-]+), "lng": ([0-9.-]+)/g)]
+  .map((match) => ({
+    key: match[1],
+    city: match[2],
+    state: match[3],
+    lat: Number(match[4]),
+    lng: Number(match[5]),
+  }))
 
 function normalizeName(value) {
   return String(value ?? '')
@@ -68,7 +75,14 @@ for (const city of CITIES) {
   const catalogPath = resolve(CITY_DIR, `${city.key}.json`)
   const dumpPath = resolve(CACHE_DIR, `${city.key}.json`)
   if (!existsSync(catalogPath)) continue
-  const rows = JSON.parse(readFileSync(catalogPath, 'utf8'))
+  const rawRows = JSON.parse(readFileSync(catalogPath, 'utf8'))
+  const rows = rawRows.filter((row) =>
+    validateNationalVenueLocation(
+      { lat: Number(row[4]), lng: Number(row[5]), address: row[3] },
+      city,
+    ).valid,
+  )
+  const excludedWrongState = rawRows.length - rows.length
   const dump = existsSync(dumpPath) ? JSON.parse(readFileSync(dumpPath, 'utf8')) : { elements: [] }
   const osm = []
   for (const element of dump.elements ?? []) {
@@ -77,12 +91,15 @@ for (const city of CITIES) {
     const lat = element.lat ?? element.center?.lat
     const lng = element.lon ?? element.center?.lon
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue
+    const address = addressFor(tags, city)
+    const geoCheck = validateNationalVenueLocation({ lat, lng, address, tags }, city)
+    if (!geoCheck.valid) continue
     osm.push({
       name,
       nameKey: normalizeName(name),
       lat,
       lng,
-      address: addressFor(tags, city),
+      address,
       hours: parseOsmHours(tags.opening_hours),
     })
   }
@@ -112,7 +129,7 @@ for (const city of CITIES) {
     if (hasStreet(row[3])) addressUpdates.push(row)
     if (row[7]) hourUpdates.push(row)
   }
-  summary.push({ city: city.key, rows: rows.length, filledAddress, filledHours })
+  summary.push({ city: city.key, rows: rows.length, excludedWrongState, filledAddress, filledHours })
 }
 
 writeFileSync(DIRECTORY_PATH, JSON.stringify(next) + '\n')

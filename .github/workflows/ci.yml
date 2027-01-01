@@ -69,12 +69,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build
+        env:
+          VITE_ALLOW_DEV_TILE_FALLBACK: 'true'
         run: npm run build
       - name: Bundle-size budget
         run: npm run bundle-size
 
   build:
-    needs: [typecheck-strict]
+    needs: [typecheck-strict, catalog-readiness]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -88,7 +90,24 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build
+        env:
+          VITE_ALLOW_DEV_TILE_FALLBACK: 'true'
         run: npm run build
+
+  # Blocking: every market marked `live` in src/lib/market-rollout-manifest.json
+  # must meet rankable venue, hours, street address, and state accuracy thresholds.
+  catalog-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: National market readiness gate
+        run: npm run catalog-quality
 
   # Blocking: Vercel serves api/** as Node ESM. Extensionless relative
   # imports typecheck under the bundler tsconfig and then crash the function
@@ -163,6 +182,7 @@ jobs:
         env:
           VITE_E2E_AUTH_BYPASS: 'true'
           VITE_VISUAL_PREVIEW: 'true'
+          VITE_ALLOW_STAGED_MARKETS: 'true'
           VITE_SUPABASE_URL: ''
           VITE_SUPABASE_ANON_KEY: ''
         run: npx playwright test e2e/venue-shell.spec.ts e2e/venue-smoke.spec.ts e2e/social.spec.ts e2e/pulse-creation.spec.ts e2e/search.spec.ts e2e/venue-claim-share.spec.ts e2e/market-selection.spec.ts e2e/national.spec.ts

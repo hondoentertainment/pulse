@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { PickRow } from '@/lib/discovery'
 import { markMapInteractive } from '@/lib/cold-start'
+import { resolveStreetTileUrl } from '@/lib/street-tiles'
 
 export default function StreetMap({
   rows,
@@ -29,7 +30,22 @@ export default function StreetMap({
     map.current = m
     m.on('zoomend', () => setZoom(m.getZoom()))
     let errors = 0
-    L.tileLayer(import.meta.env.VITE_STREET_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    let tileUrl: string
+    try {
+      tileUrl = resolveStreetTileUrl()
+    } catch (error) {
+      console.error('[StreetMap]', error)
+      setFailed(true)
+      const observer = new ResizeObserver(() => m.invalidateSize())
+      observer.observe(host.current)
+      return () => {
+        observer.disconnect()
+        m.remove()
+        map.current = null
+        fitted.current = ''
+      }
+    }
+    L.tileLayer(tileUrl, {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     })

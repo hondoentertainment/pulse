@@ -1,0 +1,661 @@
+{
+  "version": 1,
+  "thresholds": {
+    "minRankableVenues": 100,
+    "minHoursCoveragePct": 50,
+    "minStreetAddressCoveragePct": 70,
+    "maxWrongStateVenues": 0
+  },
+  "markets": [
+    {
+      "key": "new-york",
+      "city": "New York",
+      "state": "NY",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 492,
+        "rankableVenues": 488,
+        "hoursCoveragePct": 98.8,
+        "streetAddressCoveragePct": 99.4,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "los-angeles",
+      "city": "Los Angeles",
+      "state": "CA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 500,
+        "rankableVenues": 491,
+        "hoursCoveragePct": 36,
+        "streetAddressCoveragePct": 66.4,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "chicago",
+      "city": "Chicago",
+      "state": "IL",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 498,
+        "rankableVenues": 494,
+        "hoursCoveragePct": 40.7,
+        "streetAddressCoveragePct": 98.2,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "houston",
+      "city": "Houston",
+      "state": "TX",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 336,
+        "rankableVenues": 321,
+        "hoursCoveragePct": 38.9,
+        "streetAddressCoveragePct": 82.2,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "phoenix",
+      "city": "Phoenix",
+      "state": "AZ",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 280,
+        "rankableVenues": 276,
+        "hoursCoveragePct": 16.3,
+        "streetAddressCoveragePct": 63.4,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "philadelphia",
+      "city": "Philadelphia",
+      "state": "PA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 258,
+        "rankableVenues": 255,
+        "hoursCoveragePct": 43.9,
+        "streetAddressCoveragePct": 96.5,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "san-antonio",
+      "city": "San Antonio",
+      "state": "TX",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 153,
+        "rankableVenues": 142,
+        "hoursCoveragePct": 20.4,
+        "streetAddressCoveragePct": 60.6,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "san-diego",
+      "city": "San Diego",
+      "state": "CA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 280,
+        "rankableVenues": 276,
+        "hoursCoveragePct": 25,
+        "streetAddressCoveragePct": 84.1,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "dallas",
+      "city": "Dallas",
+      "state": "TX",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 280,
+        "rankableVenues": 211,
+        "hoursCoveragePct": 38.9,
+        "streetAddressCoveragePct": 79.6,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "fort-worth",
+      "city": "Fort Worth",
+      "state": "TX",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 179,
+        "rankableVenues": 145,
+        "hoursCoveragePct": 24.1,
+        "streetAddressCoveragePct": 60.7,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "jacksonville",
+      "city": "Jacksonville",
+      "state": "FL",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 116,
+        "rankableVenues": 98,
+        "hoursCoveragePct": 15.3,
+        "streetAddressCoveragePct": 29.6,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "austin",
+      "city": "Austin",
+      "state": "TX",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 280,
+        "rankableVenues": 276,
+        "hoursCoveragePct": 40.9,
+        "streetAddressCoveragePct": 83.7,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "san-jose",
+      "city": "San Jose",
+      "state": "CA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 242,
+        "rankableVenues": 221,
+        "hoursCoveragePct": 19,
+        "streetAddressCoveragePct": 81,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "charlotte",
+      "city": "Charlotte",
+      "state": "NC",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 242,
+        "rankableVenues": 226,
+        "hoursCoveragePct": 22.6,
+        "streetAddressCoveragePct": 69.5,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "columbus",
+      "city": "Columbus",
+      "state": "OH",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 280,
+        "rankableVenues": 269,
+        "hoursCoveragePct": 26.4,
+        "streetAddressCoveragePct": 59.9,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "indianapolis",
+      "city": "Indianapolis",
+      "state": "IN",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 171,
+        "rankableVenues": 156,
+        "hoursCoveragePct": 16.7,
+        "streetAddressCoveragePct": 62.2,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "san-francisco",
+      "city": "San Francisco",
+      "state": "CA",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 280,
+        "rankableVenues": 195,
+        "hoursCoveragePct": 67.7,
+        "streetAddressCoveragePct": 92.8,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "seattle",
+      "city": "Seattle",
+      "state": "WA",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 500,
+        "rankableVenues": 496,
+        "hoursCoveragePct": 52.6,
+        "streetAddressCoveragePct": 92.9,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "denver",
+      "city": "Denver",
+      "state": "CO",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 177,
+        "hoursCoveragePct": 67.8,
+        "streetAddressCoveragePct": 98.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "nashville",
+      "city": "Nashville",
+      "state": "TN",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 170,
+        "hoursCoveragePct": 29.4,
+        "streetAddressCoveragePct": 69.4,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "oklahoma-city",
+      "city": "Oklahoma City",
+      "state": "OK",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 141,
+        "rankableVenues": 123,
+        "hoursCoveragePct": 27.6,
+        "streetAddressCoveragePct": 56.9,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "washington",
+      "city": "Washington",
+      "state": "DC",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 144,
+        "rankableVenues": 141,
+        "hoursCoveragePct": 79.4,
+        "streetAddressCoveragePct": 96.5,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "el-paso",
+      "city": "El Paso",
+      "state": "TX",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 62,
+        "rankableVenues": 61,
+        "hoursCoveragePct": 8.2,
+        "streetAddressCoveragePct": 27.9,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "las-vegas",
+      "city": "Las Vegas",
+      "state": "NV",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 178,
+        "hoursCoveragePct": 41.6,
+        "streetAddressCoveragePct": 76.4,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "boston",
+      "city": "Boston",
+      "state": "MA",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 176,
+        "hoursCoveragePct": 58,
+        "streetAddressCoveragePct": 96.6,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "detroit",
+      "city": "Detroit",
+      "state": "MI",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 179,
+        "hoursCoveragePct": 21.2,
+        "streetAddressCoveragePct": 85.5,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "louisville",
+      "city": "Louisville",
+      "state": "KY",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 157,
+        "rankableVenues": 150,
+        "hoursCoveragePct": 19.3,
+        "streetAddressCoveragePct": 59.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "portland",
+      "city": "Portland",
+      "state": "OR",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 274,
+        "rankableVenues": 226,
+        "hoursCoveragePct": 79.6,
+        "streetAddressCoveragePct": 97.8,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "memphis",
+      "city": "Memphis",
+      "state": "TN",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 73,
+        "rankableVenues": 65,
+        "hoursCoveragePct": 20,
+        "streetAddressCoveragePct": 70.8,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "baltimore",
+      "city": "Baltimore",
+      "state": "MD",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 177,
+        "hoursCoveragePct": 30.5,
+        "streetAddressCoveragePct": 97.2,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "milwaukee",
+      "city": "Milwaukee",
+      "state": "WI",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 177,
+        "hoursCoveragePct": 83.6,
+        "streetAddressCoveragePct": 88.1,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "albuquerque",
+      "city": "Albuquerque",
+      "state": "NM",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 144,
+        "rankableVenues": 121,
+        "hoursCoveragePct": 25.6,
+        "streetAddressCoveragePct": 75.2,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "fresno",
+      "city": "Fresno",
+      "state": "CA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 81,
+        "rankableVenues": 66,
+        "hoursCoveragePct": 51.5,
+        "streetAddressCoveragePct": 83.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "tucson",
+      "city": "Tucson",
+      "state": "AZ",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 118,
+        "rankableVenues": 99,
+        "hoursCoveragePct": 23.2,
+        "streetAddressCoveragePct": 58.6,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "sacramento",
+      "city": "Sacramento",
+      "state": "CA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 166,
+        "hoursCoveragePct": 25.9,
+        "streetAddressCoveragePct": 69.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "atlanta",
+      "city": "Atlanta",
+      "state": "GA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 177,
+        "hoursCoveragePct": 48,
+        "streetAddressCoveragePct": 89.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "kansas-city",
+      "city": "Kansas City",
+      "state": "MO",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 162,
+        "rankableVenues": 162,
+        "hoursCoveragePct": 21.6,
+        "streetAddressCoveragePct": 74.1,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "mesa",
+      "city": "Mesa",
+      "state": "AZ",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 174,
+        "hoursCoveragePct": 14.4,
+        "streetAddressCoveragePct": 63.8,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "raleigh",
+      "city": "Raleigh",
+      "state": "NC",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 154,
+        "rankableVenues": 137,
+        "hoursCoveragePct": 34.3,
+        "streetAddressCoveragePct": 80.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "colorado-springs",
+      "city": "Colorado Springs",
+      "state": "CO",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 154,
+        "rankableVenues": 142,
+        "hoursCoveragePct": 32.4,
+        "streetAddressCoveragePct": 66.2,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "miami",
+      "city": "Miami",
+      "state": "FL",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 165,
+        "rankableVenues": 147,
+        "hoursCoveragePct": 35.4,
+        "streetAddressCoveragePct": 67.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "omaha",
+      "city": "Omaha",
+      "state": "NE",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 167,
+        "rankableVenues": 157,
+        "hoursCoveragePct": 22.9,
+        "streetAddressCoveragePct": 70.1,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "virginia-beach",
+      "city": "Virginia Beach",
+      "state": "VA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 110,
+        "rankableVenues": 96,
+        "hoursCoveragePct": 14.6,
+        "streetAddressCoveragePct": 65.6,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "long-beach",
+      "city": "Long Beach",
+      "state": "CA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 118,
+        "rankableVenues": 110,
+        "hoursCoveragePct": 30.9,
+        "streetAddressCoveragePct": 60.9,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "oakland",
+      "city": "Oakland",
+      "state": "CA",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 180,
+        "hoursCoveragePct": 63.9,
+        "streetAddressCoveragePct": 92.8,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "minneapolis",
+      "city": "Minneapolis",
+      "state": "MN",
+      "status": "live",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 180,
+        "hoursCoveragePct": 77.2,
+        "streetAddressCoveragePct": 96.1,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "bakersfield",
+      "city": "Bakersfield",
+      "state": "CA",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 16,
+        "rankableVenues": 6,
+        "hoursCoveragePct": 33.3,
+        "streetAddressCoveragePct": 83.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "tulsa",
+      "city": "Tulsa",
+      "state": "OK",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 123,
+        "rankableVenues": 120,
+        "hoursCoveragePct": 15,
+        "streetAddressCoveragePct": 58.3,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "tampa",
+      "city": "Tampa",
+      "state": "FL",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 146,
+        "rankableVenues": 134,
+        "hoursCoveragePct": 35.8,
+        "streetAddressCoveragePct": 77.6,
+        "wrongStateVenues": 0
+      }
+    },
+    {
+      "key": "aurora",
+      "city": "Aurora",
+      "state": "CO",
+      "status": "staged",
+      "baseline": {
+        "totalVenues": 180,
+        "rankableVenues": 179,
+        "hoursCoveragePct": 33.5,
+        "streetAddressCoveragePct": 96.6,
+        "wrongStateVenues": 0
+      }
+    }
+  ]
+}

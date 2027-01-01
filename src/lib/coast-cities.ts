@@ -59,9 +59,8 @@ export function aliasCoastCityKey(key: string | null | undefined): CoastCityKey 
   )
 }
 
-/** Empty gate → the complete directory. A set gate keeps only matching markets. */
+/** Empty gate fails closed to `live` manifest markets. A set gate keeps only matching markets. */
 export function listSelectableCoastCities(markets: readonly LaunchedMarket[]): CoastCity[] {
-  if (markets.length === 0) return [...COAST_CITIES]
   return COAST_CITIES.filter((city) => matchesLaunchedMarket(city, markets))
 }
 
