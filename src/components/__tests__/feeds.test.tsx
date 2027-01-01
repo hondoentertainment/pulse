@@ -398,6 +398,47 @@ describe('NotificationFeed', () => {
     expect(screen.getByText('All')).toBeDefined()
     expect(screen.getByText(/Unread/)).toBeDefined()
   })
+
+  it('invokes onMarkNotificationsRead with all grouped IDs and onMarkAllNotificationsRead on bulk action', () => {
+    const onMarkNotificationsRead = vi.fn()
+    const onMarkAllNotificationsRead = vi.fn()
+    const onNotificationClick = vi.fn()
+
+    mockGroupNotifications.mockReturnValue([
+      {
+        id: 'notif-group-1',
+        groupedIds: ['uuid-1', 'uuid-2'],
+        type: 'pulse_reaction',
+        read: false,
+        createdAt: new Date().toISOString(),
+        pulseId: 'p1',
+        venueId: 'v1',
+        count: 2,
+      },
+    ])
+
+    render(
+      <NotificationFeed
+        currentUser={makeUser()}
+        pulses={[makePulse()]}
+        venues={[makeVenue()]}
+        notifications={[
+          { id: 'uuid-1', userId: 'u1', type: 'pulse_reaction', pulseId: 'p1', venueId: 'v1', createdAt: new Date().toISOString(), read: false },
+          { id: 'uuid-2', userId: 'u1', type: 'pulse_reaction', pulseId: 'p1', venueId: 'v1', createdAt: new Date().toISOString(), read: false },
+        ]}
+        onMarkNotificationsRead={onMarkNotificationsRead}
+        onMarkAllNotificationsRead={onMarkAllNotificationsRead}
+        onNotificationClick={onNotificationClick}
+      />
+    )
+
+    fireEvent.click(screen.getByTestId('notification-card'))
+    expect(onMarkNotificationsRead).toHaveBeenCalledWith(['uuid-1', 'uuid-2'])
+    expect(onNotificationClick).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByText('Mark all read'))
+    expect(onMarkAllNotificationsRead).toHaveBeenCalledTimes(1)
+  })
 })
 
 // ---------------------------------------------------------------------------

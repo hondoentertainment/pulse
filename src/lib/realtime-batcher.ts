@@ -10,7 +10,7 @@
  * collapsing duplicate operations and respecting standard frame budgets.
  */
 
-export type BatchEventType = 'pulse_insert' | 'pulse_update' | 'reaction' | 'presence' | 'venue_update'
+export type BatchEventType = 'pulse_insert' | 'pulse_update' | 'reaction' | 'presence' | 'check_in' | 'venue_update'
 
 export interface BatchEvent<T = unknown> {
   type: BatchEventType
