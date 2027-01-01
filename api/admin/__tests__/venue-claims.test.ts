@@ -4,15 +4,8 @@ const calls = vi.hoisted(() => ({
   selects: [] as string[],
   updates: [] as Record<string, unknown>[],
   role: 'admin',
+  authed: true,
 }))
-
-const FORBIDDEN_CLAIM_KEYS = [
-  'user_id',
-  'evidence',
-  'notes',
-  'work_email',
-  'work_email_confirmed_at',
-] as const
 
 vi.mock('../../_lib/supabase-server.js', () => {
   const pending = {
@@ -25,46 +18,62 @@ vi.mock('../../_lib/supabase-server.js', () => {
     work_email: 'gm@neumos.com',
     work_email_confirmed_at: '2026-09-01T00:00:00.000Z',
     created_at: '2026-09-12T01:00:00.000Z',
-    reviewed_at: '2026-09-12T02:00:00.000Z',
+    updated_at: '2026-09-12T01:05:00.000Z',
+    reviewed_at: null,
     venues: {
       name: 'Neumos',
       neighborhood: 'Capitol Hill',
+      website: 'https://neumos.com',
       owner_email_domain: 'neumos.com',
     },
   }
-  const query = {
-    order: () => query,
-    limit: () => query,
-    eq: () => query,
+  const eventRow = {
+    id: 'ev1',
+    claim_id: 'c1',
+    actor_id: 'user-9',
+    event_type: 'submitted',
+    reason: null,
+    metadata: {},
+    created_at: '2026-09-12T01:00:00.000Z',
+  }
+  const claimsQuery = {
+    order: () => claimsQuery,
+    limit: () => claimsQuery,
+    eq: () => claimsQuery,
     then: (resolve: (value: { data: unknown; error: null }) => void) => {
       resolve({ data: [pending], error: null })
     },
   }
+  const eventsQuery = {
+    in: () => eventsQuery,
+    order: () => eventsQuery,
+    limit: () => eventsQuery,
+    then: (resolve: (value: { data: unknown; error: null }) => void) => {
+      resolve({ data: [eventRow], error: null })
+    },
+  }
   return {
     createUserClient: () => ({
-      from: () => ({
+      from: (table: string) => ({
         select: (cols: string) => {
-          calls.selects.push(cols)
-          return query
+          calls.selects.push(`${table}:${cols}`)
+          return table === 'venue_claim_events' ? eventsQuery : claimsQuery
         },
         update: (payload: Record<string, unknown>) => {
           calls.updates.push(payload)
           return {
             eq: () => ({
               select: (cols: string) => {
-                calls.selects.push(cols)
+                calls.selects.push(`${table}:${cols}`)
                 return {
                   single: async () => ({
                     data: {
                       id: 'c1',
                       venue_id: 'v1',
-                      user_id: 'user-9',
                       status: calls.updates.at(-1)?.status ?? 'verified',
-                      evidence: 'I own the lease',
                       notes: typeof calls.updates.at(-1)?.notes === 'string'
                         ? calls.updates.at(-1)?.notes
-                        : 'call the gm',
-                      work_email: 'gm@neumos.com',
+                        : null,
                       reviewed_at: '2026-09-12T02:00:00.000Z',
                     },
                     error: null,
@@ -80,10 +89,11 @@ vi.mock('../../_lib/supabase-server.js', () => {
 })
 
 vi.mock('../../_lib/auth.js', () => ({
-  requireAuth: () => ({
-    ok: true,
-    context: { userId: 'admin-1', token: 'tok' },
-  }),
+  requireAuth: () => (
+    calls.authed
+      ? { ok: true, context: { userId: 'admin-1', token: 'tok' } }
+      : { ok: false, status: 401, code: 'unauthenticated', message: 'Missing Authorization header' }
+  ),
   decodeJwt: () => ({ app_metadata: { role: calls.role } }),
 }))
 
@@ -108,49 +118,60 @@ function mockRes() {
   }
 }
 
-function assertClaimSecretsAbsent(body: unknown) {
-  const json = JSON.stringify(body)
-  for (const key of FORBIDDEN_CLAIM_KEYS) {
-    expect(json).not.toContain(`"${key}"`)
-  }
-  expect(json).not.toContain('user-9')
-  expect(json).not.toContain('I own the lease')
-  expect(json).not.toContain('call the gm')
-  expect(json).not.toContain('gm@neumos.com')
-  expect(json).not.toContain('neumos.com')
-  expect(json).not.toContain('owner_email_domain')
-}
-
 describe('GET /api/admin/venue-claims', () => {
   beforeEach(() => {
     calls.selects.length = 0
     calls.updates.length = 0
     calls.role = 'admin'
+    calls.authed = true
   })
 
-  it('lists venue name, neighborhood, status, and submitted time only', async () => {
+  it('returns evidence, notes, user_id, work_email, domain match, and events for admin sessions', async () => {
     const res = mockRes()
     await handler({ method: 'GET', headers: {}, query: { status: 'pending' } } as never, res as never)
     expect(res.statusCode).toBe(200)
-    expect(calls.selects).toEqual([
-      'id, venue_id, status, created_at, venues(name, neighborhood)',
-    ])
     expect(res.body).toEqual({
       data: {
         claims: [{
           id: 'c1',
           venue_id: 'v1',
+          user_id: 'user-9',
           status: 'pending',
+          evidence: 'I own the lease',
+          notes: 'call the gm',
+          work_email: 'gm@neumos.com',
+          work_email_confirmed_at: '2026-09-01T00:00:00.000Z',
           created_at: '2026-09-12T01:00:00.000Z',
+          updated_at: '2026-09-12T01:05:00.000Z',
+          reviewed_at: null,
           venue_name: 'Neumos',
           neighborhood: 'Capitol Hill',
+          venue_website: 'https://neumos.com',
+          owner_email_domain: 'neumos.com',
+          domain_matches: true,
+          matched_domain: 'neumos.com',
+          events: [{
+            id: 'ev1',
+            claim_id: 'c1',
+            actor_id: 'user-9',
+            event_type: 'submitted',
+            reason: null,
+            created_at: '2026-09-12T01:00:00.000Z',
+          }],
         }],
       },
     })
-    assertClaimSecretsAbsent(res.body)
   })
 
-  it('rejects a non-admin before selecting claims', async () => {
+  it('returns 401 for unauthenticated requests', async () => {
+    calls.authed = false
+    const res = mockRes()
+    await handler({ method: 'GET', headers: {}, query: { status: 'pending' } } as never, res as never)
+    expect(res.statusCode).toBe(401)
+    expect(calls.selects).toEqual([])
+  })
+
+  it('rejects a non-admin with 403 before selecting claims', async () => {
     calls.role = 'user'
     const res = mockRes()
     await handler({ method: 'GET', headers: {}, query: { status: 'pending' } } as never, res as never)
@@ -165,9 +186,10 @@ describe('PATCH /api/admin/venue-claims', () => {
     calls.selects.length = 0
     calls.updates.length = 0
     calls.role = 'admin'
+    calls.authed = true
   })
 
-  it('verifies a claim without returning evidence, notes, user id, or work email', async () => {
+  it('verifies a claim without requiring notes', async () => {
     const res = mockRes()
     await handler({
       method: 'PATCH',
@@ -175,7 +197,6 @@ describe('PATCH /api/admin/venue-claims', () => {
       body: { claimId: 'c1', status: 'verified' },
     } as never, res as never)
     expect(res.statusCode).toBe(200)
-    expect(calls.selects).toEqual(['id, venue_id, status, reviewed_at'])
     expect(calls.updates[0]).toMatchObject({ status: 'verified' })
     expect(calls.updates[0]).not.toHaveProperty('notes')
     expect(res.body).toEqual({
@@ -184,33 +205,43 @@ describe('PATCH /api/admin/venue-claims', () => {
           id: 'c1',
           venue_id: 'v1',
           status: 'verified',
+          notes: null,
           reviewed_at: '2026-09-12T02:00:00.000Z',
         },
       },
     })
-    assertClaimSecretsAbsent(res.body)
   })
 
-  it('stores a reject note and leaves it out of the response', async () => {
+  it('rejects a rejection request with an empty reason', async () => {
     const res = mockRes()
     await handler({
       method: 'PATCH',
       headers: {},
-      body: { claimId: 'c1', status: 'rejected', notes: 'Rejected from /ops' },
+      body: { claimId: 'c1', status: 'rejected', notes: '   ' },
+    } as never, res as never)
+    expect(res.statusCode).toBe(400)
+    expect(calls.updates).toEqual([])
+  })
+
+  it('stores a custom rejection reason', async () => {
+    const res = mockRes()
+    await handler({
+      method: 'PATCH',
+      headers: {},
+      body: { claimId: 'c1', status: 'rejected', notes: 'Please provide an official venue email' },
     } as never, res as never)
     expect(res.statusCode).toBe(200)
     expect(calls.updates[0]).toMatchObject({
       status: 'rejected',
-      notes: 'Rejected from /ops',
+      notes: 'Please provide an official venue email',
     })
-    expect(JSON.stringify(res.body)).not.toContain('Rejected from /ops')
-    assertClaimSecretsAbsent(res.body)
     expect(res.body).toEqual({
       data: {
         claim: {
           id: 'c1',
           venue_id: 'v1',
           status: 'rejected',
+          notes: 'Please provide an official venue email',
           reviewed_at: '2026-09-12T02:00:00.000Z',
         },
       },

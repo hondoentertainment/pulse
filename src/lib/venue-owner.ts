@@ -22,6 +22,7 @@ export interface VenueClaim {
   rejectedReason?: string
   evidence?: string
   notes?: string
+  workEmailConfirmedAt?: string
 }
 
 export interface VenueAnnouncement {

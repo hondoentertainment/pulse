@@ -234,4 +234,69 @@ describe('VenueInboxPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back/i }))
     expect(onBack).toHaveBeenCalled()
   })
+
+  it('displays rejection reason and lets rejected claimants resubmit', () => {
+    const onSubmitClaim = vi.fn()
+    const claims: VenueClaim[] = [{
+      id: 'c1',
+      venueId: 'venue-1',
+      claimantUserId: 'owner-1',
+      businessName: 'Showbox',
+      businessEmail: 'owner@other.com',
+      verificationMethod: 'email',
+      status: 'rejected',
+      createdAt: new Date().toISOString(),
+      rejectedReason: 'Need an address on showboxpresents.com',
+    }]
+    render(
+      <VenueInboxPage
+        venue={makeVenue()}
+        pulses={[makePulse()]}
+        currentUser={makeUser()}
+        claims={claims}
+        onBack={vi.fn()}
+        onSubmitClaim={onSubmitClaim}
+      />,
+    )
+    expect(screen.getByText(/Previous claim was rejected/i)).toBeInTheDocument()
+    expect(screen.getByText(/Need an address on showboxpresents.com/i)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/How are you connected/i), {
+      target: { value: 'Updated proof: GM with venue domain email' },
+    })
+    fireEvent.change(screen.getByLabelText(/Work email/i), {
+      target: { value: 'gm@showboxpresents.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Resubmit claim/i }))
+    expect(onSubmitClaim).toHaveBeenCalledWith({
+      evidence: 'Updated proof: GM with venue domain email',
+      notes: '',
+      workEmail: 'gm@showboxpresents.com',
+    })
+  })
+
+  it('allows pending claimants with unconfirmed work email to resend the verification link', () => {
+    const onResendVerification = vi.fn()
+    const claims: VenueClaim[] = [{
+      id: 'c1',
+      venueId: 'venue-1',
+      claimantUserId: 'owner-1',
+      businessName: 'Showbox',
+      businessEmail: 'gm@showboxpresents.com',
+      verificationMethod: 'email',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    }]
+    render(
+      <VenueInboxPage
+        venue={makeVenue()}
+        pulses={[makePulse()]}
+        currentUser={makeUser()}
+        claims={claims}
+        onBack={vi.fn()}
+        onResendVerification={onResendVerification}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Resend link/i }))
+    expect(onResendVerification).toHaveBeenCalledWith('c1')
+  })
 })

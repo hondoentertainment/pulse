@@ -47,8 +47,8 @@ export function isValidWorkEmail(value: string): boolean {
 
 export const CLAIM_DOMAIN_COPY = {
   workEmailLabel: 'Work email',
-  workEmailHint: 'Use the address on the venue website domain. We send a magic link / OTP to confirm it.',
+  workEmailHint: 'Use an address on the venue website domain. We send a single-use verification link that keeps you signed in to your current account.',
   pendingNoMatch: 'Claim stays pending — that email domain does not match this venue’s public website.',
-  verifyAfterConfirm: 'Confirm the magic link / OTP for that work email. If the domain matches, the claim verifies without an admin.',
+  verifyAfterConfirm: 'Open the single-use verification link sent to your work email (valid for 30 minutes) while staying signed in to this account. If the domain matches, the claim verifies automatically.',
   verified: 'Claim verified from your work email domain.',
 } as const

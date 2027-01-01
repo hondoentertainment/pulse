@@ -37,6 +37,7 @@ interface VenueInboxPageProps {
   staffRoles?: Array<{ venueId: string; userId: string }>
   onBack: () => void
   onSubmitClaim?: (input: { evidence: string; notes?: string; workEmail?: string }) => Promise<void> | void
+  onResendVerification?: (claimId: string) => Promise<void> | void
   claimBusy?: boolean
   reports?: ContentReport[]
   onDismissReports?: (pulseId: string) => void
@@ -51,6 +52,7 @@ export function VenueInboxPage({
   staffRoles = [],
   onBack,
   onSubmitClaim,
+  onResendVerification,
   claimBusy = false,
   reports = [],
   onDismissReports,
@@ -133,15 +135,38 @@ export function VenueInboxPage({
             <p className="text-sm text-muted-foreground">
               Tonight’s reviews stay hidden until a verified venue claim or a
               venue_staff row unlocks this inbox. Pending claims do not grant access.
-              A work email on the venue’s public website domain can verify after
-              magic-link / OTP — we never invent an admin.
+              Confirming a work email on the venue’s public website domain via a
+              single-use link verifies automatically while keeping you signed in.
             </p>
             {myClaim?.status === 'pending' ? (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <p className="text-xs text-muted-foreground">
                   Your claim is pending review. We will not invent an approval.
-                  A matching work-email domain can still verify it after magic-link / OTP.
+                  A matching work-email domain verifies automatically once confirmed.
                 </p>
+                {myClaim.businessEmail && !myClaim.workEmailConfirmedAt && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-muted-foreground">
+                    <span>
+                      Awaiting confirmation for <strong className="text-foreground">{myClaim.businessEmail}</strong> (link expires in 30m).
+                    </span>
+                    {onResendVerification && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={claimBusy}
+                        onClick={() => void onResendVerification(myClaim.id)}
+                      >
+                        Resend link
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {myClaim.businessEmail && myClaim.workEmailConfirmedAt && (
+                  <p className="rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-muted-foreground">
+                    Work email <strong className="text-foreground">{myClaim.businessEmail}</strong> confirmed — awaiting ops review.
+                  </p>
+                )}
                 {currentUser && onSubmitClaim && (
                   <form
                     className="space-y-2"
@@ -173,9 +198,17 @@ export function VenueInboxPage({
                 )}
               </div>
             ) : myClaim?.status === 'rejected' ? (
-              <p className="text-xs text-muted-foreground">
-                Previous claim was rejected{myClaim.rejectedReason ? `: ${myClaim.rejectedReason}` : '.'}
-              </p>
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-foreground"
+              >
+                <p className="font-semibold text-destructive">Previous claim was rejected</p>
+                <p className="mt-0.5 text-muted-foreground">
+                  {myClaim.rejectedReason
+                    ? `Reason: ${myClaim.rejectedReason}`
+                    : 'Submit updated proof below to reopen your claim.'}
+                </p>
+              </div>
             ) : null}
             {currentUser && onSubmitClaim && myClaim?.status !== 'pending' && (
               <form
@@ -215,11 +248,16 @@ export function VenueInboxPage({
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Confirm the magic link / OTP for that address. Domain match verifies
-                  without an admin; a mismatch stays pending.
+                  We send a single-use verification link to that address (valid 30 minutes)
+                  while keeping you signed in. Domain match verifies without an admin;
+                  a mismatch stays pending.
                 </p>
                 <Button type="submit" className={UX_CTA} disabled={claimBusy || evidence.trim().length < 8}>
-                  {claimBusy ? 'Submitting…' : 'Submit claim'}
+                  {claimBusy
+                    ? 'Submitting…'
+                    : myClaim?.status === 'rejected'
+                      ? 'Resubmit claim'
+                      : 'Submit claim'}
                 </Button>
               </form>
             )}

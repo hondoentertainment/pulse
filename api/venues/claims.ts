@@ -1,9 +1,10 @@
 /**
  * GET  /api/venues/claims          — list the caller's claims (optional venueId)
- * POST /api/venues/claims          — submit or refresh a pending claim
+ * POST /api/venues/claims          — submit or resubmit a venue claim
  *
  * Server source of truth for venue inbox access. Status stays pending until
- * an admin verifies via /api/admin/venue-claims.
+ * a matching work-email verification token is confirmed against the same
+ * auth.uid() or an admin verifies via /api/admin/venue-claims.
  */
 
 import {
@@ -18,6 +19,14 @@ import { asString, isPlainObject } from '../_lib/validate.js'
 import { requireAuth } from '../_lib/auth.js'
 import { consume } from '../_lib/rate-limit.js'
 import { createUserClient } from '../_lib/supabase-server.js'
+import {
+  CLAIM_TOKEN_TTL_MINUTES,
+  buildClaimVerificationUrl,
+  generateVerificationToken,
+  isValidEmailAddress,
+  resolveAppOrigin,
+  sendClaimVerificationEmail,
+} from '../_lib/claim-email.js'
 
 const CLAIM_COLUMNS =
   'id, venue_id, user_id, status, evidence, notes, created_at, updated_at, reviewed_at, work_email, work_email_confirmed_at'
@@ -99,7 +108,14 @@ export default async function handler(
       fail(res, 400, 'invalid_input', 'workEmail must be a valid email')
       return
     }
-    workEmail = req.body.workEmail.trim().toLowerCase() || null
+    const normalized = req.body.workEmail.trim().toLowerCase()
+    if (normalized) {
+      if (!isValidEmailAddress(normalized)) {
+        fail(res, 400, 'invalid_input', 'workEmail must be a valid email')
+        return
+      }
+      workEmail = normalized
+    }
   }
 
   const { data, error } = await client
@@ -119,20 +135,62 @@ export default async function handler(
     .select(CLAIM_COLUMNS)
     .single()
 
-  if (error) {
+  if (error || !data) {
     fail(res, 500, 'claim_persist_failed', 'Failed to persist venue claim', {
-      details: error.message,
+      details: error?.message ?? 'No claim returned',
     })
     return
   }
 
   let claim = data
-  if (workEmail && data?.id) {
-    const verified = await client.rpc('try_verify_venue_claim_by_email_domain', {
-      p_claim_id: data.id,
-    })
-    if (!verified.error && verified.data) claim = verified.data
+  let emailVerification: {
+    required: boolean
+    sent: boolean
+    expiresInMinutes: number
+  } = {
+    required: false,
+    sent: false,
+    expiresInMinutes: CLAIM_TOKEN_TTL_MINUTES,
   }
 
-  ok(res, { claim }, 201)
+  if (workEmail && claim.id) {
+    const sessionEmail = auth.context.claims.email?.trim().toLowerCase()
+    if (sessionEmail && sessionEmail === workEmail) {
+      const verified = await client.rpc('try_verify_venue_claim_by_email_domain', {
+        p_claim_id: claim.id,
+      })
+      if (!verified.error && verified.data) {
+        claim = verified.data
+      }
+    } else if (claim.status === 'pending' && !claim.work_email_confirmed_at) {
+      // Work email differs from the signed-in account email: issue a single-use
+      // 30-minute token bound to (claim.id, auth.uid()) instead of switching sessions.
+      const { rawToken, tokenHash } = generateVerificationToken()
+      const tokenResult = await client.rpc('create_venue_claim_verification_token', {
+        p_claim_id: claim.id,
+        p_work_email: workEmail,
+        p_token_hash: tokenHash,
+        p_ttl_minutes: CLAIM_TOKEN_TTL_MINUTES,
+      })
+      if (tokenResult.error) {
+        fail(res, 500, 'verification_token_failed', 'Claim saved, but failed to issue verification token', {
+          details: tokenResult.error.message,
+        })
+        return
+      }
+      const verifyUrl = buildClaimVerificationUrl(resolveAppOrigin(req), venueId, rawToken)
+      const delivery = await sendClaimVerificationEmail({
+        to: workEmail,
+        verifyUrl,
+        expiresInMinutes: CLAIM_TOKEN_TTL_MINUTES,
+      })
+      emailVerification = {
+        required: true,
+        sent: delivery.sent,
+        expiresInMinutes: CLAIM_TOKEN_TTL_MINUTES,
+      }
+    }
+  }
+
+  ok(res, { claim, emailVerification }, 201)
 }

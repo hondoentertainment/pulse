@@ -5,13 +5,34 @@
 
 import { supabase } from '@/lib/supabase'
 
+export interface OpsClaimEvent {
+  id: string
+  claim_id: string
+  actor_id: string | null
+  event_type: 'submitted' | 'resubmitted' | 'email_confirmed' | 'verified' | 'rejected' | string
+  reason: string | null
+  created_at: string
+}
+
 export interface OpsClaimRow {
   id: string
   venue_id: string
+  user_id: string
   status: 'pending' | 'verified' | 'rejected'
+  evidence: string | null
+  notes: string | null
+  work_email: string | null
+  work_email_confirmed_at: string | null
   created_at: string
+  updated_at?: string | null
+  reviewed_at?: string | null
   venue_name: string | null
   neighborhood: string | null
+  venue_website?: string | null
+  owner_email_domain?: string | null
+  domain_matches?: boolean
+  matched_domain?: string | null
+  events?: OpsClaimEvent[]
 }
 
 export interface OpsReportRow {
@@ -36,21 +57,46 @@ export interface VenueOpsReportRow {
   reviewed_at: string | null
 }
 
+function toOpsClaimEvent(value: unknown): OpsClaimEvent {
+  const row = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  return {
+    id: typeof row.id === 'string' ? row.id : '',
+    claim_id: typeof row.claim_id === 'string' ? row.claim_id : '',
+    actor_id: typeof row.actor_id === 'string' ? row.actor_id : null,
+    event_type: typeof row.event_type === 'string' ? row.event_type : '',
+    reason: typeof row.reason === 'string' ? row.reason : null,
+    created_at: typeof row.created_at === 'string' ? row.created_at : '',
+  }
+}
+
 function toOpsClaimRow(value: unknown): OpsClaimRow {
-  const row = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  const row = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   const status = row.status
   return {
     id: typeof row.id === 'string' ? row.id : '',
     venue_id: typeof row.venue_id === 'string' ? row.venue_id : '',
+    user_id: typeof row.user_id === 'string' ? row.user_id : '',
     status: status === 'verified' || status === 'rejected' ? status : 'pending',
+    evidence: typeof row.evidence === 'string' ? row.evidence : null,
+    notes: typeof row.notes === 'string' ? row.notes : null,
+    work_email: typeof row.work_email === 'string' ? row.work_email : null,
+    work_email_confirmed_at:
+      typeof row.work_email_confirmed_at === 'string' ? row.work_email_confirmed_at : null,
     created_at: typeof row.created_at === 'string' ? row.created_at : '',
+    updated_at: typeof row.updated_at === 'string' ? row.updated_at : null,
+    reviewed_at: typeof row.reviewed_at === 'string' ? row.reviewed_at : null,
     venue_name: typeof row.venue_name === 'string' ? row.venue_name : null,
     neighborhood: typeof row.neighborhood === 'string' ? row.neighborhood : null,
+    venue_website: typeof row.venue_website === 'string' ? row.venue_website : null,
+    owner_email_domain: typeof row.owner_email_domain === 'string' ? row.owner_email_domain : null,
+    domain_matches: typeof row.domain_matches === 'boolean' ? row.domain_matches : false,
+    matched_domain: typeof row.matched_domain === 'string' ? row.matched_domain : null,
+    events: Array.isArray(row.events) ? row.events.map(toOpsClaimEvent) : [],
   }
 }
 
 function toVenueReportRow(value: unknown): VenueOpsReportRow {
-  const row = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  const row = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   const status = row.status
   return {
     id: typeof row.id === 'string' ? row.id : '',
@@ -164,6 +210,5 @@ export function isAdminSession(session: {
   }
 } | null | undefined): boolean {
   const appRole = session?.user?.app_metadata?.role
-  const role = (typeof appRole === 'string' ? appRole : undefined) ?? session?.user?.role
-  return role === 'admin'
+  return typeof appRole === 'string' && appRole === 'admin'
 }
