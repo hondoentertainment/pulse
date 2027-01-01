@@ -55,6 +55,19 @@ jobs:
 
       - run: npm ci
 
+      - name: Sync national venue catalog and verify parity (preview)
+        env:
+          DATABASE_URL: ${{ secrets.PREVIEW_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PREVIEW_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -n "${DATABASE_URL:-}" ] || { [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; }; then
+            npm run national-venues:sync
+            npm run national-venues:check
+          else
+            echo "::notice::Skipping preview venue catalog sync: set PREVIEW_DATABASE_URL or PREVIEW_SUPABASE_URL + PREVIEW_SUPABASE_SERVICE_ROLE_KEY to enable."
+          fi
+
       - name: Deploy preview to Vercel
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -78,6 +91,15 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      - name: Sync national venue catalog and verify parity (production)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          npm run national-venues:sync
+          npm run national-venues:check
 
       - name: Deploy production to Vercel
         env:

@@ -11,7 +11,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
 const CITY_DIR = resolve(ROOT, 'src/lib/national-directory')
 const DIRECTORY_PATH = resolve(ROOT, 'src/lib/national-venues.json')
-const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261220160000_national_directory_enrich.sql')
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
 
 const citiesSource = readFileSync(CITIES_PATH, 'utf8')
@@ -52,10 +51,6 @@ function addressFor(tags, city) {
 
 function hasStreet(address) {
   return /\d/.test(String(address ?? ''))
-}
-
-function sqlEscape(value) {
-  return String(value).replace(/'/g, "''")
 }
 
 const next = []
@@ -117,22 +112,6 @@ for (const city of CITIES) {
 
 writeFileSync(DIRECTORY_PATH, JSON.stringify(next) + '\n')
 
-const lines = [
-  '-- Enrich existing national directory rows with OSM street addresses and parseable hours.',
-  '-- Existing IDs stay. No live energy, events, or door status is seeded.',
-  '',
-]
-for (const row of addressUpdates) {
-  lines.push(
-    `UPDATE public.venues SET location_address = '${sqlEscape(row[3])}' WHERE id = '${sqlEscape(row[1])}' AND (location_address IS NULL OR location_address !~ '[0-9]');`,
-  )
-}
-for (const row of hourUpdates) {
-  lines.push(
-    `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
-  )
-}
-writeFileSync(MIGRATION_PATH, lines.join('\n') + '\n')
 console.table(summary)
-console.log(`Filled ${addressUpdates.length} addresses and ${hourUpdates.length} hour rows`)
+console.log(`Catalog has ${addressUpdates.length} street addresses and ${hourUpdates.length} hour rows (sync via: npm run national-venues:sync)`)
 console.log(`Wrote ${readdirSync(CITY_DIR).length} city files`)

@@ -1,22 +1,46 @@
-import { createClient } from '@supabase/supabase-js'
+import {
+  computeParityReport,
+  createAdapterFromEnv,
+  loadNationalCatalog,
+} from './lib/national-catalog-sync.mjs'
 
-const url = process.env.VITE_SUPABASE_URL
-const key = process.env.VITE_SUPABASE_ANON_KEY
-if (!url || !key) throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for the target environment')
-const client = createClient(url, key, { auth: { persistSession: false } })
+const strict = process.argv.includes('--strict') || process.argv.includes('--fail-on-missing')
+const adapter = await createAdapterFromEnv(process.env, { allowAnonRead: true })
+const venues = await adapter.fetchAllVenues()
+
 const markets = new Map()
-let total = 0
-for (let offset = 0; ; offset += 1000) {
-  const { data, error } = await client.from('venues').select('id,city,state')
-    .order('id').range(offset, offset + 999)
-  if (error) throw new Error(error.message)
-  for (const venue of data) {
-    const market = `${venue.city ?? 'Unknown'}, ${venue.state ?? 'Unknown'}`
-    markets.set(market, (markets.get(market) ?? 0) + 1)
-    total++
-  }
-  if (data.length < 1000) break
+const venueIds = new Set()
+for (const venue of venues) {
+  const market = `${venue.city ?? 'Unknown'}, ${venue.state ?? 'Unknown'}`
+  markets.set(market, (markets.get(market) ?? 0) + 1)
+  venueIds.add(venue.id)
 }
-const { error } = await client.rpc('get_live_venue_intelligence', { max_pulses: 1 })
-console.log(JSON.stringify({ total, markets: Object.fromEntries(markets), liveIntelligenceAvailable: !error }, null, 2))
-if (error) throw new Error(error.message)
+
+const catalog = loadNationalCatalog()
+const parity = computeParityReport(catalog, venueIds)
+const liveIntelligence = await adapter.checkLiveIntelligence()
+
+const report = {
+  mode: adapter.mode,
+  total: venues.length,
+  markets: Object.fromEntries([...markets.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
+  expectedNationalTotal: parity.expectedNationalTotal,
+  presentNationalTotal: parity.presentNationalTotal,
+  missingNationalTotal: parity.missingNationalTotal,
+  nationalMarketsTotal: parity.nationalMarketsTotal,
+  nationalMarketsPopulated: parity.nationalMarketsPopulated,
+  nationalMarketCoverage: parity.nationalMarketCoverage,
+  liveIntelligenceAvailable: liveIntelligence.available,
+}
+
+console.log(JSON.stringify(report, null, 2))
+
+if (!liveIntelligence.available) {
+  throw new Error(liveIntelligence.error || 'get_live_venue_intelligence RPC unavailable')
+}
+
+if (strict && parity.missingNationalTotal > 0) {
+  throw new Error(
+    `National venue coverage check failed: ${parity.missingNationalTotal} of ${parity.expectedNationalTotal} catalog venues are missing from public.venues`,
+  )
+}

@@ -19,6 +19,12 @@ for file in $(ls "$ROOT"/supabase/migrations/*.sql | sort); do
   "${PSQL[@]}" --single-transaction -f "$file"
 done
 
+echo "syncing national venue catalog"
+node "$ROOT/scripts/sync-national-venues.mjs"
+
+echo "verifying national venue catalog coverage"
+node "$ROOT/scripts/check-venue-coverage.mjs" --strict
+
 echo "verifying"
 "${PSQL[@]}" -f "$ROOT/supabase/verify/security_indexes_and_write_rate_limit.sql"
 echo "local database verify passed"
