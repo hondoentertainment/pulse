@@ -26,7 +26,6 @@ import {
 } from 'react'
 import { useVideoFeed } from '@/hooks/use-video-feed'
 import type { VideoFeedItem } from '@/lib/video-client'
-import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 const VideoCaptureSheet = lazy(() =>
@@ -366,8 +365,14 @@ function VideoFeedSkeleton() {
       data-testid="video-feed-skeleton"
       className="w-full h-[calc(100vh-4rem)] bg-black flex flex-col gap-1 p-2"
     >
-      <Skeleton className="flex-1 w-full rounded-lg bg-muted/20" />
-      <Skeleton className="flex-1 w-full rounded-lg bg-muted/20" />
+      <div
+        data-slot="skeleton"
+        className="animate-pulse flex-1 w-full rounded-lg bg-muted/20"
+      />
+      <div
+        data-slot="skeleton"
+        className="animate-pulse flex-1 w-full rounded-lg bg-muted/20"
+      />
     </div>
   )
 }

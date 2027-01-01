@@ -28,8 +28,6 @@ const BUDGETS = {
   reactVendor: { pattern: /^react-vendor-.*\.js$/, maxGzipBytes: 250 * 1024, label: 'react-vendor' },
 
   // Heavy third-party chunks we know about and have accepted.
-  // Mapbox is huge but lazy-loaded on /map route only.
-  mapboxGl: { pattern: /^mapbox-gl-.*\.js$/, maxGzipBytes: 500 * 1024, label: 'mapbox-gl' },
   // Deferred via dynamic import + idle init. The full SDK (tracing + replay)
   // lands ~145 KB gzip; do not share this chunk name with `@vercel/*`.
   sentry: { pattern: /^sentry-(?!lazy).+\.js$/, maxGzipBytes: 160 * 1024, label: 'sentry' },

@@ -128,6 +128,8 @@ jobs:
         run: npm ci
       - name: TypeScript (strict project build)
         run: npx tsc -b
+      - name: Check src/ module reachability
+        run: npm run check:src-reachability
 
   smoke-preview-venue:
     needs: [dependency-audit]
