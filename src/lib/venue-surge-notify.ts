@@ -103,7 +103,7 @@ export function venueSurgeNotifyPayload(input: {
   return {
     title: glanceText(`${name} · Surging`, 40),
     body: 'Electric right now',
-    url: `/venue/${input.venueId}`,
+    url: `/venue/${input.venueId}?highlight=surge`,
     kind: VENUE_SURGE_KIND,
     tag: `venue-surge:${input.venueId}`,
     renotify: true,

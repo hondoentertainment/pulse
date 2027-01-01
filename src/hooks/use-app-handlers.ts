@@ -295,8 +295,9 @@ export function useAppHandlers() {
 
     let syncOnline = false
     try {
-      syncOnline = await uploadPulseToSupabase(newPulse)
-      if (!syncOnline) {
+      const persistedPulseId = await uploadPulseToSupabase(newPulse)
+      syncOnline = persistedPulseId !== null
+      if (!persistedPulseId) {
         toast.message('Saved offline! The Service Worker will sync it when connection is restored.')
       } else {
         void fetch('/api/push/notify-live', {
@@ -308,6 +309,7 @@ export function useAppHandlers() {
           body: JSON.stringify({
             venueId: venueForPulse.id,
             venueName: venueForPulse.name,
+            pulseId: persistedPulseId,
             caption: captionCheck.caption,
             energyRating: data.energyRating,
             lat: venueForPulse.location.lat,

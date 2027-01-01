@@ -40,6 +40,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
 
+  const pulseId = asString(req.body.pulseId, 1, 128) ?? undefined
   const caption = typeof req.body.caption === 'string' ? req.body.caption : undefined
   const energyRating = typeof req.body.energyRating === 'string' ? req.body.energyRating : undefined
   const lat = typeof req.body.lat === 'number' ? req.body.lat : undefined
@@ -48,6 +49,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const result = await notifyLivePulse({
     venueId,
     venueName,
+    pulseId,
     caption,
     energyRating,
     authorUserId: auth.context.userId,
