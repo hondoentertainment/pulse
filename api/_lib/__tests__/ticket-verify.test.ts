@@ -105,8 +105,8 @@ describe('canScan', () => {
     staffRows: [] as Array<{ venue_id: string; user_id: string; role: string }>,
   }
 
-  it('allows when JWT claim role is venue_staff', () => {
-    expect(canScan({ ...base, callerRole: 'venue_staff' })).toBe(true)
+  it('denies when JWT claim role is venue_staff without a matching venue_staff row', () => {
+    expect(canScan({ ...base, callerRole: 'venue_staff' })).toBe(false)
   })
 
   it('allows when staff row matches venue + user', () => {

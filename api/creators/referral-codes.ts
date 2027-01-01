@@ -18,6 +18,7 @@ import {
 } from './_shared.js'
 import { getStore, ReferralCodeRow } from './_store.js'
 import { generateUniqueCode } from '../_lib/referral-code-gen.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 
 type CreateBody = {
   venue_id?: string | null
@@ -62,6 +63,20 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
       created_at: new Date().toISOString(),
     }
     store.codes.set(code, row)
+    await writePartnerAuditLog({
+      actorId: authed.userId,
+      actorRole: 'creator',
+      action: 'referral_code.create',
+      targetType: 'referral_code',
+      targetId: code,
+      venueId: row.venue_id,
+      afterState: {
+        code,
+        discount_cents: row.discount_cents,
+        max_uses: row.max_uses,
+        is_active: true,
+      },
+    })
     return res.status(201).json({ data: row })
   }
 
@@ -74,8 +89,19 @@ export default async function handler(req: RequestLike, res: ResponseLike) {
     if (existing.creator_user_id !== authed.userId) {
       return jsonError(res, 403, 'Not your code')
     }
+    const wasActive = existing.is_active
     existing.is_active = false
     store.codes.set(code, existing)
+    await writePartnerAuditLog({
+      actorId: authed.userId,
+      actorRole: 'creator',
+      action: 'referral_code.deactivate',
+      targetType: 'referral_code',
+      targetId: code,
+      venueId: existing.venue_id,
+      beforeState: { is_active: wasActive },
+      afterState: { is_active: false },
+    })
     return res.status(200).json({ data: existing })
   }
 

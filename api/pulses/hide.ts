@@ -11,21 +11,11 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth, decodeJwt } from '../_lib/auth.js'
+import { verifyPlatformRole } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { isPlainObject } from '../_lib/validate.js'
 import { createAdminClient, createUserClient } from '../_lib/supabase-server.js'
 import { hidePulseDecision, undoHideDecision } from '../../src/lib/pulse-hide.js'
-
-function isAdminToken(token: string): boolean {
-  const claims = decodeJwt(token) as
-    | (Record<string, unknown> & { app_metadata?: { role?: string }; role?: string })
-    | null
-  const role =
-    (claims?.app_metadata && typeof claims.app_metadata.role === 'string'
-      ? claims.app_metadata.role
-      : undefined) ?? (typeof claims?.role === 'string' ? claims.role : undefined)
-  return role === 'admin'
-}
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
@@ -33,13 +23,9 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     methodNotAllowed(res, ['POST'])
     return
   }
-  const auth = requireAuth(req)
+  const auth = await verifyPlatformRole(req, ['admin', 'moderator'])
   if (!auth.ok) {
     fail(res, auth.status, auth.code, auth.message)
-    return
-  }
-  if (!isAdminToken(auth.context.token)) {
-    fail(res, 403, 'forbidden', 'Admin role required to hide a post')
     return
   }
   if (!isPlainObject(req.body)) {
@@ -52,10 +38,10 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     return
   }
   const undo = req.body.undo === true
-  const client = createUserClient(auth.context.token)
+  const client = createUserClient(auth.token)
   const { data: existing, error: readError } = await client
     .from('pulses')
-    .select('id, user_id, hidden_at')
+    .select('id, user_id, venue_id, hidden_at')
     .eq('id', pulseId)
     .maybeSingle()
   if (readError) {
@@ -87,6 +73,16 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       fail(res, 500, 'hide_failed', error.message)
       return
     }
+    await writePartnerAuditLog({
+      actorId: auth.user.id,
+      actorRole: auth.role,
+      action: 'pulse.unhide',
+      targetType: 'pulse',
+      targetId: pulseId,
+      venueId: typeof existing.venue_id === 'string' ? existing.venue_id : null,
+      beforeState: { hidden_at: existing.hidden_at ?? null },
+      afterState: { hidden_at: null },
+    })
     ok(res, { hidden: false, pulseId })
     return
   }
@@ -104,13 +100,24 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     .update({
       hidden_at: decision.hiddenAt,
       hidden_note: decision.note,
-      hidden_by: auth.context.userId,
+      hidden_by: auth.user.id,
     })
     .eq('id', pulseId)
   if (error) {
     fail(res, 500, 'hide_failed', error.message)
     return
   }
+
+  await writePartnerAuditLog({
+    actorId: auth.user.id,
+    actorRole: auth.role,
+    action: 'pulse.hide',
+    targetType: 'pulse',
+    targetId: pulseId,
+    venueId: typeof existing.venue_id === 'string' ? existing.venue_id : null,
+    beforeState: { hidden_at: existing.hidden_at ?? null },
+    afterState: { hidden_at: decision.hiddenAt, hidden_by: auth.user.id },
+  })
 
   const ownerId = typeof existing.user_id === 'string' ? existing.user_id : null
   const admin = createAdminClient()

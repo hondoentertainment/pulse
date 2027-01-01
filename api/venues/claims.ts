@@ -16,6 +16,7 @@ import {
 } from '../_lib/http.js'
 import { asString, isPlainObject } from '../_lib/validate.js'
 import { requireAuth } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { consume } from '../_lib/rate-limit.js'
 import { createUserClient } from '../_lib/supabase-server.js'
 
@@ -133,6 +134,19 @@ export default async function handler(
     })
     if (!verified.error && verified.data) claim = verified.data
   }
+
+  await writePartnerAuditLog({
+    actorId: auth.context.userId,
+    actorRole: 'user',
+    action: 'venue_claim.submit',
+    targetType: 'venue_claim',
+    targetId: typeof claim?.id === 'string' ? claim.id : venueId,
+    venueId,
+    afterState: {
+      status: typeof claim?.status === 'string' ? claim.status : 'pending',
+    },
+    metadata: { has_work_email: Boolean(workEmail) },
+  })
 
   ok(res, { claim }, 201)
 }

@@ -39,6 +39,7 @@ import {
   isSelfReferral,
   isWithinAttributionWindow,
 } from '../_lib/referral-attribution.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 
 type AttributeBody = {
   buyer_user_id?: string
@@ -55,7 +56,7 @@ function hasServiceRoleKey(req: RequestLike): boolean {
   return header === expected
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
@@ -115,6 +116,22 @@ export default function handler(req: RequestLike, res: ResponseLike) {
       profile.updated_at = new Date().toISOString()
       store.profiles.set(profile.user_id, profile)
     }
+
+    await writePartnerAuditLog({
+      actorId: null,
+      actorRole: 'service_role',
+      action: 'referral.attribute_purchase',
+      targetType: 'referral_attribution',
+      targetId: attribution.id,
+      venueId: body.venue_id ?? codeRow.venue_id,
+      beforeState: { status: 'pending' },
+      afterState: {
+        status: 'held',
+        attributed_ticket_id: body.ticket_id,
+        commission_cents: attribution.commission_cents,
+      },
+      metadata: { code: attribution.code },
+    })
 
     return res.status(200).json({ data: attribution })
   }

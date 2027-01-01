@@ -3,9 +3,10 @@
  *
  * Two styles coexist:
  *
- *   1. `verifySupabaseJwt(req)` — async, calls Supabase `/auth/v1/user` to
- *      verify signature + expiration and return the full user record. Used
- *      by higher-assurance endpoints (e.g. admin-only routes).
+ *   1. `verifySupabaseJwt(req)` / `verifyPlatformRole(req, allowedRoles)` —
+ *      async, calls Supabase `/auth/v1/user` to verify signature + expiration
+ *      and reads `app_metadata.role` as the single source of truth for platform
+ *      admin and moderator privileges (`'admin' | 'moderator'`).
  *
  *   2. `requireAuth(req)` — sync, decodes the JWT locally and checks
  *      basic claims (sub + exp). Signature verification is delegated to
@@ -14,14 +15,24 @@
  *      keying rate limiters by user id.
  *
  * Do NOT rely on `requireAuth` alone for authorization decisions — pair it
- * with RLS or `verifySupabaseJwt` where stakes are high.
+ * with RLS or `verifySupabaseJwt` / `verifyPlatformRole` where stakes are high.
  *
  * Env vars (for `verifySupabaseJwt`):
- *   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ADMIN_EMAILS (optional).
+ *   SUPABASE_URL, SUPABASE_ANON_KEY.
  */
 
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getHeader, readHeader, type RequestLike } from './http.js'
 import { createAdminClient } from './supabase-server.js'
+
+// ─── Canonical Role Taxonomies ───
+
+export type PlatformRole = 'admin' | 'moderator'
+export type VenueStaffRole = 'owner' | 'admin' | 'manager' | 'door'
+
+export const PLATFORM_PRIVILEGED_ROLES: readonly PlatformRole[] = ['admin', 'moderator']
+export const VENUE_ADMIN_ROLES: readonly VenueStaffRole[] = ['owner', 'admin']
+export const VENUE_MANAGER_ROLES: readonly VenueStaffRole[] = ['owner', 'admin', 'manager']
 
 // ─── Authoritative verification via Supabase ───
 
@@ -29,14 +40,31 @@ export interface AuthedUser {
   id: string
   email?: string
   role?: string
+  appRole: string | null
   isAdmin: boolean
+  isModerator: boolean
 }
 
 export interface AuthResult {
   ok: boolean
   user?: AuthedUser
+  token?: string
   error?: string
 }
+
+export type PlatformRoleResult =
+  | {
+      ok: true
+      user: AuthedUser
+      token: string
+      role: PlatformRole
+    }
+  | {
+      ok: false
+      status: 401 | 403
+      code: 'unauthenticated' | 'forbidden'
+      message: string
+    }
 
 function getSupabaseUrl(): string | null {
   return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || null
@@ -44,16 +72,6 @@ function getSupabaseUrl(): string | null {
 
 function getSupabaseAnonKey(): string | null {
   return process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || null
-}
-
-function isAdminEmail(email: string | undefined): boolean {
-  if (!email) return false
-  const raw = process.env.SUPABASE_ADMIN_EMAILS || ''
-  const allowlist = raw
-    .split(',')
-    .map(s => s.trim().toLowerCase())
-    .filter(Boolean)
-  return allowlist.includes(email.toLowerCase())
 }
 
 export function extractBearer(req: RequestLike): string | null {
@@ -90,21 +108,68 @@ export async function verifySupabaseJwt(req: RequestLike): Promise<AuthResult> {
       id?: string
       email?: string
       role?: string
+      app_metadata?: { role?: unknown }
     }
 
     if (!payload?.id) return { ok: false, error: 'Invalid auth payload' }
 
+    const rawAppRole = payload.app_metadata?.role
+    const appRole = typeof rawAppRole === 'string' && rawAppRole.trim()
+      ? rawAppRole.trim()
+      : null
+    const isAdmin = appRole === 'admin'
+    const isModerator = appRole === 'admin' || appRole === 'moderator'
+
     return {
       ok: true,
+      token,
       user: {
         id: payload.id,
         email: payload.email,
         role: payload.role,
-        isAdmin: isAdminEmail(payload.email),
+        appRole,
+        isAdmin,
+        isModerator,
       },
     }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Auth error' }
+  }
+}
+
+/**
+ * Unified server-side platform role gate. Verifies JWT signature via Supabase
+ * `/auth/v1/user` and checks `app_metadata.role` against `allowedRoles`.
+ */
+export async function verifyPlatformRole(
+  req: RequestLike,
+  allowedRoles: readonly PlatformRole[] = ['admin'],
+): Promise<PlatformRoleResult> {
+  const auth = await verifySupabaseJwt(req)
+  if (!auth.ok || !auth.user || !auth.token) {
+    return {
+      ok: false,
+      status: 401,
+      code: 'unauthenticated',
+      message: auth.error ?? 'Unauthorized',
+    }
+  }
+  const role = auth.user.appRole
+  if (!role || !(allowedRoles as readonly string[]).includes(role)) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'forbidden',
+      message: allowedRoles.includes('moderator')
+        ? 'Admin or moderator role required'
+        : 'Admin role required',
+    }
+  }
+  return {
+    ok: true,
+    user: auth.user,
+    token: auth.token,
+    role: role as PlatformRole,
   }
 }
 
@@ -239,14 +304,42 @@ export async function authenticate(req: RequestLike): Promise<AuthenticatedReque
   }
 }
 
-export async function isVenueStaff(userId: string, venueId: string): Promise<boolean> {
-  const supabase = createAdminClient()
-  if (!supabase) return false
+export async function getVenueStaffRole(
+  userId: string,
+  venueId: string,
+  client?: SupabaseClient | null,
+): Promise<VenueStaffRole | null> {
+  const supabase = client ?? createAdminClient()
+  if (!supabase) return null
   const { data, error } = await supabase
     .from('venue_staff')
-    .select('id')
+    .select('role')
     .eq('user_id', userId)
     .eq('venue_id', venueId)
     .maybeSingle()
-  return !error && !!data
+  if (error || !data) return null
+  const role = (data as { role?: unknown }).role
+  if (role === 'owner' || role === 'admin' || role === 'manager' || role === 'door') {
+    return role
+  }
+  return null
+}
+
+export async function hasVenueStaffRole(
+  userId: string,
+  venueId: string,
+  allowedRoles: readonly VenueStaffRole[],
+  client?: SupabaseClient | null,
+): Promise<boolean> {
+  const role = await getVenueStaffRole(userId, venueId, client)
+  return role !== null && allowedRoles.includes(role)
+}
+
+export async function isVenueStaff(
+  userId: string,
+  venueId: string,
+  client?: SupabaseClient | null,
+): Promise<boolean> {
+  const role = await getVenueStaffRole(userId, venueId, client)
+  return role !== null
 }

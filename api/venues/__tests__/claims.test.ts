@@ -6,6 +6,7 @@ const upsertSingle = vi.fn(async () => ({
 }))
 
 vi.mock('../../_lib/supabase-server.js', () => ({
+  createAdminClient: () => null,
   createUserClient: () => ({
     from: () => ({
       select: () => ({

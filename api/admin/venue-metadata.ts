@@ -32,7 +32,8 @@ import {
   type RequestLike,
   type ResponseLike,
 } from '../_lib/http.js'
-import { requireAuth, decodeJwt } from '../_lib/auth.js'
+import { verifyPlatformRole } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { asEnum, asNumber, asString, isPlainObject } from '../_lib/validate.js'
 import { createUserClient, getSupabaseConfig } from '../_lib/supabase-server.js'
 
@@ -213,23 +214,9 @@ export default async function handler(
     return
   }
 
-  const auth = requireAuth(req)
+  const auth = await verifyPlatformRole(req, ['admin'])
   if (!auth.ok) {
     fail(res, auth.status, auth.code, auth.message)
-    return
-  }
-
-  // Admin role gate — decode the JWT to check `app_metadata.role`.
-  // RLS on `venues` also enforces this, but a local check gives a clean 403.
-  const claims = decodeJwt(auth.context.token) as
-    | (Record<string, unknown> & { app_metadata?: { role?: string }; role?: string })
-    | null
-  const role =
-    (claims?.app_metadata && typeof claims.app_metadata.role === 'string'
-      ? claims.app_metadata.role
-      : undefined) ?? (typeof claims?.role === 'string' ? claims.role : undefined)
-  if (role !== 'admin') {
-    fail(res, 403, 'forbidden', 'Admin role required')
     return
   }
 
@@ -246,7 +233,7 @@ export default async function handler(
   }
 
   try {
-    const client = buildSupabaseClient(auth.context.token)
+    const client = buildSupabaseClient(auth.token)
     const { data, error } = await client
       .from('venues')
       .update(updateRow)
@@ -262,6 +249,17 @@ export default async function handler(
       })
       return
     }
+
+    await writePartnerAuditLog({
+      actorId: auth.user.id,
+      actorRole: auth.role,
+      action: 'venue_metadata.update',
+      targetType: 'venue',
+      targetId: validated.value.venue_id,
+      venueId: validated.value.venue_id,
+      afterState: updateRow,
+    })
+
     ok(res, data, 200)
   } catch (err) {
     const message = err instanceof Error ? err.message : 'unknown error'

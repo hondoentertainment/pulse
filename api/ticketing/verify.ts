@@ -2,9 +2,8 @@
  * POST /api/ticketing/verify
  *
  * Body: { ticketQr: string }
- * Auth: Bearer <supabase jwt>. Caller must be venue_staff (JWT claim
- *       `app_metadata.role === 'venue_staff'`) OR a member of the
- *       `venue_staff` table for the ticket's venue.
+ * Auth: Bearer <supabase jwt>. Caller must hold a matching `(venue_id, user_id)`
+ *       row in the `venue_staff` table for the ticket's venue.
  *
  * Behavior:
  *  1. Parse QR envelope + verify HMAC with `TICKET_HMAC_SECRET`.
@@ -23,6 +22,7 @@ import {
   type ResponseLike,
 } from '../_lib/http.js'
 import { extractBearer } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import {
   parseTicketQr,
@@ -184,6 +184,24 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     sendJson(res, 500, { error: 'Could not record scan' })
     return
   }
+
+  const matchedStaff = staffRows.find(
+    r => r.venue_id === ticket.venue_id && r.user_id === caller.id,
+  )
+  await writePartnerAuditLog(
+    {
+      actorId: caller.id,
+      actorRole: matchedStaff?.role ?? 'door',
+      action: 'ticket.verify',
+      targetType: 'ticket',
+      targetId: ticket.id,
+      venueId: ticket.venue_id,
+      beforeState: { status: ticket.status },
+      afterState: { status: 'scanned', scanned_at: scanTs },
+      metadata: { event_id: ticket.event_id },
+    },
+    svc,
+  )
 
   sendJson(res, 200, {
     data: {

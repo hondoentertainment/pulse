@@ -9,7 +9,8 @@
  * Body: { reservation_id: uuid, status: string, note?: string }
  */
 
-import { authenticate, isVenueStaff } from '../_lib/auth.js'
+import { authenticate, getVenueStaffRole } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import {
   badRequest,
   forbidden,
@@ -63,8 +64,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       .maybeSingle()
     if (!reservation) return notFound(res, 'reservation_not_found')
 
-    const staff = await isVenueStaff(auth.userId, reservation.venue_id)
-    if (!staff) return forbidden(res)
+    const staffRole = await getVenueStaffRole(auth.userId, reservation.venue_id, supabase)
+    if (!staffRole) return forbidden(res)
 
     const allowed = TRANSITIONS[reservation.status] ?? []
     if (!allowed.includes(status)) {
@@ -86,6 +87,20 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       .update(patch)
       .eq('id', reservation_id)
     if (updErr) return serverError(res, updErr)
+
+    await writePartnerAuditLog(
+      {
+        actorId: auth.userId,
+        actorRole: staffRole,
+        action: 'reservation.update',
+        targetType: 'reservation',
+        targetId: reservation_id,
+        venueId: reservation.venue_id,
+        beforeState: { status: reservation.status },
+        afterState: { status },
+      },
+      supabase,
+    )
 
     res.status(200).json({ data: { reservation_id, status } })
   } catch (err) {

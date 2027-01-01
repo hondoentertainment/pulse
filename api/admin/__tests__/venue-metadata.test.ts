@@ -11,7 +11,7 @@
  * The validateBody / buildUpdateRow helpers are also unit-tested directly
  * so we can cover the validation lattice without going through auth.
  */
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 
 // ──────────────────────────────────────────────────────────────
 // Mocks — declared before the import under test.
@@ -33,18 +33,21 @@ let mockDbResponse: { data: unknown; error: { message: string } | null } = {
 vi.mock('../../_lib/supabase-server.js', () => {
   return {
     createUserClient: () => buildStubClient(),
+    createAdminClient: () => null,
     getSupabaseConfig: () => ({ url: 'http://localhost', anonKey: 'anon' }),
   }
 })
 vi.mock('../../_lib/supabase-server.ts', () => {
   return {
     createUserClient: () => buildStubClient(),
+    createAdminClient: () => null,
     getSupabaseConfig: () => ({ url: 'http://localhost', anonKey: 'anon' }),
   }
 })
 vi.mock('../../_lib/supabase-server', () => {
   return {
     createUserClient: () => buildStubClient(),
+    createAdminClient: () => null,
     getSupabaseConfig: () => ({ url: 'http://localhost', anonKey: 'anon' }),
   }
 })
@@ -155,6 +158,34 @@ function buildResponse() {
 beforeEach(() => {
   mockCalls.length = 0
   mockDbResponse = { data: { id: 'venue_1' }, error: null }
+  process.env.SUPABASE_URL = 'https://supa.test'
+  process.env.SUPABASE_ANON_KEY = 'anon-key'
+  globalThis.fetch = vi.fn(async (_url: unknown, init?: { headers?: Record<string, string> }) => {
+    const authHeader = init?.headers?.Authorization ?? ''
+    const token = authHeader.replace(/^Bearer\s+/i, '')
+    const parts = token.split('.')
+    if (parts.length !== 3) {
+      return { ok: false, status: 401, json: async () => ({}) } as unknown as Response
+    }
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+      sub?: string
+      app_metadata?: { role?: string }
+      role?: string
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: payload.sub ?? 'user_abc',
+        role: payload.role ?? 'authenticated',
+        app_metadata: payload.app_metadata ?? {},
+      }),
+    } as unknown as Response
+  }) as unknown as typeof fetch
+})
+
+afterEach(() => {
+  delete (globalThis as { fetch?: unknown }).fetch
 })
 
 // ──────────────────────────────────────────────────────────────
@@ -352,10 +383,10 @@ describe('POST /api/admin/venue-metadata — handler', () => {
     })
   })
 
-  it('accepts top-level role=admin (no nested app_metadata) as a fallback', async () => {
+  it('rejects top-level role=admin when app_metadata.role is missing', async () => {
     const token = buildJwt({ role: 'admin' })
     const { res, captured } = buildResponse()
     await handler(buildRequest({ venue_id: 'v1', dress_code: 'casual' }, token), res)
-    expect(captured.status).toBe(200)
+    expect(captured.status).toBe(403)
   })
 })

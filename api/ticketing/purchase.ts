@@ -40,6 +40,7 @@ import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { createCheckoutSession } from '../_lib/stripe.js'
 import { createAdminClient } from '../_lib/supabase-server.js'
 import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
+import { writePartnerAuditLog } from '../_lib/audit-log.js'
 import { asHttpsUrl, asInteger, asUuid, isPlainObject } from '../_lib/validate.js'
 
 interface TicketTypeDef {
@@ -263,6 +264,25 @@ export default async function handler(
     if (updErr) {
       return serverError(res, updErr.message ?? 'ticket_update_failed')
     }
+
+    await writePartnerAuditLog(
+      {
+        actorId: userId,
+        actorRole: 'user',
+        action: 'ticket.purchase',
+        targetType: 'ticket',
+        targetId: primaryTicketId,
+        venueId: event.venue_id,
+        afterState: {
+          status: 'pending',
+          quantity: body.quantity,
+          price_cents: unitPriceCents,
+          currency,
+        },
+        metadata: { event_id: event.id, session_id: session.id, ticket_count: ticketIds.length },
+      },
+      supabase,
+    )
 
     res.status(200).json({
       data: {
