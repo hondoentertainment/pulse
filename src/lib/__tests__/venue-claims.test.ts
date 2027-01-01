@@ -1,6 +1,28 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: async () => ({
+        data: { session: { access_token: 'user-jwt-token', user: { id: 'owner-1' } } },
+      }),
+    },
+  },
+}))
+
+vi.mock('@/lib/auth/require-auth', () => ({
+  requireUserId: async () => 'owner-1',
+}))
+
 import { canAccessVenueInbox } from '../live-reviews'
-import { applyClaimVerifiedFlags, rowToVenueClaim, type VenueClaimRow } from '../data/venue-claims'
+import {
+  applyClaimVerifiedFlags,
+  confirmVenueClaimEmailToken,
+  resendVenueClaimVerificationEmail,
+  rowToVenueClaim,
+  submitVenueClaim,
+  type VenueClaimRow,
+} from '../data/venue-claims'
 
 function makeRow(overrides: Partial<VenueClaimRow> = {}): VenueClaimRow {
   return {
@@ -31,8 +53,11 @@ describe('rowToVenueClaim', () => {
     const verified = rowToVenueClaim(makeRow({
       status: 'verified',
       reviewed_at: '2026-09-10T12:00:00.000Z',
+      work_email: 'gm@showboxpresents.com',
+      work_email_confirmed_at: '2026-09-10T11:59:00.000Z',
     }))
     expect(verified.verifiedAt).toBe('2026-09-10T12:00:00.000Z')
+    expect(verified.workEmailConfirmedAt).toBe('2026-09-10T11:59:00.000Z')
 
     const rejected = rowToVenueClaim(makeRow({
       status: 'rejected',
@@ -75,5 +100,93 @@ describe('applyClaimVerifiedFlags', () => {
       { id: 'neumos', claimVerified: true },
       { id: 'barrio' },
     ])
+  })
+})
+
+describe('API-routed claim submission and token verification', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('routes submitVenueClaim through POST /api/venues/claims with Bearer auth', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        data: {
+          claim: makeRow({ work_email: 'gm@neumos.com' }),
+          emailVerification: { required: true, sent: true, expiresInMinutes: 30 },
+        },
+      }),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await submitVenueClaim({
+      venueId: 'venue-1',
+      evidence: 'I am the general manager at Neumos',
+      workEmail: 'gm@neumos.com',
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/venues/claims',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer user-jwt-token',
+        }),
+      }),
+    )
+    expect(result.claim.businessEmail).toBe('gm@neumos.com')
+    expect(result.emailVerification).toEqual({
+      required: true,
+      sent: true,
+      expiresInMinutes: 30,
+    })
+  })
+
+  it('confirms a single-use token via POST /api/venues/claim-verify', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        data: {
+          claim: makeRow({
+            status: 'verified',
+            work_email: 'gm@neumos.com',
+            work_email_confirmed_at: '2026-09-10T12:00:00.000Z',
+            reviewed_at: '2026-09-10T12:00:00.000Z',
+          }),
+        },
+      }),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const claim = await confirmVenueClaimEmailToken('raw-token-abc123')
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/venues/claim-verify',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ action: 'confirm', token: 'raw-token-abc123' }),
+      }),
+    )
+    expect(claim.status).toBe('verified')
+  })
+
+  it('resends a verification link via POST /api/venues/claim-verify', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        data: { sent: true, expiresInMinutes: 30 },
+      }),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const res = await resendVenueClaimVerificationEmail('claim-1')
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/venues/claim-verify',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ action: 'resend', claimId: 'claim-1' }),
+      }),
+    )
+    expect(res).toEqual({ sent: true, expiresInMinutes: 30 })
   })
 })

@@ -21,15 +21,16 @@ describe('ops admin gate', () => {
 
   it('does not treat a regular JWT role as admin without app_metadata', () => {
     expect(isAdminSession({ user: { role: 'authenticated' } })).toBe(false)
+    expect(isAdminSession({ user: { role: 'admin' } })).toBe(false)
   })
 })
 
-describe('ops queue redaction', () => {
+describe('ops queue data mapping', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('drops claim evidence, notes, user ids, and work emails before the page sees them', async () => {
+  it('returns claim evidence, notes, user_id, work_email, domain match, and events for admin triage', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: true,
       json: async () => ({
@@ -44,10 +45,22 @@ describe('ops queue redaction', () => {
             work_email: 'gm@neumos.com',
             work_email_confirmed_at: '2026-09-01T00:00:00.000Z',
             created_at: '2026-09-12T01:00:00.000Z',
-            reviewed_at: '2026-09-12T02:00:00.000Z',
+            updated_at: '2026-09-12T01:05:00.000Z',
+            reviewed_at: null,
             venue_name: 'Neumos',
             neighborhood: 'Capitol Hill',
-            venues: { owner_email_domain: 'neumos.com' },
+            venue_website: 'https://neumos.com',
+            owner_email_domain: 'neumos.com',
+            domain_matches: true,
+            matched_domain: 'neumos.com',
+            events: [{
+              id: 'ev1',
+              claim_id: 'c1',
+              actor_id: 'user-9',
+              event_type: 'submitted',
+              reason: null,
+              created_at: '2026-09-12T01:00:00.000Z',
+            }],
           }],
         },
       }),
@@ -57,15 +70,30 @@ describe('ops queue redaction', () => {
     expect(claims).toEqual([{
       id: 'c1',
       venue_id: 'v1',
+      user_id: 'user-9',
       status: 'pending',
+      evidence: 'I own the lease',
+      notes: 'call the gm',
+      work_email: 'gm@neumos.com',
+      work_email_confirmed_at: '2026-09-01T00:00:00.000Z',
       created_at: '2026-09-12T01:00:00.000Z',
+      updated_at: '2026-09-12T01:05:00.000Z',
+      reviewed_at: null,
       venue_name: 'Neumos',
       neighborhood: 'Capitol Hill',
+      venue_website: 'https://neumos.com',
+      owner_email_domain: 'neumos.com',
+      domain_matches: true,
+      matched_domain: 'neumos.com',
+      events: [{
+        id: 'ev1',
+        claim_id: 'c1',
+        actor_id: 'user-9',
+        event_type: 'submitted',
+        reason: null,
+        created_at: '2026-09-12T01:00:00.000Z',
+      }],
     }])
-    const json = JSON.stringify(claims)
-    for (const secret of ['user-9', 'I own the lease', 'call the gm', 'gm@neumos.com', 'neumos.com', 'user_id', 'evidence', 'notes', 'work_email']) {
-      expect(json).not.toContain(secret)
-    }
   })
 
   it('does not return who filed a venue report', async () => {
