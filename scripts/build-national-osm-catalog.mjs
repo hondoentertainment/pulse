@@ -7,7 +7,7 @@
  *   node scripts/build-national-osm-catalog.mjs --skip-fetch
  */
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseOsmHours } from './osm-hours.mjs'
@@ -18,7 +18,8 @@ const CACHE_DIR = resolve(ROOT, 'supabase/seeds/osm-national')
 const DIRECTORY_PATH = resolve(ROOT, 'src/lib/national-venues.json')
 const CITY_DIRECTORY_DIR = resolve(ROOT, 'src/lib/national-directory')
 const CITIES_PATH = resolve(ROOT, 'src/lib/us-cities.ts')
-const MIGRATION_PATH = resolve(ROOT, 'supabase/migrations/20261219180000_national_directory_expand.sql')
+const MIGRATIONS_DIR = resolve(ROOT, 'supabase/migrations')
+const MIGRATION_BATCH_SIZE = 500
 const SPARSE_CITY_KEYS = new Set([
   'bakersfield',
   'el-paso',
@@ -228,8 +229,11 @@ async function fetchOverpass(query) {
 async function loadCityDump(city) {
   mkdirSync(CACHE_DIR, { recursive: true })
   const cachePath = resolve(CACHE_DIR, `${city.key}.json`)
-  if (SKIP_FETCH && existsSync(cachePath)) {
-    return JSON.parse(readFileSync(cachePath, 'utf8'))
+  if (SKIP_FETCH) {
+    if (existsSync(cachePath)) {
+      return JSON.parse(readFileSync(cachePath, 'utf8'))
+    }
+    return { elements: [] }
   }
   const refreshSparse = process.argv.includes('--refresh-sparse') && SPARSE_CITY_KEYS.has(city.key)
   if (existsSync(cachePath) && !process.argv.includes('--refresh') && !refreshSparse) {
@@ -258,44 +262,104 @@ function sqlEscape(value) {
   return String(value).replace(/'/g, "''")
 }
 
-function writeMigration(rows, previousIds) {
-  const inserts = rows.filter((row) => !previousIds.has(row[1]))
-  const hourUpdates = rows.filter((row) => row[7])
+function collectMigratedVenueIds() {
+  const insertedIds = new Set()
+  const uuidRe = /'(f5[0-9a-f]{6}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'/gi
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith('.sql')).sort()) {
+    const content = readFileSync(resolve(MIGRATIONS_DIR, file), 'utf8')
+    for (const line of content.split('\n')) {
+      if (/^\s*UPDATE\b/i.test(line)) continue
+      for (const match of line.matchAll(uuidRe)) {
+        insertedIds.add(match[1].toLowerCase())
+      }
+    }
+  }
+  return insertedIds
+}
+
+function nextMigrationTimestamp() {
+  const formatUtc = (date) => [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    String(date.getUTCDate()).padStart(2, '0'),
+    String(date.getUTCHours()).padStart(2, '0'),
+    String(date.getUTCMinutes()).padStart(2, '0'),
+    String(date.getUTCSeconds()).padStart(2, '0'),
+  ].join('')
+
+  const nowTs = formatUtc(new Date())
+  let maxExisting = ''
+  for (const file of readdirSync(MIGRATIONS_DIR)) {
+    const match = file.match(/^(\d{14})_.*\.sql$/)
+    if (match && match[1] > maxExisting) maxExisting = match[1]
+  }
+  if (!maxExisting || nowTs > maxExisting) return nowTs
+
+  const year = Number(maxExisting.slice(0, 4))
+  const month = Number(maxExisting.slice(4, 6)) - 1
+  const day = Number(maxExisting.slice(6, 8))
+  const hour = Number(maxExisting.slice(8, 10))
+  const minute = Number(maxExisting.slice(10, 12))
+  const second = Number(maxExisting.slice(12, 14))
+  return formatUtc(new Date(Date.UTC(year, month, day, hour, minute, second + 1)))
+}
+
+function writeAdditiveMigration(rows, migratedIds, previousHoursIds) {
+  const inserts = rows.filter((row) => !migratedIds.has(String(row[1]).toLowerCase()))
+  const insertedSet = new Set(inserts.map((row) => String(row[1]).toLowerCase()))
+  const hourUpdates = rows.filter(
+    (row) => row[7] && !insertedSet.has(String(row[1]).toLowerCase()) && !previousHoursIds.has(String(row[1]).toLowerCase()),
+  )
+  if (inserts.length === 0 && hourUpdates.length === 0) {
+    console.log('No new national venues or hours to migrate; historical migrations untouched.')
+    return null
+  }
+
   const lines = [
-    '-- Expand the national directory with OpenStreetMap nightlife listings.',
-    '-- Existing IDs stay. Hours are written only when OSM opening_hours parsed cleanly.',
+    '-- Additive national directory expansion from OpenStreetMap nightlife listings.',
+    '-- Existing IDs, live scores, and curated-seed records stay untouched.',
+    '-- Hours are written only when OSM opening_hours parsed cleanly.',
     '-- No live energy, events, or door status is seeded.',
     '',
   ]
-  if (inserts.length > 0) {
-    lines.push('WITH listings(id,name,lat,lng,address,city,state,category) AS (')
+
+  for (let i = 0; i < inserts.length; i += MIGRATION_BATCH_SIZE) {
+    const chunk = inserts.slice(i, i + MIGRATION_BATCH_SIZE)
+    lines.push('WITH listings(id, name, lat, lng, address, city, state, category, hours) AS (')
     lines.push('VALUES')
-    inserts.forEach((row, index) => {
+    chunk.forEach((row, index) => {
       const city = CITIES.find((item) => item.key === row[0])
-      const comma = index === inserts.length - 1 ? '' : ','
+      const hoursSql = row[7] ? `'${sqlEscape(JSON.stringify(row[7]))}'::jsonb` : 'NULL::jsonb'
+      const comma = index === chunk.length - 1 ? '' : ','
       lines.push(
-        `  ('${sqlEscape(row[1])}', '${sqlEscape(row[2])}', ${row[4]}, ${row[5]}, '${sqlEscape(row[3])}', '${sqlEscape(city.city)}', '${city.state}', '${sqlEscape(row[6])}')${comma}`,
+        `  ('${sqlEscape(row[1])}', '${sqlEscape(row[2])}', ${row[4]}, ${row[5]}, '${sqlEscape(row[3])}', '${sqlEscape(city.city)}', '${city.state}', '${sqlEscape(row[6])}', ${hoursSql})${comma}`,
       )
     })
     lines.push(')')
-    lines.push('INSERT INTO public.venues(id,name,location_lat,location_lng,location_address,city,state,category,pulse_score,score_velocity,seeded,inventory_source)')
-    lines.push("SELECT id::uuid,name,lat,lng,address,city,state,category,0,0,true,'osm'")
-    lines.push('FROM listings l WHERE NOT EXISTS (')
-    lines.push(' SELECT 1 FROM public.venues v WHERE v.id=l.id::uuid')
-    lines.push(' OR (lower(v.city)=lower(l.city) AND v.state=l.state AND lower(v.name)=lower(l.name))')
-    lines.push(') ON CONFLICT DO NOTHING;')
+    lines.push('INSERT INTO public.venues(id, name, location_lat, location_lng, location_address, city, state, category, hours, pulse_score, score_velocity, seeded, inventory_source)')
+    lines.push("SELECT id::uuid, name, lat, lng, address, city, state, category, hours, 0, 0, true, 'osm'")
+    lines.push('FROM listings')
+    lines.push('ON CONFLICT (id) DO NOTHING;')
     lines.push('')
   }
+
   for (const row of hourUpdates) {
     lines.push(
       `UPDATE public.venues SET hours = '${sqlEscape(JSON.stringify(row[7]))}'::jsonb WHERE id = '${sqlEscape(row[1])}' AND (hours IS NULL OR hours = '{}'::jsonb);`,
     )
   }
-  writeFileSync(MIGRATION_PATH, lines.join('\n') + '\n')
+
+  const timestamp = nextMigrationTimestamp()
+  const migrationPath = resolve(MIGRATIONS_DIR, `${timestamp}_national_directory_expand.sql`)
+  writeFileSync(migrationPath, lines.join('\n') + '\n')
+  console.log(`Wrote additive migration ${migrationPath} (${inserts.length} inserts, ${hourUpdates.length} hour updates)`)
+  return migrationPath
 }
 
 const previous = existingDirectory()
 const previousIds = new Set(previous.map((row) => row[1]))
+const previousHoursIds = new Set(previous.filter((row) => row[7]).map((row) => String(row[1]).toLowerCase()))
+const migratedIds = collectMigratedVenueIds()
 const previousByCity = new Map()
 for (const row of previous) {
   const list = previousByCity.get(row[0]) ?? []
@@ -385,6 +449,6 @@ for (const city of CITIES) {
   const rows = next.filter((row) => row[0] === city.key)
   writeFileSync(resolve(CITY_DIRECTORY_DIR, `${city.key}.json`), JSON.stringify(rows) + '\n')
 }
-writeMigration(next, previousIds)
+writeAdditiveMigration(next, migratedIds, previousHoursIds)
 console.log(`Wrote ${next.length} directory rows`)
 console.table(summary)
