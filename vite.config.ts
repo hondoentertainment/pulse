@@ -89,19 +89,6 @@ export default defineConfig(() => {
           ],
           runtimeCaching: [
             {
-              urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/pulses.*/i,
-              handler: 'NetworkOnly',
-              method: 'POST',
-              options: {
-                backgroundSync: {
-                  name: 'pulse-sync-queue',
-                  options: {
-                    maxRetentionTime: 24 * 60, // Retry for max 24 Hours
-                  },
-                },
-              },
-            },
-            {
               urlPattern: /^https:\/\/.*\.supabase\.co\/storage\/v1\/object\/public\/.*/i,
               handler: 'StaleWhileRevalidate',
               options: {
