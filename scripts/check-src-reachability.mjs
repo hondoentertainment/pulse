@@ -65,10 +65,7 @@ export const PARKED_ALLOWLIST = new Map([
   ['src/components/video/VideoCaptureSheet.tsx', 'api/video/'],
   ['src/components/video/VideoFeed.tsx', 'api/video/'],
   ['src/hooks/use-video-feed.ts', 'api/video/'],
-  ['src/lib/data/video-pulses.ts', 'api/video/'],
-  ['src/lib/video-client.ts', 'api/video/'],
   ['src/lib/video-feature-flag.ts', 'api/video/'],
-  ['src/lib/video-offline-queue.ts', 'api/video/'],
 ])
 
 function toPosix(value) {

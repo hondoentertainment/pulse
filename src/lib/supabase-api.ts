@@ -239,6 +239,10 @@ export async function uploadPulseToSupabase(pulse: Pulse): Promise<boolean> {
   })
   
   if (error) {
+    // Idempotent retry: client-generated UUID was already inserted on a prior attempt.
+    if (error.code === '23505') {
+      return true
+    }
     console.error('Error uploading pulse:', error)
     return false
   }
