@@ -3,7 +3,6 @@ import { ENERGY_CONFIG } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Lightning, MapPin, Users, Fire, Compass, ArrowRight, Check } from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import { applyReferralCode } from '@/lib/creators-client'
 import { ALL_SEATTLE_TIP, COLD_START_HEADLINE, COLD_START_SUBLINE } from '@/lib/cold-start'
@@ -105,15 +104,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       )}
 
       <div className="flex-1 flex items-center justify-center p-6">
-        <AnimatePresence mode="wait">
-          {step === 'welcome' && (
-            <motion.div
-              key="welcome"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, x: -100 }}
-              className="text-center space-y-8 max-w-sm"
-            >
+        {step === 'welcome' && (
+          <div
+            key="welcome"
+            className="text-center space-y-8 max-w-sm"
+          >
               <div className="space-y-2">
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary">
                   <Lightning size={40} weight="fill" className="text-primary-foreground" />
@@ -145,17 +140,14 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <ArrowRight size={18} className="ml-2" />
               </Button>
               <Button variant="ghost" className="h-12 w-full" onClick={handleComplete}>Explore as a guest</Button>
-            </motion.div>
-          )}
+          </div>
+        )}
 
-          {step === 'categories' && (
-            <motion.div
-              key="categories"
-              initial={{ opacity: 0, x: 100 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -100 }}
-              className="space-y-6 max-w-sm w-full"
-            >
+        {step === 'categories' && (
+          <div
+            key="categories"
+            className="space-y-6 max-w-sm w-full"
+          >
               <div className="text-center space-y-2">
                 <Compass size={32} weight="fill" className="text-primary mx-auto" />
                 <h2 className="text-2xl font-bold">What's your scene?</h2>
@@ -168,11 +160,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 {VENUE_CATEGORIES.map(cat => {
                   const isSelected = selectedCategories.includes(cat.id)
                   return (
-                    <motion.button
+                    <button
+                      type="button"
                       key={cat.id}
-                      whileTap={{ scale: 0.95 }}
                       onClick={() => toggleCategory(cat.id)}
-                      className={`p-4 rounded-xl border text-left transition-all ${
+                      className={`relative p-4 rounded-xl border text-left transition-all active:scale-95 ${
                         isSelected
                           ? 'border-primary bg-primary/10'
                           : 'border-border bg-card hover:border-primary/30'
@@ -183,7 +175,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       {isSelected && (
                         <Check size={16} className="text-primary absolute top-2 right-2" />
                       )}
-                    </motion.button>
+                    </button>
                   )
                 })}
               </div>
@@ -197,17 +189,14 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 Continue
                 <ArrowRight size={18} className="ml-2" />
               </Button>
-            </motion.div>
-          )}
+          </div>
+        )}
 
-          {step === 'times' && (
-            <motion.div
-              key="times"
-              initial={{ opacity: 0, x: 100 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -100 }}
-              className="space-y-6 max-w-sm w-full"
-            >
+        {step === 'times' && (
+          <div
+            key="times"
+            className="space-y-6 max-w-sm w-full"
+          >
               <div className="text-center space-y-2">
                 <Fire size={32} weight="fill" className="text-accent mx-auto" />
                 <h2 className="text-2xl font-bold">When do you go out?</h2>
@@ -220,11 +209,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 {TIME_PREFERENCES.map(time => {
                   const isSelected = selectedTimes.includes(time.id)
                   return (
-                    <motion.button
+                    <button
+                      type="button"
                       key={time.id}
-                      whileTap={{ scale: 0.97 }}
                       onClick={() => toggleTime(time.id)}
-                      className={`w-full p-4 rounded-xl border flex items-center gap-4 transition-all ${
+                      className={`w-full p-4 rounded-xl border flex items-center gap-4 transition-all active:scale-[0.97] ${
                         isSelected
                           ? 'border-primary bg-primary/10'
                           : 'border-border bg-card hover:border-primary/30'
@@ -236,7 +225,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                         <p className="text-xs text-muted-foreground">{time.time}</p>
                       </div>
                       {isSelected && <Check size={18} className="text-primary" />}
-                    </motion.button>
+                    </button>
                   )
                 })}
               </div>
@@ -245,17 +234,14 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 {selectedTimes.length > 0 ? 'Continue' : 'Skip'}
                 <ArrowRight size={18} className="ml-2" />
               </Button>
-            </motion.div>
-          )}
+          </div>
+        )}
 
-          {step === 'permissions' && (
-            <motion.div
-              key="permissions"
-              initial={{ opacity: 0, x: 100 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -100 }}
-              className="space-y-6 max-w-sm w-full"
-            >
+        {step === 'permissions' && (
+          <div
+            key="permissions"
+            className="space-y-6 max-w-sm w-full"
+          >
               <div className="text-center space-y-2">
                 <MapPin size={32} weight="fill" className="text-primary mx-auto" />
                 <h2 className="text-2xl font-bold">Enable permissions</h2>
@@ -306,17 +292,14 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 Continue
                 <ArrowRight size={18} className="ml-2" />
               </Button>
-            </motion.div>
-          )}
+          </div>
+        )}
 
-          {step === 'referral' && (
-            <motion.div
-              key="referral"
-              initial={{ opacity: 0, x: 100 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -100 }}
-              className="space-y-6 max-w-sm w-full"
-            >
+        {step === 'referral' && (
+          <div
+            key="referral"
+            className="space-y-6 max-w-sm w-full"
+          >
               <div className="text-center space-y-2">
                 <Fire size={32} weight="fill" className="text-primary mx-auto" />
                 <h2 className="text-2xl font-bold">Got a referral code?</h2>
@@ -369,25 +352,19 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   {referralSubmitting ? 'Applying...' : 'Apply'}
                 </Button>
               </div>
-            </motion.div>
-          )}
+          </div>
+        )}
 
-          {step === 'ready' && (
-            <motion.div
-              key="ready"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              className="text-center space-y-6 max-w-sm"
+        {step === 'ready' && (
+          <div
+            key="ready"
+            className="text-center space-y-6 max-w-sm"
+          >
+            <div
+              className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-primary"
             >
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', delay: 0.2, stiffness: 200 }}
-                className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-primary"
-              >
-                <Check size={48} weight="bold" className="text-primary-foreground" />
-              </motion.div>
+              <Check size={48} weight="bold" className="text-primary-foreground" />
+            </div>
 
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold tracking-tight">{COLD_START_HEADLINE}</h2>
@@ -410,9 +387,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               <Button size="lg" className="h-12 w-full rounded-full text-[15px] font-bold" onClick={handleComplete}>
                 Start Exploring
               </Button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          </div>
+        )}
       </div>
     </main>
   )

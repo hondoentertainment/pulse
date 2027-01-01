@@ -31,11 +31,6 @@ export default defineConfig(({ command }) => {
             const normalizedId = id.replace(/\\/g, '/')
             if (!normalizedId.includes('/node_modules/')) return
 
-            // Phosphor first: `@phosphor-icons/react/dist/...` contains `/react/`
-            // and used to leak ~300 KB into react-vendor.
-            if (normalizedId.includes('/@phosphor-icons/')) {
-              return 'phosphor'
-            }
             // Sentry must stay on its own async chunk so it is not pulled onto
             // first paint with the statically imported `@vercel/analytics` module.
             if (normalizedId.includes('/@sentry/')) {
@@ -46,9 +41,6 @@ export default defineConfig(({ command }) => {
             }
             if (normalizedId.includes('/framer-motion/')) {
               return 'motion-vendor'
-            }
-            if (normalizedId.includes('/@radix-ui/')) {
-              return 'radix-vendor'
             }
             if (normalizedId.includes('/@tanstack/')) {
               return 'query-vendor'
