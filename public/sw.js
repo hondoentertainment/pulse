@@ -68,22 +68,8 @@ self.addEventListener('fetch', function (event) {
   )
 })
 
-// Background sync for offline pulse queue
-self.addEventListener('sync', function (event) {
-  if (event.tag === 'sync-pulses') {
-    event.waitUntil(syncOfflinePulses())
-  }
-})
-
-function syncOfflinePulses() {
-  // In a real implementation, this would read from IndexedDB
-  // and push pending pulses to the API
-  return self.clients.matchAll().then(function (clients) {
-    clients.forEach(function (client) {
-      client.postMessage({ type: 'SYNC_COMPLETE', tag: 'sync-pulses' })
-    })
-  })
-}
+// Offline pulse and video queue replay is owned by client connectivity listeners
+// (src/lib/offline-queue.ts, src/lib/video-offline-queue.ts, src/lib/offline-sync.ts).
 
 // Legacy SW. Production uses VitePWA generateSW + public/push-sw.js.
 // Keep kind/tag/renotify aligned with src/lib/glance-push.ts.
