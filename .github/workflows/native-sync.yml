@@ -36,16 +36,26 @@ jobs:
       # are out of scope for this workflow. It only verifies that `cap sync`
       # succeeds and publishes the synced output as an artifact for review.
       - name: Capacitor sync
-        run: bunx cap sync
-        continue-on-error: true
-        # If native projects have not yet been committed, `cap sync` is a no-op
-        # but must not fail the workflow.
+        run: |
+          set -euo pipefail
+          if [ -f android/app/build.gradle ]; then
+            bunx cap sync android
+          else
+            echo "Skipping Android sync: android/app/build.gradle not found (template scaffold only)."
+          fi
+
+          if [ -d ios/App/App.xcodeproj ]; then
+            bunx cap sync ios
+          else
+            echo "Skipping iOS sync: ios/App/App.xcodeproj not found (template scaffold only)."
+          fi
 
       - name: Collect sync output
         run: |
+          set -euo pipefail
           mkdir -p native-sync-artifact
-          cp -r dist native-sync-artifact/dist || true
-          cp capacitor.config.ts native-sync-artifact/ || true
+          cp -r dist native-sync-artifact/dist
+          cp capacitor.config.ts native-sync-artifact/
           if [ -d ios ]; then cp -r ios native-sync-artifact/ios; fi
           if [ -d android ]; then cp -r android native-sync-artifact/android; fi
 
