@@ -19,6 +19,7 @@
         "audit": "npm audit --audit-level=high",
         "check:bun-lock": "node scripts/check-bun-lock.mjs",
         "check:api-node-esm": "node scripts/check-api-node-esm.mjs",
+        "check:no-in-memory-api-stores": "node scripts/check-no-in-memory-api-stores.mjs",
         "bundle-size": "node scripts/check-bundle-size.mjs",
         "seattle-osm:fetch": "node scripts/fetch-seattle-osm-venues.mjs",
         "seattle-osm:build": "node scripts/build-seattle-osm-catalog.mjs",

@@ -13,23 +13,30 @@ import {
   ok,
   parseQueryFloat,
   parseQueryInt,
+  serverError,
   type RequestLike,
   type ResponseLike,
   setCors,
 } from '../_lib/http.js'
 import { listActiveVideoPulses } from '../_lib/store.js'
+import { getConfiguredSupabaseConfig } from '../_lib/supabase-server.js'
 import { rankCandidates } from '../_lib/video-feed-scoring.js'
 
 const MAX_LIMIT = 20
 const DEFAULT_LIMIT = 10
 const CACHE_SECONDS = 30
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
   if (handlePreflight(req, res)) return
   setCors(res)
 
   if (req.method !== 'GET') {
     methodNotAllowed(res)
+    return
+  }
+
+  if (!getConfiguredSupabaseConfig()) {
+    res.status(503).json({ error: 'Video feed storage is not configured' })
     return
   }
 
@@ -48,7 +55,14 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     return
   }
 
-  const all = listActiveVideoPulses()
+  let all
+  try {
+    all = await listActiveVideoPulses()
+  } catch (err) {
+    serverError(res, err)
+    return
+  }
+
   const ranked = rankCandidates(all, { viewerLat: lat, viewerLng: lng })
 
   // Cursor is the id of the last item the client saw. We skip past it.

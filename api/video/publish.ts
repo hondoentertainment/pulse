@@ -23,7 +23,8 @@ import {
 import { checkContent } from '../_lib/moderation.js'
 import { extractBearer } from '../_lib/auth.js'
 import { assertWriteRateLimit } from '../_lib/rate-limit.js'
-import { countVideoPulsesForUserSince, insertVideoPulse, type VideoPulseRow } from '../_lib/store.js'
+import { countVideoPulsesForUserSince, insertVideoPulse } from '../_lib/store.js'
+import { getConfiguredSupabaseConfig } from '../_lib/supabase-server.js'
 
 const MAX_BYTES = 50 * 1024 * 1024
 const MAX_DURATION_MS = 3 * 60 * 1000 // 3 min hard cap
@@ -124,8 +125,10 @@ function validate(body: PublishBody): ValidPublishBody | { error: string } {
   }
 }
 
-function publicUrlFor(bucket: string, key: string): string {
-  return `https://placeholder.supabase.co/storage/v1/object/public/${bucket}/${key}`
+function publicUrlFor(supabaseUrl: string, bucket: string, key: string): string {
+  const base = supabaseUrl.replace(/\/+$/, '')
+  const cleanKey = key.replace(/^\/+/, '')
+  return `${base}/storage/v1/object/public/${bucket}/${cleanKey}`
 }
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
@@ -138,8 +141,15 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   }
 
   const userId = getAuthUserId(req)
-  if (!userId) {
+  const token = extractBearer(req)
+  if (!userId || !token) {
     unauthorized(res)
+    return
+  }
+
+  const supabaseConfig = getConfiguredSupabaseConfig()
+  if (!supabaseConfig) {
+    res.status(503).json({ error: 'Video storage is not configured' })
     return
   }
 
@@ -165,46 +175,55 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   // Rate limit: 3 video pulses/hour/user. We check both the token bucket (so
   // callers get an accurate Retry-After) AND a hard count (for defense in
   // depth — the bucket can be generous after long inactivity).
-  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_publish', 3, 3_600_000)
+  const rl = await assertWriteRateLimit(token, 'video_publish', 3, 3_600_000)
   if (!rl.allowed) {
     tooManyRequests(res, rl.retryAfterSeconds)
     return
   }
+
   const sinceIso = new Date(Date.now() - 60 * 60 * 1000).toISOString()
-  if (countVideoPulsesForUserSince(userId, sinceIso) >= 3) {
+  let recentCount: number
+  try {
+    recentCount = await countVideoPulsesForUserSince(userId, sinceIso, token)
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to check rate limit' })
+    return
+  }
+  if (recentCount >= 3) {
     tooManyRequests(res, 60 * 10)
     return
   }
 
-  const nowIso = new Date().toISOString()
   const expiresAt = new Date(Date.now() + PULSE_TTL_MINUTES * 60 * 1000).toISOString()
 
-  const row: VideoPulseRow = {
-    id: `vp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    userId,
-    venueId: validated.venueId,
-    createdAt: nowIso,
-    expiresAt,
-    caption: validated.caption || null,
-    hashtags: validated.hashtags,
-    videoUrl: publicUrlFor('pulse-videos', validated.videoStorageKey),
-    videoDurationMs: validated.durationMs,
-    videoWidth: validated.width,
-    videoHeight: validated.height,
-    videoThumbnailUrl: validated.thumbnailStorageKey
-      ? publicUrlFor('pulse-videos', validated.thumbnailStorageKey)
-      : null,
-    videoMimeType: validated.mime,
-    videoBytes: validated.bytes,
-    venueLat: validated.venueLat,
-    venueLng: validated.venueLng,
-    pulseScore: 50, // seeded; batch job recomputes based on engagement
-    reactionCount: 0,
+  try {
+    const row = await insertVideoPulse(
+      {
+        userId,
+        venueId: validated.venueId,
+        energyRating: 'buzzing',
+        expiresAt,
+        caption: validated.caption || null,
+        hashtags: validated.hashtags,
+        videoUrl: publicUrlFor(supabaseConfig.url, 'pulse-videos', validated.videoStorageKey),
+        videoDurationMs: validated.durationMs,
+        videoWidth: validated.width,
+        videoHeight: validated.height,
+        videoThumbnailUrl: validated.thumbnailStorageKey
+          ? publicUrlFor(supabaseConfig.url, 'pulse-videos', validated.thumbnailStorageKey)
+          : null,
+        videoMimeType: validated.mime,
+        videoBytes: validated.bytes,
+        venueLat: validated.venueLat,
+        venueLng: validated.venueLng,
+      },
+      token,
+    )
+    created(res, {
+      pulse: row,
+      moderation: { severity: moderation.severity, findings: moderation.reasons },
+    })
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to publish video pulse' })
   }
-
-  insertVideoPulse(row)
-  created(res, {
-    pulse: row,
-    moderation: { severity: moderation.severity, findings: moderation.reasons },
-  })
 }

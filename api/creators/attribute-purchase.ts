@@ -32,13 +32,23 @@ import {
   setCors,
   jsonError,
 } from './_shared.js'
-import { getStore } from './_store.js'
+import {
+  getCreatorProfile,
+  getReferralCode,
+  listPendingAttributionsForUser,
+  updateCreatorProfile,
+  updateReferralAttribution,
+} from './_store.js'
 import {
   DEFAULT_COMMISSION_RATE,
   computeCommissionCents,
   isSelfReferral,
   isWithinAttributionWindow,
 } from '../_lib/referral-attribution.js'
+import {
+  createAdminClient,
+  getConfiguredSupabaseConfig,
+} from '../_lib/supabase-server.js'
 
 type AttributeBody = {
   buyer_user_id?: string
@@ -55,7 +65,7 @@ function hasServiceRoleKey(req: RequestLike): boolean {
   return header === expected
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
@@ -67,57 +77,70 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     return jsonError(res, 400, 'buyer_user_id, ticket_id, price_cents required')
   }
 
-  const store = getStore()
+  const adminClient = createAdminClient()
+  if (!getConfiguredSupabaseConfig() || !adminClient) {
+    return jsonError(res, 503, 'Creator database is not configured')
+  }
+
   const rate =
     typeof body.commission_rate === 'number' && body.commission_rate > 0
       ? body.commission_rate
       : DEFAULT_COMMISSION_RATE
 
-  // Find eligible pending attributions, most-recent wins.
-  const pendings = Array.from(store.attributions.values())
-    .filter(
-      (a) =>
-        a.referred_user_id === body.buyer_user_id &&
-        a.status === 'pending' &&
-        isWithinAttributionWindow(a.created_at)
+  try {
+    // Find eligible pending attributions, most-recent wins.
+    const allPendings = await listPendingAttributionsForUser(adminClient, body.buyer_user_id)
+    const pendings = allPendings
+      .filter((a) => isWithinAttributionWindow(a.created_at))
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )
+
+    for (const attribution of pendings) {
+      const codeRow = await getReferralCode(adminClient, attribution.code)
+      if (!codeRow) continue
+
+      // venue-scope guard
+      if (codeRow.venue_id && body.venue_id && codeRow.venue_id !== body.venue_id) {
+        continue
+      }
+      // defense-in-depth self-referral
+      if (isSelfReferral(codeRow.creator_user_id, body.buyer_user_id)) {
+        await updateReferralAttribution(adminClient, attribution.id, {
+          status: 'voided',
+          resolved_at: new Date().toISOString(),
+        })
+        continue
+      }
+
+      const commissionCents = computeCommissionCents(body.price_cents, rate)
+      const nowIso = new Date().toISOString()
+      const updated = await updateReferralAttribution(adminClient, attribution.id, {
+        attributed_ticket_id: body.ticket_id,
+        commission_cents: commissionCents,
+        status: 'held',
+        resolved_at: nowIso,
+      })
+
+      // best-effort earnings cache bump
+      const profile = await getCreatorProfile(adminClient, codeRow.creator_user_id)
+      if (profile) {
+        await updateCreatorProfile(adminClient, profile.user_id, {
+          total_earnings_cents: Number(profile.total_earnings_cents ?? 0) + commissionCents,
+          updated_at: nowIso,
+        })
+      }
+
+      return res.status(200).json({ data: updated })
+    }
+
+    return res.status(200).json({ data: null, reason: 'no-pending-attribution' })
+  } catch (err) {
+    return jsonError(
+      res,
+      500,
+      err instanceof Error ? err.message : 'Failed to attribute purchase',
     )
-    .sort(
-      (a, b) =>
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    )
-
-  for (const attribution of pendings) {
-    const codeRow = store.codes.get(attribution.code)
-    if (!codeRow) continue
-
-    // venue-scope guard
-    if (codeRow.venue_id && body.venue_id && codeRow.venue_id !== body.venue_id) {
-      continue
-    }
-    // defense-in-depth self-referral
-    if (isSelfReferral(codeRow.creator_user_id, body.buyer_user_id!)) {
-      attribution.status = 'voided'
-      attribution.resolved_at = new Date().toISOString()
-      store.attributions.set(attribution.id, attribution)
-      continue
-    }
-
-    attribution.attributed_ticket_id = body.ticket_id!
-    attribution.commission_cents = computeCommissionCents(body.price_cents!, rate)
-    attribution.status = 'held'
-    attribution.resolved_at = new Date().toISOString()
-    store.attributions.set(attribution.id, attribution)
-
-    // best-effort earnings cache bump
-    const profile = store.profiles.get(codeRow.creator_user_id)
-    if (profile) {
-      profile.total_earnings_cents += attribution.commission_cents
-      profile.updated_at = new Date().toISOString()
-      store.profiles.set(profile.user_id, profile)
-    }
-
-    return res.status(200).json({ data: attribution })
   }
-
-  return res.status(200).json({ data: null, reason: 'no-pending-attribution' })
 }

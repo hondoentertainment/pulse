@@ -26,6 +26,7 @@ import {
 } from '../_lib/http.js'
 import { extractBearer } from '../_lib/auth.js'
 import { assertWriteRateLimit } from '../_lib/rate-limit.js'
+import { createUserClient, getConfiguredSupabaseConfig } from '../_lib/supabase-server.js'
 
 const ALLOWED_MIME = ['video/mp4', 'video/webm', 'video/quicktime'] as const
 const MAX_BYTES = 50 * 1024 * 1024 // 50 MB
@@ -68,12 +69,18 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   }
 
   const userId = getAuthUserId(req)
-  if (!userId) {
+  const token = extractBearer(req)
+  if (!userId || !token) {
     unauthorized(res)
     return
   }
 
-  const limit = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_upload', 10, 3_600_000)
+  if (!getConfiguredSupabaseConfig()) {
+    res.status(503).json({ error: 'Video storage is not configured' })
+    return
+  }
+
+  const limit = await assertWriteRateLimit(token, 'video_upload', 10, 3_600_000)
   if (!limit.allowed) {
     tooManyRequests(res, limit.retryAfterSeconds)
     return
@@ -90,15 +97,23 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const cleanName = sanitizeFilename(body.filename)
   const objectKey = `${userId}/${Date.now()}-${cleanName}`
 
-  // Synthetic signed URL shape; Supabase returns { signedUrl, path, token }.
-  const signedUrl =
-    `https://placeholder.supabase.co/storage/v1/object/upload/sign/pulse-videos/${objectKey}` +
-    `?token=${encodeURIComponent('dev-token')}`
+  const client = createUserClient(token)
+  const { data, error } = await client.storage
+    .from('pulse-videos')
+    .createSignedUploadUrl(objectKey)
+
+  if (error || !data?.signedUrl) {
+    res.status(500).json({
+      error: error?.message ?? 'Failed to create signed upload URL',
+    })
+    return
+  }
 
   created(res, {
     bucket: 'pulse-videos',
-    path: objectKey,
-    signedUrl,
+    path: data.path ?? objectKey,
+    signedUrl: data.signedUrl,
+    token: data.token ?? null,
     mime: body.mime,
     maxBytes: MAX_BYTES,
     expiresAt: new Date(Date.now() + SIGNED_URL_TTL_SECONDS * 1000).toISOString(),

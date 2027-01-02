@@ -18,12 +18,21 @@ import {
   rateLimit,
   jsonError,
 } from './_shared.js'
-import { getStore, ReferralAttributionRow } from './_store.js'
+import {
+  findPendingAttribution,
+  getReferralCode,
+  incrementReferralCodeUses,
+  insertReferralAttribution,
+} from './_store.js'
 import { isSelfReferral } from '../_lib/referral-attribution.js'
+import {
+  createAdminClient,
+  getConfiguredSupabaseConfig,
+} from '../_lib/supabase-server.js'
 
 type ApplyBody = { code?: string }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
@@ -41,48 +50,45 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     return jsonError(res, 400, 'invalid code format')
   }
 
-  const store = getStore()
-  const codeRow = store.codes.get(code)
-  if (!codeRow || !codeRow.is_active) {
-    return jsonError(res, 404, 'code not found or inactive')
+  const adminClient = createAdminClient()
+  if (!getConfiguredSupabaseConfig() || !adminClient) {
+    return jsonError(res, 503, 'Creator database is not configured')
   }
 
-  const now = new Date()
-  if (codeRow.valid_to && new Date(codeRow.valid_to) < now) {
-    return jsonError(res, 410, 'code expired')
-  }
-  if (codeRow.max_uses && codeRow.uses_count >= codeRow.max_uses) {
-    return jsonError(res, 410, 'code fully redeemed')
-  }
+  try {
+    const codeRow = await getReferralCode(adminClient, code)
+    if (!codeRow || !codeRow.is_active) {
+      return jsonError(res, 404, 'code not found or inactive')
+    }
 
-  if (isSelfReferral(codeRow.creator_user_id, authed.userId)) {
-    return jsonError(res, 400, 'cannot apply your own code')
+    const now = new Date()
+    if (codeRow.valid_to && new Date(codeRow.valid_to) < now) {
+      return jsonError(res, 410, 'code expired')
+    }
+    if (codeRow.max_uses && codeRow.uses_count >= codeRow.max_uses) {
+      return jsonError(res, 410, 'code fully redeemed')
+    }
+
+    if (isSelfReferral(codeRow.creator_user_id, authed.userId)) {
+      return jsonError(res, 400, 'cannot apply your own code')
+    }
+
+    // Idempotency: if the user already has a pending row for this code, return it.
+    const existing = await findPendingAttribution(adminClient, authed.userId, code)
+    if (existing) return res.status(200).json({ data: existing })
+
+    const row = await insertReferralAttribution(adminClient, {
+      code,
+      referred_user_id: authed.userId,
+    })
+    await incrementReferralCodeUses(adminClient, code, codeRow.uses_count + 1)
+
+    res.status(201).json({ data: row })
+  } catch (err) {
+    jsonError(
+      res,
+      500,
+      err instanceof Error ? err.message : 'Failed to apply referral code',
+    )
   }
-
-  // Idempotency: if the user already has a pending row for this code, return it.
-  const existing = Array.from(store.attributions.values()).find(
-    (a) =>
-      a.referred_user_id === authed.userId &&
-      a.code === code &&
-      a.status === 'pending'
-  )
-  if (existing) return res.status(200).json({ data: existing })
-
-  const id = `attr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-  const row: ReferralAttributionRow = {
-    id,
-    code,
-    referred_user_id: authed.userId,
-    attributed_ticket_id: null,
-    attributed_reservation_id: null,
-    commission_cents: 0,
-    status: 'pending',
-    created_at: now.toISOString(),
-    resolved_at: null,
-  }
-  store.attributions.set(id, row)
-  codeRow.uses_count += 1
-  store.codes.set(code, codeRow)
-
-  res.status(201).json({ data: row })
 }

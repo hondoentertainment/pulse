@@ -27,7 +27,6 @@ import { unreadYouBadgeCount } from '@/lib/in-app-notify'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import { initializeSeededHashtags, applyHashtagDecay } from '@/lib/seeded-hashtags'
 import { calculateScoreVelocity, TRENDING_THRESHOLDS } from '@/lib/venue-trending'
-import { fetchEventsFromApi } from '@/lib/server-api'
 import { listCatalogEvents } from '@/lib/data/events'
 import { catalogEventsToVenueEvents } from '@/lib/events-tonight'
 import { fetchPulsesFromSupabase } from '@/lib/supabase-api'
@@ -375,12 +374,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const { data: serverEvents } = useQuery({
     queryKey: ['events'],
     queryFn: async () => {
-      if (hasSupabaseConfig) {
-        const rows = await listCatalogEvents()
-        return catalogEventsToVenueEvents(rows)
-      }
-      return fetchEventsFromApi()
+      const rows = await listCatalogEvents()
+      return catalogEventsToVenueEvents(rows)
     },
+    enabled: hasSupabaseConfig,
     staleTime: 30_000,
     refetchInterval: 60_000,
   })

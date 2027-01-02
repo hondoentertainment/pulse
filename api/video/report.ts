@@ -12,6 +12,7 @@ import {
   getAuthUserId,
   handlePreflight,
   methodNotAllowed,
+  serverError,
   setCors,
   tooManyRequests,
   unauthorized,
@@ -21,6 +22,7 @@ import {
 import { extractBearer } from '../_lib/auth.js'
 import { assertWriteRateLimit } from '../_lib/rate-limit.js'
 import { insertVideoReport, type VideoReportRow } from '../_lib/store.js'
+import { getConfiguredSupabaseConfig } from '../_lib/supabase-server.js'
 
 const VALID_REASONS: VideoReportRow['reason'][] = [
   'copyrighted_audio',
@@ -48,8 +50,14 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   }
 
   const userId = getAuthUserId(req)
-  if (!userId) {
+  const token = extractBearer(req)
+  if (!userId || !token) {
     unauthorized(res)
+    return
+  }
+
+  if (!getConfiguredSupabaseConfig()) {
+    res.status(503).json({ error: 'Moderation storage is not configured' })
     return
   }
 
@@ -69,22 +77,24 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const note =
     typeof body.note === 'string' && body.note.length > 0 ? body.note.slice(0, 500) : null
 
-  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_report', 3, 3_600_000)
+  const rl = await assertWriteRateLimit(token, 'video_report', 3, 3_600_000)
   if (!rl.allowed) {
     tooManyRequests(res, rl.retryAfterSeconds)
     return
   }
 
-  const row: VideoReportRow = {
-    id: `vr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    pulseId: body.pulseId,
-    reporterUserId: userId,
-    reason: body.reason as VideoReportRow['reason'],
-    note,
-    createdAt: new Date().toISOString(),
-    resolvedAt: null,
-    actionTaken: null,
+  try {
+    const row = await insertVideoReport(
+      {
+        pulseId: body.pulseId,
+        reporterUserId: userId,
+        reason: body.reason as VideoReportRow['reason'],
+        note,
+      },
+      token,
+    )
+    created(res, { report: row })
+  } catch (err) {
+    serverError(res, err)
   }
-  insertVideoReport(row)
-  created(res, { report: row })
 }
