@@ -104,7 +104,7 @@ export function VenueRoute() {
   const serverPulseList: Pulse[] | null = useMemo(() => {
     if (!USE_SUPABASE_BACKEND || !venuePulseQuery.isSuccess) return null
     return venuePulseQuery.data?.pages.flatMap(p => p.items) ?? []
-  }, [USE_SUPABASE_BACKEND, venuePulseQuery.data?.pages, venuePulseQuery.isSuccess])
+  }, [venuePulseQuery.data?.pages, venuePulseQuery.isSuccess])
 
   useEffect(() => {
     if (!USE_SUPABASE_BACKEND || !venueId) {

@@ -6,9 +6,9 @@
     "scripts": {
         "dev": "vite",
         "kill": "fuser -k 5000/tcp",
-        "build": "tsc -b --noCheck && vite build",
-        "typecheck": "tsc -b --noCheck",
-        "lint": "eslint . --max-warnings=185",
+        "build": "tsc -b && vite build",
+        "typecheck": "tsc -b",
+        "lint": "eslint . --max-warnings=169",
         "test": "vitest run",
         "test:coverage": "vitest run --coverage",
         "test:watch": "vitest",
