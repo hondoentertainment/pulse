@@ -145,22 +145,6 @@ export function VideoCaptureSheet({
 
   const needsTrim = useMemo(() => durationMs > 30_000, [durationMs])
 
-  const handlePickNative = useCallback(async () => {
-    setError(null)
-    const camera = getPlatformCamera()
-    if (!camera) {
-      // Fall back to `<input>`.
-      fileInputRef.current?.click()
-      return
-    }
-    try {
-      const captured = await camera.captureVideo({ maxDurationSeconds: 60 })
-      await ingestFile(captured)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not record video')
-    }
-  }, [])
-
   const ingestFile = useCallback(async (f: File) => {
     setFile(f)
     setIsCompressing(true)
@@ -186,6 +170,22 @@ export function VideoCaptureSheet({
       setIsCompressing(false)
     }
   }, [])
+
+  const handlePickNative = useCallback(async () => {
+    setError(null)
+    const camera = getPlatformCamera()
+    if (!camera) {
+      // Fall back to `<input>`.
+      fileInputRef.current?.click()
+      return
+    }
+    try {
+      const captured = await camera.captureVideo({ maxDurationSeconds: 60 })
+      await ingestFile(captured)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not record video')
+    }
+  }, [ingestFile])
 
   const handleFileInput = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
