@@ -1,6 +1,6 @@
-'use client'
+'use client';
 
-import { motion, type TargetAndTransition } from 'framer-motion'
+import { motion, type TargetAndTransition } from 'framer-motion';
 import {
   MapPin,
   BellSimple,
@@ -8,10 +8,10 @@ import {
   Lightning,
   MagnifyingGlass,
   WifiSlash,
-} from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import type { ComponentType, ReactNode } from 'react'
+} from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import type { ComponentType, ReactNode } from 'react';
 
 type EmptyStateVariant =
   | 'no-venues'
@@ -20,23 +20,23 @@ type EmptyStateVariant =
   | 'no-favorites'
   | 'no-pulses'
   | 'no-results'
-  | 'offline'
+  | 'offline';
 
 interface AnimatedEmptyStateProps {
-  variant: EmptyStateVariant
-  onAction?: () => void
-  actionLabel?: string
-  className?: string
+  variant: EmptyStateVariant;
+  onAction?: () => void;
+  actionLabel?: string;
+  className?: string;
 }
 
 interface VariantConfig {
-  icon: ComponentType<{ size: number; weight: 'fill' | 'regular' | 'bold'; className?: string }>
-  title: string
-  description: string
-  defaultActionLabel: string
-  gradientFrom: string
-  gradientTo: string
-  iconAnimation: TargetAndTransition
+  icon: ComponentType<{ size: number; weight: 'fill' | 'regular' | 'bold'; className?: string }>;
+  title: string;
+  description: string;
+  defaultActionLabel: string;
+  gradientFrom: string;
+  gradientTo: string;
+  iconAnimation: TargetAndTransition;
 }
 
 const VARIANT_CONFIG: Record<EmptyStateVariant, VariantConfig> = {
@@ -157,7 +157,7 @@ const VARIANT_CONFIG: Record<EmptyStateVariant, VariantConfig> = {
       },
     },
   },
-}
+};
 
 const containerVariants = {
   hidden: { opacity: 0, scale: 0.8 },
@@ -171,7 +171,7 @@ const containerVariants = {
       staggerChildren: 0.1,
     },
   },
-}
+};
 
 const childVariants = {
   hidden: { opacity: 0, y: 10 },
@@ -184,7 +184,7 @@ const childVariants = {
       damping: 24,
     },
   },
-}
+};
 
 export function AnimatedEmptyState({
   variant,
@@ -192,15 +192,12 @@ export function AnimatedEmptyState({
   actionLabel,
   className,
 }: AnimatedEmptyStateProps): ReactNode {
-  const config = VARIANT_CONFIG[variant]
-  const IconComponent = config.icon
+  const config = VARIANT_CONFIG[variant];
+  const IconComponent = config.icon;
 
   return (
     <motion.div
-      className={cn(
-        'flex flex-col items-center justify-center px-8 py-16 text-center',
-        className
-      )}
+      className={cn('flex flex-col items-center justify-center px-8 py-16 text-center', className)}
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -215,11 +212,7 @@ export function AnimatedEmptyState({
           )}
         >
           <motion.div animate={config.iconAnimation}>
-            <IconComponent
-              size={64}
-              weight="fill"
-              className="text-[var(--color-neutral-11)]"
-            />
+            <IconComponent size={64} weight="fill" className="text-[var(--color-neutral-11)]" />
           </motion.div>
         </div>
       </motion.div>
@@ -249,8 +242,8 @@ export function AnimatedEmptyState({
         </motion.div>
       )}
     </motion.div>
-  )
+  );
 }
 
 /** @deprecated Use AnimatedEmptyState instead */
-export const EmptyState = AnimatedEmptyState
+export const EmptyState = AnimatedEmptyState;

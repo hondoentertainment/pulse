@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import type { Pulse, Venue } from '../types'
-import { listFollowedPeoplePulses, mixFollowingFeed } from '../friends-follow'
+import { describe, expect, it } from 'vitest';
+import type { Pulse, Venue } from '../types';
+import { listFollowedPeoplePulses, mixFollowingFeed } from '../friends-follow';
 
 function venue(): Venue {
   return {
@@ -8,7 +8,7 @@ function venue(): Venue {
     name: 'Neumos',
     location: { lat: 47.61, lng: -122.32, address: '' },
     pulseScore: 0,
-  }
+  };
 }
 
 function pulse(overrides: Partial<Pulse> = {}): Pulse {
@@ -23,7 +23,7 @@ function pulse(overrides: Partial<Pulse> = {}): Pulse {
     reactions: { fire: [], eyes: [], skull: [], lightning: [] },
     views: 0,
     ...overrides,
-  }
+  };
 }
 
 describe('friends follow', () => {
@@ -31,16 +31,13 @@ describe('friends follow', () => {
     const friendRows = listFollowedPeoplePulses(
       [pulse(), pulse({ id: 'p2', userId: 'stranger' })],
       [venue()],
-      ['friend'],
-    )
-    expect(friendRows).toHaveLength(1)
-    expect(friendRows[0]?.pulse.userId).toBe('friend')
+      ['friend']
+    );
+    expect(friendRows).toHaveLength(1);
+    expect(friendRows[0]?.pulse.userId).toBe('friend');
 
-    const mixed = mixFollowingFeed(
-      [{ venue: venue(), latestPulse: null }],
-      friendRows,
-    )
-    expect(mixed.some((row) => row.kind === 'friend_pulse')).toBe(true)
-    expect(mixed.some((row) => row.kind === 'venue')).toBe(true)
-  })
-})
+    const mixed = mixFollowingFeed([{ venue: venue(), latestPulse: null }], friendRows);
+    expect(mixed.some(row => row.kind === 'friend_pulse')).toBe(true);
+    expect(mixed.some(row => row.kind === 'venue')).toBe(true);
+  });
+});

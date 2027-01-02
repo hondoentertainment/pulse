@@ -1,18 +1,14 @@
-import { Quotes } from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Card } from '@/components/ui/card'
+import { Quotes } from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Card } from '@/components/ui/card';
 
 interface VenueNarrativeCardProps {
-  narrative: string
-  venueName: string
-  category?: string
+  narrative: string;
+  venueName: string;
+  category?: string;
 }
 
-export function VenueNarrativeCard({
-  narrative,
-  venueName,
-  category,
-}: VenueNarrativeCardProps) {
+export function VenueNarrativeCard({ narrative, venueName, category }: VenueNarrativeCardProps) {
   return (
     <Card className="relative overflow-hidden border-border/40 bg-card/60">
       {/* Gradient background with shimmer */}
@@ -26,11 +22,7 @@ export function VenueNarrativeCard({
 
       <div className="relative p-4 flex flex-col gap-3">
         {/* Quotation mark */}
-        <Quotes
-          size={28}
-          weight="fill"
-          className="text-accent/30"
-        />
+        <Quotes size={28} weight="fill" className="text-accent/30" />
 
         {/* Narrative text with fade transition */}
         <AnimatePresence mode="wait">
@@ -59,5 +51,5 @@ export function VenueNarrativeCard({
         </div>
       </div>
     </Card>
-  )
+  );
 }

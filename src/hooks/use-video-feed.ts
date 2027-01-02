@@ -11,78 +11,84 @@
  *   pruning keeps the DOM + React Query cache from growing unboundedly.
  */
 
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo } from 'react'
-import { listVideoFeed, type VideoFeedPage } from '@/lib/data/video-pulses'
-import type { VideoFeedItem } from '@/lib/video-client'
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo } from 'react';
+import { listVideoFeed, type VideoFeedPage } from '@/lib/data/video-pulses';
+import type { VideoFeedItem } from '@/lib/video-client';
 
-const PAGE_SIZE = 10
-const MAX_PAGES_IN_CACHE = 5
+const PAGE_SIZE = 10;
+const MAX_PAGES_IN_CACHE = 5;
 
 export interface UseVideoFeedOptions {
-  viewer?: { lat: number; lng: number } | null
-  enabled?: boolean
+  viewer?: { lat: number; lng: number } | null;
+  enabled?: boolean;
 }
 
 export interface UseVideoFeedReturn {
-  items: VideoFeedItem[]
-  isLoading: boolean
-  isFetchingNextPage: boolean
-  hasNextPage: boolean
-  error: unknown
-  fetchNextPage: () => void
-  refetch: () => void
+  items: VideoFeedItem[];
+  isLoading: boolean;
+  isFetchingNextPage: boolean;
+  hasNextPage: boolean;
+  error: unknown;
+  fetchNextPage: () => void;
+  refetch: () => void;
 }
 
 export function useVideoFeed(options: UseVideoFeedOptions = {}): UseVideoFeedReturn {
-  const { viewer, enabled = true } = options
-  const queryClient = useQueryClient()
+  const { viewer, enabled = true } = options;
+  const queryClient = useQueryClient();
 
   const queryKey = useMemo(
     () => ['video-feed', viewer?.lat ?? null, viewer?.lng ?? null] as const,
-    [viewer?.lat, viewer?.lng],
-  )
+    [viewer?.lat, viewer?.lng]
+  );
 
-  const query = useInfiniteQuery<VideoFeedPage, Error, InfiniteData<VideoFeedPage>, typeof queryKey, string | null>({
+  const query = useInfiniteQuery<
+    VideoFeedPage,
+    Error,
+    InfiniteData<VideoFeedPage>,
+    typeof queryKey,
+    string | null
+  >({
     queryKey,
     initialPageParam: null,
     enabled,
     queryFn: async ({ pageParam }) => {
-      const result = await listVideoFeed(pageParam ?? null, PAGE_SIZE, viewer ?? null)
-      if (!result.ok) throw new Error(result.error)
-      return result.data
+      const result = await listVideoFeed(pageParam ?? null, PAGE_SIZE, viewer ?? null);
+      if (!result.ok) throw new Error(result.error);
+      return result.data;
     },
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    getNextPageParam: lastPage => lastPage.nextCursor ?? undefined,
     staleTime: 30_000,
     gcTime: 5 * 60_000,
-  })
+  });
 
   // Memory pruning: drop oldest pages once we exceed MAX_PAGES_IN_CACHE.
   useEffect(() => {
-    if (!query.data) return
-    if (query.data.pages.length <= MAX_PAGES_IN_CACHE) return
+    if (!query.data) return;
+    if (query.data.pages.length <= MAX_PAGES_IN_CACHE) return;
 
-    queryClient.setQueryData<InfiniteData<VideoFeedPage>>(queryKey, (prev) => {
-      if (!prev) return prev
-      const overflow = prev.pages.length - MAX_PAGES_IN_CACHE
-      if (overflow <= 0) return prev
+    queryClient.setQueryData<InfiniteData<VideoFeedPage>>(queryKey, prev => {
+      if (!prev) return prev;
+      const overflow = prev.pages.length - MAX_PAGES_IN_CACHE;
+      if (overflow <= 0) return prev;
       return {
         pages: prev.pages.slice(overflow),
         pageParams: prev.pageParams.slice(overflow),
-      }
-    })
-  }, [query.data, queryKey, queryClient])
+      };
+    });
+  }, [query.data, queryKey, queryClient]);
 
   const items = useMemo<VideoFeedItem[]>(
-    () => (query.data?.pages ?? []).flatMap((page) => page.items),
-    [query.data],
-  )
+    () => (query.data?.pages ?? []).flatMap(page => page.items),
+    [query.data]
+  );
 
   const fetchNextPage = useCallback(() => {
     if (query.hasNextPage && !query.isFetchingNextPage) {
-      void query.fetchNextPage()
+      void query.fetchNextPage();
     }
-  }, [query])
+  }, [query]);
 
   return {
     items,
@@ -92,7 +98,7 @@ export function useVideoFeed(options: UseVideoFeedOptions = {}): UseVideoFeedRet
     error: query.error,
     fetchNextPage,
     refetch: () => {
-      void query.refetch()
+      void query.refetch();
     },
-  }
+  };
 }

@@ -1,58 +1,58 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
-import { EnergySlider } from './EnergySlider'
-import { EnergyPills } from './EnergyPills'
-import { EnergyRating, Venue, Hashtag, HashtagSuggestionContext } from '@/lib/types'
-import { X, CheckCircle, Hash } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { toast } from 'sonner'
-import { compressVideo, formatFileSize, getCompressionRatio } from '@/lib/video-compression'
-import { screenContent } from '@/lib/content-moderation'
-import { moderateServer } from '@/lib/moderation-client'
-import { track } from '@/lib/observability/analytics'
-import { suggestHashtags, getTimeOfDay, getDayOfWeek } from '@/lib/seeded-hashtags'
-import { useKV } from '@github/spark/hooks'
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { EnergySlider } from './EnergySlider';
+import { EnergyPills } from './EnergyPills';
+import { EnergyRating, Venue, Hashtag, HashtagSuggestionContext } from '@/lib/types';
+import { X, CheckCircle, Hash } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+import { compressVideo, formatFileSize, getCompressionRatio } from '@/lib/video-compression';
+import { screenContent } from '@/lib/content-moderation';
+import { moderateServer } from '@/lib/moderation-client';
+import { track } from '@/lib/observability/analytics';
+import { suggestHashtags, getTimeOfDay, getDayOfWeek } from '@/lib/seeded-hashtags';
+import { useKV } from '@github/spark/hooks';
 import {
   evaluateLocationProof,
   validateLiveReviewCaption,
   type LocationProof,
-} from '@/lib/live-reviews'
+} from '@/lib/live-reviews';
 import {
   clearPulseDraft,
   QUICK_PULSE_CAPTION_MAX,
   readPulseDraft,
   writePulseDraft,
-} from '@/lib/pulse-draft'
-import { UX_CARD, UX_CTA } from '@/lib/ux-chrome'
-import { compressPulsePhotoFile } from '@/lib/pulse-photo'
-import { DoorChipRow } from '@/components/DoorChipRow'
-import { toggleDoorChip, type DoorChip } from '@/lib/door-chips'
+} from '@/lib/pulse-draft';
+import { UX_CARD, UX_CTA } from '@/lib/ux-chrome';
+import { compressPulsePhotoFile } from '@/lib/pulse-photo';
+import { DoorChipRow } from '@/components/DoorChipRow';
+import { toggleDoorChip, type DoorChip } from '@/lib/door-chips';
 
 interface CreatePulseDialogProps {
-  open: boolean
-  onClose: () => void
-  venue: Venue | null
-  userLocation?: { lat: number; lng: number } | null
+  open: boolean;
+  onClose: () => void;
+  venue: Venue | null;
+  userLocation?: { lat: number; lng: number } | null;
   onSubmit: (data: {
-    energyRating: EnergyRating
-    caption: string
-    photos: string[]
-    video?: string
-    hashtags?: string[]
-    kind: 'review' | 'pulse'
-    locationVerified: boolean
-    doorChips?: DoorChip[]
-  }) => void | Promise<void | { error?: string }>
+    energyRating: EnergyRating;
+    caption: string;
+    photos: string[];
+    video?: string;
+    hashtags?: string[];
+    kind: 'review' | 'pulse';
+    locationVerified: boolean;
+    doorChips?: DoorChip[];
+  }) => void | Promise<void | { error?: string }>;
 }
 
 export function CreatePulseDialog({
@@ -60,117 +60,119 @@ export function CreatePulseDialog({
   onClose,
   venue,
   userLocation = null,
-  onSubmit
+  onSubmit,
 }: CreatePulseDialogProps) {
-  const [energyRating, setEnergyRating] = useState<EnergyRating>('chill')
-  const [caption, setCaption] = useState('')
-  const [selectedHashtags, setSelectedHashtags] = useState<string[]>([])
+  const [energyRating, setEnergyRating] = useState<EnergyRating>('chill');
+  const [caption, setCaption] = useState('');
+  const [selectedHashtags, setSelectedHashtags] = useState<string[]>([]);
   const [energyPhotos, setEnergyPhotos] = useState<Record<EnergyRating, string | null>>({
     dead: null,
     chill: null,
     buzzing: null,
-    electric: null
-  })
-  const [doorChips, setDoorChips] = useState<DoorChip[]>([])
-  const photoInputRef = useRef<HTMLInputElement>(null)
-  const [video, setVideo] = useState<string | null>(null)
-  const [videoDuration, setVideoDuration] = useState<number>(0)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [isCompressing, setIsCompressing] = useState(false)
-  const [compressionProgress, setCompressionProgress] = useState(0)
-  const [originalSize, setOriginalSize] = useState<number>(0)
-  const [compressedSize, setCompressedSize] = useState<number>(0)
-  const videoInputRef = useRef<HTMLInputElement>(null)
-  const hasSubmittedFirstPulse = useRef<boolean>(false)
-  const [allHashtags] = useKV<Hashtag[]>('hashtags', [])
-  const [suggestedGroups, setSuggestedGroups] = useState<{ hashtags: Hashtag[]; label: string }[]>([])
+    electric: null,
+  });
+  const [doorChips, setDoorChips] = useState<DoorChip[]>([]);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  const [videoDuration, setVideoDuration] = useState<number>(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressionProgress, setCompressionProgress] = useState(0);
+  const [originalSize, setOriginalSize] = useState<number>(0);
+  const [compressedSize, setCompressedSize] = useState<number>(0);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const hasSubmittedFirstPulse = useRef<boolean>(false);
+  const [allHashtags] = useKV<Hashtag[]>('hashtags', []);
+  const [suggestedGroups, setSuggestedGroups] = useState<{ hashtags: Hashtag[]; label: string }[]>(
+    []
+  );
 
   useEffect(() => {
-    if (!open || !venue) return
-    const draft = readPulseDraft()
+    if (!open || !venue) return;
+    const draft = readPulseDraft();
     if (draft && draft.venueId === venue.id) {
-      setEnergyRating(draft.energyRating)
-      setCaption(draft.caption)
+      setEnergyRating(draft.energyRating);
+      setCaption(draft.caption);
     }
-  }, [open, venue])
+  }, [open, venue]);
 
   useEffect(() => {
-    if (!open || !venue) return
+    if (!open || !venue) return;
     writePulseDraft({
       venueId: venue.id,
       energyRating,
       caption,
-    })
-  }, [open, venue, energyRating, caption])
+    });
+  }, [open, venue, energyRating, caption]);
 
   useEffect(() => {
     if (venue && allHashtags && allHashtags.length > 0) {
-      const now = new Date()
+      const now = new Date();
       const context: HashtagSuggestionContext = {
         venueCategory: venue.category,
         timeOfDay: getTimeOfDay(now.getHours()),
         dayOfWeek: getDayOfWeek(now),
         pulseScore: venue.pulseScore,
-        energyRating
-      }
-      
-      const suggestions = suggestHashtags(context, allHashtags, 5)
-      setSuggestedGroups(suggestions)
+        energyRating,
+      };
+
+      const suggestions = suggestHashtags(context, allHashtags, 5);
+      setSuggestedGroups(suggestions);
     }
-  }, [venue, energyRating, allHashtags])
+  }, [venue, energyRating, allHashtags]);
 
   const toggleHashtag = (hashtagName: string) => {
     setSelectedHashtags(prev => {
       if (prev.includes(hashtagName)) {
-        return prev.filter(h => h !== hashtagName)
+        return prev.filter(h => h !== hashtagName);
       }
       if (prev.length >= 5) {
         toast.error('Maximum 5 hashtags', {
-          description: 'Remove one to add another'
-        })
-        return prev
+          description: 'Remove one to add another',
+        });
+        return prev;
       }
-      return [...prev, hashtagName]
-    })
-  }
+      return [...prev, hashtagName];
+    });
+  };
 
-  const locationProof: LocationProof = evaluateLocationProof(userLocation, venue?.location)
+  const locationProof: LocationProof = evaluateLocationProof(userLocation, venue?.location);
 
   const handleSubmit = async () => {
-    if (!venue) return
+    if (!venue) return;
 
-    const trimmed = caption.trim()
-    const wantsReview = trimmed.length > 0
+    const trimmed = caption.trim();
+    const wantsReview = trimmed.length > 0;
     const captionCheck = wantsReview
       ? validateLiveReviewCaption(trimmed)
-      : { ok: true as const, caption: trimmed }
+      : { ok: true as const, caption: trimmed };
     if (!captionCheck.ok) {
-      toast.error(captionCheck.error ?? 'Caption is required')
-      return
+      toast.error(captionCheck.error ?? 'Caption is required');
+      return;
     }
 
-    const photos = Object.values(energyPhotos).filter((photo): photo is string => photo !== null)
+    const photos = Object.values(energyPhotos).filter((photo): photo is string => photo !== null);
 
-    const contentIssues = screenContent(caption)
+    const contentIssues = screenContent(caption);
     if (contentIssues.length > 0) {
-      toast.error(contentIssues[0])
-      return
+      toast.error(contentIssues[0]);
+      return;
     }
 
-    setIsSubmitting(true)
-    setSubmitError(null)
+    setIsSubmitting(true);
+    setSubmitError(null);
 
     // Authoritative server-side moderation check before persisting.
     if (caption && caption.trim().length > 0) {
-      const verdict = await moderateServer(caption, 'pulse')
+      const verdict = await moderateServer(caption, 'pulse');
       if (!verdict.allowed) {
-        setIsSubmitting(false)
-        const reason = verdict.reasons[0] ?? 'Content cannot be posted'
+        setIsSubmitting(false);
+        const reason = verdict.reasons[0] ?? 'Content cannot be posted';
         toast.error('Pulse blocked by moderation', {
           description: verdict.reasons.join(' · ') || reason,
-        })
-        return
+        });
+        return;
       }
     }
 
@@ -183,14 +185,14 @@ export function CreatePulseDialog({
       kind: wantsReview ? 'review' : 'pulse',
       locationVerified: locationProof.locationVerified,
       doorChips,
-    })
+    });
     if (result && typeof result === 'object' && result.error) {
-      setIsSubmitting(false)
-      setSubmitError(result.error)
-      toast.error(result.error)
-      return
+      setIsSubmitting(false);
+      setSubmitError(result.error);
+      toast.error(result.error);
+      return;
     }
-    clearPulseDraft()
+    clearPulseDraft();
 
     track('pulse_created', {
       pulseId: `pulse-${Date.now()}`,
@@ -202,89 +204,89 @@ export function CreatePulseDialog({
       isFirstPulse: !hasSubmittedFirstPulse.current,
       kind: 'review',
       locationVerified: locationProof.locationVerified,
-    })
-    hasSubmittedFirstPulse.current = true
+    });
+    hasSubmittedFirstPulse.current = true;
 
-    setIsSubmitting(false)
-    
-    setEnergyRating('chill')
-    setCaption('')
-    setSelectedHashtags([])
+    setIsSubmitting(false);
+
+    setEnergyRating('chill');
+    setCaption('');
+    setSelectedHashtags([]);
     setEnergyPhotos({
       dead: null,
       chill: null,
       buzzing: null,
-      electric: null
-    })
-    setVideo(null)
-    setVideoDuration(0)
-    setOriginalSize(0)
-    setCompressedSize(0)
-    setCompressionProgress(0)
-    onClose()
-  }
+      electric: null,
+    });
+    setVideo(null);
+    setVideoDuration(0);
+    setOriginalSize(0);
+    setCompressedSize(0);
+    setCompressionProgress(0);
+    onClose();
+  };
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target?.files?.[0]
-    if (event.target) event.target.value = ''
-    if (!file) return
+    const file = event.target?.files?.[0];
+    if (event.target) event.target.value = '';
+    if (!file) return;
     try {
-      const dataUrl = await compressPulsePhotoFile(file)
+      const dataUrl = await compressPulsePhotoFile(file);
       setEnergyPhotos({
         dead: null,
         chill: null,
         buzzing: null,
         electric: null,
         [energyRating]: dataUrl,
-      })
+      });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not add photo')
+      toast.error(error instanceof Error ? error.message : 'Could not add photo');
     }
-  }
+  };
 
   const removePhoto = (energy: EnergyRating) => {
     setEnergyPhotos(prev => ({
       ...prev,
-      [energy]: null
-    }))
-  }
+      [energy]: null,
+    }));
+  };
 
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
 
     if (!file.type.startsWith('video/')) {
       toast.error('Invalid file type', {
-        description: 'Please select a video file'
-      })
-      return
+        description: 'Please select a video file',
+      });
+      return;
     }
 
-    setOriginalSize(file.size)
+    setOriginalSize(file.size);
 
-    const videoElement = document.createElement('video')
-    videoElement.preload = 'metadata'
-    
+    const videoElement = document.createElement('video');
+    videoElement.preload = 'metadata';
+
     videoElement.onloadedmetadata = async () => {
-      window.URL.revokeObjectURL(videoElement.src)
-      
+      window.URL.revokeObjectURL(videoElement.src);
+
       if (videoElement.duration > 30) {
         toast.error('Video too long', {
-          description: 'Videos must be 30 seconds or less'
-        })
-        return
+          description: 'Videos must be 30 seconds or less',
+        });
+        return;
       }
 
-      setVideoDuration(videoElement.duration)
+      setVideoDuration(videoElement.duration);
 
       try {
-        setIsCompressing(true)
-        setCompressionProgress(0)
+        setIsCompressing(true);
+        setCompressionProgress(0);
 
         toast.loading('Compressing video...', {
           id: 'video-compression',
-          description: 'This may take a moment'
-        })
+          description: 'This may take a moment',
+        });
 
         const compressedBlob = await compressVideo(
           file,
@@ -293,61 +295,61 @@ export function CreatePulseDialog({
             maxHeight: 720,
             quality: 0.8,
             videoBitrate: 1500000,
-            audioBitrate: 128000
+            audioBitrate: 128000,
           },
-          (progress) => {
-            setCompressionProgress(progress.percent)
+          progress => {
+            setCompressionProgress(progress.percent);
           }
-        )
+        );
 
-        setCompressedSize(compressedBlob.size)
-        const videoUrl = URL.createObjectURL(compressedBlob)
-        setVideo(videoUrl)
-        setIsCompressing(false)
+        setCompressedSize(compressedBlob.size);
+        const videoUrl = URL.createObjectURL(compressedBlob);
+        setVideo(videoUrl);
+        setIsCompressing(false);
 
-        const ratio = getCompressionRatio(file.size, compressedBlob.size)
+        const ratio = getCompressionRatio(file.size, compressedBlob.size);
         toast.success('Video compressed!', {
           id: 'video-compression',
-          description: `Reduced by ${ratio}% (${formatFileSize(file.size)} → ${formatFileSize(compressedBlob.size)})`
-        })
+          description: `Reduced by ${ratio}% (${formatFileSize(file.size)} → ${formatFileSize(compressedBlob.size)})`,
+        });
       } catch (error) {
-        console.error('Compression error:', error)
-        setIsCompressing(false)
+        console.error('Compression error:', error);
+        setIsCompressing(false);
         toast.error('Compression failed', {
           id: 'video-compression',
-          description: 'Using original video instead'
-        })
-        
-        const videoUrl = URL.createObjectURL(file)
-        setVideo(videoUrl)
-        setCompressedSize(file.size)
+          description: 'Using original video instead',
+        });
+
+        const videoUrl = URL.createObjectURL(file);
+        setVideo(videoUrl);
+        setCompressedSize(file.size);
       }
-    }
+    };
 
     videoElement.onerror = () => {
       toast.error('Error loading video', {
-        description: 'Could not read the video file'
-      })
-    }
+        description: 'Could not read the video file',
+      });
+    };
 
-    videoElement.src = URL.createObjectURL(file)
-  }
+    videoElement.src = URL.createObjectURL(file);
+  };
 
   const removeVideo = () => {
     if (video?.startsWith('blob:')) {
-      URL.revokeObjectURL(video)
+      URL.revokeObjectURL(video);
     }
-    setVideo(null)
-    setVideoDuration(0)
-    setOriginalSize(0)
-    setCompressedSize(0)
-    setCompressionProgress(0)
+    setVideo(null);
+    setVideoDuration(0);
+    setOriginalSize(0);
+    setCompressedSize(0);
+    setCompressionProgress(0);
     if (videoInputRef.current) {
-      videoInputRef.current.value = ''
+      videoInputRef.current.value = '';
     }
-  }
+  };
 
-  const photoCount = Object.values(energyPhotos).filter(Boolean).length
+  const photoCount = Object.values(energyPhotos).filter(Boolean).length;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -369,7 +371,9 @@ export function CreatePulseDialog({
             <DialogTitle className="sr-only">Quick pulse</DialogTitle>
             <button
               type="button"
-              onClick={() => { void handleSubmit() }}
+              onClick={() => {
+                void handleSubmit();
+              }}
               disabled={isSubmitting || isCompressing}
               className="min-h-11 rounded-full bg-primary px-5 text-[15px] font-bold text-primary-foreground touch-manipulation disabled:opacity-50"
             >
@@ -397,7 +401,7 @@ export function CreatePulseDialog({
               id="create-pulse-caption"
               placeholder="What's the vibe right now?"
               value={caption}
-              onChange={(e) => setCaption(e.target.value.slice(0, QUICK_PULSE_CAPTION_MAX))}
+              onChange={e => setCaption(e.target.value.slice(0, QUICK_PULSE_CAPTION_MAX))}
               maxLength={QUICK_PULSE_CAPTION_MAX}
               rows={3}
               className="min-h-[72px] resize-none border-0 bg-transparent p-0 text-base leading-6 text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-0 sm:text-[14px] sm:leading-5"
@@ -410,7 +414,7 @@ export function CreatePulseDialog({
           </div>
           <DoorChipRow
             value={doorChips}
-            onToggle={(chip) => setDoorChips((current) => toggleDoorChip(current, chip))}
+            onToggle={chip => setDoorChips(current => toggleDoorChip(current, chip))}
           />
           <div className="hidden">
             <EnergySlider
@@ -424,7 +428,6 @@ export function CreatePulseDialog({
         </div>
 
         <div className="space-y-3.5 py-1">
-
           {video && (
             <div className="space-y-2">
               <motion.div
@@ -432,11 +435,7 @@ export function CreatePulseDialog({
                 animate={{ scale: 1, opacity: 1 }}
                 className="relative aspect-video overflow-hidden rounded-[18px] bg-secondary"
               >
-                <video
-                  src={video}
-                  controls
-                  className="h-full w-full object-cover"
-                >
+                <video src={video} controls className="h-full w-full object-cover">
                   Your browser does not support the video tag.
                 </video>
                 <button
@@ -458,7 +457,8 @@ export function CreatePulseDialog({
               </motion.div>
               {compressedSize > 0 && originalSize > 0 && originalSize !== compressedSize && (
                 <p className="text-xs text-muted-foreground">
-                  Compressed from {formatFileSize(originalSize)} (saved {getCompressionRatio(originalSize, compressedSize)}%)
+                  Compressed from {formatFileSize(originalSize)} (saved{' '}
+                  {getCompressionRatio(originalSize, compressedSize)}%)
                 </p>
               )}
             </div>
@@ -496,10 +496,10 @@ export function CreatePulseDialog({
                 type="button"
                 onClick={() => {
                   if (photoCount < 1) {
-                    photoInputRef.current?.click()
-                    return
+                    photoInputRef.current?.click();
+                    return;
                   }
-                  videoInputRef.current?.click()
+                  videoInputRef.current?.click();
                 }}
                 className={`${UX_CARD} flex min-h-24 w-full flex-col items-center justify-center gap-1 px-3.5 py-3 text-center transition-colors hover:border-primary/60`}
               >
@@ -508,7 +508,9 @@ export function CreatePulseDialog({
                     <p className="text-sm font-semibold text-foreground">
                       {photoCount} photo{photoCount === 1 ? '' : 's'} added
                     </p>
-                    <p className="text-xs text-muted-foreground">Tap to add another · shows in Live now</p>
+                    <p className="text-xs text-muted-foreground">
+                      Tap to add another · shows in Live now
+                    </p>
                   </>
                 ) : (
                   <>
@@ -557,9 +559,9 @@ export function CreatePulseDialog({
                       </label>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {group.hashtags.map((hashtag) => {
-                        const isSelected = selectedHashtags.includes(hashtag.name)
-                        const isSeeded = hashtag.seeded
+                      {group.hashtags.map(hashtag => {
+                        const isSelected = selectedHashtags.includes(hashtag.name);
+                        const isSeeded = hashtag.seeded;
 
                         return (
                           <motion.button
@@ -570,20 +572,17 @@ export function CreatePulseDialog({
                             whileTap={{ scale: 0.95 }}
                           >
                             <Badge
-                              variant={isSelected ? "default" : "outline"}
+                              variant={isSelected ? 'default' : 'outline'}
                               className={`cursor-pointer transition-all ${
                                 isSelected
                                   ? 'bg-primary text-primary-foreground border-primary'
                                   : 'hover:border-primary/50'
-                              } ${
-                                isSeeded && !isSelected ? 'border-dashed' : ''
-                              }`}
+                              } ${isSeeded && !isSelected ? 'border-dashed' : ''}`}
                             >
-                              <span className="mr-1">{hashtag.emoji}</span>
-                              #{hashtag.name}
+                              <span className="mr-1">{hashtag.emoji}</span>#{hashtag.name}
                             </Badge>
                           </motion.button>
-                        )
+                        );
                       })}
                     </div>
                   </div>
@@ -600,7 +599,9 @@ export function CreatePulseDialog({
           )}
 
           {submitError && (
-            <p role="alert" className="text-sm font-semibold text-destructive">{submitError}</p>
+            <p role="alert" className="text-sm font-semibold text-destructive">
+              {submitError}
+            </p>
           )}
           <Button
             className={`${UX_CTA} sticky bottom-0`}
@@ -616,5 +617,5 @@ export function CreatePulseDialog({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

@@ -1,47 +1,47 @@
-import { useState, useRef } from 'react'
-import { EnergyRating, ENERGY_CONFIG } from '@/lib/types'
-import { motion, AnimatePresence } from 'framer-motion'
-import { triggerEnergyChangeHaptic } from '@/lib/haptics'
+import { useState, useRef } from 'react';
+import { EnergyRating, ENERGY_CONFIG } from '@/lib/types';
+import { motion, AnimatePresence } from 'framer-motion';
+import { triggerEnergyChangeHaptic } from '@/lib/haptics';
 
 interface EnergySliderProps {
-  value: EnergyRating
-  onChange: (value: EnergyRating) => void
-  energyPhotos: Record<EnergyRating, string | null>
-  onAddPhoto: (energy: EnergyRating) => void
-  onRemovePhoto: (energy: EnergyRating) => void
+  value: EnergyRating;
+  onChange: (value: EnergyRating) => void;
+  energyPhotos: Record<EnergyRating, string | null>;
+  onAddPhoto: (energy: EnergyRating) => void;
+  onRemovePhoto: (energy: EnergyRating) => void;
 }
 
-const energyLevels: EnergyRating[] = ['dead', 'chill', 'buzzing', 'electric']
+const energyLevels: EnergyRating[] = ['dead', 'chill', 'buzzing', 'electric'];
 
 export function EnergySlider({ value, onChange }: EnergySliderProps) {
-  const [isDragging, setIsDragging] = useState(false)
-  const previousIndexRef = useRef(energyLevels.indexOf(value))
-  const currentIndex = energyLevels.indexOf(value)
-  const currentConfig = ENERGY_CONFIG[value]
+  const [isDragging, setIsDragging] = useState(false);
+  const previousIndexRef = useRef(energyLevels.indexOf(value));
+  const currentIndex = energyLevels.indexOf(value);
+  const currentConfig = ENERGY_CONFIG[value];
 
   const handleEnergyChange = (newIndex: number) => {
-    const clamped = Math.max(0, Math.min(energyLevels.length - 1, newIndex))
-    const newValue = energyLevels[clamped]
+    const clamped = Math.max(0, Math.min(energyLevels.length - 1, newIndex));
+    const newValue = energyLevels[clamped];
 
     if (clamped !== previousIndexRef.current) {
-      triggerEnergyChangeHaptic(previousIndexRef.current, clamped)
-      previousIndexRef.current = clamped
+      triggerEnergyChangeHaptic(previousIndexRef.current, clamped);
+      previousIndexRef.current = clamped;
     }
 
-    onChange(newValue)
-  }
+    onChange(newValue);
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Native range input handles arrow keys, but we also support Home/End
     // for better keyboard parity.
     if (e.key === 'Home') {
-      e.preventDefault()
-      handleEnergyChange(0)
+      e.preventDefault();
+      handleEnergyChange(0);
     } else if (e.key === 'End') {
-      e.preventDefault()
-      handleEnergyChange(energyLevels.length - 1)
+      e.preventDefault();
+      handleEnergyChange(energyLevels.length - 1);
     }
-  }
+  };
 
   return (
     <div className="w-full space-y-6">
@@ -53,19 +53,21 @@ export function EnergySlider({ value, onChange }: EnergySliderProps) {
               initial={{ scale: 0.9, opacity: 0, rotate: -10 }}
               animate={{ scale: 1, opacity: 1, rotate: 0 }}
               exit={{ scale: 0.9, opacity: 0, rotate: 10 }}
-              transition={{ 
+              transition={{
                 type: 'spring',
                 stiffness: 300,
-                damping: 20
+                damping: 20,
               }}
               className="w-32 h-32 rounded-2xl border-4 shadow-lg flex items-center justify-center"
-              style={{ 
+              style={{
                 borderColor: currentConfig.color,
                 boxShadow: `0 8px 24px ${currentConfig.color}40`,
-                backgroundColor: `${currentConfig.color}15`
+                backgroundColor: `${currentConfig.color}15`,
               }}
             >
-              <span className="text-7xl" aria-hidden="true">{currentConfig.emoji}</span>
+              <span className="text-7xl" aria-hidden="true">
+                {currentConfig.emoji}
+              </span>
               <span className="sr-only">{currentConfig.label}</span>
             </motion.div>
           </AnimatePresence>
@@ -86,7 +88,7 @@ export function EnergySlider({ value, onChange }: EnergySliderProps) {
           <motion.div
             className="h-full"
             style={{
-              background: `linear-gradient(to right, ${ENERGY_CONFIG.dead.color}, ${ENERGY_CONFIG.chill.color}, ${ENERGY_CONFIG.buzzing.color}, ${ENERGY_CONFIG.electric.color})`
+              background: `linear-gradient(to right, ${ENERGY_CONFIG.dead.color}, ${ENERGY_CONFIG.chill.color}, ${ENERGY_CONFIG.buzzing.color}, ${ENERGY_CONFIG.electric.color})`,
             }}
             initial={{ opacity: 0.3 }}
             animate={{ opacity: isDragging ? 0.8 : 0.6 }}
@@ -100,7 +102,7 @@ export function EnergySlider({ value, onChange }: EnergySliderProps) {
             max="3"
             step="1"
             value={currentIndex}
-            onChange={(e) => handleEnergyChange(Number(e.target.value))}
+            onChange={e => handleEnergyChange(Number(e.target.value))}
             onKeyDown={handleKeyDown}
             onMouseDown={() => setIsDragging(true)}
             onMouseUp={() => setIsDragging(false)}
@@ -115,7 +117,7 @@ export function EnergySlider({ value, onChange }: EnergySliderProps) {
             aria-orientation="horizontal"
             className="absolute inset-0 w-full h-8 -mt-5 opacity-0 cursor-pointer z-10"
           />
-          
+
           <div className="flex justify-between px-2 pointer-events-none">
             {energyLevels.map((level, idx) => (
               <motion.div
@@ -123,11 +125,11 @@ export function EnergySlider({ value, onChange }: EnergySliderProps) {
                 className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs relative"
                 style={{
                   borderColor: currentConfig.color,
-                  backgroundColor: idx <= currentIndex ? currentConfig.color : 'transparent'
+                  backgroundColor: idx <= currentIndex ? currentConfig.color : 'transparent',
                 }}
                 animate={{
                   scale: idx === currentIndex ? (isDragging ? 1.4 : 1.2) : 1,
-                  boxShadow: idx === currentIndex ? `0 0 20px ${currentConfig.color}` : 'none'
+                  boxShadow: idx === currentIndex ? `0 0 20px ${currentConfig.color}` : 'none',
                 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
               >
@@ -148,5 +150,5 @@ export function EnergySlider({ value, onChange }: EnergySliderProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

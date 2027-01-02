@@ -1,5 +1,5 @@
 interface VenueNotFoundProps {
-  onBack: () => void
+  onBack: () => void;
 }
 
 export function VenueNotFound({ onBack }: VenueNotFoundProps) {
@@ -20,5 +20,5 @@ export function VenueNotFound({ onBack }: VenueNotFoundProps) {
         Back to map
       </button>
     </div>
-  )
+  );
 }

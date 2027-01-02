@@ -1,11 +1,11 @@
-import { ReactNode } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import { ReactNode } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface PageTransitionProps {
-  children: ReactNode
-  pageKey: string
-  direction?: 'forward' | 'back' | 'up' | 'fade'
+  children: ReactNode;
+  pageKey: string;
+  direction?: 'forward' | 'back' | 'up' | 'fade';
 }
 
 const variants = {
@@ -29,17 +29,17 @@ const variants = {
     animate: { opacity: 1, scale: 1 },
     exit: { opacity: 0, scale: 1.02 },
   },
-}
+};
 
 const springTransition = {
   type: 'spring' as const,
   stiffness: 300,
   damping: 30,
   mass: 0.8,
-}
+};
 
 export function PageTransition({ children, pageKey, direction = 'fade' }: PageTransitionProps) {
-  const v = variants[direction]
+  const v = variants[direction];
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -54,13 +54,13 @@ export function PageTransition({ children, pageKey, direction = 'fade' }: PageTr
         {children}
       </motion.div>
     </AnimatePresence>
-  )
+  );
 }
 
 /** Wrap tab content for cross-fade transitions between tabs */
 interface TabTransitionProps {
-  children: ReactNode
-  tabKey: string
+  children: ReactNode;
+  tabKey: string;
 }
 
 export function TabTransition({ children, tabKey }: TabTransitionProps) {
@@ -76,14 +76,14 @@ export function TabTransition({ children, tabKey }: TabTransitionProps) {
         {children}
       </motion.div>
     </AnimatePresence>
-  )
+  );
 }
 
 /** Shared element transition wrapper — use matching layoutId across pages */
 interface SharedElementProps {
-  children: ReactNode
-  layoutId: string
-  className?: string
+  children: ReactNode;
+  layoutId: string;
+  className?: string;
 }
 
 export function SharedElement({ children, layoutId, className }: SharedElementProps) {
@@ -91,14 +91,14 @@ export function SharedElement({ children, layoutId, className }: SharedElementPr
     <motion.div layoutId={layoutId} className={className} transition={springTransition}>
       {children}
     </motion.div>
-  )
+  );
 }
 
 /** Staggered list animation for venue cards, pulse feeds, etc. */
 interface StaggeredListProps {
-  children: ReactNode[]
-  staggerDelay?: number
-  className?: string
+  children: ReactNode[];
+  staggerDelay?: number;
+  className?: string;
 }
 
 export function StaggeredList({ children, staggerDelay = 0.05, className }: StaggeredListProps) {
@@ -119,14 +119,14 @@ export function StaggeredList({ children, staggerDelay = 0.05, className }: Stag
         </motion.div>
       ))}
     </div>
-  )
+  );
 }
 
 /** Smooth scale-in for modals and overlays */
 interface OverlayTransitionProps {
-  children: ReactNode
-  isOpen: boolean
-  onClose?: () => void
+  children: ReactNode;
+  isOpen: boolean;
+  onClose?: () => void;
 }
 
 export function OverlayTransition({ children, isOpen, onClose }: OverlayTransitionProps) {
@@ -154,33 +154,33 @@ export function OverlayTransition({ children, isOpen, onClose }: OverlayTransiti
         </>
       )}
     </AnimatePresence>
-  )
+  );
 }
 
 /** Directional page transition with configurable slide direction */
-type TransitionDirection = 'left' | 'right' | 'up' | 'down'
+type TransitionDirection = 'left' | 'right' | 'up' | 'down';
 
 interface DirectionalPageTransitionProps {
-  children: ReactNode
-  direction?: TransitionDirection
-  className?: string
+  children: ReactNode;
+  direction?: TransitionDirection;
+  className?: string;
 }
 
 function getDirectionOffset(direction: TransitionDirection): { x?: number; y?: number } {
   switch (direction) {
     case 'left':
-      return { x: -60 }
+      return { x: -60 };
     case 'right':
-      return { x: 60 }
+      return { x: 60 };
     case 'up':
-      return { y: -60 }
+      return { y: -60 };
     case 'down':
-      return { y: 60 }
+      return { y: 60 };
   }
 }
 
 function buildDirectionalVariants(direction: TransitionDirection) {
-  const offset = getDirectionOffset(direction)
+  const offset = getDirectionOffset(direction);
 
   return {
     initial: {
@@ -202,7 +202,7 @@ function buildDirectionalVariants(direction: TransitionDirection) {
         duration: 0.2,
       },
     },
-  }
+  };
 }
 
 export function DirectionalPageTransition({
@@ -210,7 +210,7 @@ export function DirectionalPageTransition({
   direction = 'right',
   className,
 }: DirectionalPageTransitionProps): ReactNode {
-  const v = buildDirectionalVariants(direction)
+  const v = buildDirectionalVariants(direction);
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -226,5 +226,5 @@ export function DirectionalPageTransition({
         {children}
       </motion.div>
     </AnimatePresence>
-  )
+  );
 }

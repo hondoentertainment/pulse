@@ -1,30 +1,25 @@
-import { PulseCorrelation, Venue, CorrelationInsight } from '@/lib/types'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
-import {
-  ArrowRight,
-  ArrowLeft,
-  Lightning,
-  Clock,
-} from '@phosphor-icons/react'
+import { PulseCorrelation, Venue, CorrelationInsight } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { ArrowRight, ArrowLeft, Lightning, Clock } from '@phosphor-icons/react';
 
 interface CorrelationInsightsProps {
-  correlations: PulseCorrelation[]
-  venues: Venue[]
+  correlations: PulseCorrelation[];
+  venues: Venue[];
 }
 
 export function CorrelationInsights({ correlations, venues }: CorrelationInsightsProps) {
   const insights: CorrelationInsight[] = venues
     .map(venue => {
-      const venueCorrelations = correlations.filter(c => c.venueId === venue.id)
-      const correlation60 = venueCorrelations.find(c => c.windowSize === '60min')
-      const correlation120 = venueCorrelations.find(c => c.windowSize === '120min')
+      const venueCorrelations = correlations.filter(c => c.venueId === venue.id);
+      const correlation60 = venueCorrelations.find(c => c.windowSize === '60min');
+      const correlation120 = venueCorrelations.find(c => c.windowSize === '120min');
 
-      if (!correlation60 && !correlation120) return null
+      if (!correlation60 && !correlation120) return null;
 
-      const primaryCorrelation = correlation60 || correlation120!
-      
+      const primaryCorrelation = correlation60 || correlation120!;
+
       return {
         venueId: venue.id,
         venueName: venue.name,
@@ -34,27 +29,33 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
         strength: primaryCorrelation.strength,
         hasSocialBuzz: Math.abs(primaryCorrelation.correlationCoefficient) >= 0.6,
         socialPulseScore: primaryCorrelation.socialPulseScore,
-        venuePulseScore: primaryCorrelation.venuePulseScore
-      }
+        venuePulseScore: primaryCorrelation.venuePulseScore,
+      };
     })
     .filter((insight): insight is CorrelationInsight => insight !== null)
-    .sort((a, b) => Math.abs(b.correlation60) - Math.abs(a.correlation60))
+    .sort((a, b) => Math.abs(b.correlation60) - Math.abs(a.correlation60));
 
   const getStrengthColor = (strength: 'low' | 'medium' | 'high') => {
     switch (strength) {
-      case 'high': return 'text-accent bg-accent/20'
-      case 'medium': return 'text-primary bg-primary/20'
-      case 'low': return 'text-muted-foreground bg-muted'
+      case 'high':
+        return 'text-accent bg-accent/20';
+      case 'medium':
+        return 'text-primary bg-primary/20';
+      case 'low':
+        return 'text-muted-foreground bg-muted';
     }
-  }
+  };
 
   const getStrengthLabel = (strength: 'low' | 'medium' | 'high') => {
     switch (strength) {
-      case 'high': return 'Strong'
-      case 'medium': return 'Moderate'
-      case 'low': return 'Weak'
+      case 'high':
+        return 'Strong';
+      case 'medium':
+        return 'Moderate';
+      case 'low':
+        return 'Weak';
     }
-  }
+  };
 
   if (insights.length === 0) {
     return (
@@ -69,19 +70,17 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
           </p>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Correlation Insights</CardTitle>
-        <CardDescription>
-          How social media activity correlates with venue check-ins
-        </CardDescription>
+        <CardDescription>How social media activity correlates with venue check-ins</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {insights.map((insight) => (
+        {insights.map(insight => (
           <div
             key={insight.venueId}
             className="p-4 rounded-lg border border-border bg-card/50 space-y-3"
@@ -98,10 +97,9 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {insight.correlation60 > 0 
+                  {insight.correlation60 > 0
                     ? 'Social activity correlates with venue energy'
-                    : 'Inverse correlation detected'
-                  }
+                    : 'Inverse correlation detected'}
                 </p>
               </div>
               <Badge className={getStrengthColor(insight.strength)}>
@@ -113,10 +111,7 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
               <div className="space-y-1">
                 <div className="text-xs text-muted-foreground">60-min Correlation</div>
                 <div className="flex items-center gap-2">
-                  <Progress 
-                    value={Math.abs(insight.correlation60) * 100} 
-                    className="flex-1"
-                  />
+                  <Progress value={Math.abs(insight.correlation60) * 100} className="flex-1" />
                   <span className="text-sm font-bold font-mono min-w-[3ch]">
                     {(insight.correlation60 * 100).toFixed(0)}%
                   </span>
@@ -126,10 +121,7 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
               <div className="space-y-1">
                 <div className="text-xs text-muted-foreground">120-min Correlation</div>
                 <div className="flex items-center gap-2">
-                  <Progress 
-                    value={Math.abs(insight.correlation120) * 100} 
-                    className="flex-1"
-                  />
+                  <Progress value={Math.abs(insight.correlation120) * 100} className="flex-1" />
                   <span className="text-sm font-bold font-mono min-w-[3ch]">
                     {(insight.correlation120 * 100).toFixed(0)}%
                   </span>
@@ -141,11 +133,9 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
               <div className="flex items-center gap-3">
                 <div className="text-center">
                   <div className="text-xs text-muted-foreground">Social Pulse</div>
-                  <div className="text-lg font-bold text-accent">
-                    {insight.socialPulseScore}
-                  </div>
+                  <div className="text-lg font-bold text-accent">{insight.socialPulseScore}</div>
                 </div>
-                
+
                 {insight.lag !== 0 && (
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     {insight.lag > 0 ? (
@@ -166,18 +156,13 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
 
                 <div className="text-center">
                   <div className="text-xs text-muted-foreground">Venue Pulse</div>
-                  <div className="text-lg font-bold text-primary">
-                    {insight.venuePulseScore}
-                  </div>
+                  <div className="text-lg font-bold text-primary">{insight.venuePulseScore}</div>
                 </div>
               </div>
 
               {insight.lag !== 0 && (
                 <div className="text-xs text-muted-foreground text-right">
-                  {insight.lag > 0 
-                    ? 'Social leads venue'
-                    : 'Venue leads social'
-                  }
+                  {insight.lag > 0 ? 'Social leads venue' : 'Venue leads social'}
                 </div>
               )}
             </div>
@@ -185,5 +170,5 @@ export function CorrelationInsights({ correlations, venues }: CorrelationInsight
         ))}
       </CardContent>
     </Card>
-  )
+  );
 }

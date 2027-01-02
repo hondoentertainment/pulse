@@ -1,31 +1,31 @@
-import { TrackedHashtag } from './types'
+import { TrackedHashtag } from './types';
 
 export const DEMO_HASHTAGS: Omit<TrackedHashtag, 'id' | 'createdAt' | 'updatedAt'>[] = [
   {
     hashtag: 'nightlife',
-    active: true
+    active: true,
   },
   {
     hashtag: 'brunch',
-    active: true
+    active: true,
   },
   {
     hashtag: 'livemusic',
-    active: true
+    active: true,
   },
   {
     hashtag: 'happyhour',
-    active: false
+    active: false,
   },
   {
     hashtag: 'cocktails',
-    active: false
-  }
-]
+    active: false,
+  },
+];
 
 export function getDefaultHashtagsWithVenueMapping(venueIds: string[]): TrackedHashtag[] {
-  const now = new Date().toISOString()
-  
+  const now = new Date().toISOString();
+
   return [
     {
       id: 'hashtag-nightlife',
@@ -33,7 +33,7 @@ export function getDefaultHashtagsWithVenueMapping(venueIds: string[]): TrackedH
       venueId: venueIds[0],
       active: true,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
     },
     {
       id: 'hashtag-brunch',
@@ -41,7 +41,7 @@ export function getDefaultHashtagsWithVenueMapping(venueIds: string[]): TrackedH
       venueId: venueIds[1],
       active: true,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
     },
     {
       id: 'hashtag-livemusic',
@@ -49,7 +49,7 @@ export function getDefaultHashtagsWithVenueMapping(venueIds: string[]): TrackedH
       venueId: venueIds[2],
       active: true,
       createdAt: now,
-      updatedAt: now
-    }
-  ]
+      updatedAt: now,
+    },
+  ];
 }

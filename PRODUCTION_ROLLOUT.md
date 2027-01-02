@@ -6,12 +6,12 @@ This document turns remaining production gaps into a practical rollout plan. **V
 
 ## Rollout Phases at a Glance
 
-| Phase | Goal | Status |
-|-------|------|--------|
-| **Phase 0** | Stabilize the prototype | **Gates green** — lint warnings + human ops remain |
+| Phase       | Goal                         | Status                                                       |
+| ----------- | ---------------------------- | ------------------------------------------------------------ |
+| **Phase 0** | Stabilize the prototype      | **Gates green** — lint warnings + human ops remain           |
 | **Phase 1** | Build production foundations | In progress (venue schema/auth in code; prod migrate is #64) |
-| **Phase 2** | Harden for beta | Not started |
-| **Phase 3** | Launch readiness | Not started |
+| **Phase 2** | Harden for beta              | Not started                                                  |
+| **Phase 3** | Launch readiness             | Not started                                                  |
 
 ## Current Starting Point
 
@@ -125,6 +125,7 @@ Venue + map is the live loop (map → venue → pulse → trending). Remaining p
 ### 1. Backend and Data
 
 **Target outcomes:**
+
 - Durable models for users, venues, pulses, reactions, stories, events, and notifications
 - Server-owned derived data such as venue scores and analytics summaries
 - Migrations and seed data that are repeatable across environments
@@ -133,6 +134,7 @@ Venue + map is the live loop (map → venue → pulse → trending). Remaining p
 ### 2. Auth and Permissions
 
 **Target outcomes:**
+
 - User login and session lifecycle via Supabase Auth
 - Protected admin and venue-owner experiences
 - Clear permission checks for internal and public API surfaces
@@ -141,6 +143,7 @@ Venue + map is the live loop (map → venue → pulse → trending). Remaining p
 ### 3. Client Hardening
 
 **Target outcomes:**
+
 - Faster startup on mobile devices (code splitting, lazy loading)
 - Better offline behavior and queue recovery
 - Reduced bundle size (target: <3 MB total precache)
@@ -149,6 +152,7 @@ Venue + map is the live loop (map → venue → pulse → trending). Remaining p
 ### 4. Reliability and Ops
 
 **Target outcomes:**
+
 - Actionable Sentry alerts with proper error boundaries
 - Structured logs and traces for backend functions
 - Release checklists and rollback paths
@@ -157,6 +161,7 @@ Venue + map is the live loop (map → venue → pulse → trending). Remaining p
 ### 5. Quality Assurance
 
 **Target outcomes:**
+
 - Unit, component, and end-to-end coverage for the critical path
 - Staging verification before every release
 - Regression checks for map, score updates, and pulse submission flows

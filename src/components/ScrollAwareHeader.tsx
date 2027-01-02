@@ -1,13 +1,13 @@
-import { type ReactNode } from 'react'
-import { motion } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import { type ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface ScrollAwareHeaderProps {
-  children: ReactNode
-  isScrolled: boolean
-  scrollDirection: 'up' | 'down' | null
-  locationName?: string
-  className?: string
+  children: ReactNode;
+  isScrolled: boolean;
+  scrollDirection: 'up' | 'down' | null;
+  locationName?: string;
+  className?: string;
 }
 
 const springTransition = {
@@ -15,7 +15,7 @@ const springTransition = {
   stiffness: 300,
   damping: 30,
   mass: 0.8,
-}
+};
 
 export function ScrollAwareHeader({
   children,
@@ -24,15 +24,11 @@ export function ScrollAwareHeader({
   locationName,
   className,
 }: ScrollAwareHeaderProps) {
-  const isCompact = isScrolled
+  const isCompact = isScrolled;
 
   return (
     <motion.div
-      className={cn(
-        'fixed top-0 left-0 right-0 z-50',
-        'flex items-center px-4',
-        className
-      )}
+      className={cn('fixed top-0 left-0 right-0 z-50', 'flex items-center px-4', className)}
       animate={{
         height: isCompact ? 48 : 64,
       }}
@@ -43,9 +39,7 @@ export function ScrollAwareHeader({
       <motion.div
         className="absolute inset-0 backdrop-blur-xl"
         animate={{
-          backgroundColor: isScrolled
-            ? 'hsl(var(--card) / 0.85)'
-            : 'hsl(var(--card) / 0.4)',
+          backgroundColor: isScrolled ? 'hsl(var(--card) / 0.85)' : 'hsl(var(--card) / 0.4)',
         }}
         transition={{ duration: 0.2 }}
       />
@@ -78,5 +72,5 @@ export function ScrollAwareHeader({
         )}
       </div>
     </motion.div>
-  )
+  );
 }

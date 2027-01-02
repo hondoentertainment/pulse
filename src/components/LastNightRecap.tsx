@@ -1,5 +1,10 @@
-import { LAST_NIGHT_CTA, LAST_NIGHT_EMPTY, LAST_NIGHT_EMPTY_BODY, type LastNightRoom } from '@/lib/last-night'
-import type { Venue } from '@/lib/types'
+import {
+  LAST_NIGHT_CTA,
+  LAST_NIGHT_EMPTY,
+  LAST_NIGHT_EMPTY_BODY,
+  type LastNightRoom,
+} from '@/lib/last-night';
+import type { Venue } from '@/lib/types';
 
 export function LastNightRecap({
   rooms,
@@ -7,10 +12,10 @@ export function LastNightRecap({
   onAuth,
   onVenueClick,
 }: {
-  rooms: LastNightRoom[]
-  signedIn: boolean
-  onAuth?: () => void
-  onVenueClick: (venue: Venue) => void
+  rooms: LastNightRoom[];
+  signedIn: boolean;
+  onAuth?: () => void;
+  onVenueClick: (venue: Venue) => void;
 }) {
   return (
     <section className="border-b border-border pb-3 pt-2" aria-label={LAST_NIGHT_CTA}>
@@ -30,7 +35,7 @@ export function LastNightRecap({
         </div>
       ) : (
         <ul className="mt-2 space-y-1">
-          {rooms.map((row) => (
+          {rooms.map(row => (
             <li key={row.venue.id}>
               <button
                 type="button"
@@ -47,5 +52,5 @@ export function LastNightRecap({
         </ul>
       )}
     </section>
-  )
+  );
 }

@@ -1,16 +1,16 @@
-import { type ReactNode, useRef, useState, useCallback } from 'react'
-import { motion, useSpring, useTransform } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import { type ReactNode, useRef, useState, useCallback } from 'react';
+import { motion, useSpring, useTransform } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface PullToRefreshProps {
-  onRefresh: () => Promise<void>
-  children: ReactNode
-  threshold?: number
-  maxPull?: number
-  className?: string
+  onRefresh: () => Promise<void>;
+  children: ReactNode;
+  threshold?: number;
+  maxPull?: number;
+  className?: string;
 }
 
-type RefreshState = 'idle' | 'pulling' | 'threshold-reached' | 'refreshing'
+type RefreshState = 'idle' | 'pulling' | 'threshold-reached' | 'refreshing';
 
 export function PullToRefresh({
   onRefresh,
@@ -19,93 +19,90 @@ export function PullToRefresh({
   maxPull = 130,
   className,
 }: PullToRefreshProps) {
-  const [refreshState, setRefreshState] = useState<RefreshState>('idle')
-  const containerRef = useRef<HTMLDivElement>(null)
-  const startY = useRef(0)
-  const currentPull = useRef(0)
-  const isTracking = useRef(false)
+  const [refreshState, setRefreshState] = useState<RefreshState>('idle');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const startY = useRef(0);
+  const currentPull = useRef(0);
+  const isTracking = useRef(false);
 
   const pullDistance = useSpring(0, {
     stiffness: 300,
     damping: 30,
-  })
+  });
 
-  const indicatorOpacity = useTransform(pullDistance, [0, 30, threshold], [0, 0.5, 1])
-  const indicatorScale = useTransform(pullDistance, [0, threshold], [0.5, 1])
-  const fillProgress = useTransform(pullDistance, [0, threshold], [0, 1])
-  const strokeOffset = useTransform(
-    fillProgress,
-    (v: number) => Math.PI * 34 * (1 - v)
-  )
+  const indicatorOpacity = useTransform(pullDistance, [0, 30, threshold], [0, 0.5, 1]);
+  const indicatorScale = useTransform(pullDistance, [0, threshold], [0.5, 1]);
+  const fillProgress = useTransform(pullDistance, [0, threshold], [0, 1]);
+  const strokeOffset = useTransform(fillProgress, (v: number) => Math.PI * 34 * (1 - v));
 
   const isScrolledToTop = useCallback((): boolean => {
-    if (!containerRef.current) return true
-    const scrollableParent = containerRef.current.closest('[data-scroll-container]')
+    if (!containerRef.current) return true;
+    const scrollableParent = containerRef.current.closest('[data-scroll-container]');
     if (scrollableParent) {
-      return scrollableParent.scrollTop <= 0
+      return scrollableParent.scrollTop <= 0;
     }
-    return window.scrollY <= 0
-  }, [])
+    return window.scrollY <= 0;
+  }, []);
 
   const handleTouchStart = useCallback(
     (e: React.TouchEvent) => {
-      if (refreshState === 'refreshing') return
-      if (!isScrolledToTop()) return
+      if (refreshState === 'refreshing') return;
+      if (!isScrolledToTop()) return;
 
-      startY.current = e.touches[0].clientY
-      currentPull.current = 0
-      isTracking.current = true
+      startY.current = e.touches[0].clientY;
+      currentPull.current = 0;
+      isTracking.current = true;
     },
     [refreshState, isScrolledToTop]
-  )
+  );
 
   const handleTouchMove = useCallback(
     (e: React.TouchEvent) => {
-      if (!isTracking.current || refreshState === 'refreshing') return
+      if (!isTracking.current || refreshState === 'refreshing') return;
 
-      const deltaY = e.touches[0].clientY - startY.current
+      const deltaY = e.touches[0].clientY - startY.current;
 
       if (deltaY < 0) {
-        isTracking.current = false
-        pullDistance.set(0)
-        setRefreshState('idle')
-        return
+        isTracking.current = false;
+        pullDistance.set(0);
+        setRefreshState('idle');
+        return;
       }
 
       // Apply resistance curve for natural feel
-      const resistance = 0.5
-      const pull = Math.min(deltaY * resistance, maxPull)
-      currentPull.current = pull
-      pullDistance.set(pull)
+      const resistance = 0.5;
+      const pull = Math.min(deltaY * resistance, maxPull);
+      currentPull.current = pull;
+      pullDistance.set(pull);
 
       if (pull >= threshold) {
-        setRefreshState('threshold-reached')
+        setRefreshState('threshold-reached');
       } else if (pull > 0) {
-        setRefreshState('pulling')
+        setRefreshState('pulling');
       }
     },
     [refreshState, threshold, maxPull, pullDistance]
-  )
+  );
 
   const handleTouchEnd = useCallback(async () => {
-    if (!isTracking.current) return
-    isTracking.current = false
+    if (!isTracking.current) return;
+    isTracking.current = false;
 
     if (currentPull.current >= threshold) {
-      setRefreshState('refreshing')
-      pullDistance.set(threshold * 0.6)
+      setRefreshState('refreshing');
+      pullDistance.set(threshold * 0.6);
 
       try {
-        await onRefresh()
+        await onRefresh();
       } finally {
-        pullDistance.set(0)
-        setRefreshState('idle')
+        pullDistance.set(0);
+        setRefreshState('idle');
       }
     } else {
-      pullDistance.set(0)
-      setRefreshState('idle')
+      pullDistance.set(0);
+      setRefreshState('idle');
     }
-  }, [threshold, onRefresh, pullDistance])
+  }, [threshold, onRefresh, pullDistance]);
 
   return (
     <div
@@ -133,12 +130,7 @@ export function PullToRefresh({
           {/* Outer ring */}
           <div className="w-10 h-10 rounded-full border-2 border-primary/30 flex items-center justify-center">
             {/* Fill circle */}
-            <svg
-              width="40"
-              height="40"
-              viewBox="0 0 40 40"
-              className="absolute"
-            >
+            <svg width="40" height="40" viewBox="0 0 40 40" className="absolute">
               <motion.circle
                 cx="20"
                 cy="20"
@@ -195,5 +187,5 @@ export function PullToRefresh({
       {/* Content pushed down by pull */}
       <motion.div style={{ y: pullDistance }}>{children}</motion.div>
     </div>
-  )
+  );
 }

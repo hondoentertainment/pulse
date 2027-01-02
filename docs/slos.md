@@ -18,11 +18,11 @@ SLO review cadence: **monthly**, first business day of the month. Owner: Platfor
 
 **Burn-rate alerts (PagerDuty → `#ops-alerts`):**
 
-| Alert | Window | Burn rate | Means |
-|-------|--------|-----------|-------|
-| Fast burn | 1h | > 14.4× | 2% budget in 1h → page immediately |
-| Medium burn | 6h | > 6× | 5% budget in 6h → page |
-| Slow burn | 24h | > 1× | Drifting toward miss → ticket |
+| Alert       | Window | Burn rate | Means                              |
+| ----------- | ------ | --------- | ---------------------------------- |
+| Fast burn   | 1h     | > 14.4×   | 2% budget in 1h → page immediately |
+| Medium burn | 6h     | > 6×      | 5% budget in 6h → page             |
+| Slow burn   | 24h    | > 1×      | Drifting toward miss → ticket      |
 
 **If budget exhausted:** stop shipping non-critical changes, open a reliability workstream, and review the SLO at end of window.
 
@@ -32,14 +32,14 @@ SLO review cadence: **monthly**, first business day of the month. Owner: Platfor
 
 **Targets (p95 server time, excluding cold-start first-request-per-region):**
 
-| Endpoint | p50 | p95 | p99 | Rationale |
-|---------|-----|-----|-----|-----------|
-| `POST /api/pulses/create` | 120 ms | 300 ms | 600 ms | Pulse write path — must feel instant in the UI. p95 budget allows one Supabase insert + score recompute round-trip. |
-| `POST /api/moderation/check` | 150 ms | 400 ms | 800 ms | Synchronous on the create path; budget sized so `create + moderation` stays under ~700 ms p95 combined. |
-| `GET /api/pulses` (list, last 200) | 80 ms | 200 ms | 400 ms | Served largely from React Query cache; server target only applies to cold paths. |
-| Supabase `venues` proximity query (`ST_Distance`) | 50 ms | 150 ms | 300 ms | PostGIS indexed; regressions indicate missing index or seq scan. |
-| Supabase `pulses` insert (DB only) | 20 ms | 80 ms | 200 ms | Single-row write, no triggers on hot path. |
-| Supabase `pulses` read (last 200 for venue) | 30 ms | 120 ms | 250 ms | Index on `(venue_id, created_at)` required. |
+| Endpoint                                          | p50    | p95    | p99    | Rationale                                                                                                           |
+| ------------------------------------------------- | ------ | ------ | ------ | ------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/pulses/create`                         | 120 ms | 300 ms | 600 ms | Pulse write path — must feel instant in the UI. p95 budget allows one Supabase insert + score recompute round-trip. |
+| `POST /api/moderation/check`                      | 150 ms | 400 ms | 800 ms | Synchronous on the create path; budget sized so `create + moderation` stays under ~700 ms p95 combined.             |
+| `GET /api/pulses` (list, last 200)                | 80 ms  | 200 ms | 400 ms | Served largely from React Query cache; server target only applies to cold paths.                                    |
+| Supabase `venues` proximity query (`ST_Distance`) | 50 ms  | 150 ms | 300 ms | PostGIS indexed; regressions indicate missing index or seq scan.                                                    |
+| Supabase `pulses` insert (DB only)                | 20 ms  | 80 ms  | 200 ms | Single-row write, no triggers on hot path.                                                                          |
+| Supabase `pulses` read (last 200 for venue)       | 30 ms  | 120 ms | 250 ms | Index on `(venue_id, created_at)` required.                                                                         |
 
 **Alert thresholds:**
 
@@ -51,13 +51,13 @@ SLO review cadence: **monthly**, first business day of the month. Owner: Platfor
 
 **Measurement source:** Vercel Speed Insights (RUM) — **p75 at the 28-day window, per visit**, matching the Chrome UX Report "good" definition.
 
-| Metric | Target (p75) | Threshold source |
-|--------|-------------|------------------|
-| LCP (Largest Contentful Paint) | **< 2.5 s** | CWV "good" |
-| INP (Interaction to Next Paint) | **< 200 ms** | CWV "good" |
-| CLS (Cumulative Layout Shift) | **< 0.1** | CWV "good" |
-| FCP (First Contentful Paint) | < 1.8 s | CWV "good" (monitored, not SLO) |
-| TTFB (Time to First Byte) | < 800 ms | CWV "good" (monitored, not SLO) |
+| Metric                          | Target (p75) | Threshold source                |
+| ------------------------------- | ------------ | ------------------------------- |
+| LCP (Largest Contentful Paint)  | **< 2.5 s**  | CWV "good"                      |
+| INP (Interaction to Next Paint) | **< 200 ms** | CWV "good"                      |
+| CLS (Cumulative Layout Shift)   | **< 0.1**    | CWV "good"                      |
+| FCP (First Contentful Paint)    | < 1.8 s      | CWV "good" (monitored, not SLO) |
+| TTFB (Time to First Byte)       | < 800 ms     | CWV "good" (monitored, not SLO) |
 
 **Alert thresholds:**
 
@@ -121,15 +121,15 @@ SLO review cadence: **monthly**, first business day of the month. Owner: Platfor
 
 ## SLO → Alert Mapping Summary
 
-| SLO | Monitoring source | Warn channel | Page channel |
-|-----|------------------|--------------|--------------|
-| Availability | Vercel Analytics + Sentry | Slack `#eng-alerts` | PagerDuty |
-| API latency (per endpoint) | Vercel duration + Sentry spans | Slack `#eng-alerts` | PagerDuty |
-| Core Web Vitals (LCP/INP/CLS) | Vercel Speed Insights | Slack `#eng-alerts` | PagerDuty |
-| Pulse creation success | Vercel status + Sentry + Checkly | Slack `#eng-alerts` | PagerDuty |
-| Realtime latency | Supabase Realtime + client RUM | Slack `#eng-alerts` | PagerDuty |
-| Auth success | Supabase Auth metrics | Slack `#eng-alerts` | PagerDuty |
-| Moderation efficacy | Supabase scheduled query | Slack `#trust-safety` | PagerDuty |
+| SLO                           | Monitoring source                | Warn channel          | Page channel |
+| ----------------------------- | -------------------------------- | --------------------- | ------------ |
+| Availability                  | Vercel Analytics + Sentry        | Slack `#eng-alerts`   | PagerDuty    |
+| API latency (per endpoint)    | Vercel duration + Sentry spans   | Slack `#eng-alerts`   | PagerDuty    |
+| Core Web Vitals (LCP/INP/CLS) | Vercel Speed Insights            | Slack `#eng-alerts`   | PagerDuty    |
+| Pulse creation success        | Vercel status + Sentry + Checkly | Slack `#eng-alerts`   | PagerDuty    |
+| Realtime latency              | Supabase Realtime + client RUM   | Slack `#eng-alerts`   | PagerDuty    |
+| Auth success                  | Supabase Auth metrics            | Slack `#eng-alerts`   | PagerDuty    |
+| Moderation efficacy           | Supabase scheduled query         | Slack `#trust-safety` | PagerDuty    |
 
 ## Load-Test Gates
 

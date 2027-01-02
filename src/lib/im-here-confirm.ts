@@ -7,63 +7,59 @@
  * glance. Surge mute and quiet hours stay in the notify endpoint.
  */
 
-import { getUserIdOrNull } from '@/lib/auth/require-auth'
-import { createCheckIn, type CreateCheckInInput } from '@/lib/data/check-ins'
-import { USE_SUPABASE_BACKEND } from '@/lib/data/config'
-import { requestImHereGlance } from '@/lib/data/im-here-push'
-import { writeImHerePresence } from '@/lib/data/presence'
-import { IM_HERE_NOTIFY_WINDOW_MS, imHereGlanceStillOpen } from '@/lib/im-here-notify'
-import { supabase } from '@/lib/supabase'
+import { getUserIdOrNull } from '@/lib/auth/require-auth';
+import { createCheckIn, type CreateCheckInInput } from '@/lib/data/check-ins';
+import { USE_SUPABASE_BACKEND } from '@/lib/data/config';
+import { requestImHereGlance } from '@/lib/data/im-here-push';
+import { writeImHerePresence } from '@/lib/data/presence';
+import { IM_HERE_NOTIFY_WINDOW_MS, imHereGlanceStillOpen } from '@/lib/im-here-notify';
+import { supabase } from '@/lib/supabase';
 
 export interface ConfirmImHereInput {
-  venueId: string
-  venueName: string
-  signedIn: boolean
-  lat?: number
-  lng?: number
+  venueId: string;
+  venueName: string;
+  signedIn: boolean;
+  lat?: number;
+  lng?: number;
 }
 
 export type ConfirmImHereReason =
-  | 'guest'
-  | 'backend_off'
-  | 'invalid'
-  | 'confirmed'
-  | 'rate_limited'
+  'guest' | 'backend_off' | 'invalid' | 'confirmed' | 'rate_limited';
 
 export interface ConfirmImHereResult {
-  notified: boolean
-  reason: ConfirmImHereReason
+  notified: boolean;
+  reason: ConfirmImHereReason;
 }
 
 export interface ConfirmImHereDeps {
-  backendEnabled: boolean
-  createCheckIn: (input: CreateCheckInInput) => Promise<unknown>
-  writePresence: (input: { venueId: string; lat?: number; lng?: number }) => Promise<void>
-  requestGlance: (input: { venueId: string; venueName: string }) => Promise<void>
-  countRecentPresence: (venueId: string) => Promise<number | null>
+  backendEnabled: boolean;
+  createCheckIn: (input: CreateCheckInInput) => Promise<unknown>;
+  writePresence: (input: { venueId: string; lat?: number; lng?: number }) => Promise<void>;
+  requestGlance: (input: { venueId: string; venueName: string }) => Promise<void>;
+  countRecentPresence: (venueId: string) => Promise<number | null>;
 }
 
 function finiteCoord(value: number | undefined): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
 /** Open presence rows for the signed-in user at this venue, inside the notify window. */
 export async function countRecentImHerePresence(venueId: string): Promise<number | null> {
   try {
-    const userId = await getUserIdOrNull()
-    if (!userId || !venueId) return null
-    const since = new Date(Date.now() - IM_HERE_NOTIFY_WINDOW_MS).toISOString()
+    const userId = await getUserIdOrNull();
+    if (!userId || !venueId) return null;
+    const since = new Date(Date.now() - IM_HERE_NOTIFY_WINDOW_MS).toISOString();
     const { count, error } = await supabase
       .from('presence')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('venue_id', venueId)
       .is('left_at', null)
-      .gte('checked_in_at', since)
-    if (error || typeof count !== 'number') return null
-    return count
+      .gte('checked_in_at', since);
+    if (error || typeof count !== 'number') return null;
+    return count;
   } catch {
-    return null
+    return null;
   }
 }
 
@@ -74,48 +70,48 @@ export function defaultConfirmImHereDeps(): ConfirmImHereDeps {
     writePresence: writeImHerePresence,
     requestGlance: requestImHereGlance,
     countRecentPresence: countRecentImHerePresence,
-  }
+  };
 }
 
 export async function confirmImHere(
   input: ConfirmImHereInput,
-  deps: ConfirmImHereDeps = defaultConfirmImHereDeps(),
+  deps: ConfirmImHereDeps = defaultConfirmImHereDeps()
 ): Promise<ConfirmImHereResult> {
   if (!input.signedIn) {
-    return { notified: false, reason: 'guest' }
+    return { notified: false, reason: 'guest' };
   }
   if (!deps.backendEnabled) {
-    return { notified: false, reason: 'backend_off' }
+    return { notified: false, reason: 'backend_off' };
   }
 
-  const venueId = input.venueId.trim()
-  const venueName = input.venueName.trim()
+  const venueId = input.venueId.trim();
+  const venueName = input.venueName.trim();
   if (!venueId || !venueName) {
-    return { notified: false, reason: 'invalid' }
+    return { notified: false, reason: 'invalid' };
   }
 
-  const recent = await deps.countRecentPresence(venueId)
-  const lat = finiteCoord(input.lat)
-  const lng = finiteCoord(input.lng)
+  const recent = await deps.countRecentPresence(venueId);
+  const lat = finiteCoord(input.lat);
+  const lng = finiteCoord(input.lng);
   await deps.createCheckIn({
     venueId,
     lat,
     lng,
     source: lat !== undefined && lng !== undefined ? 'geo' : 'manual',
-  })
+  });
 
-  let wrotePresence: boolean
+  let wrotePresence: boolean;
   try {
-    await deps.writePresence({ venueId, lat, lng })
-    wrotePresence = true
+    await deps.writePresence({ venueId, lat, lng });
+    wrotePresence = true;
   } catch {
-    wrotePresence = false
+    wrotePresence = false;
   }
 
   if (!imHereGlanceStillOpen(recent, wrotePresence)) {
-    return { notified: false, reason: 'rate_limited' }
+    return { notified: false, reason: 'rate_limited' };
   }
 
-  void Promise.resolve(deps.requestGlance({ venueId, venueName })).catch(() => undefined)
-  return { notified: true, reason: 'confirmed' }
+  void Promise.resolve(deps.requestGlance({ venueId, venueName })).catch(() => undefined);
+  return { notified: true, reason: 'confirmed' };
 }

@@ -1,13 +1,13 @@
-import type { Venue } from '@/lib/types'
-import { getTimeContextualLabel } from '@/lib/contextual-intelligence'
-import { getTimeOfDay, getDayType } from '@/lib/time-contextual-scoring'
-import { ClockAfternoon } from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
+import type { Venue } from '@/lib/types';
+import { getTimeContextualLabel } from '@/lib/contextual-intelligence';
+import { getTimeOfDay, getDayType } from '@/lib/time-contextual-scoring';
+import { ClockAfternoon } from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface TimeContextualLabelProps {
-  venue: Venue
+  venue: Venue;
   /** Override the current date for testing / storybook */
-  date?: Date
+  date?: Date;
 }
 
 /**
@@ -16,15 +16,15 @@ interface TimeContextualLabelProps {
  * labels and a muted style for off-peak.
  */
 export function TimeContextualLabel({ venue, date }: TimeContextualLabelProps) {
-  const now = date ?? new Date()
-  const timeOfDay = getTimeOfDay(now)
-  const dayType = getDayType(now)
-  const label = getTimeContextualLabel(venue, timeOfDay, dayType)
+  const now = date ?? new Date();
+  const timeOfDay = getTimeOfDay(now);
+  const dayType = getDayType(now);
+  const label = getTimeContextualLabel(venue, timeOfDay, dayType);
 
-  if (!label) return null
+  if (!label) return null;
 
   // Peak labels get a warm golden treatment; others get a muted style
-  const isPeak = label.toLowerCase().includes('peak') || label.toLowerCase().includes('happy hour')
+  const isPeak = label.toLowerCase().includes('peak') || label.toLowerCase().includes('happy hour');
 
   return (
     <AnimatePresence>
@@ -50,5 +50,5 @@ export function TimeContextualLabel({ venue, date }: TimeContextualLabelProps) {
         {label}
       </motion.span>
     </AnimatePresence>
-  )
+  );
 }

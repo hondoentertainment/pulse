@@ -15,7 +15,7 @@ venue's connected (Express) account. Stripe routes funds net of
 `application_fee_amount` to the venue; our platform fee stays on our balance.
 
 If a venue is not yet onboarded (no `stripe_account_id` on
-`venue_payout_accounts`), the PaymentIntent is created *without*
+`venue_payout_accounts`), the PaymentIntent is created _without_
 `transfer_data` — the full amount lands on the platform account and is
 reconciled out-of-band. This is a deliberate fallback for Q1; once all
 active venues are onboarded the fallback can be removed.
@@ -24,8 +24,8 @@ active venues are onboarded the fallback can be removed.
 
 - `PLATFORM_FEE_BPS` — basis points, default **1000 (10 %)**. Configured via
   env; used by `api/_lib/fees.ts`.
-- Stripe's processing fee (~2.9 % + $0.30 US) is borne by the *connected
-  account* in this model — adjust platform fees accordingly when pricing.
+- Stripe's processing fee (~2.9 % + $0.30 US) is borne by the _connected
+  account_ in this model — adjust platform fees accordingly when pricing.
 
 ## Refund policy
 
@@ -36,16 +36,16 @@ active venues are onboarded the fallback can be removed.
 
 ## Environment variables
 
-| Variable | Where | Required | Notes |
-|---|---|---|---|
-| `STRIPE_SECRET_KEY` | Edge Functions (server) | yes | `sk_test_…` in dev |
-| `STRIPE_WEBHOOK_SECRET` | Edge Functions (server) | yes (for webhook) | from `stripe listen` or dashboard endpoint |
-| `STRIPE_PUBLISHABLE_KEY` | Client build | yes (prod) | referenced in client as `VITE_STRIPE_PUBLISHABLE_KEY` |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | Client build | yes (prod) | same value as above; Vite only exposes `VITE_` prefixed vars |
-| `PLATFORM_FEE_BPS` | Edge Functions | no | default 1000 (10 %) |
-| `QR_SECRET` | Edge Functions | no | HMAC key for QR fingerprints; falls back to `STRIPE_SECRET_KEY` |
-| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions | yes | service-role client factory |
-| `VITE_TICKETING_ENABLED` | Client build | no | feature flag; `1` to enable |
+| Variable                                     | Where                   | Required          | Notes                                                           |
+| -------------------------------------------- | ----------------------- | ----------------- | --------------------------------------------------------------- |
+| `STRIPE_SECRET_KEY`                          | Edge Functions (server) | yes               | `sk_test_…` in dev                                              |
+| `STRIPE_WEBHOOK_SECRET`                      | Edge Functions (server) | yes (for webhook) | from `stripe listen` or dashboard endpoint                      |
+| `STRIPE_PUBLISHABLE_KEY`                     | Client build            | yes (prod)        | referenced in client as `VITE_STRIPE_PUBLISHABLE_KEY`           |
+| `VITE_STRIPE_PUBLISHABLE_KEY`                | Client build            | yes (prod)        | same value as above; Vite only exposes `VITE_` prefixed vars    |
+| `PLATFORM_FEE_BPS`                           | Edge Functions          | no                | default 1000 (10 %)                                             |
+| `QR_SECRET`                                  | Edge Functions          | no                | HMAC key for QR fingerprints; falls back to `STRIPE_SECRET_KEY` |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions          | yes               | service-role client factory                                     |
+| `VITE_TICKETING_ENABLED`                     | Client build            | no                | feature flag; `1` to enable                                     |
 
 ## Testing in Stripe test mode
 

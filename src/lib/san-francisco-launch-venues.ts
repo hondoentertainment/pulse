@@ -1,5 +1,5 @@
-import { indexedLaunchUuid, SAN_FRANCISCO_LAUNCH_UUID_PREFIX } from './coast-venue-ids.js'
-import type { Venue } from './types.js'
+import { indexedLaunchUuid, SAN_FRANCISCO_LAUNCH_UUID_PREFIX } from './coast-venue-ids.js';
+import type { Venue } from './types.js';
 
 export const SAN_FRANCISCO_LAUNCH_NEIGHBORHOODS = [
   'Mission',
@@ -11,29 +11,29 @@ export const SAN_FRANCISCO_LAUNCH_NEIGHBORHOODS = [
   'Hayes Valley',
   'Tenderloin',
   'Western Addition',
-] as const
+] as const;
 
-export type SanFranciscoLaunchNeighborhood = (typeof SAN_FRANCISCO_LAUNCH_NEIGHBORHOODS)[number]
+export type SanFranciscoLaunchNeighborhood = (typeof SAN_FRANCISCO_LAUNCH_NEIGHBORHOODS)[number];
 
-export const SAN_FRANCISCO_LAUNCH_INVENTORY_SOURCE = 'curated-seed' as const
-export const SAN_FRANCISCO_LAUNCH_MIN_VENUES = 25
-export const SAN_FRANCISCO_LAUNCH_MAX_VENUES = 40
+export const SAN_FRANCISCO_LAUNCH_INVENTORY_SOURCE = 'curated-seed' as const;
+export const SAN_FRANCISCO_LAUNCH_MIN_VENUES = 25;
+export const SAN_FRANCISCO_LAUNCH_MAX_VENUES = 40;
 
 export interface SanFranciscoLaunchVenue extends Venue {
-  city: 'San Francisco'
-  state: 'CA'
-  neighborhood: SanFranciscoLaunchNeighborhood
-  seeded: true
-  inventorySource: typeof SAN_FRANCISCO_LAUNCH_INVENTORY_SOURCE
+  city: 'San Francisco';
+  state: 'CA';
+  neighborhood: SanFranciscoLaunchNeighborhood;
+  seeded: true;
+  inventorySource: typeof SAN_FRANCISCO_LAUNCH_INVENTORY_SOURCE;
 }
 
 function room(
   input: Pick<SanFranciscoLaunchVenue, 'id' | 'name' | 'neighborhood' | 'category'> & {
-    lat: number
-    lng: number
-    address: string
-    website?: string
-  },
+    lat: number;
+    lng: number;
+    address: string;
+    website?: string;
+  }
 ): SanFranciscoLaunchVenue {
   return {
     id: input.id,
@@ -47,7 +47,7 @@ function room(
     seeded: true,
     inventorySource: SAN_FRANCISCO_LAUNCH_INVENTORY_SOURCE,
     website: input.website,
-  }
+  };
 }
 
 /**
@@ -390,41 +390,46 @@ export const SAN_FRANCISCO_LAUNCH_VENUES: SanFranciscoLaunchVenue[] = [
     address: '1601 Fillmore St, San Francisco, CA',
     website: 'https://boomboomroom.com',
   }),
-]
+];
 
 export function assertSanFranciscoLaunchInventory(
-  venues: SanFranciscoLaunchVenue[] = SAN_FRANCISCO_LAUNCH_VENUES,
+  venues: SanFranciscoLaunchVenue[] = SAN_FRANCISCO_LAUNCH_VENUES
 ) {
-  const count = venues.length
+  const count = venues.length;
   if (count < SAN_FRANCISCO_LAUNCH_MIN_VENUES || count > SAN_FRANCISCO_LAUNCH_MAX_VENUES) {
     throw new Error(
-      `San Francisco launch inventory must contain ${SAN_FRANCISCO_LAUNCH_MIN_VENUES}-${SAN_FRANCISCO_LAUNCH_MAX_VENUES} venues, got ${count}`,
-    )
+      `San Francisco launch inventory must contain ${SAN_FRANCISCO_LAUNCH_MIN_VENUES}-${SAN_FRANCISCO_LAUNCH_MAX_VENUES} venues, got ${count}`
+    );
   }
   const missing = SAN_FRANCISCO_LAUNCH_NEIGHBORHOODS.filter(
-    (neighborhood) => !venues.some((venue) => venue.neighborhood === neighborhood),
-  )
+    neighborhood => !venues.some(venue => venue.neighborhood === neighborhood)
+  );
   if (missing.length > 0) {
-    throw new Error(`San Francisco launch inventory is missing neighborhoods: ${missing.join(', ')}`)
+    throw new Error(
+      `San Francisco launch inventory is missing neighborhoods: ${missing.join(', ')}`
+    );
   }
-  const bad = venues.filter((venue) => (
-    !venue.seeded
-    || venue.inventorySource !== SAN_FRANCISCO_LAUNCH_INVENTORY_SOURCE
-    || venue.pulseScore !== 0
-    || venue.imageUrl
-    || venue.city !== 'San Francisco'
-    || venue.state !== 'CA'
-  ))
+  const bad = venues.filter(
+    venue =>
+      !venue.seeded ||
+      venue.inventorySource !== SAN_FRANCISCO_LAUNCH_INVENTORY_SOURCE ||
+      venue.pulseScore !== 0 ||
+      venue.imageUrl ||
+      venue.city !== 'San Francisco' ||
+      venue.state !== 'CA'
+  );
   if (bad.length > 0) {
-    throw new Error('Every San Francisco launch venue must be a curated seed with pulseScore 0 and no photo')
+    throw new Error(
+      'Every San Francisco launch venue must be a curated seed with pulseScore 0 and no photo'
+    );
   }
 }
 
 export function getSanFranciscoLaunchVenues(): SanFranciscoLaunchVenue[] {
-  assertSanFranciscoLaunchInventory()
+  assertSanFranciscoLaunchInventory();
   return SAN_FRANCISCO_LAUNCH_VENUES.map((venue, index) => ({
     ...venue,
     id: indexedLaunchUuid(SAN_FRANCISCO_LAUNCH_UUID_PREFIX, index),
     catalogSlug: venue.id,
-  }))
+  }));
 }

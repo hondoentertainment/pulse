@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useMemo, useState, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useMemo, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   MapPin,
   Lightning,
@@ -10,31 +10,24 @@ import {
   Question,
   ArrowDown,
   MagnifyingGlass,
-} from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import { Badge } from '@/components/ui/badge'
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@/components/ui/tooltip'
-import {
-  getPersonalizedVenues,
-  getVenueRecommendationReason,
-} from '@/lib/personalization-engine'
-import type { Venue, User, Pulse, EnergyRating } from '@/lib/types'
-import type { ScoredVenue } from '@/lib/personalization-engine'
+} from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { getPersonalizedVenues, getVenueRecommendationReason } from '@/lib/personalization-engine';
+import type { Venue, User, Pulse, EnergyRating } from '@/lib/types';
+import type { ScoredVenue } from '@/lib/personalization-engine';
 
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
 interface ForYouFeedProps {
-  venues: Venue[]
-  user: User
-  pulses: Pulse[]
-  userLocation: { lat: number; lng: number } | null
-  onVenueClick: (venue: Venue) => void
+  venues: Venue[];
+  user: User;
+  pulses: Pulse[];
+  userLocation: { lat: number; lng: number } | null;
+  onVenueClick: (venue: Venue) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -46,20 +39,20 @@ const ENERGY_COLORS: Record<EnergyRating, string> = {
   chill: 'bg-emerald-500',
   buzzing: 'bg-amber-500',
   electric: 'bg-fuchsia-500',
-}
+};
 
 const ENERGY_LABELS: Record<EnergyRating, string> = {
   dead: 'Dead',
   chill: 'Chill',
   buzzing: 'Buzzing',
   electric: 'Electric',
-}
+};
 
 function pulseScoreToEnergy(score: number): EnergyRating {
-  if (score >= 75) return 'electric'
-  if (score >= 50) return 'buzzing'
-  if (score >= 25) return 'chill'
-  return 'dead'
+  if (score >= 75) return 'electric';
+  if (score >= 50) return 'buzzing';
+  if (score >= 25) return 'chill';
+  return 'dead';
 }
 
 // ---------------------------------------------------------------------------
@@ -73,7 +66,7 @@ const containerVariants = {
       staggerChildren: 0.08,
     },
   },
-}
+};
 
 const cardVariants = {
   hidden: { opacity: 0, y: 24, scale: 0.97 } as const,
@@ -83,7 +76,7 @@ const cardVariants = {
     scale: 1,
     transition: { type: 'spring' as const, stiffness: 300, damping: 28 },
   },
-}
+};
 
 // ---------------------------------------------------------------------------
 // VenueCard
@@ -94,13 +87,13 @@ function VenueCard({
   featured,
   onVenueClick,
 }: {
-  scored: ScoredVenue
-  featured?: boolean
-  onVenueClick: (venue: Venue) => void
+  scored: ScoredVenue;
+  featured?: boolean;
+  onVenueClick: (venue: Venue) => void;
 }) {
-  const { venue, personalScore, reasons, distance } = scored
-  const energy = pulseScoreToEnergy(venue.pulseScore)
-  const mainReason = getVenueRecommendationReason(scored)
+  const { venue, personalScore, reasons, distance } = scored;
+  const energy = pulseScoreToEnergy(venue.pulseScore);
+  const mainReason = getVenueRecommendationReason(scored);
 
   return (
     <motion.button
@@ -112,24 +105,17 @@ function VenueCard({
         'hover:shadow-lg hover:shadow-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-500/50',
         featured
           ? 'bg-gradient-to-br from-fuchsia-950/60 via-violet-950/50 to-zinc-950/80 p-5'
-          : 'bg-zinc-900/70 p-4',
+          : 'bg-zinc-900/70 p-4'
       )}
     >
       {/* Top row */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3
-            className={cn(
-              'font-bold text-white truncate',
-              featured ? 'text-xl' : 'text-base',
-            )}
-          >
+          <h3 className={cn('font-bold text-white truncate', featured ? 'text-xl' : 'text-base')}>
             {venue.name}
           </h3>
           {venue.category && (
-            <span className="text-xs text-zinc-400 capitalize">
-              {venue.category}
-            </span>
+            <span className="text-xs text-zinc-400 capitalize">{venue.category}</span>
           )}
         </div>
 
@@ -143,22 +129,15 @@ function VenueCard({
           </div>
           {/* Energy indicator */}
           <div className="flex items-center gap-1.5">
-            <span
-              className={cn('size-2 rounded-full', ENERGY_COLORS[energy])}
-            />
-            <span className="text-[11px] text-zinc-400">
-              {ENERGY_LABELS[energy]}
-            </span>
+            <span className={cn('size-2 rounded-full', ENERGY_COLORS[energy])} />
+            <span className="text-[11px] text-zinc-400">{ENERGY_LABELS[energy]}</span>
           </div>
         </div>
       </div>
 
       {/* Reason badge + distance */}
       <div className="mt-3 flex items-center gap-2 flex-wrap">
-        <Badge
-          variant="secondary"
-          className="bg-white/10 text-white/80 text-[11px] border-0"
-        >
+        <Badge variant="secondary" className="bg-white/10 text-white/80 text-[11px] border-0">
           <Star weight="fill" className="size-3 text-amber-400 mr-1" />
           {mainReason}
         </Badge>
@@ -202,7 +181,7 @@ function VenueCard({
         </div>
       )}
     </motion.button>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -219,15 +198,13 @@ function EmptyState() {
       <div className="size-16 rounded-full bg-zinc-800 flex items-center justify-center mb-4">
         <MagnifyingGlass weight="bold" className="size-7 text-zinc-500" />
       </div>
-      <h3 className="text-lg font-semibold text-white mb-1">
-        No recommendations yet
-      </h3>
+      <h3 className="text-lg font-semibold text-white mb-1">No recommendations yet</h3>
       <p className="text-sm text-zinc-400 max-w-xs">
-        Tell us your preferences to get better recommendations. Check in at
-        venues and follow your favorite categories.
+        Tell us your preferences to get better recommendations. Check in at venues and follow your
+        favorite categories.
       </p>
     </motion.div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -241,7 +218,7 @@ export default function ForYouFeed({
   userLocation,
   onVenueClick,
 }: ForYouFeedProps) {
-  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const scoredVenues = useMemo<ScoredVenue[]>(
     () =>
@@ -252,20 +229,20 @@ export default function ForYouFeed({
         userLocation,
         currentTime: new Date(),
       }),
-    [user, venues, pulses, userLocation],
-  )
+    [user, venues, pulses, userLocation]
+  );
 
   const handleRefresh = useCallback(() => {
-    setIsRefreshing(true)
+    setIsRefreshing(true);
     // Simulate refresh delay
-    setTimeout(() => setIsRefreshing(false), 800)
-  }, [])
+    setTimeout(() => setIsRefreshing(false), 800);
+  }, []);
 
   if (scoredVenues.length === 0) {
-    return <EmptyState />
+    return <EmptyState />;
   }
 
-  const [featured, ...rest] = scoredVenues
+  const [featured, ...rest] = scoredVenues;
 
   return (
     <div className="flex flex-col gap-3">
@@ -292,9 +269,7 @@ export default function ForYouFeed({
       <div className="flex items-center justify-between px-1">
         <div>
           <h2 className="text-lg font-bold text-white">For You</h2>
-          <p className="text-xs text-zinc-500">
-            {scoredVenues.length} venues curated for you
-          </p>
+          <p className="text-xs text-zinc-500">{scoredVenues.length} venues curated for you</p>
         </div>
         <button
           type="button"
@@ -313,21 +288,13 @@ export default function ForYouFeed({
         className="flex flex-col gap-3"
       >
         {/* Featured card */}
-        <VenueCard
-          scored={featured}
-          featured
-          onVenueClick={onVenueClick}
-        />
+        <VenueCard scored={featured} featured onVenueClick={onVenueClick} />
 
         {/* Remaining cards */}
-        {rest.map((sv) => (
-          <VenueCard
-            key={sv.venue.id}
-            scored={sv}
-            onVenueClick={onVenueClick}
-          />
+        {rest.map(sv => (
+          <VenueCard key={sv.venue.id} scored={sv} onVenueClick={onVenueClick} />
         ))}
       </motion.div>
     </div>
-  )
+  );
 }

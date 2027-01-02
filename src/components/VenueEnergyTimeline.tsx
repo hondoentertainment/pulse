@@ -1,48 +1,48 @@
-import { useMemo, useId, useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { useMemo, useId, useCallback } from 'react';
+import { motion } from 'framer-motion';
 
 interface VenueEnergyTimelineProps {
-  venueId: string
-  currentScore: number
+  venueId: string;
+  currentScore: number;
 }
 
 function getEnergyColor(score: number): { line: string; fill: string; glow: string } {
-  if (score >= 80) return { line: '#ef4444', fill: '#ef4444', glow: 'rgba(239,68,68,0.3)' }
-  if (score >= 60) return { line: '#f97316', fill: '#f97316', glow: 'rgba(249,115,22,0.3)' }
-  if (score >= 40) return { line: '#eab308', fill: '#eab308', glow: 'rgba(234,179,8,0.3)' }
-  if (score >= 20) return { line: '#22c55e', fill: '#22c55e', glow: 'rgba(34,197,94,0.3)' }
-  return { line: '#3b82f6', fill: '#3b82f6', glow: 'rgba(59,130,246,0.3)' }
+  if (score >= 80) return { line: '#ef4444', fill: '#ef4444', glow: 'rgba(239,68,68,0.3)' };
+  if (score >= 60) return { line: '#f97316', fill: '#f97316', glow: 'rgba(249,115,22,0.3)' };
+  if (score >= 40) return { line: '#eab308', fill: '#eab308', glow: 'rgba(234,179,8,0.3)' };
+  if (score >= 20) return { line: '#22c55e', fill: '#22c55e', glow: 'rgba(34,197,94,0.3)' };
+  return { line: '#3b82f6', fill: '#3b82f6', glow: 'rgba(59,130,246,0.3)' };
 }
 
 function generateHistoricalData(venueId: string, currentScore: number): number[] {
   // Seeded random based on venueId for consistency
-  let seed = 0
+  let seed = 0;
   for (let i = 0; i < venueId.length; i++) {
-    seed = ((seed << 5) - seed + venueId.charCodeAt(i)) | 0
+    seed = ((seed << 5) - seed + venueId.charCodeAt(i)) | 0;
   }
   const seededRandom = () => {
-    seed = (seed * 16807 + 0) % 2147483647
-    return (seed & 0x7fffffff) / 2147483647
-  }
+    seed = (seed * 16807 + 0) % 2147483647;
+    return (seed & 0x7fffffff) / 2147483647;
+  };
 
-  const points = 12
-  const data: number[] = []
+  const points = 12;
+  const data: number[] = [];
 
   // Start low, build up to current score to simulate buildup
-  const baseStart = Math.max(5, currentScore * 0.15)
+  const baseStart = Math.max(5, currentScore * 0.15);
 
   for (let i = 0; i < points; i++) {
-    const progress = i / (points - 1)
+    const progress = i / (points - 1);
     // Exponential buildup curve with random noise
-    const base = baseStart + (currentScore - baseStart) * Math.pow(progress, 1.5)
-    const noise = (seededRandom() - 0.5) * currentScore * 0.2
-    data.push(Math.max(0, Math.min(100, Math.round(base + noise))))
+    const base = baseStart + (currentScore - baseStart) * Math.pow(progress, 1.5);
+    const noise = (seededRandom() - 0.5) * currentScore * 0.2;
+    data.push(Math.max(0, Math.min(100, Math.round(base + noise))));
   }
 
   // Ensure last point is exactly the current score
-  data[data.length - 1] = currentScore
+  data[data.length - 1] = currentScore;
 
-  return data
+  return data;
 }
 
 function buildSmoothPath(
@@ -51,97 +51,106 @@ function buildSmoothPath(
   height: number,
   padding: { top: number; bottom: number; left: number; right: number }
 ): string {
-  const chartW = width - padding.left - padding.right
-  const chartH = height - padding.top - padding.bottom
-  const maxVal = 100
-  const minVal = 0
+  const chartW = width - padding.left - padding.right;
+  const chartH = height - padding.top - padding.bottom;
+  const maxVal = 100;
+  const minVal = 0;
 
   const points = data.map((val, i) => ({
     x: padding.left + (i / (data.length - 1)) * chartW,
     y: padding.top + chartH - ((val - minVal) / (maxVal - minVal)) * chartH,
-  }))
+  }));
 
-  if (points.length < 2) return ''
+  if (points.length < 2) return '';
 
-  let d = `M ${points[0].x},${points[0].y}`
+  let d = `M ${points[0].x},${points[0].y}`;
 
   for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[Math.max(0, i - 1)]
-    const p1 = points[i]
-    const p2 = points[i + 1]
-    const p3 = points[Math.min(points.length - 1, i + 2)]
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
 
-    const tension = 0.3
-    const cp1x = p1.x + (p2.x - p0.x) * tension
-    const cp1y = p1.y + (p2.y - p0.y) * tension
-    const cp2x = p2.x - (p3.x - p1.x) * tension
-    const cp2y = p2.y - (p3.y - p1.y) * tension
+    const tension = 0.3;
+    const cp1x = p1.x + (p2.x - p0.x) * tension;
+    const cp1y = p1.y + (p2.y - p0.y) * tension;
+    const cp2x = p2.x - (p3.x - p1.x) * tension;
+    const cp2y = p2.y - (p3.y - p1.y) * tension;
 
-    d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`
+    d += ` C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y}`;
   }
 
-  return d
+  return d;
 }
 
 export function VenueEnergyTimeline({ venueId, currentScore }: VenueEnergyTimelineProps) {
-  const uniqueId = useId()
-  const gradientId = `energy-gradient-${uniqueId}`
-  const glowFilterId = `glow-${uniqueId}`
+  const uniqueId = useId();
+  const gradientId = `energy-gradient-${uniqueId}`;
+  const glowFilterId = `glow-${uniqueId}`;
 
-  const data = useMemo(() => generateHistoricalData(venueId, currentScore), [venueId, currentScore])
-  const colors = getEnergyColor(currentScore)
+  const data = useMemo(
+    () => generateHistoricalData(venueId, currentScore),
+    [venueId, currentScore]
+  );
+  const colors = getEnergyColor(currentScore);
 
-  const width = 360
-  const height = 80
-  const padding = useMemo(() => ({ top: 8, bottom: 20, left: 30, right: 10 }), [])
+  const width = 360;
+  const height = 80;
+  const padding = useMemo(() => ({ top: 8, bottom: 20, left: 30, right: 10 }), []);
 
-  const linePath = useMemo(() => buildSmoothPath(data, width, height, padding), [data, padding])
+  const linePath = useMemo(() => buildSmoothPath(data, width, height, padding), [data, padding]);
 
   // Build fill path (line + close at bottom)
   const fillPath = useMemo(() => {
-    if (!linePath) return ''
-    const chartBottom = height - padding.bottom
-    const firstX = padding.left
-    const lastX = width - padding.right
-    return `${linePath} L ${lastX},${chartBottom} L ${firstX},${chartBottom} Z`
-  }, [linePath, padding.bottom, padding.left, padding.right])
+    if (!linePath) return '';
+    const chartBottom = height - padding.bottom;
+    const firstX = padding.left;
+    const lastX = width - padding.right;
+    return `${linePath} L ${lastX},${chartBottom} L ${firstX},${chartBottom} Z`;
+  }, [linePath, padding.bottom, padding.left, padding.right]);
 
   // Find peak point
   const peakIndex = useMemo(() => {
-    let maxI = 0
+    let maxI = 0;
     for (let i = 1; i < data.length; i++) {
-      if (data[i] > data[maxI]) maxI = i
+      if (data[i] > data[maxI]) maxI = i;
     }
-    return maxI
-  }, [data])
+    return maxI;
+  }, [data]);
 
-  const chartW = width - padding.left - padding.right
-  const chartH = height - padding.top - padding.bottom
+  const chartW = width - padding.left - padding.right;
+  const chartH = height - padding.top - padding.bottom;
 
-  const getX = useCallback((i: number) => padding.left + (i / (data.length - 1)) * chartW, [chartW, data.length, padding.left])
-  const getY = useCallback((val: number) => padding.top + chartH - (val / 100) * chartH, [chartH, padding.top])
+  const getX = useCallback(
+    (i: number) => padding.left + (i / (data.length - 1)) * chartW,
+    [chartW, data.length, padding.left]
+  );
+  const getY = useCallback(
+    (val: number) => padding.top + chartH - (val / 100) * chartH,
+    [chartH, padding.top]
+  );
 
-  const currentX = getX(data.length - 1)
-  const currentY = getY(currentScore)
-  const peakX = getX(peakIndex)
-  const peakY = getY(data[peakIndex])
+  const currentX = getX(data.length - 1);
+  const currentY = getY(currentScore);
+  const peakX = getX(peakIndex);
+  const peakY = getY(data[peakIndex]);
 
   // Calculate approximate path length for animation
   const pathLength = useMemo(() => {
-    let len = 0
+    let len = 0;
     for (let i = 1; i < data.length; i++) {
-      const dx = getX(i) - getX(i - 1)
-      const dy = getY(data[i]) - getY(data[i - 1])
-      len += Math.sqrt(dx * dx + dy * dy)
+      const dx = getX(i) - getX(i - 1);
+      const dy = getY(data[i]) - getY(data[i - 1]);
+      len += Math.sqrt(dx * dx + dy * dy);
     }
-    return Math.ceil(len)
-  }, [data, getX, getY])
+    return Math.ceil(len);
+  }, [data, getX, getY]);
 
   const timeLabels = [
     { label: '6h ago', x: padding.left },
     { label: '3h ago', x: padding.left + chartW / 2 },
     { label: 'Now', x: width - padding.right },
-  ]
+  ];
 
   return (
     <div className="w-full">
@@ -255,5 +264,5 @@ export function VenueEnergyTimeline({ venueId, currentScore }: VenueEnergyTimeli
         ))}
       </svg>
     </div>
-  )
+  );
 }

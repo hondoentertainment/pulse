@@ -1,23 +1,23 @@
-import { cn } from '@/lib/utils'
-import { signalToneClass, type SignalTone } from '@/lib/signal-tone'
-import { nextRovingIndex } from '@/lib/surface-a11y'
+import { cn } from '@/lib/utils';
+import { signalToneClass, type SignalTone } from '@/lib/signal-tone';
+import { nextRovingIndex } from '@/lib/surface-a11y';
 
 export interface FeedTab<T extends string = string> {
-  id: T
-  label: string
-  tone?: SignalTone
+  id: T;
+  label: string;
+  tone?: SignalTone;
 }
 
 interface FeedTabBarProps<T extends string> {
-  tabs: readonly FeedTab<T>[]
-  value: T
-  onChange: (id: T) => void
-  ariaLabel: string
-  className?: string
+  tabs: readonly FeedTab<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  ariaLabel: string;
+  className?: string;
   /** Figma 7 tabs are start-aligned with a 24px gap. */
-  align?: 'start' | 'stretch'
+  align?: 'start' | 'stretch';
   /** Tinted chips (Tonight filters) instead of an underline row. */
-  variant?: 'underline' | 'pills'
+  variant?: 'underline' | 'pills';
 }
 
 /** X-style underline tab row. Accent is Pulse energy pink, not Twitter blue. */
@@ -30,29 +30,30 @@ export function FeedTabBar<T extends string>({
   align = 'start',
   variant = 'underline',
 }: FeedTabBarProps<T>) {
-  const pills = variant === 'pills'
-  const selectedIndex = Math.max(0, tabs.findIndex((tab) => tab.id === value))
+  const pills = variant === 'pills';
+  const selectedIndex = Math.max(
+    0,
+    tabs.findIndex(tab => tab.id === value)
+  );
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      onKeyDown={(event) => {
-        const next = nextRovingIndex(selectedIndex, tabs.length, event.key)
-        if (next === null) return
-        event.preventDefault()
-        onChange(tabs[next].id)
+      onKeyDown={event => {
+        const next = nextRovingIndex(selectedIndex, tabs.length, event.key);
+        if (next === null) return;
+        event.preventDefault();
+        onChange(tabs[next].id);
       }}
       className={cn(
         'flex',
-        pills
-          ? 'w-full flex-nowrap items-center gap-1 overflow-visible'
-          : 'border-b border-border',
+        pills ? 'w-full flex-nowrap items-center gap-1 overflow-visible' : 'border-b border-border',
         !pills && align === 'start' ? 'justify-start gap-6' : undefined,
-        className,
+        className
       )}
     >
-      {tabs.map((tab) => {
-        const selected = tab.id === value
+      {tabs.map(tab => {
+        const selected = tab.id === value;
         return (
           <button
             key={tab.id}
@@ -71,7 +72,7 @@ export function FeedTabBar<T extends string>({
                 ? signalToneClass(tab.tone ?? 'cyan', selected)
                 : selected
                   ? 'text-foreground'
-                  : 'text-muted-foreground',
+                  : 'text-muted-foreground'
             )}
           >
             {tab.label}
@@ -82,8 +83,8 @@ export function FeedTabBar<T extends string>({
               />
             )}
           </button>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

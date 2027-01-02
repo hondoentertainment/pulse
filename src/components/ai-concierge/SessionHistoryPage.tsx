@@ -1,31 +1,31 @@
-import { useEffect, useState } from 'react'
-import { CaretLeft, ChatCircle } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { listMySessions, type ConciergeSessionRow } from '@/lib/data/concierge'
+import { useEffect, useState } from 'react';
+import { CaretLeft, ChatCircle } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { listMySessions, type ConciergeSessionRow } from '@/lib/data/concierge';
 
 interface SessionHistoryPageProps {
-  onBack: () => void
-  onOpenSession: (sessionId: string) => void
+  onBack: () => void;
+  onOpenSession: (sessionId: string) => void;
 }
 
 export function SessionHistoryPage({ onBack, onOpenSession }: SessionHistoryPageProps) {
-  const [sessions, setSessions] = useState<ConciergeSessionRow[]>([])
-  const [loading, setLoading] = useState(true)
+  const [sessions, setSessions] = useState<ConciergeSessionRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let active = true
-    ;(async () => {
-      const rows = await listMySessions(30)
+    let active = true;
+    (async () => {
+      const rows = await listMySessions(30);
       if (active) {
-        setSessions(rows)
-        setLoading(false)
+        setSessions(rows);
+        setLoading(false);
       }
-    })()
+    })();
     return () => {
-      active = false
-    }
-  }, [])
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="mx-auto max-w-md space-y-3 p-4">
@@ -42,7 +42,7 @@ export function SessionHistoryPage({ onBack, onOpenSession }: SessionHistoryPage
       )}
 
       <div className="space-y-2">
-        {sessions.map((s) => (
+        {sessions.map(s => (
           <Card
             key={s.id}
             className="cursor-pointer transition-colors hover:bg-muted/40"
@@ -64,5 +64,5 @@ export function SessionHistoryPage({ onBack, onOpenSession }: SessionHistoryPage
         ))}
       </div>
     </div>
-  )
+  );
 }

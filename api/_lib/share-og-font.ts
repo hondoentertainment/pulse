@@ -48,17 +48,17 @@ const RAW: Record<string, string> = {
   ':': '00000,01100,01100,00000,01100,01100,00000',
   '/': '00001,00010,00010,00100,01000,01000,10000',
   '+': '00000,00100,00100,11111,00100,00100,00000',
-}
+};
 
 function parseRows(spec: string): number[] {
-  return spec.split(',').map((row) => Number.parseInt(row, 2))
+  return spec.split(',').map(row => Number.parseInt(row, 2));
 }
 
 export const SHARE_OG_GLYPHS: Record<string, number[]> = Object.fromEntries(
-  Object.entries(RAW).map(([char, spec]) => [char, parseRows(spec)]),
-)
+  Object.entries(RAW).map(([char, spec]) => [char, parseRows(spec)])
+);
 
 export function glyphFor(char: string): number[] | null {
-  const upper = char.toUpperCase()
-  return SHARE_OG_GLYPHS[char] ?? SHARE_OG_GLYPHS[upper] ?? null
+  const upper = char.toUpperCase();
+  return SHARE_OG_GLYPHS[char] ?? SHARE_OG_GLYPHS[upper] ?? null;
 }

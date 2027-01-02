@@ -16,21 +16,21 @@
  * runs — so nothing reported during startup is lost.
  */
 
-import type { Breadcrumb, SeverityLevel } from '@sentry/react'
+import type { Breadcrumb, SeverityLevel } from '@sentry/react';
 
 // A cached module-promise so every forward shares one dynamic import.
-type LazyModule = typeof import('./sentry-lazy')
-let lazyPromise: Promise<LazyModule> | null = null
+type LazyModule = typeof import('./sentry-lazy');
+let lazyPromise: Promise<LazyModule> | null = null;
 
 function loadLazy(): Promise<LazyModule> {
   if (!lazyPromise) {
-    lazyPromise = import('./sentry-lazy').catch((err) => {
+    lazyPromise = import('./sentry-lazy').catch(err => {
       // Reset so the next call can retry — but never throw to callers.
-      lazyPromise = null
-      throw err
-    })
+      lazyPromise = null;
+      throw err;
+    });
   }
-  return lazyPromise
+  return lazyPromise;
 }
 
 function forward<T>(fn: (m: LazyModule) => T): void {
@@ -39,25 +39,21 @@ function forward<T>(fn: (m: LazyModule) => T): void {
     .then(fn)
     .catch(() => {
       /* swallow — Sentry is optional telemetry */
-    })
+    });
 }
 
 export function breadcrumb(crumb: Breadcrumb): void {
-  forward((m) => m.queueBreadcrumb(crumb))
+  forward(m => m.queueBreadcrumb(crumb));
 }
 
 export function exception(error: Error, context?: string): void {
-  forward((m) => m.queueException(error, context))
+  forward(m => m.queueException(error, context));
 }
 
-export function message(
-  msg: string,
-  level?: SeverityLevel,
-  context?: string,
-): void {
-  forward((m) => m.queueMessage(msg, level, context))
+export function message(msg: string, level?: SeverityLevel, context?: string): void {
+  forward(m => m.queueMessage(msg, level, context));
 }
 
 export function measurement(name: string, value: number, unit?: string): void {
-  forward((m) => m.queueMeasurement(name, value, unit))
+  forward(m => m.queueMeasurement(name, value, unit));
 }

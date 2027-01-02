@@ -1,25 +1,25 @@
-import { memo, useMemo } from 'react'
-import { motion } from 'framer-motion'
-import { Broadcast, Sparkle } from '@phosphor-icons/react'
-import type { Pulse, Venue } from '@/lib/types'
-import { getEnergyColor, getEnergyLabel } from '@/lib/pulse-engine'
-import { cn } from '@/lib/utils'
+import { memo, useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { Broadcast, Sparkle } from '@phosphor-icons/react';
+import type { Pulse, Venue } from '@/lib/types';
+import { getEnergyColor, getEnergyLabel } from '@/lib/pulse-engine';
+import { cn } from '@/lib/utils';
 
 interface VenueReelProps {
-  venues: Venue[]
-  pulses: Pulse[]
-  onVenueClick: (venue: Venue) => void
+  venues: Venue[];
+  pulses: Pulse[];
+  onVenueClick: (venue: Venue) => void;
 }
 
 function getVenuePhotoMap(pulses: Pulse[]) {
-  const photos = new Map<string, string>()
+  const photos = new Map<string, string>();
   for (const pulse of pulses) {
-    const photo = pulse.photos?.[0]
+    const photo = pulse.photos?.[0];
     if (photo && !photos.has(pulse.venueId)) {
-      photos.set(pulse.venueId, photo)
+      photos.set(pulse.venueId, photo);
     }
   }
-  return photos
+  return photos;
 }
 
 function getInitials(name: string) {
@@ -28,24 +28,29 @@ function getInitials(name: string) {
     .slice(0, 2)
     .map(part => part[0])
     .join('')
-    .toUpperCase()
+    .toUpperCase();
 }
 
 export const VenueReel = memo(function VenueReel({ venues, pulses, onVenueClick }: VenueReelProps) {
-  const photoByVenueId = useMemo(() => getVenuePhotoMap(pulses), [pulses])
+  const photoByVenueId = useMemo(() => getVenuePhotoMap(pulses), [pulses]);
   const reelVenues = useMemo(
-    () => [...venues]
-      .sort((a, b) => {
-        const aLive = a.liveSummary?.reportCount ?? 0
-        const bLive = b.liveSummary?.reportCount ?? 0
-        return (b.pulseScore + bLive * 6 + (b.scoreVelocity ?? 0) * 0.4) -
-          (a.pulseScore + aLive * 6 + (a.scoreVelocity ?? 0) * 0.4)
-      })
-      .slice(0, 12),
+    () =>
+      [...venues]
+        .sort((a, b) => {
+          const aLive = a.liveSummary?.reportCount ?? 0;
+          const bLive = b.liveSummary?.reportCount ?? 0;
+          return (
+            b.pulseScore +
+            bLive * 6 +
+            (b.scoreVelocity ?? 0) * 0.4 -
+            (a.pulseScore + aLive * 6 + (a.scoreVelocity ?? 0) * 0.4)
+          );
+        })
+        .slice(0, 12),
     [venues]
-  )
+  );
 
-  if (reelVenues.length === 0) return null
+  if (reelVenues.length === 0) return null;
 
   return (
     <section className="border-y border-border/60 bg-background/75 backdrop-blur-xl">
@@ -60,10 +65,10 @@ export const VenueReel = memo(function VenueReel({ venues, pulses, onVenueClick 
 
         <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
           {reelVenues.map((venue, index) => {
-            const photo = photoByVenueId.get(venue.id)
-            const color = getEnergyColor(venue.pulseScore)
-            const energyLabel = getEnergyLabel(venue.pulseScore)
-            const hasLiveReports = (venue.liveSummary?.reportCount ?? 0) > 0
+            const photo = photoByVenueId.get(venue.id);
+            const color = getEnergyColor(venue.pulseScore);
+            const energyLabel = getEnergyLabel(venue.pulseScore);
+            const hasLiveReports = (venue.liveSummary?.reportCount ?? 0) > 0;
 
             return (
               <motion.button
@@ -94,8 +99,7 @@ export const VenueReel = memo(function VenueReel({ venues, pulses, onVenueClick 
                       <div
                         className="flex h-full w-full items-center justify-center text-sm font-bold text-white"
                         style={{
-                          background:
-                            `linear-gradient(135deg, ${color} 0%, color-mix(in oklch, ${color} 30%, black) 100%)`,
+                          background: `linear-gradient(135deg, ${color} 0%, color-mix(in oklch, ${color} 30%, black) 100%)`,
                         }}
                       >
                         {getInitials(venue.name)}
@@ -104,8 +108,8 @@ export const VenueReel = memo(function VenueReel({ venues, pulses, onVenueClick 
                   </div>
                   <div
                     className={cn(
-                      "absolute -bottom-0.5 -right-0.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background px-1 text-[10px] font-bold text-background",
-                      hasLiveReports && "gap-0.5"
+                      'absolute -bottom-0.5 -right-0.5 flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background px-1 text-[10px] font-bold text-background',
+                      hasLiveReports && 'gap-0.5'
                     )}
                     style={{ backgroundColor: color }}
                   >
@@ -113,13 +117,15 @@ export const VenueReel = memo(function VenueReel({ venues, pulses, onVenueClick 
                     {Math.round(venue.pulseScore)}
                   </div>
                 </div>
-                <p className="mt-1.5 truncate text-[11px] font-medium text-foreground">{venue.name}</p>
+                <p className="mt-1.5 truncate text-[11px] font-medium text-foreground">
+                  {venue.name}
+                </p>
                 <p className="text-[10px] text-muted-foreground">{energyLabel}</p>
               </motion.button>
-            )
+            );
           })}
         </div>
       </div>
     </section>
-  )
-})
+  );
+});

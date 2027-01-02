@@ -6,11 +6,11 @@ VAPID keys are already on Vercel. Do not regenerate or rotate them for this path
 
 ## What gets mirrored
 
-| Moment | Kind | Tag | Title shape | Opens |
-|--------|------|-----|-------------|--------|
-| Followed venue crosses Electric | `venue_surge` | `venue-surge:{venueId}` | `{Venue} · Surging` | `/venue/{venueId}` |
-| Signed-in I’m here (presence written) | `im_here` | `im-here:{venueId}` | `You're at {Venue} · Pulse` | `/?here={venueId}` |
-| Someone you follow is here | `im_here` | `im-here:{venueId}` | `{Name} is here` | `/?here={venueId}` |
+| Moment                                | Kind          | Tag                     | Title shape                 | Opens              |
+| ------------------------------------- | ------------- | ----------------------- | --------------------------- | ------------------ |
+| Followed venue crosses Electric       | `venue_surge` | `venue-surge:{venueId}` | `{Venue} · Surging`         | `/venue/{venueId}` |
+| Signed-in I’m here (presence written) | `im_here`     | `im-here:{venueId}`     | `You're at {Venue} · Pulse` | `/?here={venueId}` |
+| Someone you follow is here            | `im_here`     | `im-here:{venueId}`     | `{Name} is here`            | `/?here={venueId}` |
 
 Electric uses a higher Web Push urgency and `renotify` so a new surge replaces the previous one for that venue. I’m-here stays normal urgency. A second I’m here at the same venue inside 90 minutes does not send again.
 

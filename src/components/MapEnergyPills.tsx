@@ -1,11 +1,11 @@
-import { FilterPill } from '@/components/ux/FilterPill'
-import type { EnergyFilter } from '@/components/MapFilters'
+import { FilterPill } from '@/components/ux/FilterPill';
+import type { EnergyFilter } from '@/components/MapFilters';
 
 interface MapEnergyPillsProps {
-  energyLevels: EnergyFilter[]
-  nearMeActive: boolean
-  onToggleEnergy: (level: Extract<EnergyFilter, 'electric' | 'buzzing'>) => void
-  onToggleNearMe: () => void
+  energyLevels: EnergyFilter[];
+  nearMeActive: boolean;
+  onToggleEnergy: (level: Extract<EnergyFilter, 'electric' | 'buzzing'>) => void;
+  onToggleNearMe: () => void;
 }
 
 export function MapEnergyPills({
@@ -15,7 +15,11 @@ export function MapEnergyPills({
   onToggleNearMe,
 }: MapEnergyPillsProps) {
   return (
-    <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Map filters">
+    <div
+      className="flex gap-2 overflow-x-auto [scrollbar-width:none]"
+      role="group"
+      aria-label="Map filters"
+    >
       <FilterPill
         pressed={energyLevels.includes('electric')}
         tone="electric"
@@ -30,13 +34,9 @@ export function MapEnergyPills({
       >
         Buzzing
       </FilterPill>
-      <FilterPill
-        pressed={nearMeActive}
-        tone="chill"
-        onClick={onToggleNearMe}
-      >
+      <FilterPill pressed={nearMeActive} tone="chill" onClick={onToggleNearMe}>
         Near me
       </FilterPill>
     </div>
-  )
+  );
 }

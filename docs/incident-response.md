@@ -9,12 +9,12 @@ post-mortem expectations. For day-two observability tooling see
 
 ## 1. Severity Matrix
 
-| Sev   | Definition                                                                                      | Examples                                                                                             | Target response | Target mitigation |
-| ----- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------- | ----------------- |
-| Sev 1 | Full outage or data loss risk. Core loop unusable for > 5% of users.                            | App shell fails to load; auth broken; Supabase writes failing; privacy leak.                         | 5 min           | 60 min            |
-| Sev 2 | Partial outage. A major feature is broken but the app still loads and the core loop works.     | Pulse creation works but venues do not load; map broken; push notifications silent.                  | 15 min          | 4 h               |
-| Sev 3 | Minor feature broken, no impact on the core loop. Cosmetic / perf regression affecting few.    | Broken badge art; dev console spam; one city's venue list stale; p95 LCP regressed but still good.   | 1 business day  | 5 business days   |
-| Sev 4 | Internal-only or pre-prod issue. No user impact.                                                | Flaky CI test; staging env stuck; stale dashboard.                                                   | Best effort     | Best effort       |
+| Sev   | Definition                                                                                  | Examples                                                                                           | Target response | Target mitigation |
+| ----- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------- | ----------------- |
+| Sev 1 | Full outage or data loss risk. Core loop unusable for > 5% of users.                        | App shell fails to load; auth broken; Supabase writes failing; privacy leak.                       | 5 min           | 60 min            |
+| Sev 2 | Partial outage. A major feature is broken but the app still loads and the core loop works.  | Pulse creation works but venues do not load; map broken; push notifications silent.                | 15 min          | 4 h               |
+| Sev 3 | Minor feature broken, no impact on the core loop. Cosmetic / perf regression affecting few. | Broken badge art; dev console spam; one city's venue list stale; p95 LCP regressed but still good. | 1 business day  | 5 business days   |
+| Sev 4 | Internal-only or pre-prod issue. No user impact.                                            | Flaky CI test; staging env stuck; stale dashboard.                                                 | Best effort     | Best effort       |
 
 ### Declaring severity
 
@@ -26,13 +26,13 @@ that turns out to be Sev 3 costs little; the reverse is expensive.
 
 ## 2. Roles
 
-| Role                  | Who                                  | Responsibility                                                                                     |
-| --------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Incident Commander    | On-call engineer (primary)           | Drives the incident. Declares severity, owns decisions, times the clock, decides when to resolve. |
-| Ops Lead              | On-call engineer (secondary) or IC   | Runs mitigation, rollbacks, infra toggles.                                                         |
-| Comms Lead            | PM on-call, falls back to IC         | Status page, customer support, exec updates, social.                                               |
-| Scribe                | Volunteer or comms lead              | Maintains the running timeline in the incident doc.                                                |
-| Subject Matter Expert | Paged in as needed                   | Domain knowledge for the impacted area.                                                            |
+| Role                  | Who                                | Responsibility                                                                                    |
+| --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Incident Commander    | On-call engineer (primary)         | Drives the incident. Declares severity, owns decisions, times the clock, decides when to resolve. |
+| Ops Lead              | On-call engineer (secondary) or IC | Runs mitigation, rollbacks, infra toggles.                                                        |
+| Comms Lead            | PM on-call, falls back to IC       | Status page, customer support, exec updates, social.                                              |
+| Scribe                | Volunteer or comms lead            | Maintains the running timeline in the incident doc.                                               |
+| Subject Matter Expert | Paged in as needed                 | Domain knowledge for the impacted area.                                                           |
 
 For Sev 1 and Sev 2, the IC and Comms Lead should be different people.
 For Sev 3 one person can cover multiple roles.
@@ -62,12 +62,15 @@ Vendor escalation paths to keep handy:
 ## 4. Incident Lifecycle
 
 ### 4.1 Detect
+
 Sources:
+
 - PagerDuty alert (Sentry, uptime probe, log-based alert)
 - Customer report via support queue
 - Internal report in `#pulse-bugs`
 
 ### 4.2 Triage (first 5 minutes)
+
 - Acknowledge the page.
 - Open Sentry, Vercel, Supabase, uptime dashboard.
 - Determine blast radius: single user / feature / region / global.
@@ -75,6 +78,7 @@ Sources:
 - Spin up incident doc from the template (section 7).
 
 ### 4.3 Mitigate
+
 Prefer mitigation over root-cause fixes during an active incident.
 Options, in rough order of reach-for-first:
 
@@ -88,6 +92,7 @@ Options, in rough order of reach-for-first:
    service-worker cached content in place while fixing upstream.
 
 ### 4.4 Communicate
+
 See templates in section 5. Minimum cadence:
 
 - Sev 1: status page within 15 min, updates every 30 min.
@@ -95,11 +100,13 @@ See templates in section 5. Minimum cadence:
 - Sev 3: ticket updates every 4 h during business hours.
 
 ### 4.5 Recover
+
 - Verify mitigation with synthetic monitoring and a manual smoke test.
 - Watch error rate for 15 min after "resolved" is declared.
 - Mark the status page resolved with a summary sentence.
 
 ### 4.6 Review
+
 - Post-mortem doc opened within 24 h.
 - Review meeting within 5 business days.
 - Action items filed and tagged `post-incident` with owners + due dates.
@@ -229,11 +236,11 @@ Three to five bullets. Focus on systemic issues, not individuals.
 
 ## Action Items
 
-| Owner     | Action                                          | Type        | Due        |
-| --------- | ----------------------------------------------- | ----------- | ---------- |
-| @alice    | Add alert on `<metric>`                         | Detection   | YYYY-MM-DD |
-| @bob      | Add rollback-on-red to CI                       | Prevention  | YYYY-MM-DD |
-| @carol    | Document feature-flag kill switch in README     | Docs        | YYYY-MM-DD |
+| Owner  | Action                                      | Type       | Due        |
+| ------ | ------------------------------------------- | ---------- | ---------- |
+| @alice | Add alert on `<metric>`                     | Detection  | YYYY-MM-DD |
+| @bob   | Add rollback-on-red to CI                   | Prevention | YYYY-MM-DD |
+| @carol | Document feature-flag kill switch in README | Docs       | YYYY-MM-DD |
 
 ## Supporting Material
 

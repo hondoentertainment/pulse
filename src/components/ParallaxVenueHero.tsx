@@ -1,102 +1,90 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { motion, useSpring, useTransform, useMotionValue } from 'framer-motion'
-import type { Venue } from '@/lib/types'
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { motion, useSpring, useTransform, useMotionValue } from 'framer-motion';
+import type { Venue } from '@/lib/types';
 
 interface ParallaxVenueHeroProps {
-  venue: Venue
-  pulseScore: number
-  category?: string
+  venue: Venue;
+  pulseScore: number;
+  category?: string;
 }
 
-const HEADER_HEIGHT = 56
-const HERO_HEIGHT = 360
-const COLLAPSED_HEIGHT = 56
-const SCORE_RING_RADIUS = 44
-const SCORE_RING_CIRCUMFERENCE = 2 * Math.PI * SCORE_RING_RADIUS
+const HEADER_HEIGHT = 56;
+const HERO_HEIGHT = 360;
+const COLLAPSED_HEIGHT = 56;
+const SCORE_RING_RADIUS = 44;
+const SCORE_RING_CIRCUMFERENCE = 2 * Math.PI * SCORE_RING_RADIUS;
 
 function getScoreColor(score: number): string {
-  if (score >= 75) return 'oklch(0.65 0.28 340)'
-  if (score >= 50) return 'oklch(0.70 0.22 60)'
-  if (score >= 25) return 'oklch(0.60 0.15 150)'
-  return 'oklch(0.35 0.05 240)'
+  if (score >= 75) return 'oklch(0.65 0.28 340)';
+  if (score >= 50) return 'oklch(0.70 0.22 60)';
+  if (score >= 25) return 'oklch(0.60 0.15 150)';
+  return 'oklch(0.35 0.05 240)';
 }
 
-export function ParallaxVenueHero({
-  venue,
-  pulseScore,
-  category,
-}: ParallaxVenueHeroProps) {
-  const heroRef = useRef<HTMLDivElement>(null)
-  const [isVisible, setIsVisible] = useState(false)
-  const [isCollapsed, setIsCollapsed] = useState(false)
+export function ParallaxVenueHero({ venue, pulseScore, category }: ParallaxVenueHeroProps) {
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const scrollY = useMotionValue(0)
-  const springScore = useSpring(0, { stiffness: 80, damping: 20 })
+  const scrollY = useMotionValue(0);
+  const springScore = useSpring(0, { stiffness: 80, damping: 20 });
 
   // Parallax offset for the gradient background (0.5x scroll speed)
-  const backgroundY = useTransform(scrollY, [0, HERO_HEIGHT], [0, HERO_HEIGHT * 0.5])
+  const backgroundY = useTransform(scrollY, [0, HERO_HEIGHT], [0, HERO_HEIGHT * 0.5]);
 
   // Hero scale-down progress: 0 = fully expanded, 1 = fully collapsed
-  const collapseProgress = useTransform(
-    scrollY,
-    [0, HERO_HEIGHT - COLLAPSED_HEIGHT],
-    [0, 1]
-  )
+  const collapseProgress = useTransform(scrollY, [0, HERO_HEIGHT - COLLAPSED_HEIGHT], [0, 1]);
 
   // Derived animated values
-  const heroHeight = useTransform(collapseProgress, [0, 1], [HERO_HEIGHT, COLLAPSED_HEIGHT])
-  const titleScale = useTransform(collapseProgress, [0, 1], [1, 0.6])
-  const titleY = useTransform(collapseProgress, [0, 1], [0, -20])
-  const subtitleOpacity = useTransform(collapseProgress, [0, 0.4], [1, 0])
-  const ringScale = useTransform(collapseProgress, [0, 1], [1, 0.45])
-  const ringX = useTransform(collapseProgress, [0, 1], [0, 80])
+  const heroHeight = useTransform(collapseProgress, [0, 1], [HERO_HEIGHT, COLLAPSED_HEIGHT]);
+  const titleScale = useTransform(collapseProgress, [0, 1], [1, 0.6]);
+  const titleY = useTransform(collapseProgress, [0, 1], [0, -20]);
+  const subtitleOpacity = useTransform(collapseProgress, [0, 0.4], [1, 0]);
+  const ringScale = useTransform(collapseProgress, [0, 1], [1, 0.45]);
+  const ringX = useTransform(collapseProgress, [0, 1], [0, 80]);
 
-  const scoreColor = getScoreColor(pulseScore)
+  const scoreColor = getScoreColor(pulseScore);
 
   // Intersection Observer to trigger mount animations
   useEffect(() => {
-    const node = heroRef.current
-    if (!node) return
+    const node = heroRef.current;
+    if (!node) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setIsVisible(true)
-          observer.disconnect()
+          setIsVisible(true);
+          observer.disconnect();
         }
       },
       { threshold: 0.15 }
-    )
+    );
 
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   // Animate pulse score ring on visibility
   useEffect(() => {
     if (isVisible) {
-      springScore.set(pulseScore)
+      springScore.set(pulseScore);
     }
-  }, [isVisible, pulseScore, springScore])
+  }, [isVisible, pulseScore, springScore]);
 
   // Scroll listener
   const handleScroll = useCallback(() => {
-    const y = window.scrollY
-    scrollY.set(y)
-    setIsCollapsed(y > HERO_HEIGHT - COLLAPSED_HEIGHT - 20)
-  }, [scrollY])
+    const y = window.scrollY;
+    scrollY.set(y);
+    setIsCollapsed(y > HERO_HEIGHT - COLLAPSED_HEIGHT - 20);
+  }, [scrollY]);
 
   useEffect(() => {
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [handleScroll])
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [handleScroll]);
 
   // Animated stroke dashoffset for the score ring
-  const dashOffset = useTransform(
-    springScore,
-    [0, 100],
-    [SCORE_RING_CIRCUMFERENCE, 0]
-  )
+  const dashOffset = useTransform(springScore, [0, 100], [SCORE_RING_CIRCUMFERENCE, 0]);
 
   return (
     <>
@@ -179,11 +167,7 @@ export function ParallaxVenueHero({
           <motion.div
             className="absolute top-1/4 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full blur-3xl"
             style={{ backgroundColor: scoreColor }}
-            animate={
-              isVisible
-                ? { opacity: [0.08, 0.18, 0.08], scale: [0.9, 1.1, 0.9] }
-                : {}
-            }
+            animate={isVisible ? { opacity: [0.08, 0.18, 0.08], scale: [0.9, 1.1, 0.9] } : {}}
             transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
           />
         </motion.div>
@@ -191,21 +175,13 @@ export function ParallaxVenueHero({
         {/* Content container */}
         <div className="relative h-full max-w-2xl mx-auto px-4 flex flex-col items-center justify-center gap-5">
           {/* Animated score ring */}
-          <motion.div
-            style={{ scale: ringScale, x: ringX }}
-            className="origin-center"
-          >
+          <motion.div style={{ scale: ringScale, x: ringX }} className="origin-center">
             <motion.div
               initial={{ opacity: 0, scale: 0.6 }}
               animate={isVisible ? { opacity: 1, scale: 1 } : {}}
               transition={{ duration: 0.6, ease: 'easeOut' }}
             >
-              <svg
-                width={120}
-                height={120}
-                viewBox="0 0 100 100"
-                className="drop-shadow-lg"
-              >
+              <svg width={120} height={120} viewBox="0 0 100 100" className="drop-shadow-lg">
                 {/* Track */}
                 <circle
                   cx="50"
@@ -297,5 +273,5 @@ export function ParallaxVenueHero({
         </div>
       </motion.section>
     </>
-  )
+  );
 }

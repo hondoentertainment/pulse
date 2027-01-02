@@ -12,16 +12,16 @@ import {
   type StripeElements,
   type StripeInstance,
   type StripePaymentElement,
-} from './stripe-loader'
+} from './stripe-loader';
 
 export interface CreateElementsResult {
-  stripe: StripeInstance
-  elements: StripeElements
+  stripe: StripeInstance;
+  elements: StripeElements;
 }
 
 export interface ConfirmPaymentResult {
-  paymentIntent?: { id: string; status: string }
-  error?: { message?: string; code?: string; type?: string }
+  paymentIntent?: { id: string; status: string };
+  error?: { message?: string; code?: string; type?: string };
 }
 
 /**
@@ -30,14 +30,14 @@ export interface ConfirmPaymentResult {
  * offline) so the caller can render a fallback.
  */
 export async function createElements(clientSecret: string): Promise<CreateElementsResult | null> {
-  if (!clientSecret) return null
-  const stripe = await loadStripe()
-  if (!stripe) return null
+  if (!clientSecret) return null;
+  const stripe = await loadStripe();
+  if (!stripe) return null;
   const elements = stripe.elements({
     clientSecret,
     appearance: { theme: 'night' },
-  })
-  return { stripe, elements }
+  });
+  return { stripe, elements };
 }
 
 /**
@@ -48,17 +48,17 @@ export function mountPaymentElement(
   elements: StripeElements,
   container: HTMLElement
 ): StripePaymentElement {
-  const paymentElement = elements.create('payment', { layout: 'tabs' })
-  paymentElement.mount(container)
-  return paymentElement
+  const paymentElement = elements.create('payment', { layout: 'tabs' });
+  paymentElement.mount(container);
+  return paymentElement;
 }
 
 export interface ConfirmPaymentParams {
-  stripe: StripeInstance
-  elements: StripeElements
-  returnUrl?: string
+  stripe: StripeInstance;
+  elements: StripeElements;
+  returnUrl?: string;
   /** When true (default), Stripe will not redirect unless required (e.g. 3DS). */
-  redirectIfRequired?: boolean
+  redirectIfRequired?: boolean;
 }
 
 /**
@@ -68,17 +68,17 @@ export interface ConfirmPaymentParams {
  * away but return to `returnUrl`.
  */
 export async function confirmPayment(params: ConfirmPaymentParams): Promise<ConfirmPaymentResult> {
-  const { stripe, elements, returnUrl, redirectIfRequired = true } = params
+  const { stripe, elements, returnUrl, redirectIfRequired = true } = params;
   if (!stripe.confirmPayment) {
-    return { error: { message: 'Stripe.confirmPayment unavailable in this SDK version' } }
+    return { error: { message: 'Stripe.confirmPayment unavailable in this SDK version' } };
   }
   const result = await stripe.confirmPayment({
     elements,
     confirmParams: returnUrl ? { return_url: returnUrl } : {},
     redirect: redirectIfRequired ? 'if_required' : 'always',
-  })
+  });
   return {
     paymentIntent: result.paymentIntent,
     error: result.error,
-  }
+  };
 }

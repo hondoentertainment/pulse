@@ -1,20 +1,31 @@
-import { repliesForPulse, PULSE_REPLY_BODY, PULSE_REPLY_CTA, type PulseReply } from '@/lib/pulse-thread'
-import { SAME_CTA, formatSameCount, viewerAgreed, canSamePulse, type PulseAgree } from '@/lib/pulse-same'
-import { BLOCK_PERSON_CTA } from '@/lib/user-block'
-import type { DoorChip } from '@/lib/door-chips'
+import {
+  repliesForPulse,
+  PULSE_REPLY_BODY,
+  PULSE_REPLY_CTA,
+  type PulseReply,
+} from '@/lib/pulse-thread';
+import {
+  SAME_CTA,
+  formatSameCount,
+  viewerAgreed,
+  canSamePulse,
+  type PulseAgree,
+} from '@/lib/pulse-same';
+import { BLOCK_PERSON_CTA } from '@/lib/user-block';
+import type { DoorChip } from '@/lib/door-chips';
 
 interface PulseThreadActionsProps {
-  pulseId: string
-  venueId: string
-  authorUserId?: string
-  viewerId?: string | null
-  doorChips?: readonly DoorChip[]
-  replies?: readonly PulseReply[]
-  agrees?: readonly PulseAgree[]
-  agreeCount?: number
-  onReply?: (pulseId: string) => void
-  onSame?: (pulseId: string) => void
-  onBlock?: (userId: string) => void
+  pulseId: string;
+  venueId: string;
+  authorUserId?: string;
+  viewerId?: string | null;
+  doorChips?: readonly DoorChip[];
+  replies?: readonly PulseReply[];
+  agrees?: readonly PulseAgree[];
+  agreeCount?: number;
+  onReply?: (pulseId: string) => void;
+  onSame?: (pulseId: string) => void;
+  onBlock?: (userId: string) => void;
 }
 
 export function PulseThreadActions({
@@ -30,10 +41,10 @@ export function PulseThreadActions({
   onSame,
   onBlock,
 }: PulseThreadActionsProps) {
-  const thread = repliesForPulse(replies, pulseId)
-  const count = agreeCount ?? agrees.filter((row) => row.pulseId === pulseId).length
-  const agreed = viewerAgreed(agrees, pulseId, viewerId)
-  const showSame = canSamePulse(doorChips)
+  const thread = repliesForPulse(replies, pulseId);
+  const count = agreeCount ?? agrees.filter(row => row.pulseId === pulseId).length;
+  const agreed = viewerAgreed(agrees, pulseId, viewerId);
+  const showSame = canSamePulse(doorChips);
 
   return (
     <div className="space-y-1.5 pb-2">
@@ -67,7 +78,7 @@ export function PulseThreadActions({
       </div>
       {thread.length > 0 && (
         <ul className="space-y-0.5" aria-label="Pulse replies">
-          {thread.map((reply) => (
+          {thread.map(reply => (
             <li key={reply.id} className="text-[13px] text-muted-foreground">
               {reply.body || PULSE_REPLY_BODY}
             </li>
@@ -75,5 +86,5 @@ export function PulseThreadActions({
         </ul>
       )}
     </div>
-  )
+  );
 }

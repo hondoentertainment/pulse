@@ -22,33 +22,33 @@ import {
   setCors,
   type RequestLike,
   type ResponseLike,
-} from '../_lib/http.js'
-import { requireAuth } from '../_lib/auth.js'
-import { assertWriteRateLimit } from '../_lib/rate-limit.js'
-import { createUserClient } from '../_lib/supabase-server.js'
+} from '../_lib/http.js';
+import { requireAuth } from '../_lib/auth.js';
+import { assertWriteRateLimit } from '../_lib/rate-limit.js';
+import { createUserClient } from '../_lib/supabase-server.js';
 import {
   callClaude,
   estimateCostCents,
   type AnthropicMessage,
   type ToolCallContext,
   type ToolCallResult,
-} from '../_lib/anthropic.js'
-import { CONCIERGE_TOOLS, buildSystemBlocks } from '../_lib/concierge-prompts.js'
-import { executeToolCall, type ConciergeToolContext } from '../_lib/concierge-tools.js'
+} from '../_lib/anthropic.js';
+import { CONCIERGE_TOOLS, buildSystemBlocks } from '../_lib/concierge-prompts.js';
+import { executeToolCall, type ConciergeToolContext } from '../_lib/concierge-tools.js';
 
-const DEFAULT_MODEL = 'claude-sonnet-4-6'
-const DEFAULT_CAP_CENTS = 20
-const MAX_MESSAGES = 20
-const MAX_MESSAGE_BYTES = 8 * 1024
+const DEFAULT_MODEL = 'claude-sonnet-4-6';
+const DEFAULT_CAP_CENTS = 20;
+const MAX_MESSAGES = 20;
+const MAX_MESSAGE_BYTES = 8 * 1024;
 
 interface ConciergeRequestBody {
-  messages: AnthropicMessage[]
-  sessionId: string
+  messages: AnthropicMessage[];
+  sessionId: string;
   userContext?: {
-    location?: { lat: number; lng: number }
-    friends?: string[]
-    preferences?: Record<string, unknown>
-  }
+    location?: { lat: number; lng: number };
+    friends?: string[];
+    preferences?: Record<string, unknown>;
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -56,59 +56,65 @@ interface ConciergeRequestBody {
 /* -------------------------------------------------------------------------- */
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
-const isString = (v: unknown): v is string => typeof v === 'string'
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isString = (v: unknown): v is string => typeof v === 'string';
 
 function byteLength(s: string): number {
-  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s).byteLength
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s).byteLength;
   // Fallback for runtimes without TextEncoder.
-  let bytes = 0
+  let bytes = 0;
   for (let i = 0; i < s.length; i++) {
-    const code = s.charCodeAt(i)
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : 3
+    const code = s.charCodeAt(i);
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : 3;
   }
-  return bytes
+  return bytes;
 }
 
-function parseBody(value: unknown): { ok: true; value: ConciergeRequestBody } | { ok: false; error: string } {
-  if (!isObject(value)) return { ok: false, error: 'body must be a JSON object' }
-  if (!isString(value.sessionId) || value.sessionId.trim().length === 0 || value.sessionId.length > 64) {
-    return { ok: false, error: 'sessionId must be a non-empty string up to 64 chars' }
+function parseBody(
+  value: unknown
+): { ok: true; value: ConciergeRequestBody } | { ok: false; error: string } {
+  if (!isObject(value)) return { ok: false, error: 'body must be a JSON object' };
+  if (
+    !isString(value.sessionId) ||
+    value.sessionId.trim().length === 0 ||
+    value.sessionId.length > 64
+  ) {
+    return { ok: false, error: 'sessionId must be a non-empty string up to 64 chars' };
   }
   if (!Array.isArray(value.messages)) {
-    return { ok: false, error: 'messages must be an array' }
+    return { ok: false, error: 'messages must be an array' };
   }
   if (value.messages.length === 0 || value.messages.length > MAX_MESSAGES) {
-    return { ok: false, error: `messages must contain between 1 and ${MAX_MESSAGES} entries` }
+    return { ok: false, error: `messages must contain between 1 and ${MAX_MESSAGES} entries` };
   }
-  const parsedMessages: AnthropicMessage[] = []
+  const parsedMessages: AnthropicMessage[] = [];
   for (let i = 0; i < value.messages.length; i++) {
-    const raw = value.messages[i]
-    if (!isObject(raw)) return { ok: false, error: `messages[${i}] must be an object` }
+    const raw = value.messages[i];
+    if (!isObject(raw)) return { ok: false, error: `messages[${i}] must be an object` };
     if (raw.role !== 'user' && raw.role !== 'assistant') {
-      return { ok: false, error: `messages[${i}].role must be 'user' or 'assistant'` }
+      return { ok: false, error: `messages[${i}].role must be 'user' or 'assistant'` };
     }
     if (isString(raw.content)) {
       if (byteLength(raw.content) > MAX_MESSAGE_BYTES) {
-        return { ok: false, error: `messages[${i}].content exceeds ${MAX_MESSAGE_BYTES} bytes` }
+        return { ok: false, error: `messages[${i}].content exceeds ${MAX_MESSAGE_BYTES} bytes` };
       }
-      parsedMessages.push({ role: raw.role, content: raw.content })
-      continue
+      parsedMessages.push({ role: raw.role, content: raw.content });
+      continue;
     }
     if (Array.isArray(raw.content)) {
-      const serialized = JSON.stringify(raw.content)
+      const serialized = JSON.stringify(raw.content);
       if (byteLength(serialized) > MAX_MESSAGE_BYTES) {
-        return { ok: false, error: `messages[${i}].content exceeds ${MAX_MESSAGE_BYTES} bytes` }
+        return { ok: false, error: `messages[${i}].content exceeds ${MAX_MESSAGE_BYTES} bytes` };
       }
-      parsedMessages.push({ role: raw.role, content: raw.content as AnthropicMessage['content'] })
-      continue
+      parsedMessages.push({ role: raw.role, content: raw.content as AnthropicMessage['content'] });
+      continue;
     }
-    return { ok: false, error: `messages[${i}].content must be string or array` }
+    return { ok: false, error: `messages[${i}].content must be string or array` };
   }
 
   const userContext = isObject(value.userContext)
     ? (value.userContext as ConciergeRequestBody['userContext'])
-    : undefined
+    : undefined;
 
   return {
     ok: true,
@@ -117,7 +123,7 @@ function parseBody(value: unknown): { ok: true; value: ConciergeRequestBody } | 
       messages: parsedMessages,
       userContext,
     },
-  }
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -125,52 +131,52 @@ function parseBody(value: unknown): { ok: true; value: ConciergeRequestBody } | 
 /* -------------------------------------------------------------------------- */
 
 interface SessionState {
-  totalCostCents: number
-  capCents: number
+  totalCostCents: number;
+  capCents: number;
 }
 
 async function loadOrCreateSession(
   sessionId: string,
   userId: string,
-  jwt: string,
+  jwt: string
 ): Promise<SessionState> {
-  const supa = createUserClient(jwt)
-  const capCents = parseInt(process.env.CONCIERGE_SESSION_CENTS_CAP ?? '', 10) || DEFAULT_CAP_CENTS
+  const supa = createUserClient(jwt);
+  const capCents = parseInt(process.env.CONCIERGE_SESSION_CENTS_CAP ?? '', 10) || DEFAULT_CAP_CENTS;
   try {
     const { data } = await supa
       .from('concierge_sessions')
       .select('id,total_input_tokens,total_output_tokens,total_cost_cents')
       .eq('id', sessionId)
-      .maybeSingle()
+      .maybeSingle();
     if (data) {
-      return { totalCostCents: Number(data.total_cost_cents ?? 0), capCents }
+      return { totalCostCents: Number(data.total_cost_cents ?? 0), capCents };
     }
-    await supa.from('concierge_sessions').insert({ id: sessionId, user_id: userId })
-    return { totalCostCents: 0, capCents }
+    await supa.from('concierge_sessions').insert({ id: sessionId, user_id: userId });
+    return { totalCostCents: 0, capCents };
   } catch {
     // Supabase may be unconfigured in local/dev; fail open with a fresh bucket.
-    return { totalCostCents: 0, capCents }
+    return { totalCostCents: 0, capCents };
   }
 }
 
 async function persistTurn(args: {
-  sessionId: string
-  userId: string
-  turnMessages: AnthropicMessage[]
-  costCents: number
-  tokensIn: number
-  tokensOut: number
-  jwt: string
+  sessionId: string;
+  userId: string;
+  turnMessages: AnthropicMessage[];
+  costCents: number;
+  tokensIn: number;
+  tokensOut: number;
+  jwt: string;
 }): Promise<void> {
-  const supa = createUserClient(args.jwt)
+  const supa = createUserClient(args.jwt);
   try {
-    const rows = args.turnMessages.map((m) => ({
+    const rows = args.turnMessages.map(m => ({
       session_id: args.sessionId,
       role: m.role,
       content: m.content as unknown as Record<string, unknown>,
-    }))
+    }));
     if (rows.length > 0) {
-      await supa.from('concierge_messages').insert(rows)
+      await supa.from('concierge_messages').insert(rows);
     }
     await supa
       .from('concierge_sessions')
@@ -180,7 +186,7 @@ async function persistTurn(args: {
         total_cost_cents: args.costCents,
       })
       .eq('id', args.sessionId)
-      .eq('user_id', args.userId)
+      .eq('user_id', args.userId);
   } catch {
     // Persistence failures should not break the response to the user.
   }
@@ -193,70 +199,70 @@ async function persistTurn(args: {
 // Vercel Node runtime exposes `res.write` on the underlying ServerResponse
 // but ResponseLike does not model it — cast narrowly when streaming SSE.
 type WritableResponse = ResponseLike & {
-  write?: (chunk: string) => void
-}
+  write?: (chunk: string) => void;
+};
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
-  setCors(res)
+  setCors(res);
   if (req.method === 'OPTIONS') {
-    res.status(204).end()
-    return
+    res.status(204).end();
+    return;
   }
   if (req.method !== 'POST') {
-    methodNotAllowed(res, ['POST', 'OPTIONS'])
-    return
+    methodNotAllowed(res, ['POST', 'OPTIONS']);
+    return;
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    fail(res, 500, 'not_configured', 'ANTHROPIC_API_KEY is not configured')
-    return
+    fail(res, 500, 'not_configured', 'ANTHROPIC_API_KEY is not configured');
+    return;
   }
 
-  const auth = requireAuth(req)
+  const auth = requireAuth(req);
   if (!auth.ok) {
-    fail(res, auth.status, auth.code, auth.message)
-    return
+    fail(res, auth.status, auth.code, auth.message);
+    return;
   }
-  const { userId, token: userJwt } = auth.context
+  const { userId, token: userJwt } = auth.context;
 
-  const rl = await assertWriteRateLimit(userJwt, 'concierge_chat', 5, 60_000)
+  const rl = await assertWriteRateLimit(userJwt, 'concierge_chat', 5, 60_000);
   if (!rl.allowed) {
     if (rl.retryAfterSeconds !== undefined) {
-      res.setHeader('Retry-After', String(rl.retryAfterSeconds))
+      res.setHeader('Retry-After', String(rl.retryAfterSeconds));
     }
-    fail(res, 429, 'rate_limited', 'Too many messages — slow down')
-    return
+    fail(res, 429, 'rate_limited', 'Too many messages — slow down');
+    return;
   }
 
-  const parsed = parseBody(req.body)
+  const parsed = parseBody(req.body);
   if (!parsed.ok) {
-    fail(res, 400, 'bad_request', parsed.error)
-    return
+    fail(res, 400, 'bad_request', parsed.error);
+    return;
   }
 
-  const session = await loadOrCreateSession(parsed.value.sessionId, userId, userJwt)
+  const session = await loadOrCreateSession(parsed.value.sessionId, userId, userJwt);
   if (session.totalCostCents >= session.capCents) {
     fail(res, 402, 'cap_reached', 'Session spend cap reached', {
       capCents: session.capCents,
       spentCents: session.totalCostCents,
-    })
-    return
+    });
+    return;
   }
 
-  const model = process.env.CONCIERGE_MODEL || DEFAULT_MODEL
-  const acceptHeader = readHeader(req, 'accept') ?? ''
-  const wantsSse = acceptHeader.includes('text/event-stream')
+  const model = process.env.CONCIERGE_MODEL || DEFAULT_MODEL;
+  const acceptHeader = readHeader(req, 'accept') ?? '';
+  const wantsSse = acceptHeader.includes('text/event-stream');
 
   const toolContext: ConciergeToolContext = {
     userId,
     userJwt,
     userContext: parsed.value.userContext,
-  }
+  };
 
   const onToolCall = async (ctx: ToolCallContext): Promise<ToolCallResult> => {
-    return executeToolCall(ctx.name, ctx.input, toolContext)
-  }
+    return executeToolCall(ctx.name, ctx.input, toolContext);
+  };
 
   try {
     const result = await callClaude({
@@ -267,9 +273,9 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       messages: parsed.value.messages,
       maxTokens: 2048,
       onToolCall,
-    })
+    });
 
-    const costCents = estimateCostCents(result.totalUsage, model) + session.totalCostCents
+    const costCents = estimateCostCents(result.totalUsage, model) + session.totalCostCents;
     await persistTurn({
       sessionId: parsed.value.sessionId,
       userId,
@@ -278,7 +284,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       tokensIn: result.totalUsage.input_tokens,
       tokensOut: result.totalUsage.output_tokens,
       jwt: userJwt,
-    })
+    });
 
     const payload = {
       sessionId: parsed.value.sessionId,
@@ -290,30 +296,30 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       costCents,
       capCents: session.capCents,
       model,
-    }
+    };
 
     if (wantsSse) {
       // Minimal SSE envelope — a single `message` event with the full
       // JSON payload. Token-level streaming is a follow-up (see docs).
-      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
-      res.setHeader('Cache-Control', 'no-cache, no-transform')
-      res.setHeader('Connection', 'keep-alive')
-      res.status(200)
-      const streamRes = res as WritableResponse
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.status(200);
+      const streamRes = res as WritableResponse;
       if (typeof streamRes.write === 'function') {
-        streamRes.write(`event: message\ndata: ${JSON.stringify(payload)}\n\n`)
-        streamRes.write('event: done\ndata: {}\n\n')
-        res.end()
-        return
+        streamRes.write(`event: message\ndata: ${JSON.stringify(payload)}\n\n`);
+        streamRes.write('event: done\ndata: {}\n\n');
+        res.end();
+        return;
       }
       // Fallback: runtime does not support chunked writes — degrade to JSON.
-      res.json(payload)
-      return
+      res.json(payload);
+      return;
     }
 
-    res.status(200).json(payload)
+    res.status(200).json(payload);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    fail(res, 502, 'upstream_error', 'Concierge upstream error', { detail: message })
+    const message = err instanceof Error ? err.message : String(err);
+    fail(res, 502, 'upstream_error', 'Concierge upstream error', { detail: message });
   }
 }

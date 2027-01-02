@@ -16,57 +16,60 @@ import {
   type RequestLike,
   type ResponseLike,
   setCors,
-} from '../_lib/http.js'
-import { listActiveVideoPulses } from '../_lib/store.js'
-import { rankCandidates } from '../_lib/video-feed-scoring.js'
+} from '../_lib/http.js';
+import { listActiveVideoPulses } from '../_lib/store.js';
+import { rankCandidates } from '../_lib/video-feed-scoring.js';
 
-const MAX_LIMIT = 20
-const DEFAULT_LIMIT = 10
-const CACHE_SECONDS = 30
+const MAX_LIMIT = 20;
+const DEFAULT_LIMIT = 10;
+const CACHE_SECONDS = 30;
 
 export default function handler(req: RequestLike, res: ResponseLike) {
-  if (handlePreflight(req, res)) return
-  setCors(res)
+  if (handlePreflight(req, res)) return;
+  setCors(res);
 
   if (req.method !== 'GET') {
-    methodNotAllowed(res)
-    return
+    methodNotAllowed(res);
+    return;
   }
 
-  const query = req.query ?? {}
-  const limit = parseQueryInt(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
-  const cursor = typeof query.cursor === 'string' ? query.cursor : null
-  const lat = parseQueryFloat(query.lat)
-  const lng = parseQueryFloat(query.lng)
+  const query = req.query ?? {};
+  const limit = parseQueryInt(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT);
+  const cursor = typeof query.cursor === 'string' ? query.cursor : null;
+  const lat = parseQueryFloat(query.lat);
+  const lng = parseQueryFloat(query.lng);
 
   if (lat !== null && (lat < -90 || lat > 90)) {
-    badRequest(res, 'Invalid lat')
-    return
+    badRequest(res, 'Invalid lat');
+    return;
   }
   if (lng !== null && (lng < -180 || lng > 180)) {
-    badRequest(res, 'Invalid lng')
-    return
+    badRequest(res, 'Invalid lng');
+    return;
   }
 
-  const all = listActiveVideoPulses()
-  const ranked = rankCandidates(all, { viewerLat: lat, viewerLng: lng })
+  const all = listActiveVideoPulses();
+  const ranked = rankCandidates(all, { viewerLat: lat, viewerLng: lng });
 
   // Cursor is the id of the last item the client saw. We skip past it.
-  let startIndex = 0
+  let startIndex = 0;
   if (cursor) {
-    const foundAt = ranked.findIndex((r) => r.candidate.id === cursor)
-    if (foundAt >= 0) startIndex = foundAt + 1
+    const foundAt = ranked.findIndex(r => r.candidate.id === cursor);
+    if (foundAt >= 0) startIndex = foundAt + 1;
   }
 
-  const page = ranked.slice(startIndex, startIndex + limit)
-  const nextCursor = page.length === limit ? page[page.length - 1].candidate.id : null
+  const page = ranked.slice(startIndex, startIndex + limit);
+  const nextCursor = page.length === limit ? page[page.length - 1].candidate.id : null;
 
-  const items = page.map((scored) => ({
+  const items = page.map(scored => ({
     ...scored.candidate,
     score: scored.score,
     components: scored.components,
-  }))
+  }));
 
-  res.setHeader('Cache-Control', `s-maxage=${CACHE_SECONDS}, stale-while-revalidate=${CACHE_SECONDS}`)
-  ok(res, { items, nextCursor, hasMore: nextCursor !== null })
+  res.setHeader(
+    'Cache-Control',
+    `s-maxage=${CACHE_SECONDS}, stale-while-revalidate=${CACHE_SECONDS}`
+  );
+  ok(res, { items, nextCursor, hasMore: nextCursor !== null });
 }

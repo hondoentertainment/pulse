@@ -25,19 +25,19 @@ The entire coupling lives in **two files**:
 
 Usage inventory inside `use-mapbox.ts`:
 
-| API | Where | MapLibre equivalent | Notes |
-| --- | --- | --- | --- |
-| `import mapboxgl from 'mapbox-gl'` (dynamic) | line 64 | `import maplibregl from 'maplibre-gl'` | Identity API surface. |
-| `mapboxgl.accessToken = …` | line 68 | **n/a** — MapLibre uses per-style transform or raw style URLs | See "tile source" below. |
-| `new mapboxgl.Map({…})` | line 71 | `new maplibregl.Map({…})` | Same constructor shape. |
-| `style: 'mapbox://styles/mapbox/dark-v11'` | line 73 | A style URL (e.g. Stadia Alidade Dark, Protomaps, MapTiler, or self-hosted) | Biggest migration decision. |
-| `attributionControl`, `logoPosition`, `fadeDuration`, `maxPitch` | line 78–82 | All supported | `logoPosition` is a no-op in MapLibre (no logo). |
-| `dragRotate`, `touchPitch` constructor opts | line 83–85 | Identical | |
-| `map.on('load' / 'moveend' / 'zoomend' / 'move' / 'zoom')` | line 91–150 | Identical | Event system unchanged. |
-| `map.getStyle().layers` + `map.addLayer({ type: 'fill-extrusion' …})` | line 97–124 | Supported, **but** requires a style with a `composite` source that exposes a `building` source-layer. The Mapbox Streets vector tiles have this out of the box. MapLibre-compatible styles that ship building extrusions: OpenMapTiles (maptiler), Protomaps `Nextzen`, or self-hosted OpenFreeMap planet tiles. | Largest functional risk — see "3D buildings" section. |
-| `map.scrollZoom.disable()` etc. (interaction handlers) | line 154–162 | Identical | |
-| `map.jumpTo`, `map.flyTo`, `map.easeTo`, `map.getCenter`, `map.getZoom`, `map.getPitch`, `map.getBearing`, `map.remove` | 183–250 | Identical | |
-| `mapbox-gl.css` via CDN `<link>` | line 59 | Swap URL to `https://unpkg.com/maplibre-gl@<ver>/dist/maplibre-gl.css` or vendor the CSS locally | CSS class names (`.mapboxgl-…` vs `.maplibregl-…`) differ — a global `@import` rewrite or aliasing would be needed if we relied on those class names. We currently do **not**. |
+| API                                                                                                                     | Where        | MapLibre equivalent                                                                                                                                                                                                                                                                                              | Notes                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `import mapboxgl from 'mapbox-gl'` (dynamic)                                                                            | line 64      | `import maplibregl from 'maplibre-gl'`                                                                                                                                                                                                                                                                           | Identity API surface.                                                                                                                                                          |
+| `mapboxgl.accessToken = …`                                                                                              | line 68      | **n/a** — MapLibre uses per-style transform or raw style URLs                                                                                                                                                                                                                                                    | See "tile source" below.                                                                                                                                                       |
+| `new mapboxgl.Map({…})`                                                                                                 | line 71      | `new maplibregl.Map({…})`                                                                                                                                                                                                                                                                                        | Same constructor shape.                                                                                                                                                        |
+| `style: 'mapbox://styles/mapbox/dark-v11'`                                                                              | line 73      | A style URL (e.g. Stadia Alidade Dark, Protomaps, MapTiler, or self-hosted)                                                                                                                                                                                                                                      | Biggest migration decision.                                                                                                                                                    |
+| `attributionControl`, `logoPosition`, `fadeDuration`, `maxPitch`                                                        | line 78–82   | All supported                                                                                                                                                                                                                                                                                                    | `logoPosition` is a no-op in MapLibre (no logo).                                                                                                                               |
+| `dragRotate`, `touchPitch` constructor opts                                                                             | line 83–85   | Identical                                                                                                                                                                                                                                                                                                        |                                                                                                                                                                                |
+| `map.on('load' / 'moveend' / 'zoomend' / 'move' / 'zoom')`                                                              | line 91–150  | Identical                                                                                                                                                                                                                                                                                                        | Event system unchanged.                                                                                                                                                        |
+| `map.getStyle().layers` + `map.addLayer({ type: 'fill-extrusion' …})`                                                   | line 97–124  | Supported, **but** requires a style with a `composite` source that exposes a `building` source-layer. The Mapbox Streets vector tiles have this out of the box. MapLibre-compatible styles that ship building extrusions: OpenMapTiles (maptiler), Protomaps `Nextzen`, or self-hosted OpenFreeMap planet tiles. | Largest functional risk — see "3D buildings" section.                                                                                                                          |
+| `map.scrollZoom.disable()` etc. (interaction handlers)                                                                  | line 154–162 | Identical                                                                                                                                                                                                                                                                                                        |                                                                                                                                                                                |
+| `map.jumpTo`, `map.flyTo`, `map.easeTo`, `map.getCenter`, `map.getZoom`, `map.getPitch`, `map.getBearing`, `map.remove` | 183–250      | Identical                                                                                                                                                                                                                                                                                                        |                                                                                                                                                                                |
+| `mapbox-gl.css` via CDN `<link>`                                                                                        | line 59      | Swap URL to `https://unpkg.com/maplibre-gl@<ver>/dist/maplibre-gl.css` or vendor the CSS locally                                                                                                                                                                                                                 | CSS class names (`.mapboxgl-…` vs `.maplibregl-…`) differ — a global `@import` rewrite or aliasing would be needed if we relied on those class names. We currently do **not**. |
 
 The only `mapboxgl`-specific type import is `import type mapboxgl from 'mapbox-gl'` on line 2. MapLibre ships equivalent ambient types (`import type maplibregl from 'maplibre-gl'`).
 
@@ -46,15 +46,15 @@ No direct mapbox usage in `InteractiveMap.tsx`; it consumes only the
 
 ## API-surface delta (short)
 
-| Concept | mapbox-gl | maplibre-gl |
-| --- | --- | --- |
-| Access token | `mapboxgl.accessToken` | None; use style URL with embedded key (e.g. MapTiler `?key=…`) or `transformRequest` to inject auth headers. |
-| Default style | `mapbox://styles/...` | `https://…/style.json` (any TileJSON 3 compatible) |
+| Concept             | mapbox-gl                                                            | maplibre-gl                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Access token        | `mapboxgl.accessToken`                                               | None; use style URL with embedded key (e.g. MapTiler `?key=…`) or `transformRequest` to inject auth headers.                      |
+| Default style       | `mapbox://styles/...`                                                | `https://…/style.json` (any TileJSON 3 compatible)                                                                                |
 | 3D buildings source | Built into Mapbox Streets v8 (`composite` + `building` source-layer) | Only available on styles that ship it (MapTiler Streets v2, Protomaps v4, OpenFreeMap). Self-hosted Planet tiles also support it. |
-| Telemetry / billing | On by default | None; no account needed for OSS tiles |
-| CSS class prefix | `.mapboxgl-…` | `.maplibregl-…` |
-| RTL text plugin | Remote plugin loader | Same plugin, different URL (Open-Source fork) |
-| TypeScript types | `@types/mapbox-gl` | Bundled with `maplibre-gl` |
+| Telemetry / billing | On by default                                                        | None; no account needed for OSS tiles                                                                                             |
+| CSS class prefix    | `.mapboxgl-…`                                                        | `.maplibregl-…`                                                                                                                   |
+| RTL text plugin     | Remote plugin loader                                                 | Same plugin, different URL (Open-Source fork)                                                                                     |
+| TypeScript types    | `@types/mapbox-gl`                                                   | Bundled with `maplibre-gl`                                                                                                        |
 
 The intersection that we exercise is ~95 % overlapping. No call on our side is "Mapbox-only".
 
@@ -62,12 +62,12 @@ The intersection that we exercise is ~95 % overlapping. No call on our side is "
 
 Based on public bundle dashboards for `maplibre-gl@5.x` vs `mapbox-gl@3.20`:
 
-| Build metric | mapbox-gl now | maplibre-gl projected | Delta |
-| --- | --- | --- | --- |
-| Raw JS | 1704 kB | **≈ 900 kB** | **−804 kB** |
-| Gzip JS | 470 kB | **≈ 260 kB** | **−210 kB** |
-| Brotli JS | ~390 kB | ~220 kB | −170 kB |
-| CSS | ~30 kB (CDN) | ~29 kB (CDN) | ≈ 0 |
+| Build metric | mapbox-gl now | maplibre-gl projected | Delta       |
+| ------------ | ------------- | --------------------- | ----------- |
+| Raw JS       | 1704 kB       | **≈ 900 kB**          | **−804 kB** |
+| Gzip JS      | 470 kB        | **≈ 260 kB**          | **−210 kB** |
+| Brotli JS    | ~390 kB       | ~220 kB               | −170 kB     |
+| CSS          | ~30 kB (CDN)  | ~29 kB (CDN)          | ≈ 0         |
 
 Neither bundle ships on first paint (both are behind
 `import('mapbox-gl')` / `import('maplibre-gl')`), so the saving is for users
@@ -76,18 +76,18 @@ mobile 4G.
 
 ## Effort estimate
 
-| Task | Effort (person-days) |
-| --- | --- |
-| Add `maplibre-gl` dep (dev prod), remove `mapbox-gl` + `@types/mapbox-gl` | 0.1 |
-| Update `use-mapbox.ts` — rename types, drop `accessToken`, swap import, swap CSS URL | 0.5 |
-| Pick + wire a replacement style JSON + API key story (env var rename `VITE_MAPBOX_TOKEN` → `VITE_MAP_STYLE_URL` + optional `VITE_MAP_API_KEY`) | 0.5 |
-| Recreate 3D-buildings layer on the new style (may require different source-layer name depending on tile provider) | 0.5–1 |
-| Visual QA — dark-mode look parity for streets, labels, water, park polygons | 1–2 |
-| Update `vite.config.ts` `manualChunks` entry (`mapbox-gl` → `maplibre-gl`) | 0.1 |
-| Update `vite.config.ts` PWA `globIgnores` regex | 0.1 |
-| Update `docs/bundle-budget.md` thresholds | 0.1 |
-| E2E smoke: open map, pan, zoom, tap venue, 3D building render, offline PWA warm-load | 0.5 |
-| **Total** | **3–5 days** for a single engineer (median 3.5 d) |
+| Task                                                                                                                                           | Effort (person-days)                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Add `maplibre-gl` dep (dev prod), remove `mapbox-gl` + `@types/mapbox-gl`                                                                      | 0.1                                               |
+| Update `use-mapbox.ts` — rename types, drop `accessToken`, swap import, swap CSS URL                                                           | 0.5                                               |
+| Pick + wire a replacement style JSON + API key story (env var rename `VITE_MAPBOX_TOKEN` → `VITE_MAP_STYLE_URL` + optional `VITE_MAP_API_KEY`) | 0.5                                               |
+| Recreate 3D-buildings layer on the new style (may require different source-layer name depending on tile provider)                              | 0.5–1                                             |
+| Visual QA — dark-mode look parity for streets, labels, water, park polygons                                                                    | 1–2                                               |
+| Update `vite.config.ts` `manualChunks` entry (`mapbox-gl` → `maplibre-gl`)                                                                     | 0.1                                               |
+| Update `vite.config.ts` PWA `globIgnores` regex                                                                                                | 0.1                                               |
+| Update `docs/bundle-budget.md` thresholds                                                                                                      | 0.1                                               |
+| E2E smoke: open map, pan, zoom, tap venue, 3D building render, offline PWA warm-load                                                           | 0.5                                               |
+| **Total**                                                                                                                                      | **3–5 days** for a single engineer (median 3.5 d) |
 
 ## Risks
 

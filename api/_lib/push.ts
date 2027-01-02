@@ -19,29 +19,29 @@
  */
 
 export interface PushMessage {
-  userId: string
-  title: string
-  body: string
-  data?: Record<string, string>
+  userId: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
 }
 
 export interface PushSendResult {
-  userId: string
-  dispatched: number
-  skipped: number
-  logOnly: boolean
-  errors: string[]
+  userId: string;
+  dispatched: number;
+  skipped: number;
+  logOnly: boolean;
+  errors: string[];
 }
 
 interface PushTokenRow {
-  token: string
-  platform: 'ios' | 'android'
+  token: string;
+  platform: 'ios' | 'android';
 }
 
 async function loadTokens(userId: string): Promise<PushTokenRow[]> {
-  const url = process.env.SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE
-  if (!url || !key) return []
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE;
+  if (!url || !key) return [];
 
   try {
     const res = await fetch(
@@ -51,20 +51,20 @@ async function loadTokens(userId: string): Promise<PushTokenRow[]> {
           apikey: key,
           Authorization: `Bearer ${key}`,
         },
-      },
-    )
-    if (!res.ok) return []
-    const rows = (await res.json()) as PushTokenRow[]
-    return rows
+      }
+    );
+    if (!res.ok) return [];
+    const rows = (await res.json()) as PushTokenRow[];
+    return rows;
   } catch (err) {
-    console.error('[push] failed to load tokens', err)
-    return []
+    console.error('[push] failed to load tokens', err);
+    return [];
   }
 }
 
 async function sendFcm(token: string, msg: PushMessage): Promise<{ ok: boolean; error?: string }> {
-  const serverKey = process.env.FCM_SERVER_KEY
-  if (!serverKey) return { ok: false, error: 'FCM_SERVER_KEY missing' }
+  const serverKey = process.env.FCM_SERVER_KEY;
+  if (!serverKey) return { ok: false, error: 'FCM_SERVER_KEY missing' };
 
   try {
     // Legacy FCM endpoint shape — easiest to use without a service-account
@@ -80,13 +80,13 @@ async function sendFcm(token: string, msg: PushMessage): Promise<{ ok: boolean; 
         notification: { title: msg.title, body: msg.body },
         data: msg.data ?? {},
       }),
-    })
+    });
     if (!res.ok) {
-      return { ok: false, error: `FCM ${res.status}` }
+      return { ok: false, error: `FCM ${res.status}` };
     }
-    return { ok: true }
+    return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'FCM error' }
+    return { ok: false, error: err instanceof Error ? err.message : 'FCM error' };
   }
 }
 
@@ -97,38 +97,45 @@ async function sendApns(token: string, msg: PushMessage): Promise<{ ok: boolean;
   // and returns a structured "missing-config" error so callers can fall back
   // to log-only mode in tests.
   if (!process.env.APNS_KEY_ID || !process.env.APNS_TEAM_ID || !process.env.APNS_KEY_FILE) {
-    return { ok: false, error: 'APNS env missing' }
+    return { ok: false, error: 'APNS env missing' };
   }
 
   try {
     // Placeholder dispatcher — the real implementation should use an
     // HTTP/2 client (e.g. node-apn or apns2) with the signed JWT. We log
     // the intent so ops can verify wiring in non-prod environments.
-    console.info('[push] APNS dispatch (placeholder)', { token: token.slice(0, 8), title: msg.title })
-    return { ok: true }
+    console.info('[push] APNS dispatch (placeholder)', {
+      token: token.slice(0, 8),
+      title: msg.title,
+    });
+    return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'APNS error' }
+    return { ok: false, error: err instanceof Error ? err.message : 'APNS error' };
   }
 }
 
 export async function sendPushToUser(msg: PushMessage): Promise<PushSendResult> {
-  const tokens = await loadTokens(msg.userId)
-  const hasFcm = !!process.env.FCM_SERVER_KEY
-  const hasApns = !!(process.env.APNS_KEY_ID && process.env.APNS_TEAM_ID && process.env.APNS_KEY_FILE)
-  const logOnly = !hasFcm && !hasApns
+  const tokens = await loadTokens(msg.userId);
+  const hasFcm = !!process.env.FCM_SERVER_KEY;
+  const hasApns = !!(
+    process.env.APNS_KEY_ID &&
+    process.env.APNS_TEAM_ID &&
+    process.env.APNS_KEY_FILE
+  );
+  const logOnly = !hasFcm && !hasApns;
 
   if (logOnly) {
     console.info('[push] log-only (env missing)', {
       userId: msg.userId,
       title: msg.title,
       tokenCount: tokens.length,
-    })
-    return { userId: msg.userId, dispatched: 0, skipped: tokens.length, logOnly: true, errors: [] }
+    });
+    return { userId: msg.userId, dispatched: 0, skipped: tokens.length, logOnly: true, errors: [] };
   }
 
-  let dispatched = 0
-  let skipped = 0
-  const errors: string[] = []
+  let dispatched = 0;
+  let skipped = 0;
+  const errors: string[] = [];
 
   for (const t of tokens) {
     const res =
@@ -136,14 +143,14 @@ export async function sendPushToUser(msg: PushMessage): Promise<PushSendResult> 
         ? await sendFcm(t.token, msg)
         : t.platform === 'ios' && hasApns
           ? await sendApns(t.token, msg)
-          : { ok: false, error: 'no provider for platform' }
+          : { ok: false, error: 'no provider for platform' };
 
-    if (res.ok) dispatched += 1
+    if (res.ok) dispatched += 1;
     else {
-      skipped += 1
-      if (res.error) errors.push(res.error)
+      skipped += 1;
+      if (res.error) errors.push(res.error);
     }
   }
 
-  return { userId: msg.userId, dispatched, skipped, logOnly: false, errors }
+  return { userId: msg.userId, dispatched, skipped, logOnly: false, errors };
 }

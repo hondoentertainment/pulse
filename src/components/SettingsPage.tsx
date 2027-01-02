@@ -1,142 +1,170 @@
-import { User } from '@/lib/types'
-import { Card } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { useUnitPreference } from '@/hooks/use-unit-preference'
-import { useNotificationSettings } from '@/hooks/use-notification-settings'
+import { User } from '@/lib/types';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { useUnitPreference } from '@/hooks/use-unit-preference';
+import { useNotificationSettings } from '@/hooks/use-notification-settings';
 import {
-  ArrowLeft, Bell, Eye, EyeSlash, Ruler, Shield, Palette,
-  Export, Trash, UsersFour, TrendUp, Sparkle, EnvelopeSimple, Info, WifiSlash,
-  Translate, DownloadSimple, Eyeglasses, MapPin, Flag,
-} from '@phosphor-icons/react'
-import { US_CITY_LOCATIONS } from '@/lib/us-venues'
-import { toast } from 'sonner'
-import { subscribeOfflineQueueChanges } from '@/lib/offline-queue'
+  ArrowLeft,
+  Bell,
+  Eye,
+  EyeSlash,
+  Ruler,
+  Shield,
+  Palette,
+  Export,
+  Trash,
+  UsersFour,
+  TrendUp,
+  Sparkle,
+  EnvelopeSimple,
+  Info,
+  WifiSlash,
+  Translate,
+  DownloadSimple,
+  Eyeglasses,
+  MapPin,
+  Flag,
+} from '@phosphor-icons/react';
+import { US_CITY_LOCATIONS } from '@/lib/us-venues';
+import { toast } from 'sonner';
+import { subscribeOfflineQueueChanges } from '@/lib/offline-queue';
 import {
   clearAllOfflineQueues,
   getCombinedPendingCount,
   getCombinedQueueRetryInfo,
   getCombinedQueueSyncStatus,
-} from '@/lib/offline-sync'
-import { getAvailableLocales, getLocale, setLocale, type Locale } from '@/lib/i18n'
-import { getHighContrastMode, setHighContrastMode, type HighContrastMode, prefersReducedMotion } from '@/lib/accessibility'
-import { getInstallState, showInstallPrompt, listenForInstallPrompt } from '@/lib/pwa'
-import { isFeatureEnabled } from '@/lib/feature-flags'
-import { useState, useEffect } from 'react'
-import { listMyPulseReports, type PulseReportRow } from '@/lib/data/pulses'
-import { USE_SUPABASE_BACKEND } from '@/lib/data'
-import { META_GLASSES_COMPANION_COPY } from '@/lib/meta-glasses-companion'
-import { describeVenueSurgePushStub } from '@/lib/venue-surge-watch'
-import { readQuietHours, writeQuietHours, type QuietHours } from '@/lib/surge-prefs'
-import { saveQuietHoursOnServer } from '@/lib/data/surge-prefs'
-import { motion } from 'framer-motion'
+} from '@/lib/offline-sync';
+import { getAvailableLocales, getLocale, setLocale, type Locale } from '@/lib/i18n';
+import {
+  getHighContrastMode,
+  setHighContrastMode,
+  type HighContrastMode,
+  prefersReducedMotion,
+} from '@/lib/accessibility';
+import { getInstallState, showInstallPrompt, listenForInstallPrompt } from '@/lib/pwa';
+import { isFeatureEnabled } from '@/lib/feature-flags';
+import { useState, useEffect } from 'react';
+import { listMyPulseReports, type PulseReportRow } from '@/lib/data/pulses';
+import { USE_SUPABASE_BACKEND } from '@/lib/data';
+import { META_GLASSES_COMPANION_COPY } from '@/lib/meta-glasses-companion';
+import { describeVenueSurgePushStub } from '@/lib/venue-surge-watch';
+import { readQuietHours, writeQuietHours, type QuietHours } from '@/lib/surge-prefs';
+import { saveQuietHoursOnServer } from '@/lib/data/surge-prefs';
+import { motion } from 'framer-motion';
 
 interface SettingsPageProps {
-  currentUser: User
-  onBack: () => void
-  onUpdateUser: (user: User) => void | Promise<void>
-  onCityChange?: (location: { lat: number; lng: number }) => void
-  onOpenSafetyContacts?: () => void
+  currentUser: User;
+  onBack: () => void;
+  onUpdateUser: (user: User) => void | Promise<void>;
+  onCityChange?: (location: { lat: number; lng: number }) => void;
+  onOpenSafetyContacts?: () => void;
 }
 
-export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, onOpenSafetyContacts }: SettingsPageProps) {
-  const { setUnitSystem, isImperial } = useUnitPreference()
-  const { settings, updateSetting } = useNotificationSettings()
-  const [offlineCount, setOfflineCount] = useState(() => getCombinedPendingCount())
-  const [queueSyncStatus, setQueueSyncStatus] = useState(() => getCombinedQueueSyncStatus())
-  const [queueRetryInfo, setQueueRetryInfo] = useState(() => getCombinedQueueRetryInfo())
-  const [currentLocale, setCurrentLocale] = useState<Locale>(getLocale())
-  const [contrastMode, setContrastMode] = useState<HighContrastMode>(getHighContrastMode())
-  const [canInstallPwa, setCanInstallPwa] = useState(false)
-  const [myReports, setMyReports] = useState<PulseReportRow[]>([])
-  const installState = getInstallState()
-  const surgeStub = describeVenueSurgePushStub()
+export function SettingsPage({
+  currentUser,
+  onBack,
+  onUpdateUser,
+  onCityChange,
+  onOpenSafetyContacts,
+}: SettingsPageProps) {
+  const { setUnitSystem, isImperial } = useUnitPreference();
+  const { settings, updateSetting } = useNotificationSettings();
+  const [offlineCount, setOfflineCount] = useState(() => getCombinedPendingCount());
+  const [queueSyncStatus, setQueueSyncStatus] = useState(() => getCombinedQueueSyncStatus());
+  const [queueRetryInfo, setQueueRetryInfo] = useState(() => getCombinedQueueRetryInfo());
+  const [currentLocale, setCurrentLocale] = useState<Locale>(getLocale());
+  const [contrastMode, setContrastMode] = useState<HighContrastMode>(getHighContrastMode());
+  const [canInstallPwa, setCanInstallPwa] = useState(false);
+  const [myReports, setMyReports] = useState<PulseReportRow[]>([]);
+  const installState = getInstallState();
+  const surgeStub = describeVenueSurgePushStub();
 
   useEffect(() => {
-    return listenForInstallPrompt(() => setCanInstallPwa(true))
-  }, [])
+    return listenForInstallPrompt(() => setCanInstallPwa(true));
+  }, []);
 
   useEffect(() => {
-    if (!USE_SUPABASE_BACKEND) return
-    let cancelled = false
+    if (!USE_SUPABASE_BACKEND) return;
+    let cancelled = false;
     void listMyPulseReports()
-      .then((rows) => {
-        if (!cancelled) setMyReports(rows)
+      .then(rows => {
+        if (!cancelled) setMyReports(rows);
       })
       .catch(() => {
-        if (!cancelled) setMyReports([])
-      })
+        if (!cancelled) setMyReports([]);
+      });
     return () => {
-      cancelled = true
-    }
-  }, [])
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const refreshQueueState = () => {
-      setOfflineCount(getCombinedPendingCount())
-      setQueueSyncStatus(getCombinedQueueSyncStatus())
-      setQueueRetryInfo(getCombinedQueueRetryInfo())
-    }
-    refreshQueueState()
-    const unsubscribe = subscribeOfflineQueueChanges(refreshQueueState)
-    const intervalId = setInterval(refreshQueueState, 2000)
+      setOfflineCount(getCombinedPendingCount());
+      setQueueSyncStatus(getCombinedQueueSyncStatus());
+      setQueueRetryInfo(getCombinedQueueRetryInfo());
+    };
+    refreshQueueState();
+    const unsubscribe = subscribeOfflineQueueChanges(refreshQueueState);
+    const intervalId = setInterval(refreshQueueState, 2000);
     return () => {
-      unsubscribe()
-      clearInterval(intervalId)
-    }
-  }, [])
+      unsubscribe();
+      clearInterval(intervalId);
+    };
+  }, []);
 
   const presenceSettings = currentUser.presenceSettings ?? {
     enabled: true,
     visibility: 'everyone' as const,
     hideAtSensitiveVenues: true,
-  }
+  };
 
   const handlePresenceToggle = (enabled: boolean) => {
     onUpdateUser({
       ...currentUser,
       presenceSettings: { ...presenceSettings, enabled },
-    })
-  }
+    });
+  };
 
   const handleVisibilityChange = (visibility: 'everyone' | 'friends' | 'off') => {
     onUpdateUser({
       ...currentUser,
       presenceSettings: { ...presenceSettings, visibility },
-    })
-  }
+    });
+  };
 
   const handleSensitiveVenueToggle = (hide: boolean) => {
     onUpdateUser({
       ...currentUser,
       presenceSettings: { ...presenceSettings, hideAtSensitiveVenues: hide },
-    })
-  }
+    });
+  };
 
   const handleExportData = () => {
     const data = {
       user: currentUser,
       exportedAt: new Date().toISOString(),
-    }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `pulse-data-${currentUser.username}.json`
-    a.click()
-    URL.revokeObjectURL(url)
-    toast.success('Data exported!')
-  }
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pulse-data-${currentUser.username}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Data exported!');
+  };
 
   const handleClearOfflineQueue = () => {
-    clearAllOfflineQueues()
-    setOfflineCount(0)
-    setQueueRetryInfo(getCombinedQueueRetryInfo())
-    toast.success('Offline queue cleared')
-  }
+    clearAllOfflineQueues();
+    setOfflineCount(0);
+    setQueueRetryInfo(getCombinedQueueRetryInfo());
+    toast.success('Offline queue cleared');
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -146,13 +174,19 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             <ArrowLeft size={20} />
           </button>
           <h1 className="text-lg font-bold flex-1">Settings</h1>
-          <Badge variant="outline" className="text-xs">v1.0.0</Badge>
+          <Badge variant="outline" className="text-xs">
+            v1.0.0
+          </Badge>
         </div>
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
         {/* Notifications */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Bell size={18} weight="fill" className="text-accent" />
@@ -166,7 +200,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             >
               <Switch
                 checked={settings?.friendPulses ?? true}
-                onCheckedChange={(checked) => updateSetting('friendPulses', checked)}
+                onCheckedChange={checked => updateSetting('friendPulses', checked)}
                 className="data-[state=checked]:bg-primary"
               />
             </SettingRow>
@@ -178,7 +212,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             >
               <Switch
                 checked={settings?.friendNearbyVenues ?? true}
-                onCheckedChange={(checked) => updateSetting('friendNearbyVenues', checked)}
+                onCheckedChange={checked => updateSetting('friendNearbyVenues', checked)}
                 className="data-[state=checked]:bg-primary"
               />
             </SettingRow>
@@ -190,7 +224,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             >
               <Switch
                 checked={settings?.trendingVenues ?? true}
-                onCheckedChange={(checked) => updateSetting('trendingVenues', checked)}
+                onCheckedChange={checked => updateSetting('trendingVenues', checked)}
                 className="data-[state=checked]:bg-primary"
               />
             </SettingRow>
@@ -202,7 +236,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             >
               <Switch
                 checked={settings?.pulseReactions ?? true}
-                onCheckedChange={(checked) => updateSetting('pulseReactions', checked)}
+                onCheckedChange={checked => updateSetting('pulseReactions', checked)}
                 className="data-[state=checked]:bg-primary"
               />
             </SettingRow>
@@ -214,7 +248,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             >
               <Switch
                 checked={settings?.weeklyDigest ?? false}
-                onCheckedChange={(checked) => updateSetting('weeklyDigest', checked)}
+                onCheckedChange={checked => updateSetting('weeklyDigest', checked)}
                 className="data-[state=checked]:bg-primary"
               />
             </SettingRow>
@@ -228,7 +262,11 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.03 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Flag size={18} weight="fill" className="text-destructive" />
@@ -239,12 +277,16 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                 Sign in with Supabase to list reports you filed. They persist in pulse_reports.
               </p>
             ) : myReports.length === 0 ? (
-              <p className="text-xs text-muted-foreground">You have not reported any live reviews yet.</p>
+              <p className="text-xs text-muted-foreground">
+                You have not reported any live reviews yet.
+              </p>
             ) : (
               <ul className="space-y-2">
-                {myReports.map((report) => (
+                {myReports.map(report => (
                   <li key={report.id} className="rounded-lg bg-secondary/50 p-3 text-xs">
-                    <p className="font-medium text-foreground">{report.reason} · {report.status ?? 'pending'}</p>
+                    <p className="font-medium text-foreground">
+                      {report.reason} · {report.status ?? 'pending'}
+                    </p>
                     <p className="text-muted-foreground mt-1">Review {report.pulse_id}</p>
                   </li>
                 ))}
@@ -253,14 +295,18 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             <SurgeQuietHoursFields />
             <p className="text-[11px] text-muted-foreground">
               Followed-venue Electric alerts use Web Push when Vercel already has VAPID keys.
-              Missing keys stay a no-op. Mute a venue from its page. Signal Web Push is not restored.
-              Local watch list: {surgeStub.storageKey}.
+              Missing keys stay a no-op. Mute a venue from its page. Signal Web Push is not
+              restored. Local watch list: {surgeStub.storageKey}.
             </p>
           </Card>
         </motion.div>
 
         {/* Privacy & Presence */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Shield size={18} weight="fill" className="text-primary" />
@@ -268,7 +314,13 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             </div>
 
             <SettingRow
-              icon={presenceSettings.enabled ? <Eye size={16} weight="fill" className="text-green-500" /> : <EyeSlash size={16} weight="fill" className="text-muted-foreground" />}
+              icon={
+                presenceSettings.enabled ? (
+                  <Eye size={16} weight="fill" className="text-green-500" />
+                ) : (
+                  <EyeSlash size={16} weight="fill" className="text-muted-foreground" />
+                )
+              }
               label="Show Presence"
               description="Let others see you're at a venue"
             >
@@ -332,7 +384,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                   <Shield size={16} weight="fill" className="text-primary" />
                   <div className="text-left">
                     <p className="text-sm font-medium">Emergency contacts</p>
-                    <p className="text-xs text-muted-foreground">Manage who gets alerted in Safety Kit</p>
+                    <p className="text-xs text-muted-foreground">
+                      Manage who gets alerted in Safety Kit
+                    </p>
                   </div>
                 </div>
                 <span className="text-xs text-muted-foreground">Open</span>
@@ -342,7 +396,11 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
         </motion.div>
 
         {/* Display */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Palette size={18} weight="fill" className="text-primary" />
@@ -360,13 +418,21 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`text-xs ${isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>mi</span>
+                <span
+                  className={`text-xs ${isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}
+                >
+                  mi
+                </span>
                 <Switch
                   checked={!isImperial}
-                  onCheckedChange={(checked) => setUnitSystem(checked ? 'metric' : 'imperial')}
+                  onCheckedChange={checked => setUnitSystem(checked ? 'metric' : 'imperial')}
                   className="data-[state=checked]:bg-primary"
                 />
-                <span className={`text-xs ${!isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>km</span>
+                <span
+                  className={`text-xs ${!isImperial ? 'text-foreground font-medium' : 'text-muted-foreground'}`}
+                >
+                  km
+                </span>
               </div>
             </div>
           </Card>
@@ -374,18 +440,26 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
 
         {/* City */}
         {onCityChange && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.11 }}>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.11 }}
+          >
             <Card className="p-4 space-y-3">
               <div className="flex items-center gap-2">
                 <MapPin size={18} weight="fill" className="text-accent" />
                 <Label className="font-bold">City</Label>
               </div>
-              <p className="text-xs text-muted-foreground">Simulate being in a different city to explore venues nationwide.</p>
+              <p className="text-xs text-muted-foreground">
+                Simulate being in a different city to explore venues nationwide.
+              </p>
               <div className="flex flex-wrap gap-2">
-                {(['nyc', 'la', 'miami', 'chicago', 'austin', 'nashville', 'sf', 'vegas'] as const).map(key => {
-                  const city = US_CITY_LOCATIONS[key]
-                  if (!city) return null
-                  const label = city.name.split(',')[0]
+                {(
+                  ['nyc', 'la', 'miami', 'chicago', 'austin', 'nashville', 'sf', 'vegas'] as const
+                ).map(key => {
+                  const city = US_CITY_LOCATIONS[key];
+                  if (!city) return null;
+                  const label = city.name.split(',')[0];
                   return (
                     <button
                       key={key}
@@ -394,7 +468,7 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                     >
                       {label}
                     </button>
-                  )
+                  );
                 })}
               </div>
             </Card>
@@ -402,7 +476,11 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
         )}
 
         {/* Language */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Translate size={18} weight="fill" className="text-primary" />
@@ -416,9 +494,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                 <button
                   key={locale.code}
                   onClick={() => {
-                    setLocale(locale.code)
-                    setCurrentLocale(locale.code)
-                    toast.success(`Language set to ${locale.name}`)
+                    setLocale(locale.code);
+                    setCurrentLocale(locale.code);
+                    toast.success(`Language set to ${locale.name}`);
                   }}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
                     currentLocale === locale.code
@@ -434,7 +512,11 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
         </motion.div>
 
         {/* Accessibility */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.13 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.13 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Eyeglasses size={18} weight="fill" className="text-primary" />
@@ -449,17 +531,17 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">Contrast mode</p>
               <div className="flex gap-2">
-                {([
+                {[
                   { value: 'off' as HighContrastMode, label: 'Off' },
                   { value: 'increased' as HighContrastMode, label: 'Increased' },
                   { value: 'high' as HighContrastMode, label: 'High' },
-                ]).map(option => (
+                ].map(option => (
                   <button
                     key={option.value}
                     onClick={() => {
-                      setHighContrastMode(option.value)
-                      setContrastMode(option.value)
-                      toast.success(`Contrast set to ${option.label}`)
+                      setHighContrastMode(option.value);
+                      setContrastMode(option.value);
+                      toast.success(`Contrast set to ${option.label}`);
                     }}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
                       contrastMode === option.value
@@ -479,7 +561,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                 <div>
                   <p className="text-sm font-medium">Reduced Motion</p>
                   <p className="text-xs text-muted-foreground">
-                    {prefersReducedMotion() ? 'Enabled (system setting)' : 'Disabled (system setting)'}
+                    {prefersReducedMotion()
+                      ? 'Enabled (system setting)'
+                      : 'Disabled (system setting)'}
                   </p>
                 </div>
               </div>
@@ -492,7 +576,11 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
 
         {/* Install App */}
         {(canInstallPwa || !installState.isInstalled) && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }}>
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.14 }}
+          >
             <Card className="p-4 space-y-3 border-primary/20">
               <div className="flex items-center gap-2">
                 <DownloadSimple size={18} weight="fill" className="text-primary" />
@@ -506,10 +594,10 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                   <Button
                     size="sm"
                     onClick={async () => {
-                      const accepted = await showInstallPrompt()
+                      const accepted = await showInstallPrompt();
                       if (accepted) {
-                        toast.success('App installed!')
-                        setCanInstallPwa(false)
+                        toast.success('App installed!');
+                        setCanInstallPwa(false);
                       }
                     }}
                   >
@@ -519,7 +607,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
                 </>
               ) : installState.isInstalled ? (
                 <p className="text-xs text-muted-foreground flex items-center gap-2">
-                  <Badge variant="outline" className="text-xs text-green-500 border-green-500/30">Installed</Badge>
+                  <Badge variant="outline" className="text-xs text-green-500 border-green-500/30">
+                    Installed
+                  </Badge>
                   Running as installed app
                 </p>
               ) : (
@@ -534,7 +624,11 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
         )}
 
         {/* Offline Queue */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+        >
           <Card className="p-4 space-y-3 border-yellow-500/30">
             <div className="flex items-center gap-2">
               <WifiSlash size={18} weight="fill" className="text-yellow-500" />
@@ -548,12 +642,21 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             </p>
             {queueRetryInfo.failedCount > 0 && queueRetryInfo.nextRetryInMs !== null && (
               <p className="text-xs text-muted-foreground">
-                Next retry ETA: {Math.ceil(queueRetryInfo.nextRetryInMs / 1000)}s ({queueRetryInfo.failedCount} failed item{queueRetryInfo.failedCount > 1 ? 's' : ''})
+                Next retry ETA: {Math.ceil(queueRetryInfo.nextRetryInMs / 1000)}s (
+                {queueRetryInfo.failedCount} failed item{queueRetryInfo.failedCount > 1 ? 's' : ''})
               </p>
             )}
             <div className="text-xs text-muted-foreground space-y-1">
-              <p>Last sync attempt: {queueSyncStatus.lastAttemptAt ? new Date(queueSyncStatus.lastAttemptAt).toLocaleTimeString() : 'Never'}</p>
-              <p>Last result: {queueSyncStatus.lastSyncedCount} synced, {queueSyncStatus.lastFailedCount} failed</p>
+              <p>
+                Last sync attempt:{' '}
+                {queueSyncStatus.lastAttemptAt
+                  ? new Date(queueSyncStatus.lastAttemptAt).toLocaleTimeString()
+                  : 'Never'}
+              </p>
+              <p>
+                Last result: {queueSyncStatus.lastSyncedCount} synced,{' '}
+                {queueSyncStatus.lastFailedCount} failed
+              </p>
               {queueSyncStatus.lastBatchDurationMs !== undefined && (
                 <p>Batch duration: {queueSyncStatus.lastBatchDurationMs}ms</p>
               )}
@@ -566,7 +669,11 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
         </motion.div>
 
         {/* Data & Account */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Export size={18} weight="fill" className="text-primary" />
@@ -583,7 +690,9 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
             <div className="text-xs text-muted-foreground space-y-1">
               <p className="flex justify-between">
                 <span>Account created</span>
-                <span className="font-mono">{new Date(currentUser.createdAt).toLocaleDateString()}</span>
+                <span className="font-mono">
+                  {new Date(currentUser.createdAt).toLocaleDateString()}
+                </span>
               </p>
               <p className="flex justify-between">
                 <span>Friends</span>
@@ -598,29 +707,31 @@ export function SettingsPage({ currentUser, onBack, onUpdateUser, onCityChange, 
         </motion.div>
       </div>
     </div>
-  )
+  );
 }
 
 function SurgeQuietHoursFields() {
-  const [hours, setHours] = useState<QuietHours>(() => readQuietHours())
+  const [hours, setHours] = useState<QuietHours>(() => readQuietHours());
 
   const save = (next: QuietHours) => {
-    setHours(next)
-    writeQuietHours(next)
-    void saveQuietHoursOnServer(next).then((ok) => {
+    setHours(next);
+    writeQuietHours(next);
+    void saveQuietHoursOnServer(next).then(ok => {
       if (!ok) {
         toast.message('Quiet hours saved on this device', {
-          description: 'They apply to Web Push after a subscription exists and the quiet-hours columns are applied. Missing VAPID keys stay a no-op.',
-        })
+          description:
+            'They apply to Web Push after a subscription exists and the quiet-hours columns are applied. Missing VAPID keys stay a no-op.',
+        });
       }
-    })
-  }
+    });
+  };
 
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium text-foreground">Surge quiet hours (Seattle)</p>
       <p className="text-[11px] text-muted-foreground">
-        Local hours 0–23. Leave both empty for none. 22 to 7 is overnight. {META_GLASSES_COMPANION_COPY.quietHoursNote}
+        Local hours 0–23. Leave both empty for none. 22 to 7 is overnight.{' '}
+        {META_GLASSES_COMPANION_COPY.quietHoursNote}
       </p>
       <div className="flex gap-2">
         <label className="text-[11px] text-muted-foreground">
@@ -629,9 +740,9 @@ function SurgeQuietHoursFields() {
             aria-label="Quiet hours start"
             inputMode="numeric"
             value={hours.start ?? ''}
-            onChange={(event) => {
-              const start = event.target.value === '' ? null : Number(event.target.value)
-              save({ ...hours, start: Number.isInteger(start) ? start : null })
+            onChange={event => {
+              const start = event.target.value === '' ? null : Number(event.target.value);
+              save({ ...hours, start: Number.isInteger(start) ? start : null });
             }}
             className="mt-1 block h-9 w-20 rounded-md border border-border bg-background px-2 text-sm"
           />
@@ -642,16 +753,16 @@ function SurgeQuietHoursFields() {
             aria-label="Quiet hours end"
             inputMode="numeric"
             value={hours.end ?? ''}
-            onChange={(event) => {
-              const end = event.target.value === '' ? null : Number(event.target.value)
-              save({ ...hours, end: Number.isInteger(end) ? end : null })
+            onChange={event => {
+              const end = event.target.value === '' ? null : Number(event.target.value);
+              save({ ...hours, end: Number.isInteger(end) ? end : null });
             }}
             className="mt-1 block h-9 w-20 rounded-md border border-border bg-background px-2 text-sm"
           />
         </label>
       </div>
     </div>
-  )
+  );
 }
 
 function SettingRow({
@@ -660,10 +771,10 @@ function SettingRow({
   description,
   children,
 }: {
-  icon: React.ReactNode
-  label: string
-  description: string
-  children: React.ReactNode
+  icon: React.ReactNode;
+  label: string;
+  description: string;
+  children: React.ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg">
@@ -676,5 +787,5 @@ function SettingRow({
       </div>
       {children}
     </div>
-  )
+  );
 }

@@ -1,9 +1,9 @@
-import { signal } from '@/lib/discovery'
-import type { Pulse, Venue } from '@/lib/types'
-import { useCurrentTime } from '@/hooks/use-current-time'
+import { signal } from '@/lib/discovery';
+import type { Pulse, Venue } from '@/lib/types';
+import { useCurrentTime } from '@/hooks/use-current-time';
 
 export function SignalDetails({ venue, pulses }: { venue: Venue; pulses: Pulse[] }) {
-  const info = signal(venue, pulses, useCurrentTime(30000).getTime())
+  const info = signal(venue, pulses, useCurrentTime(30000).getTime());
   return (
     <section className="rounded-2xl border border-border bg-card p-4" aria-label="Live energy">
       <h2 className="text-xl font-bold">
@@ -24,8 +24,8 @@ export function SignalDetails({ venue, pulses }: { venue: Venue; pulses: Pulse[]
       {info.score != null && (
         <details className="mt-2 text-sm">
           <summary className="cursor-pointer">Why this score?</summary>
-          The latest report per person counts for up to 90 minutes. Newer and location-verified reports carry
-          more weight. Conflicting reports lower confidence.
+          The latest report per person counts for up to 90 minutes. Newer and location-verified
+          reports carry more weight. Conflicting reports lower confidence.
         </details>
       )}
       {info.doorAge != null && (
@@ -36,5 +36,5 @@ export function SignalDetails({ venue, pulses }: { venue: Venue; pulses: Pulse[]
         </p>
       )}
     </section>
-  )
+  );
 }

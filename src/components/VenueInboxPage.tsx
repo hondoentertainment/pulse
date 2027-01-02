@@ -1,20 +1,18 @@
-import { useMemo, useState } from 'react'
-import type { Pulse, User, Venue } from '@/lib/types'
-import type { VenueClaim } from '@/lib/venue-owner'
-import type { ContentReport } from '@/lib/content-moderation'
-import {
-  canAccessVenueInbox,
-} from '@/lib/live-reviews'
-import { ENERGY_CONFIG } from '@/lib/types'
-import { formatTimeAgo } from '@/lib/pulse-engine'
-import { averageEnergyScore } from '@/lib/live-reviews'
-import { SignalPill } from '@/components/ux/SignalPill'
-import { toneForEnergy } from '@/lib/signal-tone'
-import { CaretLeft } from '@phosphor-icons/react'
-import { isFeatureEnabled } from '@/lib/feature-flags'
-import { track } from '@/lib/observability/analytics'
-import { Button } from '@/components/ui/button'
-import { UX_CARD, UX_CTA } from '@/lib/ux-chrome'
+import { useMemo, useState } from 'react';
+import type { Pulse, User, Venue } from '@/lib/types';
+import type { VenueClaim } from '@/lib/venue-owner';
+import type { ContentReport } from '@/lib/content-moderation';
+import { canAccessVenueInbox } from '@/lib/live-reviews';
+import { ENERGY_CONFIG } from '@/lib/types';
+import { formatTimeAgo } from '@/lib/pulse-engine';
+import { averageEnergyScore } from '@/lib/live-reviews';
+import { SignalPill } from '@/components/ux/SignalPill';
+import { toneForEnergy } from '@/lib/signal-tone';
+import { CaretLeft } from '@phosphor-icons/react';
+import { isFeatureEnabled } from '@/lib/feature-flags';
+import { track } from '@/lib/observability/analytics';
+import { Button } from '@/components/ui/button';
+import { UX_CARD, UX_CTA } from '@/lib/ux-chrome';
 import {
   createOwnerOneTapReply,
   createOwnerReply,
@@ -27,20 +25,24 @@ import {
   summarizeOwnerInbox,
   type OwnerInboxDismissal,
   type OwnerInboxReply,
-} from '@/lib/owner-inbox'
+} from '@/lib/owner-inbox';
 
 interface VenueInboxPageProps {
-  venue: Venue
-  pulses: Pulse[]
-  currentUser: User | null
-  claims?: VenueClaim[]
-  staffRoles?: Array<{ venueId: string; userId: string }>
-  onBack: () => void
-  onSubmitClaim?: (input: { evidence: string; notes?: string; workEmail?: string }) => Promise<void> | void
-  claimBusy?: boolean
-  reports?: ContentReport[]
-  onDismissReports?: (pulseId: string) => void
-  onOwnerReply?: (reply: OwnerInboxReply) => Promise<void> | void
+  venue: Venue;
+  pulses: Pulse[];
+  currentUser: User | null;
+  claims?: VenueClaim[];
+  staffRoles?: Array<{ venueId: string; userId: string }>;
+  onBack: () => void;
+  onSubmitClaim?: (input: {
+    evidence: string;
+    notes?: string;
+    workEmail?: string;
+  }) => Promise<void> | void;
+  claimBusy?: boolean;
+  reports?: ContentReport[];
+  onDismissReports?: (pulseId: string) => void;
+  onOwnerReply?: (reply: OwnerInboxReply) => Promise<void> | void;
 }
 
 export function VenueInboxPage({
@@ -61,23 +63,23 @@ export function VenueInboxPage({
     venueId: venue.id,
     claims,
     staffRoles,
-  })
+  });
   const summary = useMemo(
     () => summarizeOwnerInbox({ pulses, venueId: venue.id, reports }),
-    [pulses, venue.id, reports],
-  )
-  const tonight = summary.tonight
-  const visibleTonight = allowed ? tonight : []
+    [pulses, venue.id, reports]
+  );
+  const tonight = summary.tonight;
+  const visibleTonight = allowed ? tonight : [];
   const myClaim = claims.find(
-    (claim) => claim.venueId === venue.id && claim.claimantUserId === currentUser?.id,
-  )
-  const [evidence, setEvidence] = useState('')
-  const [notes, setNotes] = useState('')
-  const [workEmail, setWorkEmail] = useState('')
-  const [replyingId, setReplyingId] = useState<string | null>(null)
-  const [replyBody, setReplyBody] = useState('')
-  const [replies, setReplies] = useState<OwnerInboxReply[]>(() => loadOwnerReplies())
-  const [dismissals, setDismissals] = useState<OwnerInboxDismissal[]>(() => loadOwnerDismissals())
+    claim => claim.venueId === venue.id && claim.claimantUserId === currentUser?.id
+  );
+  const [evidence, setEvidence] = useState('');
+  const [notes, setNotes] = useState('');
+  const [workEmail, setWorkEmail] = useState('');
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyBody, setReplyBody] = useState('');
+  const [replies, setReplies] = useState<OwnerInboxReply[]>(() => loadOwnerReplies());
+  const [dismissals, setDismissals] = useState<OwnerInboxDismissal[]>(() => loadOwnerDismissals());
 
   if (!isFeatureEnabled('venueInbox')) {
     return (
@@ -90,7 +92,7 @@ export function VenueInboxPage({
           Venue inbox is turned off by the venueInbox feature flag.
         </p>
       </div>
-    )
+    );
   }
 
   return (
@@ -113,7 +115,9 @@ export function VenueInboxPage({
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <div className={`${UX_CARD} p-3.5`}>
-            <p className="text-[24px] font-bold leading-none text-foreground">{allowed ? summary.reviewCount : 0}</p>
+            <p className="text-[24px] font-bold leading-none text-foreground">
+              {allowed ? summary.reviewCount : 0}
+            </p>
             <p className="mt-2 text-[12px] text-muted-foreground">Live reviews</p>
           </div>
           <div className={`${UX_CARD} p-3.5`}>
@@ -131,42 +135,48 @@ export function VenueInboxPage({
           <div className={`${UX_CARD} space-y-3 p-3.5`}>
             <h2 className="text-base font-semibold">Claim needed</h2>
             <p className="text-sm text-muted-foreground">
-              Tonight’s reviews stay hidden until a verified venue claim or a
-              venue_staff row unlocks this inbox. Pending claims do not grant access.
-              A work email on the venue’s public website domain can verify after
-              magic-link / OTP — we never invent an admin.
+              Tonight’s reviews stay hidden until a verified venue claim or a venue_staff row
+              unlocks this inbox. Pending claims do not grant access. A work email on the venue’s
+              public website domain can verify after magic-link / OTP — we never invent an admin.
             </p>
             {myClaim?.status === 'pending' ? (
               <div className="space-y-2">
                 <p className="text-xs text-muted-foreground">
-                  Your claim is pending review. We will not invent an approval.
-                  A matching work-email domain can still verify it after magic-link / OTP.
+                  Your claim is pending review. We will not invent an approval. A matching
+                  work-email domain can still verify it after magic-link / OTP.
                 </p>
                 {currentUser && onSubmitClaim && (
                   <form
                     className="space-y-2"
-                    onSubmit={(event) => {
-                      event.preventDefault()
+                    onSubmit={event => {
+                      event.preventDefault();
                       void onSubmitClaim({
                         evidence: evidence.trim() || myClaim.evidence || 'Work email confirmation',
                         notes,
                         workEmail,
-                      })
+                      });
                     }}
                   >
-                    <label className="block text-xs text-muted-foreground" htmlFor="claim-work-email-pending">
+                    <label
+                      className="block text-xs text-muted-foreground"
+                      htmlFor="claim-work-email-pending"
+                    >
                       Work email
                     </label>
                     <input
                       id="claim-work-email-pending"
                       type="email"
                       value={workEmail}
-                      onChange={(event) => setWorkEmail(event.target.value)}
+                      onChange={event => setWorkEmail(event.target.value)}
                       placeholder="you@venue-domain.com"
                       required
                       className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                     />
-                    <Button type="submit" className={UX_CTA} disabled={claimBusy || !workEmail.trim()}>
+                    <Button
+                      type="submit"
+                      className={UX_CTA}
+                      disabled={claimBusy || !workEmail.trim()}
+                    >
                       {claimBusy ? 'Submitting…' : 'Confirm work email'}
                     </Button>
                   </form>
@@ -174,15 +184,16 @@ export function VenueInboxPage({
               </div>
             ) : myClaim?.status === 'rejected' ? (
               <p className="text-xs text-muted-foreground">
-                Previous claim was rejected{myClaim.rejectedReason ? `: ${myClaim.rejectedReason}` : '.'}
+                Previous claim was rejected
+                {myClaim.rejectedReason ? `: ${myClaim.rejectedReason}` : '.'}
               </p>
             ) : null}
             {currentUser && onSubmitClaim && myClaim?.status !== 'pending' && (
               <form
                 className="space-y-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  void onSubmitClaim({ evidence, notes, workEmail })
+                onSubmit={event => {
+                  event.preventDefault();
+                  void onSubmitClaim({ evidence, notes, workEmail });
                 }}
               >
                 <label className="block text-xs text-muted-foreground" htmlFor="claim-evidence">
@@ -191,7 +202,7 @@ export function VenueInboxPage({
                 <textarea
                   id="claim-evidence"
                   value={evidence}
-                  onChange={(event) => setEvidence(event.target.value)}
+                  onChange={event => setEvidence(event.target.value)}
                   minLength={8}
                   required
                   placeholder="I manage the door / I own the lease / staff email…"
@@ -199,7 +210,7 @@ export function VenueInboxPage({
                 />
                 <input
                   value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
+                  onChange={event => setNotes(event.target.value)}
                   placeholder="Business name (optional)"
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
@@ -210,15 +221,19 @@ export function VenueInboxPage({
                   id="claim-work-email"
                   type="email"
                   value={workEmail}
-                  onChange={(event) => setWorkEmail(event.target.value)}
+                  onChange={event => setWorkEmail(event.target.value)}
                   placeholder="you@venue-domain.com"
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Confirm the magic link / OTP for that address. Domain match verifies
-                  without an admin; a mismatch stays pending.
+                  Confirm the magic link / OTP for that address. Domain match verifies without an
+                  admin; a mismatch stays pending.
                 </p>
-                <Button type="submit" className={UX_CTA} disabled={claimBusy || evidence.trim().length < 8}>
+                <Button
+                  type="submit"
+                  className={UX_CTA}
+                  disabled={claimBusy || evidence.trim().length < 8}
+                >
                   {claimBusy ? 'Submitting…' : 'Submit claim'}
                 </Button>
               </form>
@@ -231,123 +246,130 @@ export function VenueInboxPage({
           <div className={`${UX_CARD} p-3.5`}>
             <h2 className="text-base font-semibold">No live reviews tonight</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              When patrons post energy + caption reviews after 4pm, they will
-              appear here. Nothing is fabricated.
+              When patrons post energy + caption reviews after 4pm, they will appear here. Nothing
+              is fabricated.
             </p>
           </div>
         ) : (
           <ul className="space-y-3">
-            {visibleTonight.filter((pulse) => !isPulseDismissed(dismissals, pulse.id, venue.id)).map((pulse, index) => {
-              const pulseReports = reportsForPulse(reports, pulse.id)
-              const existingReplies = replies.filter((reply) => reply.pulseId === pulse.id)
-              return (
-                <li
-                  key={pulse.id}
-                  className={`${UX_CARD} space-y-2 p-3.5`}
-                  onClick={() => {
-                    track('pulse_viewed', {
-                      pulseId: pulse.id,
-                      venueId: venue.id,
-                      position: index,
-                      feed: 'inbox',
-                    })
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <SignalPill tone={toneForEnergy(pulse.energyRating)}>
-                      {ENERGY_CONFIG[pulse.energyRating].label}
-                    </SignalPill>
-                    <span className="text-[12px] text-muted-foreground">
-                      {formatTimeAgo(pulse.createdAt).replace(' ago', '')}
-                    </span>
-                  </div>
-                  {pulse.caption && (
-                    <p className="text-sm text-foreground">{pulse.caption}</p>
-                  )}
-                  <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      className="rounded-[10px] bg-[rgba(115,209,255,0.15)] px-3 py-2 text-[12px] font-semibold text-accent"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        setReplyingId(pulse.id)
-                        setReplyBody('')
-                      }}
-                    >
-                      Reply
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        const reply = createOwnerOneTapReply({ pulseId: pulse.id, venueId: venue.id })
-                        if (reply) {
-                          setReplies(persistOwnerReply(reply))
-                          void onOwnerReply?.(reply)
-                        }
-                      }}
-                    >
-                      One-tap thanks
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={pulseReports.length > 0 ? 'Dismiss report' : 'Dismiss'}
-                      className="rounded-[10px] bg-[rgba(46,46,51,0.4)] px-3 py-2 text-[12px] font-medium text-muted-foreground"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        if (pulseReports.length > 0) onDismissReports?.(pulse.id)
-                        setDismissals(persistOwnerDismissal({
-                          pulseId: pulse.id,
-                          venueId: venue.id,
-                          dismissedAt: new Date().toISOString(),
-                        }))
-                      }}
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                  {existingReplies.map((reply) => (
-                    <p key={reply.id} className="text-xs text-muted-foreground">
-                      Reply: {reply.body}
-                    </p>
-                  ))}
-                  {replyingId === pulse.id && (
-                    <form
-                      className="space-y-2"
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        const reply = createOwnerReply({
-                          pulseId: pulse.id,
-                          venueId: venue.id,
-                          body: replyBody,
-                        })
-                        if (!reply) return
-                        setReplies(persistOwnerReply(reply))
-                        void onOwnerReply?.(reply)
-                        setReplyingId(null)
-                        setReplyBody('')
-                      }}
-                    >
-                      <label className="sr-only" htmlFor={`reply-${pulse.id}`}>Reply</label>
-                      <textarea
-                        id={`reply-${pulse.id}`}
-                        value={replyBody}
-                        onChange={(event) => setReplyBody(event.target.value)}
-                        className="w-full min-h-16 rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                        placeholder="Reply to this review"
-                      />
-                      <Button type="submit" disabled={replyBody.trim().length === 0}>
-                        Send reply
-                      </Button>
-                    </form>
-                  )}
-                </li>
-              )
-            })}
+            {visibleTonight
+              .filter(pulse => !isPulseDismissed(dismissals, pulse.id, venue.id))
+              .map((pulse, index) => {
+                const pulseReports = reportsForPulse(reports, pulse.id);
+                const existingReplies = replies.filter(reply => reply.pulseId === pulse.id);
+                return (
+                  <li
+                    key={pulse.id}
+                    className={`${UX_CARD} space-y-2 p-3.5`}
+                    onClick={() => {
+                      track('pulse_viewed', {
+                        pulseId: pulse.id,
+                        venueId: venue.id,
+                        position: index,
+                        feed: 'inbox',
+                      });
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <SignalPill tone={toneForEnergy(pulse.energyRating)}>
+                        {ENERGY_CONFIG[pulse.energyRating].label}
+                      </SignalPill>
+                      <span className="text-[12px] text-muted-foreground">
+                        {formatTimeAgo(pulse.createdAt).replace(' ago', '')}
+                      </span>
+                    </div>
+                    {pulse.caption && <p className="text-sm text-foreground">{pulse.caption}</p>}
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        className="rounded-[10px] bg-[rgba(115,209,255,0.15)] px-3 py-2 text-[12px] font-semibold text-accent"
+                        onClick={event => {
+                          event.stopPropagation();
+                          setReplyingId(pulse.id);
+                          setReplyBody('');
+                        }}
+                      >
+                        Reply
+                      </button>
+                      <button
+                        type="button"
+                        className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground"
+                        onClick={event => {
+                          event.stopPropagation();
+                          const reply = createOwnerOneTapReply({
+                            pulseId: pulse.id,
+                            venueId: venue.id,
+                          });
+                          if (reply) {
+                            setReplies(persistOwnerReply(reply));
+                            void onOwnerReply?.(reply);
+                          }
+                        }}
+                      >
+                        One-tap thanks
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={pulseReports.length > 0 ? 'Dismiss report' : 'Dismiss'}
+                        className="rounded-[10px] bg-[rgba(46,46,51,0.4)] px-3 py-2 text-[12px] font-medium text-muted-foreground"
+                        onClick={event => {
+                          event.stopPropagation();
+                          if (pulseReports.length > 0) onDismissReports?.(pulse.id);
+                          setDismissals(
+                            persistOwnerDismissal({
+                              pulseId: pulse.id,
+                              venueId: venue.id,
+                              dismissedAt: new Date().toISOString(),
+                            })
+                          );
+                        }}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                    {existingReplies.map(reply => (
+                      <p key={reply.id} className="text-xs text-muted-foreground">
+                        Reply: {reply.body}
+                      </p>
+                    ))}
+                    {replyingId === pulse.id && (
+                      <form
+                        className="space-y-2"
+                        onSubmit={event => {
+                          event.preventDefault();
+                          const reply = createOwnerReply({
+                            pulseId: pulse.id,
+                            venueId: venue.id,
+                            body: replyBody,
+                          });
+                          if (!reply) return;
+                          setReplies(persistOwnerReply(reply));
+                          void onOwnerReply?.(reply);
+                          setReplyingId(null);
+                          setReplyBody('');
+                        }}
+                      >
+                        <label className="sr-only" htmlFor={`reply-${pulse.id}`}>
+                          Reply
+                        </label>
+                        <textarea
+                          id={`reply-${pulse.id}`}
+                          value={replyBody}
+                          onChange={event => setReplyBody(event.target.value)}
+                          className="w-full min-h-16 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                          placeholder="Reply to this review"
+                        />
+                        <Button type="submit" disabled={replyBody.trim().length === 0}>
+                          Send reply
+                        </Button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
           </ul>
         )}
       </div>
     </div>
-  )
+  );
 }

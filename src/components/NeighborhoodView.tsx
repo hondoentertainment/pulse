@@ -1,29 +1,34 @@
-import { useEffect, useMemo } from 'react'
-import { Venue, Pulse } from '@/lib/types'
-import { Neighborhood, getNeighborhoodLeaderboard, getHottestNeighborhood, assignVenueToNeighborhood } from '@/lib/neighborhood-scores'
-import { CaretLeft, MapTrifold, Crown, TrendUp } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { trackEvent } from '@/lib/analytics'
+import { useEffect, useMemo } from 'react';
+import { Venue, Pulse } from '@/lib/types';
+import {
+  Neighborhood,
+  getNeighborhoodLeaderboard,
+  getHottestNeighborhood,
+  assignVenueToNeighborhood,
+} from '@/lib/neighborhood-scores';
+import { CaretLeft, MapTrifold, Crown, TrendUp } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { trackEvent } from '@/lib/analytics';
 
 interface NeighborhoodViewProps {
-  venues: Venue[]
-  pulses: Pulse[]
-  onBack: () => void
-  onVenueClick: (venue: Venue) => void
+  venues: Venue[];
+  pulses: Pulse[];
+  onBack: () => void;
+  onVenueClick: (venue: Venue) => void;
 }
 
 function buildNeighborhoods(venues: Venue[]): Neighborhood[] {
   // Group venues by city and create neighborhoods
-  const cityVenues: Record<string, Venue[]> = {}
+  const cityVenues: Record<string, Venue[]> = {};
   for (const v of venues) {
-    const city = v.city || 'Unknown'
-    if (!cityVenues[city]) cityVenues[city] = []
-    cityVenues[city].push(v)
+    const city = v.city || 'Unknown';
+    if (!cityVenues[city]) cityVenues[city] = [];
+    cityVenues[city].push(v);
   }
 
   return Object.entries(cityVenues).map(([city, vList]) => {
-    const lats = vList.map(v => v.location.lat)
-    const lngs = vList.map(v => v.location.lng)
+    const lats = vList.map(v => v.location.lat);
+    const lngs = vList.map(v => v.location.lng);
     return {
       id: `n-${city.toLowerCase().replace(/\s/g, '-')}`,
       name: city,
@@ -35,50 +40,53 @@ function buildNeighborhoods(venues: Venue[]): Neighborhood[] {
         west: Math.min(...lngs) - 0.01,
       },
       venueIds: vList.map(v => v.id),
-    }
-  })
+    };
+  });
 }
 
 export function NeighborhoodView({ venues, pulses, onBack, onVenueClick }: NeighborhoodViewProps) {
-  const neighborhoods = useMemo(() => buildNeighborhoods(venues), [venues])
+  const neighborhoods = useMemo(() => buildNeighborhoods(venues), [venues]);
 
   const leaderboard = useMemo(
     () => getNeighborhoodLeaderboard(neighborhoods, venues, pulses),
     [neighborhoods, venues, pulses]
-  )
+  );
 
   const hottest = useMemo(
     () => getHottestNeighborhood(neighborhoods, venues, pulses),
     [neighborhoods, venues, pulses]
-  )
+  );
 
   const hottestVenues = useMemo(() => {
-    if (!hottest) return []
-    const n = neighborhoods.find(n => n.id === hottest.neighborhoodId)
-    if (!n) return []
-    return venues.filter(v => n.venueIds.includes(v.id)).sort((a, b) => b.pulseScore - a.pulseScore).slice(0, 5)
-  }, [hottest, neighborhoods, venues])
+    if (!hottest) return [];
+    const n = neighborhoods.find(n => n.id === hottest.neighborhoodId);
+    if (!n) return [];
+    return venues
+      .filter(v => n.venueIds.includes(v.id))
+      .sort((a, b) => b.pulseScore - a.pulseScore)
+      .slice(0, 5);
+  }, [hottest, neighborhoods, venues]);
 
   useEffect(() => {
     trackEvent({
       type: 'neighborhood_view',
       timestamp: Date.now(),
       neighborhoodCount: neighborhoods.length,
-    })
-  }, [neighborhoods.length])
+    });
+  }, [neighborhoods.length]);
 
   const handleVenueClick = (venue: Venue) => {
-    const neighborhoodId = assignVenueToNeighborhood(venue, neighborhoods)
+    const neighborhoodId = assignVenueToNeighborhood(venue, neighborhoods);
     if (neighborhoodId) {
       trackEvent({
         type: 'neighborhood_venue_click',
         timestamp: Date.now(),
         neighborhoodId,
         venueId: venue.id,
-      })
+      });
     }
-    onVenueClick(venue)
-  }
+    onVenueClick(venue);
+  };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -134,17 +142,24 @@ export function NeighborhoodView({ venues, pulses, onBack, onVenueClick }: Neigh
               transition={{ delay: i * 0.05 }}
               className="bg-card rounded-xl p-4 border border-border flex items-center gap-4"
             >
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                i === 0 ? 'bg-orange-500/20 text-orange-400' :
-                i === 1 ? 'bg-gray-400/20 text-gray-400' :
-                i === 2 ? 'bg-amber-700/20 text-amber-600' :
-                'bg-muted text-muted-foreground'
-              }`}>
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                  i === 0
+                    ? 'bg-orange-500/20 text-orange-400'
+                    : i === 1
+                      ? 'bg-gray-400/20 text-gray-400'
+                      : i === 2
+                        ? 'bg-amber-700/20 text-amber-600'
+                        : 'bg-muted text-muted-foreground'
+                }`}
+              >
                 {i + 1}
               </div>
               <div className="flex-1">
                 <p className="font-medium">{ns.name}</p>
-                <p className="text-xs text-muted-foreground">{ns.city} · {ns.activeVenueCount} active</p>
+                <p className="text-xs text-muted-foreground">
+                  {ns.city} · {ns.activeVenueCount} active
+                </p>
               </div>
               <div className="text-right">
                 <p className="font-bold text-primary">{Math.round(ns.score)}</p>
@@ -171,9 +186,9 @@ export function NeighborhoodView({ venues, pulses, onBack, onVenueClick }: Neigh
                       timestamp: Date.now(),
                       neighborhoodId: hottest.neighborhoodId,
                       city: hottest.city,
-                    })
+                    });
                   }
-                  handleVenueClick(venue)
+                  handleVenueClick(venue);
                 }}
                 className="w-full bg-card rounded-xl p-3 border border-border flex items-center gap-3 hover:border-primary/50 transition-colors text-left"
               >
@@ -191,5 +206,5 @@ export function NeighborhoodView({ venues, pulses, onBack, onVenueClick }: Neigh
         )}
       </div>
     </div>
-  )
+  );
 }

@@ -1,78 +1,74 @@
-import { Pulse, Venue } from '@/lib/types'
-import { Badge } from './ui/badge'
-import { Separator } from './ui/separator'
-import { TrendUp, Users, Clock } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { EnergyBadge } from '@/components/EnergyBadge'
-import { calculateScoreVelocity } from '@/lib/venue-trending'
-import { getEnergyLabel } from '@/lib/pulse-engine'
-import { countLiveReviewsInWindow, LIVE_NOW_WINDOW_MINUTES } from '@/lib/live-reviews'
+import { Pulse, Venue } from '@/lib/types';
+import { Badge } from './ui/badge';
+import { Separator } from './ui/separator';
+import { TrendUp, Users, Clock } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { EnergyBadge } from '@/components/EnergyBadge';
+import { calculateScoreVelocity } from '@/lib/venue-trending';
+import { getEnergyLabel } from '@/lib/pulse-engine';
+import { countLiveReviewsInWindow, LIVE_NOW_WINDOW_MINUTES } from '@/lib/live-reviews';
 
 export interface TrendingSection {
-  title: string
-  venues: Venue[]
-  description: string
-  updatedAt: string
+  title: string;
+  venues: Venue[];
+  description: string;
+  updatedAt: string;
 }
 
 interface TrendingSectionsProps {
-  sections: TrendingSection[]
-  pulses?: Pulse[]
-  userLocation: { lat: number; lng: number } | null
-  onVenueClick: (venue: Venue) => void
-  isFavorite: (venueId: string) => boolean
-  onToggleFavorite: (venueId: string) => void
-  isFollowed?: (venueId: string) => boolean
-  onToggleFollow?: (venueId: string) => void
+  sections: TrendingSection[];
+  pulses?: Pulse[];
+  userLocation: { lat: number; lng: number } | null;
+  onVenueClick: (venue: Venue) => void;
+  isFavorite: (venueId: string) => boolean;
+  onToggleFavorite: (venueId: string) => void;
+  isFollowed?: (venueId: string) => boolean;
+  onToggleFollow?: (venueId: string) => void;
 }
 
 function getSectionIcon(title: string) {
   switch (title) {
     case 'Trending Now':
-      return <span aria-hidden>🔥</span>
+      return <span aria-hidden>🔥</span>;
     case 'Just Popped Off':
-      return <span aria-hidden>⚡</span>
+      return <span aria-hidden>⚡</span>;
     case 'Gaining Energy':
-      return <span aria-hidden>↗</span>
+      return <span aria-hidden>↗</span>;
     case 'Expected to Be Busy':
-      return <Users size={20} weight="duotone" className="text-muted-foreground" />
+      return <Users size={20} weight="duotone" className="text-muted-foreground" />;
     default:
-      return <TrendUp size={20} weight="fill" />
+      return <TrendUp size={20} weight="fill" />;
   }
 }
 
 function getSectionShortTitle(title: string) {
   switch (title) {
     case 'Just Popped Off':
-      return 'Just Popped'
+      return 'Just Popped';
     case 'Gaining Energy':
-      return 'Gaining'
+      return 'Gaining';
     case 'Trending Now':
-      return 'Trending Now'
+      return 'Trending Now';
     default:
-      return title
+      return title;
   }
 }
 
 function getTimeSinceUpdate(updatedAt: string): string {
-  const now = new Date()
-  const updated = new Date(updatedAt)
-  const minutesAgo = Math.floor((now.getTime() - updated.getTime()) / (1000 * 60))
-  
-  if (minutesAgo < 1) return 'Just now'
-  if (minutesAgo === 1) return '1 minute ago'
-  if (minutesAgo < 60) return `${minutesAgo} minutes ago`
-  
-  const hoursAgo = Math.floor(minutesAgo / 60)
-  if (hoursAgo === 1) return '1 hour ago'
-  return `${hoursAgo} hours ago`
+  const now = new Date();
+  const updated = new Date(updatedAt);
+  const minutesAgo = Math.floor((now.getTime() - updated.getTime()) / (1000 * 60));
+
+  if (minutesAgo < 1) return 'Just now';
+  if (minutesAgo === 1) return '1 minute ago';
+  if (minutesAgo < 60) return `${minutesAgo} minutes ago`;
+
+  const hoursAgo = Math.floor(minutesAgo / 60);
+  if (hoursAgo === 1) return '1 hour ago';
+  return `${hoursAgo} hours ago`;
 }
 
-export function TrendingSections({
-  sections,
-  pulses = [],
-  onVenueClick,
-}: TrendingSectionsProps) {
+export function TrendingSections({ sections, pulses = [], onVenueClick }: TrendingSectionsProps) {
   if (sections.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12 text-center">
@@ -84,14 +80,14 @@ export function TrendingSections({
           Be the first to check in and post a pulse to get the energy flowing
         </p>
       </div>
-    )
+    );
   }
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-8">
       {sections.map((section, index) => {
-        const isPreTrending = section.title === 'Expected to Be Busy'
-        
+        const isPreTrending = section.title === 'Expected to Be Busy';
+
         return (
           <motion.div
             key={section.title}
@@ -106,32 +102,37 @@ export function TrendingSections({
                 <h2 className="text-xl font-bold">{section.title}</h2>
               </div>
               <div className="flex items-center gap-3">
-                <p className="text-sm text-muted-foreground">
-                  {section.description}
-                </p>
+                <p className="text-sm text-muted-foreground">{section.description}</p>
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
                   <Clock size={12} weight="fill" className="text-accent" />
                   <span>{getTimeSinceUpdate(section.updatedAt)}</span>
                 </div>
               </div>
               {isPreTrending && (
-                <Badge variant="outline" className="text-xs border-dashed border-muted-foreground/50 text-muted-foreground">
+                <Badge
+                  variant="outline"
+                  className="text-xs border-dashed border-muted-foreground/50 text-muted-foreground"
+                >
                   Suggested • Not verified
                 </Badge>
               )}
             </div>
 
             <div className="space-y-3">
-              {section.venues.map((venue) => {
-                const velocity = calculateScoreVelocity(venue, pulses)
-                const energyLabel = getEnergyLabel(venue.pulseScore)
-                const place = venue.neighborhood || venue.city
-                const liveReviewCount = countLiveReviewsInWindow(pulses, venue.id, LIVE_NOW_WINDOW_MINUTES)
+              {section.venues.map(venue => {
+                const velocity = calculateScoreVelocity(venue, pulses);
+                const energyLabel = getEnergyLabel(venue.pulseScore);
+                const place = venue.neighborhood || venue.city;
+                const liveReviewCount = countLiveReviewsInWindow(
+                  pulses,
+                  venue.id,
+                  LIVE_NOW_WINDOW_MINUTES
+                );
                 const metaParts = [
                   velocity > 0 ? `Surge +${Math.round(velocity)}` : `${venue.pulseScore} score`,
                   liveReviewCount > 0 ? `${liveReviewCount} live reviews` : null,
                   place,
-                ].filter(Boolean)
+                ].filter(Boolean);
 
                 return (
                   <button
@@ -145,20 +146,18 @@ export function TrendingSections({
                       <h3 className="truncate text-base font-bold">
                         {getSectionShortTitle(section.title)} — {venue.name}
                       </h3>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {metaParts.join(' · ')}
-                      </p>
+                      <p className="mt-1 text-sm text-muted-foreground">{metaParts.join(' · ')}</p>
                     </div>
                     <EnergyBadge label={energyLabel} className="shrink-0" />
                   </button>
-                )
+                );
               })}
             </div>
 
             {index < sections.length - 1 && <Separator className="mt-6" />}
           </motion.div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

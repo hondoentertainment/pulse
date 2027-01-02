@@ -1,4 +1,4 @@
-import { headingBannerCopy } from '@/lib/heading-there'
+import { headingBannerCopy } from '@/lib/heading-there';
 
 export function HeadingHereBanner({
   displayName,
@@ -7,14 +7,14 @@ export function HeadingHereBanner({
   ended,
   onSkip,
 }: {
-  displayName?: string | null
-  place?: string | null
-  createdAt?: string | null
-  ended?: boolean
-  onSkip?: () => void
+  displayName?: string | null;
+  place?: string | null;
+  createdAt?: string | null;
+  ended?: boolean;
+  onSkip?: () => void;
 }) {
-  const copy = headingBannerCopy({ displayName, place, createdAt, ended })
-  const initial = (displayName?.trim() || 'S').slice(0, 1).toUpperCase()
+  const copy = headingBannerCopy({ displayName, place, createdAt, ended });
+  const initial = (displayName?.trim() || 'S').slice(0, 1).toUpperCase();
   return (
     <section
       data-testid="hop-banner"
@@ -38,5 +38,5 @@ export function HeadingHereBanner({
         </button>
       )}
     </section>
-  )
+  );
 }

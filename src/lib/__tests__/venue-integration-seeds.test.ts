@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { applyVenueIntegrationSeeds } from '../venue-integration-seeds'
-import type { Venue } from '../types'
+import { describe, expect, it } from 'vitest';
+import { applyVenueIntegrationSeeds } from '../venue-integration-seeds';
+import type { Venue } from '../types';
 
 describe('applyVenueIntegrationSeeds', () => {
   it('enriches known venues with integration metadata', () => {
@@ -14,10 +14,10 @@ describe('applyVenueIntegrationSeeds', () => {
         pulseScore: 85,
         category: 'Music Venue',
       },
-    ]
+    ];
 
-    const [venue] = applyVenueIntegrationSeeds(venues)
-    expect(venue.integrations?.music?.spotifyUrl).toContain('open.spotify.com')
-    expect(venue.integrations?.maps?.googleMapsUrl).toContain('google.com/maps')
-  })
-})
+    const [venue] = applyVenueIntegrationSeeds(venues);
+    expect(venue.integrations?.music?.spotifyUrl).toContain('open.spotify.com');
+    expect(venue.integrations?.maps?.googleMapsUrl).toContain('google.com/maps');
+  });
+});

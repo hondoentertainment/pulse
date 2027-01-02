@@ -1,14 +1,19 @@
-import { UX_PILL_ACTIVE, UX_PILL_IDLE } from '@/lib/ux-chrome'
-import { FRIEND_FOLLOW_COPY } from '@/lib/friends-follow'
+import { UX_PILL_ACTIVE, UX_PILL_IDLE } from '@/lib/ux-chrome';
+import { FRIEND_FOLLOW_COPY } from '@/lib/friends-follow';
 
 interface FollowUserButtonProps {
-  following: boolean
-  onClick: () => void
-  disabled?: boolean
-  compact?: boolean
+  following: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  compact?: boolean;
 }
 
-export function FollowUserButton({ following, onClick, disabled, compact = true }: FollowUserButtonProps) {
+export function FollowUserButton({
+  following,
+  onClick,
+  disabled,
+  compact = true,
+}: FollowUserButtonProps) {
   return (
     <button
       type="button"
@@ -28,5 +33,5 @@ export function FollowUserButton({ following, onClick, disabled, compact = true 
     >
       {following ? FRIEND_FOLLOW_COPY.following : FRIEND_FOLLOW_COPY.follow}
     </button>
-  )
+  );
 }

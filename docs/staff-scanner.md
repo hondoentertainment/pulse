@@ -50,14 +50,14 @@ approved as a dependency — no-new-deps constraint).
 
 ## Error surfaces
 
-| UI                 | Server status / code            | What staff should do     |
-| ------------------ | ------------------------------- | ------------------------ |
-| "Signature mismatch" | 403 `invalid_signature`       | Refuse entry             |
-| "Cannot scan: cancelled" | 409 `cancelled`           | Refuse entry             |
-| "Cannot scan: refunded"  | 409 `refunded`            | Refuse entry             |
-| "Already scanned"  | 200 `already_scanned`          | Refuse (likely duplicate) |
-| "Forbidden"        | 403 `not_staff`                | Admin must assign role   |
-| "Too many requests"| 429 (rate-limited)             | Wait, then retry          |
+| UI                       | Server status / code    | What staff should do      |
+| ------------------------ | ----------------------- | ------------------------- |
+| "Signature mismatch"     | 403 `invalid_signature` | Refuse entry              |
+| "Cannot scan: cancelled" | 409 `cancelled`         | Refuse entry              |
+| "Cannot scan: refunded"  | 409 `refunded`          | Refuse entry              |
+| "Already scanned"        | 200 `already_scanned`   | Refuse (likely duplicate) |
+| "Forbidden"              | 403 `not_staff`         | Admin must assign role    |
+| "Too many requests"      | 429 (rate-limited)      | Wait, then retry          |
 
 ## Testing
 

@@ -1,29 +1,29 @@
-import { motion } from 'framer-motion'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { MapPinArea, NavigationArrow, Lightning } from '@phosphor-icons/react'
-import { ENERGY_CONFIG } from '@/lib/types'
-import type { Venue, EnergyRating } from '@/lib/types'
-import { getDistancesToVenue } from '@/lib/social-coordination'
+import { motion } from 'framer-motion';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { MapPinArea, NavigationArrow, Lightning } from '@phosphor-icons/react';
+import { ENERGY_CONFIG } from '@/lib/types';
+import type { Venue, EnergyRating } from '@/lib/types';
+import { getDistancesToVenue } from '@/lib/social-coordination';
 
 interface MeetUpSuggestionProps {
-  suggestions: Venue[]
-  friendNames: string[]
-  friendLocations?: { lat: number; lng: number }[]
-  onSelect: (venueId: string) => void
+  suggestions: Venue[];
+  friendNames: string[];
+  friendLocations?: { lat: number; lng: number }[];
+  onSelect: (venueId: string) => void;
 }
 
 function getEnergyForScore(score: number): EnergyRating {
-  if (score >= 75) return 'electric'
-  if (score >= 50) return 'buzzing'
-  if (score >= 25) return 'chill'
-  return 'dead'
+  if (score >= 75) return 'electric';
+  if (score >= 50) return 'buzzing';
+  if (score >= 25) return 'chill';
+  return 'dead';
 }
 
 function formatMiles(miles: number): string {
-  if (miles < 0.1) return '<0.1 mi'
-  return `${miles.toFixed(1)} mi`
+  if (miles < 0.1) return '<0.1 mi';
+  return `${miles.toFixed(1)} mi`;
 }
 
 export function MeetUpSuggestion({
@@ -32,7 +32,7 @@ export function MeetUpSuggestion({
   friendLocations,
   onSelect,
 }: MeetUpSuggestionProps) {
-  if (suggestions.length === 0) return null
+  if (suggestions.length === 0) return null;
 
   return (
     <motion.div
@@ -60,10 +60,8 @@ export function MeetUpSuggestion({
         {/* Venue suggestions */}
         <div className="space-y-2">
           {suggestions.map((venue, i) => {
-            const energy = getEnergyForScore(venue.pulseScore)
-            const distances = friendLocations
-              ? getDistancesToVenue(venue, friendLocations)
-              : []
+            const energy = getEnergyForScore(venue.pulseScore);
+            const distances = friendLocations ? getDistancesToVenue(venue, friendLocations) : [];
 
             return (
               <motion.div
@@ -75,16 +73,12 @@ export function MeetUpSuggestion({
               >
                 {/* Rank indicator */}
                 <div className="h-6 w-6 rounded-full bg-purple-500/15 flex items-center justify-center shrink-0">
-                  <span className="text-[10px] font-bold text-purple-300">
-                    {i + 1}
-                  </span>
+                  <span className="text-[10px] font-bold text-purple-300">{i + 1}</span>
                 </div>
 
                 {/* Venue info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-foreground truncate">
-                    {venue.name}
-                  </p>
+                  <p className="text-xs font-semibold text-foreground truncate">{venue.name}</p>
 
                   {/* Distance per person */}
                   {distances.length > 0 && (
@@ -95,9 +89,7 @@ export function MeetUpSuggestion({
                           className="text-[9px] text-muted-foreground flex items-center gap-0.5"
                         >
                           <NavigationArrow size={8} className="opacity-50" />
-                          {friendNames[j]
-                            ? `${friendNames[j]}: `
-                            : ''}
+                          {friendNames[j] ? `${friendNames[j]}: ` : ''}
                           {formatMiles(dist)}
                         </span>
                       ))}
@@ -129,10 +121,10 @@ export function MeetUpSuggestion({
                   Let's go
                 </Button>
               </motion.div>
-            )
+            );
           })}
         </div>
       </Card>
     </motion.div>
-  )
+  );
 }

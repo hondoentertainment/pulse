@@ -12,7 +12,7 @@
  *   message?: string                               (optional extra note from user)
  */
 
-import { sendPush, sendSms } from '../../_lib/notify.js'
+import { sendPush, sendSms } from '../../_lib/notify.js';
 import {
   authenticate,
   badRequest,
@@ -25,85 +25,82 @@ import {
   unauthorized,
   type RequestLike,
   type ResponseLike,
-} from '../../_lib/safety-server.js'
-import { asEnum, asLatLng, asString, isPlainObject } from '../../_lib/validate.js'
+} from '../../_lib/safety-server.js';
+import { asEnum, asLatLng, asString, isPlainObject } from '../../_lib/validate.js';
 
-const KINDS = ['safe_walk', 'share_night', 'panic'] as const
-type Kind = (typeof KINDS)[number]
+const KINDS = ['safe_walk', 'share_night', 'panic'] as const;
+type Kind = (typeof KINDS)[number];
 
-const MAX_MESSAGE_LEN = 500
+const MAX_MESSAGE_LEN = 500;
 
 interface TriggerBody {
-  sessionId?: string
-  kind?: Kind
-  location?: { lat: number; lng: number }
-  message?: string
+  sessionId?: string;
+  kind?: Kind;
+  location?: { lat: number; lng: number };
+  message?: string;
 }
 
 interface ContactSnapshot {
-  id: string
-  name: string
-  phone_e164: string
-  method?: 'sms' | 'push'
+  id: string;
+  name: string;
+  phone_e164: string;
+  method?: 'sms' | 'push';
 }
 
-function validate(
-  body: unknown,
-): { ok: true; value: TriggerBody } | { ok: false; error: string } {
-  if (body === null || body === undefined) return { ok: true, value: {} }
-  if (!isPlainObject(body)) return { ok: false, error: 'body-not-object' }
-  const out: TriggerBody = {}
+function validate(body: unknown): { ok: true; value: TriggerBody } | { ok: false; error: string } {
+  if (body === null || body === undefined) return { ok: true, value: {} };
+  if (!isPlainObject(body)) return { ok: false, error: 'body-not-object' };
+  const out: TriggerBody = {};
   if (body.sessionId !== undefined && body.sessionId !== null) {
-    const s = asString(body.sessionId, 1, 128)
-    if (!s) return { ok: false, error: 'invalid-sessionId' }
-    out.sessionId = s
+    const s = asString(body.sessionId, 1, 128);
+    if (!s) return { ok: false, error: 'invalid-sessionId' };
+    out.sessionId = s;
   }
   if (body.kind !== undefined && body.kind !== null) {
-    const k = asEnum<Kind>(body.kind, KINDS)
-    if (!k) return { ok: false, error: 'invalid-kind' }
-    out.kind = k
+    const k = asEnum<Kind>(body.kind, KINDS);
+    if (!k) return { ok: false, error: 'invalid-kind' };
+    out.kind = k;
   }
   if (body.location !== undefined && body.location !== null) {
-    const loc = asLatLng(body.location)
-    if (!loc) return { ok: false, error: 'invalid-location' }
-    out.location = loc
+    const loc = asLatLng(body.location);
+    if (!loc) return { ok: false, error: 'invalid-location' };
+    out.location = loc;
   }
   if (body.message !== undefined && body.message !== null) {
-    const m = asString(body.message, 1, MAX_MESSAGE_LEN)
-    if (!m) return { ok: false, error: 'invalid-message' }
-    out.message = m
+    const m = asString(body.message, 1, MAX_MESSAGE_LEN);
+    if (!m) return { ok: false, error: 'invalid-message' };
+    out.message = m;
   }
-  return { ok: true, value: out }
+  return { ok: true, value: out };
 }
 
 function buildSmsBody(args: {
-  userName: string
-  location?: { lat: number; lng: number }
-  note?: string
+  userName: string;
+  location?: { lat: number; lng: number };
+  note?: string;
 }): string {
-  const mapLink =
-    args.location
-      ? ` Last known location: https://maps.google.com/?q=${args.location.lat},${args.location.lng}`
-      : ''
-  const note = args.note ? ` Note: ${args.note.slice(0, 120)}.` : ''
-  return `Pulse Safety Alert: ${args.userName} triggered a safety alert and asked you to check on them.${mapLink}${note}`
+  const mapLink = args.location
+    ? ` Last known location: https://maps.google.com/?q=${args.location.lat},${args.location.lng}`
+    : '';
+  const note = args.note ? ` Note: ${args.note.slice(0, 120)}.` : '';
+  return `Pulse Safety Alert: ${args.userName} triggered a safety alert and asked you to check on them.${mapLink}${note}`;
 }
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
-  setCors(res)
+  setCors(res);
   if (req.method === 'OPTIONS') {
-    res.status(200).end()
-    return
+    res.status(200).end();
+    return;
   }
   if (req.method !== 'POST') {
-    methodNotAllowed(res)
-    return
+    methodNotAllowed(res);
+    return;
   }
 
-  const userId = await authenticate(req)
+  const userId = await authenticate(req);
   if (!userId) {
-    unauthorized(res)
-    return
+    unauthorized(res);
+    return;
   }
 
   // Panic trigger is destructive (fans out SMS to every verified contact and
@@ -112,19 +109,19 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
   const limit = consumeRateLimitToken(`safety:trigger:${userId}`, {
     maxTokens: 2,
     refillPerSecond: 5 / 3600,
-  })
+  });
   if (!limit.allowed) {
-    res.status(429).json({ error: 'rate-limited', retryAfterMs: limit.retryAfterMs })
-    return
+    res.status(429).json({ error: 'rate-limited', retryAfterMs: limit.retryAfterMs });
+    return;
   }
 
-  const parsed = validate(readJsonBody(req))
+  const parsed = validate(readJsonBody(req));
   if (!parsed.ok) {
-    badRequest(res, parsed.error)
-    return
+    badRequest(res, parsed.error);
+    return;
   }
-  const body = parsed.value
-  const client = getServiceClient()
+  const body = parsed.value;
+  const client = getServiceClient();
 
   // ---- dev fallback ------------------------------------------------------
   if (!client) {
@@ -134,8 +131,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         devFallback: true,
         notified: 0,
       },
-    })
-    return
+    });
+    return;
   }
 
   // ---- fetch user + contacts --------------------------------------------
@@ -146,18 +143,18 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       .select('id, name, phone_e164, preferred_contact_method, verified_at')
       .eq('user_id', userId)
       .not('verified_at', 'is', null),
-  ])
+  ]);
 
-  const userName = profile?.username ?? 'Your friend'
+  const userName = profile?.username ?? 'Your friend';
   const verifiedContacts: ContactSnapshot[] = (contacts ?? []).map(c => ({
     id: c.id,
     name: c.name,
     phone_e164: c.phone_e164,
     method: (c.preferred_contact_method ?? 'sms') as 'sms' | 'push',
-  }))
+  }));
 
   // ---- resolve or create the session ------------------------------------
-  let sessionId = body.sessionId ?? null
+  let sessionId = body.sessionId ?? null;
   if (sessionId) {
     const { error } = await client
       .from('safety_sessions')
@@ -168,10 +165,10 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         updated_at: new Date().toISOString(),
       })
       .eq('id', sessionId)
-      .eq('user_id', userId)
+      .eq('user_id', userId);
     if (error) {
-      serverError(res, error.message)
-      return
+      serverError(res, error.message);
+      return;
     }
   } else {
     const { data: created, error } = await client
@@ -186,12 +183,12 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         contacts_snapshot: verifiedContacts,
       })
       .select()
-      .single()
+      .single();
     if (error || !created) {
-      serverError(res, error?.message ?? 'create-failed')
-      return
+      serverError(res, error?.message ?? 'create-failed');
+      return;
     }
-    sessionId = created.id
+    sessionId = created.id;
   }
 
   // ---- notify ------------------------------------------------------------
@@ -199,7 +196,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     userName,
     location: body.location,
     note: body.message,
-  })
+  });
   const results = await Promise.all(
     verifiedContacts.map(async contact => {
       if (contact.method === 'push') {
@@ -208,13 +205,13 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
           title: 'Pulse Safety Alert',
           body: smsBody,
           data: { sessionId, triggeredBy: userId },
-        })
-        return { contactId: contact.id, ok: push.ok, provider: push.provider }
+        });
+        return { contactId: contact.id, ok: push.ok, provider: push.provider };
       }
-      const sms = await sendSms({ to: contact.phone_e164, body: smsBody })
-      return { contactId: contact.id, ok: sms.ok, provider: sms.provider }
-    }),
-  )
+      const sms = await sendSms({ to: contact.phone_e164, body: smsBody });
+      return { contactId: contact.id, ok: sms.ok, provider: sms.provider };
+    })
+  );
 
   // ---- persist audit + contacts_notified --------------------------------
   const notifiedSummary = results.map(r => ({
@@ -222,7 +219,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     provider: r.provider,
     ok: r.ok,
     at: new Date().toISOString(),
-  }))
+  }));
 
   await Promise.all([
     client
@@ -240,7 +237,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         hadSessionId: Boolean(body.sessionId),
       },
     }),
-  ])
+  ]);
 
   res.status(200).json({
     data: {
@@ -249,5 +246,5 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
       notified: results.length,
       results,
     },
-  })
+  });
 }

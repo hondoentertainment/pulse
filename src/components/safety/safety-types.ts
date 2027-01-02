@@ -4,25 +4,25 @@
  * tested without depending on the real Edge Function wrappers.
  */
 
-export type SafetySessionKind = 'safe_walk' | 'share_night' | 'panic'
+export type SafetySessionKind = 'safe_walk' | 'share_night' | 'panic';
 
 export interface SafetyContactSnapshot {
-  id: string
-  name: string
-  phone_e164: string
-  method: 'sms' | 'push'
-  verified_at?: string | null
+  id: string;
+  name: string;
+  phone_e164: string;
+  method: 'sms' | 'push';
+  verified_at?: string | null;
 }
 
 export interface StartArgs {
-  kind: SafetySessionKind
-  expectedDurationMinutes: number
+  kind: SafetySessionKind;
+  expectedDurationMinutes: number;
   destination?: {
-    venueId?: string
-    lat?: number
-    lng?: number
-    label?: string
-  }
-  contacts: SafetyContactSnapshot[]
-  notes?: string
+    venueId?: string;
+    lat?: number;
+    lng?: number;
+    label?: string;
+  };
+  contacts: SafetyContactSnapshot[];
+  notes?: string;
 }

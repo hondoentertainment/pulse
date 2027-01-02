@@ -7,12 +7,12 @@ is missing or the flag is off.
 
 ## Why this matters
 
-| Competitor | Gap Pulse now closes |
-| --- | --- |
-| **Yelp / Google Maps** | Dress code and cover charge live in reviews, not as filterable structured data. Pulse makes them first-class fields with clear UI chips. |
-| **Partiful / Swarm** | No weather-awareness; recommending a rooftop bar during a downpour erodes trust. Pulse boosts the shortlist based on current conditions. |
-| **All incumbents** | Accessibility info is either buried in bio text or absent. Pulse exposes a nine-token structured filter, which powers both discovery and the venue page. |
-| **All incumbents** | Wait-time is user-reported or guessed. Pulse ships a live ML-backed estimator driven by check-in velocity and pulse density, refreshed every 10 minutes by a cron-scheduled Edge Function. |
+| Competitor             | Gap Pulse now closes                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Yelp / Google Maps** | Dress code and cover charge live in reviews, not as filterable structured data. Pulse makes them first-class fields with clear UI chips.                                                   |
+| **Partiful / Swarm**   | No weather-awareness; recommending a rooftop bar during a downpour erodes trust. Pulse boosts the shortlist based on current conditions.                                                   |
+| **All incumbents**     | Accessibility info is either buried in bio text or absent. Pulse exposes a nine-token structured filter, which powers both discovery and the venue page.                                   |
+| **All incumbents**     | Wait-time is user-reported or guessed. Pulse ships a live ML-backed estimator driven by check-in velocity and pulse density, refreshed every 10 minutes by a cron-scheduled Edge Function. |
 
 ## Data model additions
 
@@ -30,6 +30,7 @@ Columns: `id`, `venue_id`, `estimated_minutes`, `confidence` (`low`/`med`/`high`
 `sample_size`, `computed_at`. Index `(venue_id, computed_at desc)`.
 
 **RLS**
+
 - Venues metadata: world-readable (existing policy). Writes are additionally
   gated to admins via `app_metadata.role = 'admin'`; the service role key
   used by the Edge Functions bypasses RLS for cron writes.
@@ -42,22 +43,22 @@ Migration: `supabase/migrations/20260417000006_venue_structured_metadata.sql`.
 
 All default on; set to `false`/`0`/`off` to disable.
 
-| Flag | Purpose |
-| --- | --- |
-| `VITE_WEATHER_BOOST_ENABLED` | Hides the `useWeather` hook's network call and the weather-boost ranking adjustment. |
-| `VITE_WAIT_TIME_ENABLED` | Hides the wait-time chip on `VenueCard`. Edge Function endpoints stay live but no client surface consumes them. |
-| `VITE_ACCESSIBILITY_FILTER_ENABLED` | Hides the Accessibility section of `MapFilters`. |
+| Flag                                | Purpose                                                                                                         |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `VITE_WEATHER_BOOST_ENABLED`        | Hides the `useWeather` hook's network call and the weather-boost ranking adjustment.                            |
+| `VITE_WAIT_TIME_ENABLED`            | Hides the wait-time chip on `VenueCard`. Edge Function endpoints stay live but no client surface consumes them. |
+| `VITE_ACCESSIBILITY_FILTER_ENABLED` | Hides the Accessibility section of `MapFilters`.                                                                |
 
 Implemented in `src/lib/feature-flags.ts` with boolean inference that mirrors
 the existing flag helpers.
 
 ## Edge Functions
 
-| Route | Method | Purpose |
-| --- | --- | --- |
-| `/api/wait-time/estimate` | GET `?venueId=` | Returns the latest `{ estimatedMinutes, confidence, sampleSize, computedAt }` for a venue; recomputes if the row is older than 15 minutes. Per-IP rate-limited. |
-| `/api/wait-time/recompute` | GET | Vercel cron (every 10 min via `vercel.json`). Iterates venues with recent activity, persists fresh wait-time rows. |
-| `/api/weather/current` | GET `?lat=&lng=` | Proxies Open-Meteo (no API key). 15-minute in-memory cache keyed on rounded (lat, lng, bucket). Per-IP rate-limited. |
+| Route                      | Method           | Purpose                                                                                                                                                         |
+| -------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/wait-time/estimate`  | GET `?venueId=`  | Returns the latest `{ estimatedMinutes, confidence, sampleSize, computedAt }` for a venue; recomputes if the row is older than 15 minutes. Per-IP rate-limited. |
+| `/api/wait-time/recompute` | GET              | Vercel cron (every 10 min via `vercel.json`). Iterates venues with recent activity, persists fresh wait-time rows.                                              |
+| `/api/weather/current`     | GET `?lat=&lng=` | Proxies Open-Meteo (no API key). 15-minute in-memory cache keyed on rounded (lat, lng, bucket). Per-IP rate-limited.                                            |
 
 ### Wait-time algorithm
 
@@ -80,15 +81,15 @@ Confidence bands from `sample_size = velocity_60 + pulses_60`:
 Pure function: `src/lib/weather-boost.ts#applyWeatherBoost`. Adjusts each
 venue's `contextualScore` delta (never mutates input):
 
-| Condition | Delta |
-| --- | --- |
-| Rain | indoor +10, outdoor −15 |
-| Snow | outdoor −20, indoor +10 |
-| Storm | outdoor −20, indoor +5 |
-| Clear + ≥18 °C | outdoor / rooftop +10 |
-| Clear + ≤5 °C | outdoor −5 |
-| Wind ≥35 kph | rooftop −10 |
-| Visibility ≤2 km | outdoor −5 |
+| Condition        | Delta                   |
+| ---------------- | ----------------------- |
+| Rain             | indoor +10, outdoor −15 |
+| Snow             | outdoor −20, indoor +10 |
+| Storm            | outdoor −20, indoor +5  |
+| Clear + ≥18 °C   | outdoor / rooftop +10   |
+| Clear + ≤5 °C    | outdoor −5              |
+| Wind ≥35 kph     | rooftop −10             |
+| Visibility ≤2 km | outdoor −5              |
 
 ## UI surfaces
 

@@ -1,23 +1,24 @@
-import type { Pulse, Venue } from './types'
+import type { Pulse, Venue } from './types';
 
 export interface PersonalChallenge {
-  id: string
-  title: string
-  description: string
-  progress: number
-  goal: number
-  complete: boolean
+  id: string;
+  title: string;
+  description: string;
+  progress: number;
+  goal: number;
+  complete: boolean;
 }
 
 function uniqueVenueCount(pulses: readonly Pulse[], userId: string): number {
-  return new Set(pulses.filter((pulse) => pulse.userId === userId).map((pulse) => pulse.venueId)).size
+  return new Set(pulses.filter(pulse => pulse.userId === userId).map(pulse => pulse.venueId)).size;
 }
 
 function pulsesTonight(pulses: readonly Pulse[], userId: string, now: Date): number {
-  const start = new Date(now)
-  start.setHours(17, 0, 0, 0)
-  if (now.getHours() < 17) start.setDate(start.getDate() - 1)
-  return pulses.filter((pulse) => pulse.userId === userId && new Date(pulse.createdAt) >= start).length
+  const start = new Date(now);
+  start.setHours(17, 0, 0, 0);
+  if (now.getHours() < 17) start.setDate(start.getDate() - 1);
+  return pulses.filter(pulse => pulse.userId === userId && new Date(pulse.createdAt) >= start)
+    .length;
 }
 
 export function listPersonalChallenges(
@@ -25,11 +26,11 @@ export function listPersonalChallenges(
   pulses: readonly Pulse[],
   followedVenueIds: readonly string[],
   venues: readonly Venue[],
-  now: Date = new Date(),
+  now: Date = new Date()
 ): PersonalChallenge[] {
-  const unique = uniqueVenueCount(pulses, userId)
-  const tonight = pulsesTonight(pulses, userId, now)
-  const follows = followedVenueIds.filter((id) => venues.some((venue) => venue.id === id)).length
+  const unique = uniqueVenueCount(pulses, userId);
+  const tonight = pulsesTonight(pulses, userId, now);
+  const follows = followedVenueIds.filter(id => venues.some(venue => venue.id === id)).length;
   return [
     {
       id: 'pulse-tonight',
@@ -55,5 +56,5 @@ export function listPersonalChallenges(
       goal: 1,
       complete: follows >= 1,
     },
-  ]
+  ];
 }

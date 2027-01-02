@@ -7,18 +7,18 @@ merge, without over-fitting to the current state of the app.
 
 ## What's enforced
 
-| Gate           | Job step               | Fails CI when                                             | Config location                    |
-| -------------- | ---------------------- | --------------------------------------------------------- | ---------------------------------- |
-| Lint errors    | `Lint`                 | Any ESLint error.                                         | `eslint.config.js`                 |
-| Lint warnings  | `Lint`                 | More than 185 warnings (the current count).               | `package.json` → `lint` script     |
-| Unit tests     | `Unit Tests ...`       | Any test fails.                                           | `vite.config.ts` → `test`          |
-| Coverage       | `Unit Tests ...`       | Coverage on `src/lib/**` falls below per-metric floors (stmts 35%, branches 33%, funcs 42%, lines 34%). | `vite.config.ts` → `test.coverage` |
-| Build          | `Build`                | `bun run build` exits non-zero.                           | —                                  |
-| Bundle size    | `Bundle-size budget`   | Any JS chunk (or the total) exceeds its gzip budget.      | `scripts/check-bundle-size.mjs`, `docs/bundle-budget.md` |
-| Smoke tests    | `smoke-preview-venue` | Playwright venue, social, or venue-smoke spec fails. | `playwright.config.ts`             |
-| Database       | `db-migrations`        | Local Postgres migrations or `supabase/verify/security_indexes_and_write_rate_limit.sql` fail. | `scripts/ci-db.sh` |
-| Smoke alias    | `smoke-preview`        | Fails if `smoke-preview-venue` failed. Exists so stale branch protection stays green. | `.github/workflows/ci.yml` |
-| Bun lock ranges | `typecheck-strict`    | `bun.lock` ranges or overrides differ from `package.json`. | `scripts/check-bun-lock.mjs` |
+| Gate            | Job step              | Fails CI when                                                                                           | Config location                                          |
+| --------------- | --------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Lint errors     | `Lint`                | Any ESLint error.                                                                                       | `eslint.config.js`                                       |
+| Lint warnings   | `Lint`                | More than 185 warnings (the current count).                                                             | `package.json` → `lint` script                           |
+| Unit tests      | `Unit Tests ...`      | Any test fails.                                                                                         | `vite.config.ts` → `test`                                |
+| Coverage        | `Unit Tests ...`      | Coverage on `src/lib/**` falls below per-metric floors (stmts 35%, branches 33%, funcs 42%, lines 34%). | `vite.config.ts` → `test.coverage`                       |
+| Build           | `Build`               | `bun run build` exits non-zero.                                                                         | —                                                        |
+| Bundle size     | `Bundle-size budget`  | Any JS chunk (or the total) exceeds its gzip budget.                                                    | `scripts/check-bundle-size.mjs`, `docs/bundle-budget.md` |
+| Smoke tests     | `smoke-preview-venue` | Playwright venue, social, or venue-smoke spec fails.                                                    | `playwright.config.ts`                                   |
+| Database        | `db-migrations`       | Local Postgres migrations or `supabase/verify/security_indexes_and_write_rate_limit.sql` fail.          | `scripts/ci-db.sh`                                       |
+| Smoke alias     | `smoke-preview`       | Fails if `smoke-preview-venue` failed. Exists so stale branch protection stays green.                   | `.github/workflows/ci.yml`                               |
+| Bun lock ranges | `typecheck-strict`    | `bun.lock` ranges or overrides differ from `package.json`.                                              | `scripts/check-bun-lock.mjs`                             |
 
 Human branch-protection clicks (require these two; remove Signal check names): [github-branch-protection.md](./runbooks/github-branch-protection.md) (#65).
 
@@ -27,14 +27,14 @@ Advisory: none of the smoke jobs. `typecheck-strict` and `dependency-audit` are 
 
 `dependency-audit` fails on high and critical advisories. These moderates stay deferred because the only `npm audit` fix is a major downgrade, or the parent range cannot accept the patched release:
 
-| Finding | Parent range | Why it stays |
-| --- | --- | --- |
-| `minimatch` &lt;11 ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)) | `^3.1.2` (`eslint`, `@eslint/config-array`, `@eslint/eslintrc`, `eslint-plugin-jsx-a11y`), `^5.0.1` (`filelist`), `^9.0.4` (`@typescript-eslint/typescript-estree`), `^10` (`glob`) | Patched release is 11.x. Suggested fixes downgrade ESLint or `eslint-plugin-jsx-a11y`. |
-| `glob` &lt;=14.0.1 ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)) | `^11.0.1` (`workbox-build`), `^13.0.3` (`rimraf`) | Patched release is 14.0.2+. Suggested fix downgrades `vite-plugin-pwa` to 1.1.0. |
-| `ejs`, `jake`, `filelist`, `@trickfilm400/rollup-plugin-off-main-thread`, `workbox-build`, `vite-plugin-pwa` | `vite-plugin-pwa` `^2.0.0` | Same downgrade to `vite-plugin-pwa` 1.1.0. |
-| `uuid` 7.0.3 under `xcode` ([GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq)) | `uuid` `^7.0.3` via `@capacitor/cli` | Direct `uuid` is 11.1.1. Suggested fix downgrades `@capacitor/cli` to 4.8.2. |
-| `typescript-eslint` packages | declared `^8.38.0` | Suggested fix is `typescript-eslint` 8.36.0, below the declared range. The nested finding is `minimatch`. |
-| `rimraf` | `@capacitor/cli` `^8.5.3` | Finding comes through `glob` / `minimatch`. Suggested fix downgrades Capacitor CLI. |
+| Finding                                                                                                      | Parent range                                                                                                                                                                        | Why it stays                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `minimatch` &lt;11 ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249))                | `^3.1.2` (`eslint`, `@eslint/config-array`, `@eslint/eslintrc`, `eslint-plugin-jsx-a11y`), `^5.0.1` (`filelist`), `^9.0.4` (`@typescript-eslint/typescript-estree`), `^10` (`glob`) | Patched release is 11.x. Suggested fixes downgrade ESLint or `eslint-plugin-jsx-a11y`.                    |
+| `glob` &lt;=14.0.1 ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4))                | `^11.0.1` (`workbox-build`), `^13.0.3` (`rimraf`)                                                                                                                                   | Patched release is 14.0.2+. Suggested fix downgrades `vite-plugin-pwa` to 1.1.0.                          |
+| `ejs`, `jake`, `filelist`, `@trickfilm400/rollup-plugin-off-main-thread`, `workbox-build`, `vite-plugin-pwa` | `vite-plugin-pwa` `^2.0.0`                                                                                                                                                          | Same downgrade to `vite-plugin-pwa` 1.1.0.                                                                |
+| `uuid` 7.0.3 under `xcode` ([GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq))        | `uuid` `^7.0.3` via `@capacitor/cli`                                                                                                                                                | Direct `uuid` is 11.1.1. Suggested fix downgrades `@capacitor/cli` to 4.8.2.                              |
+| `typescript-eslint` packages                                                                                 | declared `^8.38.0`                                                                                                                                                                  | Suggested fix is `typescript-eslint` 8.36.0, below the declared range. The nested finding is `minimatch`. |
+| `rimraf`                                                                                                     | `@capacitor/cli` `^8.5.3`                                                                                                                                                           | Finding comes through `glob` / `minimatch`. Suggested fix downgrades Capacitor CLI.                       |
 
 ## Coverage thresholds
 
@@ -46,9 +46,9 @@ current observed coverage so a small refactor won't trip the gate, but
 any meaningful drop will:
 
 - statements: **35%** (today: ~37.5%)
-- branches:   **33%** (today: ~35.7%)
-- functions:  **42%** (today: ~44.7%)
-- lines:      **34%** (today: ~36.6%)
+- branches: **33%** (today: ~35.7%)
+- functions: **42%** (today: ~44.7%)
+- lines: **34%** (today: ~36.6%)
 
 TODO (tracked in config): raise to 50%+ once more lib modules gain tests,
 then 70% steady-state. `thresholdAutoUpdate` is **off** so passing runs

@@ -1,8 +1,8 @@
-import { venueCoverUrl } from '@/lib/venue-cover'
+import { venueCoverUrl } from '@/lib/venue-cover';
 
 export function VenueCoverPhoto({ venue }: { venue: unknown }) {
-  const src = venueCoverUrl(venue)
-  if (!src) return null
+  const src = venueCoverUrl(venue);
+  if (!src) return null;
   return (
     <div className="mb-3 aspect-[2/1] w-full overflow-hidden rounded-xl bg-card">
       <img
@@ -15,5 +15,5 @@ export function VenueCoverPhoto({ venue }: { venue: unknown }) {
         className="h-full w-full object-cover"
       />
     </div>
-  )
+  );
 }

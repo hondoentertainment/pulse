@@ -24,5 +24,5 @@ export function MapHomeSkeleton() {
       <div className="h-16 w-full animate-pulse border-b border-border bg-muted/40" />
       <div className="h-16 w-full animate-pulse border-b border-border bg-muted/40" />
     </div>
-  )
+  );
 }

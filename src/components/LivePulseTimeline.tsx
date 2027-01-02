@@ -1,17 +1,17 @@
-import { LiveReviewFeedCard } from '@/components/LiveReviewFeedCard'
-import { EmptySurgingStartHere } from '@/components/EmptySurgingStartHere'
-import type { PulseWithUser, Venue } from '@/lib/types'
-import { getLiveNowReviews } from '@/lib/live-reviews'
-import { authorHandle } from '@/lib/venue-handle'
-import { shareVenueFromSurface } from '@/lib/sharing'
-import { toast } from 'sonner'
+import { LiveReviewFeedCard } from '@/components/LiveReviewFeedCard';
+import { EmptySurgingStartHere } from '@/components/EmptySurgingStartHere';
+import type { PulseWithUser, Venue } from '@/lib/types';
+import { getLiveNowReviews } from '@/lib/live-reviews';
+import { authorHandle } from '@/lib/venue-handle';
+import { shareVenueFromSurface } from '@/lib/sharing';
+import { toast } from 'sonner';
 
 interface LivePulseTimelineProps {
-  pulses: PulseWithUser[]
-  venues: Venue[]
-  onVenueClick: (venue: Venue) => void
-  onBeFirstPulse?: (venue: Venue) => void
-  onShareVenue?: (venue: Venue) => void
+  pulses: PulseWithUser[];
+  venues: Venue[];
+  onVenueClick: (venue: Venue) => void;
+  onBeFirstPulse?: (venue: Venue) => void;
+  onShareVenue?: (venue: Venue) => void;
 }
 
 /** City-wide Live now — X timeline of real venue pulses. No invented venues. */
@@ -22,8 +22,8 @@ export function LivePulseTimeline({
   onBeFirstPulse,
   onShareVenue,
 }: LivePulseTimelineProps) {
-  const live = getLiveNowReviews(pulses)
-  const byId = new Map(venues.map((venue) => [venue.id, venue]))
+  const live = getLiveNowReviews(pulses);
+  const byId = new Map(venues.map(venue => [venue.id, venue]));
 
   return (
     <section aria-labelledby="city-live-heading">
@@ -38,10 +38,10 @@ export function LivePulseTimeline({
         />
       ) : (
         <div>
-          {live.map((pulse) => {
-            const venue = pulse.venue ?? byId.get(pulse.venueId)
-            if (!venue) return null
-            const name = pulse.user?.username || venue.name
+          {live.map(pulse => {
+            const venue = pulse.venue ?? byId.get(pulse.venueId);
+            if (!venue) return null;
+            const name = pulse.user?.username || venue.name;
             return (
               <LiveReviewFeedCard
                 key={pulse.id}
@@ -57,18 +57,18 @@ export function LivePulseTimeline({
                 onReply={() => onVenueClick(venue)}
                 onShare={() => {
                   if (onShareVenue) {
-                    onShareVenue(venue)
-                    return
+                    onShareVenue(venue);
+                    return;
                   }
-                  void shareVenueFromSurface(venue).then((result) => {
-                    if (result === 'copied') toast.success('Link copied')
-                  })
+                  void shareVenueFromSurface(venue).then(result => {
+                    if (result === 'copied') toast.success('Link copied');
+                  });
                 }}
               />
-            )
+            );
           })}
         </div>
       )}
     </section>
-  )
+  );
 }

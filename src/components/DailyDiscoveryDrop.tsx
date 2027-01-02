@@ -1,54 +1,54 @@
-import { useState, useEffect, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, MapPin, ArrowRight, Sparkle } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import type { DailyDrop } from '@/lib/retention-engine'
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Eye, MapPin, ArrowRight, Sparkle } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import type { DailyDrop } from '@/lib/retention-engine';
 
 interface DailyDiscoveryDropProps {
-  drop: DailyDrop
-  onReveal?: () => void
-  onNavigate?: (venueId: string) => void
+  drop: DailyDrop;
+  onReveal?: () => void;
+  onNavigate?: (venueId: string) => void;
 }
 
 function useCountdown(targetDate: string) {
-  const [timeLeft, setTimeLeft] = useState(() => getTimeLeft(targetDate))
+  const [timeLeft, setTimeLeft] = useState(() => getTimeLeft(targetDate));
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setTimeLeft(getTimeLeft(targetDate))
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [targetDate])
+      setTimeLeft(getTimeLeft(targetDate));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [targetDate]);
 
-  return timeLeft
+  return timeLeft;
 }
 
 function getTimeLeft(targetDate: string) {
-  const diff = new Date(targetDate).getTime() - Date.now()
-  if (diff <= 0) return { hours: 0, minutes: 0, seconds: 0, expired: true }
-  const hours = Math.floor(diff / (1000 * 60 * 60))
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
-  const seconds = Math.floor((diff % (1000 * 60)) / 1000)
-  return { hours, minutes, seconds, expired: false }
+  const diff = new Date(targetDate).getTime() - Date.now();
+  if (diff <= 0) return { hours: 0, minutes: 0, seconds: 0, expired: true };
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+  return { hours, minutes, seconds, expired: false };
 }
 
 export function DailyDiscoveryDrop({ drop, onReveal, onNavigate }: DailyDiscoveryDropProps) {
-  const [revealed, setRevealed] = useState(drop.isRevealed)
-  const countdown = useCountdown(drop.revealAt)
+  const [revealed, setRevealed] = useState(drop.isRevealed);
+  const countdown = useCountdown(drop.revealAt);
 
   const handleReveal = useCallback(() => {
     if (countdown.expired && !revealed) {
-      setRevealed(true)
-      onReveal?.()
+      setRevealed(true);
+      onReveal?.();
     }
-  }, [countdown.expired, revealed, onReveal])
+  }, [countdown.expired, revealed, onReveal]);
 
   // Auto-reveal when countdown expires
   useEffect(() => {
     if (countdown.expired && !revealed) {
-      handleReveal()
+      handleReveal();
     }
-  }, [countdown.expired, revealed, handleReveal])
+  }, [countdown.expired, revealed, handleReveal]);
 
   return (
     <motion.div
@@ -60,17 +60,13 @@ export function DailyDiscoveryDrop({ drop, onReveal, onNavigate }: DailyDiscover
       {/* Background blur layer */}
       <div
         className={cn(
-          "absolute inset-0 bg-gradient-to-br from-purple-900/30 via-zinc-900/50 to-cyan-900/20",
-          !revealed && "backdrop-blur-md"
+          'absolute inset-0 bg-gradient-to-br from-purple-900/30 via-zinc-900/50 to-cyan-900/20',
+          !revealed && 'backdrop-blur-md'
         )}
       />
 
       {/* Confetti particles on reveal */}
-      <AnimatePresence>
-        {revealed && (
-          <RevealConfetti />
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{revealed && <RevealConfetti />}</AnimatePresence>
 
       <div className="relative z-10 p-5">
         {/* Header */}
@@ -82,9 +78,7 @@ export function DailyDiscoveryDrop({ drop, onReveal, onNavigate }: DailyDiscover
             <p className="text-xs font-semibold uppercase tracking-wider text-purple-400">
               Daily Discovery
             </p>
-            <p className="text-[10px] text-zinc-500">
-              Curated just for you
-            </p>
+            <p className="text-[10px] text-zinc-500">Curated just for you</p>
           </div>
         </div>
 
@@ -99,9 +93,7 @@ export function DailyDiscoveryDrop({ drop, onReveal, onNavigate }: DailyDiscover
               transition={{ duration: 0.3 }}
             >
               {/* Teaser text */}
-              <p className="text-base text-zinc-300 leading-relaxed mb-4">
-                {drop.teaser}
-              </p>
+              <p className="text-base text-zinc-300 leading-relaxed mb-4">{drop.teaser}</p>
 
               {/* Blurred venue placeholder */}
               <div className="relative h-24 rounded-xl bg-zinc-800/60 flex items-center justify-center mb-4 overflow-hidden">
@@ -180,7 +172,7 @@ export function DailyDiscoveryDrop({ drop, onReveal, onNavigate }: DailyDiscover
         </AnimatePresence>
       </div>
     </motion.div>
-  )
+  );
 }
 
 /** CSS-based confetti burst on reveal */
@@ -192,7 +184,7 @@ function RevealConfetti() {
     duration: 0.8 + Math.random() * 0.6,
     color: ['#a855f7', '#06b6d4', '#f59e0b', '#ec4899', '#22c55e'][i % 5],
     size: 4 + Math.random() * 4,
-  }))
+  }));
 
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-20">
@@ -227,5 +219,5 @@ function RevealConfetti() {
         />
       ))}
     </div>
-  )
+  );
 }

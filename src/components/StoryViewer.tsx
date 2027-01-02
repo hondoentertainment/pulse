@@ -1,41 +1,41 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { PulseStory } from '@/lib/stories'
-import { ENERGY_CONFIG } from '@/lib/types'
-import { X, PaperPlaneRight } from '@phosphor-icons/react'
-import { motion, AnimatePresence, type PanInfo, useMotionValue, useTransform } from 'framer-motion'
-import { STORY_REACTIONS } from '@/lib/stories'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { PulseStory } from '@/lib/stories';
+import { ENERGY_CONFIG } from '@/lib/types';
+import { X, PaperPlaneRight } from '@phosphor-icons/react';
+import { motion, AnimatePresence, type PanInfo, useMotionValue, useTransform } from 'framer-motion';
+import { STORY_REACTIONS } from '@/lib/stories';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 interface StoryViewerProps {
-  stories: PulseStory[]
-  initialIndex?: number
-  currentUserId: string
-  onClose: () => void
-  onReact: (storyId: string, emoji: string) => void
+  stories: PulseStory[];
+  initialIndex?: number;
+  currentUserId: string;
+  onClose: () => void;
+  onReact: (storyId: string, emoji: string) => void;
 }
 
 interface FloatingReaction {
-  id: string
-  emoji: string
-  x: number
-  y: number
+  id: string;
+  emoji: string;
+  x: number;
+  y: number;
 }
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const STORY_DURATION_MS = 5000
-const TICK_INTERVAL_MS = 50
-const TICK_INCREMENT = (TICK_INTERVAL_MS / STORY_DURATION_MS) * 100
+const STORY_DURATION_MS = 5000;
+const TICK_INTERVAL_MS = 50;
+const TICK_INCREMENT = (TICK_INTERVAL_MS / STORY_DURATION_MS) * 100;
 
-const SWIPE_X_THRESHOLD = 60
-const SWIPE_DOWN_THRESHOLD = 120
-const DOUBLE_TAP_DELAY = 300
-const LONG_PRESS_DELAY = 200
+const SWIPE_X_THRESHOLD = 60;
+const SWIPE_DOWN_THRESHOLD = 120;
+const DOUBLE_TAP_DELAY = 300;
+const LONG_PRESS_DELAY = 200;
 
 /** Gradient backgrounds keyed by energy value (0-3). */
 const ENERGY_GRADIENTS: Record<number, string> = {
@@ -43,7 +43,7 @@ const ENERGY_GRADIENTS: Record<number, string> = {
   1: 'radial-gradient(ellipse at 50% 80%, oklch(0.22 0.08 150), oklch(0.08 0.03 180))',
   2: 'radial-gradient(ellipse at 50% 80%, oklch(0.25 0.12 50), oklch(0.08 0.04 30))',
   3: 'radial-gradient(ellipse at 50% 80%, oklch(0.25 0.15 330), oklch(0.08 0.05 300))',
-}
+};
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -54,8 +54,8 @@ function ProgressSegment({
   state,
   progress,
 }: {
-  state: 'completed' | 'active' | 'upcoming'
-  progress: number
+  state: 'completed' | 'active' | 'upcoming';
+  progress: number;
 }) {
   return (
     <div className="flex-1 h-[3px] bg-white/20 rounded-full overflow-hidden">
@@ -63,8 +63,7 @@ function ProgressSegment({
         className="h-full bg-white rounded-full origin-left"
         initial={false}
         animate={{
-          scaleX:
-            state === 'completed' ? 1 : state === 'active' ? progress / 100 : 0,
+          scaleX: state === 'completed' ? 1 : state === 'active' ? progress / 100 : 0,
         }}
         transition={
           state === 'active'
@@ -74,7 +73,7 @@ function ProgressSegment({
         style={{ width: '100%' }}
       />
     </div>
-  )
+  );
 }
 
 /** Animated floating reaction emoji. */
@@ -84,10 +83,10 @@ function FloatingEmoji({
   y,
   onComplete,
 }: {
-  emoji: string
-  x: number
-  y: number
-  onComplete: () => void
+  emoji: string;
+  x: number;
+  y: number;
+  onComplete: () => void;
 }) {
   return (
     <motion.div
@@ -99,19 +98,11 @@ function FloatingEmoji({
     >
       {emoji}
     </motion.div>
-  )
+  );
 }
 
 /** Double-tap burst overlay centered on the tap point. */
-function DoubleTapBurst({
-  x,
-  y,
-  onComplete,
-}: {
-  x: number
-  y: number
-  onComplete: () => void
-}) {
+function DoubleTapBurst({ x, y, onComplete }: { x: number; y: number; onComplete: () => void }) {
   const offsets = useMemo(
     () =>
       Array.from({ length: 6 }, (_, i) => ({
@@ -119,8 +110,8 @@ function DoubleTapBurst({
         dist: 50 + Math.random() * 40,
         delay: Math.random() * 0.12,
       })),
-    [],
-  )
+    []
+  );
 
   return (
     <>
@@ -146,7 +137,7 @@ function DoubleTapBurst({
         </motion.div>
       ))}
     </>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -161,212 +152,210 @@ export function StoryViewer({
   onReact,
 }: StoryViewerProps) {
   // ---- core state ----
-  const [currentIndex, setCurrentIndex] = useState(initialIndex)
-  const [progress, setProgress] = useState(0)
-  const [paused, setPaused] = useState(false)
-  const [direction, setDirection] = useState<1 | -1>(1)
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [progress, setProgress] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [direction, setDirection] = useState<1 | -1>(1);
 
   // ---- reply input ----
-  const [replyOpen, setReplyOpen] = useState(false)
-  const [replyText, setReplyText] = useState('')
-  const replyInputRef = useRef<HTMLInputElement>(null)
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyText, setReplyText] = useState('');
+  const replyInputRef = useRef<HTMLInputElement>(null);
 
   // ---- animated reactions ----
-  const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([])
-  const [bursts, setBursts] = useState<{ id: string; x: number; y: number }[]>([])
+  const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([]);
+  const [bursts, setBursts] = useState<{ id: string; x: number; y: number }[]>([]);
 
   // ---- gesture helpers ----
-  const lastTapRef = useRef(0)
-  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const isLongPressingRef = useRef(false)
+  const lastTapRef = useRef(0);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isLongPressingRef = useRef(false);
 
   // ---- drag-to-dismiss motion values ----
-  const dragY = useMotionValue(0)
-  const dismissOpacity = useTransform(dragY, [0, SWIPE_DOWN_THRESHOLD * 2], [1, 0.3])
-  const dismissScale = useTransform(dragY, [0, SWIPE_DOWN_THRESHOLD * 2], [1, 0.85])
+  const dragY = useMotionValue(0);
+  const dismissOpacity = useTransform(dragY, [0, SWIPE_DOWN_THRESHOLD * 2], [1, 0.3]);
+  const dismissScale = useTransform(dragY, [0, SWIPE_DOWN_THRESHOLD * 2], [1, 0.85]);
 
-  const story = stories[currentIndex]
+  const story = stories[currentIndex];
 
   // ---------- navigation ----------
 
   const goNext = useCallback(() => {
     if (currentIndex < stories.length - 1) {
-      setDirection(1)
-      setCurrentIndex((i) => i + 1)
-      setProgress(0)
+      setDirection(1);
+      setCurrentIndex(i => i + 1);
+      setProgress(0);
     } else {
-      onClose()
+      onClose();
     }
-  }, [currentIndex, stories.length, onClose])
+  }, [currentIndex, stories.length, onClose]);
 
   const goPrev = useCallback(() => {
     if (currentIndex > 0) {
-      setDirection(-1)
-      setCurrentIndex((i) => i - 1)
-      setProgress(0)
+      setDirection(-1);
+      setCurrentIndex(i => i - 1);
+      setProgress(0);
     }
-  }, [currentIndex])
+  }, [currentIndex]);
 
   // ---------- auto-advance timer ----------
 
   useEffect(() => {
-    if (paused || replyOpen) return
+    if (paused || replyOpen) return;
 
     const timer = setInterval(() => {
-      setProgress((p) => {
+      setProgress(p => {
         if (p >= 100) {
-          goNext()
-          return 0
+          goNext();
+          return 0;
         }
-        return p + TICK_INCREMENT
-      })
-    }, TICK_INTERVAL_MS)
+        return p + TICK_INCREMENT;
+      });
+    }, TICK_INTERVAL_MS);
 
-    return () => clearInterval(timer)
-  }, [currentIndex, goNext, paused, replyOpen])
+    return () => clearInterval(timer);
+  }, [currentIndex, goNext, paused, replyOpen]);
 
   // ---------- focus reply input when opened ----------
 
   useEffect(() => {
     if (replyOpen) {
       // small delay so the slide-up animation is visible before focus
-      const t = setTimeout(() => replyInputRef.current?.focus(), 80)
-      return () => clearTimeout(t)
+      const t = setTimeout(() => replyInputRef.current?.focus(), 80);
+      return () => clearTimeout(t);
     }
-  }, [replyOpen])
+  }, [replyOpen]);
 
   // ---------- Escape-to-close + restore focus ----------
 
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !replyOpen) {
-        e.preventDefault()
-        onClose()
+        e.preventDefault();
+        onClose();
       } else if (e.key === 'ArrowRight') {
-        goNext()
+        goNext();
       } else if (e.key === 'ArrowLeft') {
-        goPrev()
+        goPrev();
       }
-    }
-    document.addEventListener('keydown', handler)
+    };
+    document.addEventListener('keydown', handler);
     return () => {
-      document.removeEventListener('keydown', handler)
+      document.removeEventListener('keydown', handler);
       // Restore focus to the element that opened the viewer
       if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
         requestAnimationFrame(() => {
-          try { previouslyFocused.focus() } catch { /* gone */ }
-        })
+          try {
+            previouslyFocused.focus();
+          } catch {
+            /* gone */
+          }
+        });
       }
-    }
-  }, [onClose, goNext, goPrev, replyOpen])
+    };
+  }, [onClose, goNext, goPrev, replyOpen]);
 
   // ---------- helpers ----------
 
   const removeFloating = useCallback((id: string) => {
-    setFloatingReactions((prev) => prev.filter((r) => r.id !== id))
-  }, [])
+    setFloatingReactions(prev => prev.filter(r => r.id !== id));
+  }, []);
 
   const removeBurst = useCallback((id: string) => {
-    setBursts((prev) => prev.filter((b) => b.id !== id))
-  }, [])
+    setBursts(prev => prev.filter(b => b.id !== id));
+  }, []);
 
-  const spawnReaction = useCallback(
-    (emoji: string, clientX: number, clientY: number) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-      setFloatingReactions((prev) => [
-        ...prev,
-        { id, emoji, x: clientX - 18, y: clientY - 18 },
-      ])
-    },
-    [],
-  )
+  const spawnReaction = useCallback((emoji: string, clientX: number, clientY: number) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setFloatingReactions(prev => [...prev, { id, emoji, x: clientX - 18, y: clientY - 18 }]);
+  }, []);
 
   const spawnBurst = useCallback((clientX: number, clientY: number) => {
-    const id = `burst-${Date.now()}`
-    setBursts((prev) => [...prev, { id, x: clientX, y: clientY }])
-  }, [])
+    const id = `burst-${Date.now()}`;
+    setBursts(prev => [...prev, { id, x: clientX, y: clientY }]);
+  }, []);
 
   // ---------- horizontal swipe handler ----------
 
   const handleDragEnd = useCallback(
     (_: unknown, info: PanInfo) => {
-      const { offset, velocity } = info
+      const { offset, velocity } = info;
 
       // Horizontal swipe
       if (Math.abs(offset.x) > Math.abs(offset.y)) {
         if (offset.x < -SWIPE_X_THRESHOLD || velocity.x < -400) {
-          goNext()
-          return
+          goNext();
+          return;
         }
         if (offset.x > SWIPE_X_THRESHOLD || velocity.x > 400) {
-          goPrev()
-          return
+          goPrev();
+          return;
         }
       }
 
       // Vertical swipe down to dismiss
       if (offset.y > SWIPE_DOWN_THRESHOLD || velocity.y > 500) {
-        onClose()
+        onClose();
       }
     },
-    [goNext, goPrev, onClose],
-  )
+    [goNext, goPrev, onClose]
+  );
 
   // ---------- hold-to-pause / double-tap ----------
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
       // Double-tap detection
-      const now = Date.now()
+      const now = Date.now();
       if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
         // Fire the 🔥 burst
         if (story) {
-          onReact(story.id, '🔥')
-          spawnBurst(e.clientX, e.clientY)
+          onReact(story.id, '🔥');
+          spawnBurst(e.clientX, e.clientY);
         }
-        lastTapRef.current = 0
-        return
+        lastTapRef.current = 0;
+        return;
       }
-      lastTapRef.current = now
+      lastTapRef.current = now;
 
       // Long-press to pause
-      isLongPressingRef.current = false
+      isLongPressingRef.current = false;
       longPressTimerRef.current = setTimeout(() => {
-        isLongPressingRef.current = true
-        setPaused(true)
-      }, LONG_PRESS_DELAY)
+        isLongPressingRef.current = true;
+        setPaused(true);
+      }, LONG_PRESS_DELAY);
     },
-    [story, onReact, spawnBurst],
-  )
+    [story, onReact, spawnBurst]
+  );
 
   const handlePointerUp = useCallback(() => {
     if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current)
-      longPressTimerRef.current = null
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
     }
     if (isLongPressingRef.current) {
-      isLongPressingRef.current = false
-      setPaused(false)
+      isLongPressingRef.current = false;
+      setPaused(false);
     }
-  }, [])
+  }, []);
 
   // ---------- reply submit ----------
 
   const handleReplySubmit = useCallback(() => {
-    if (!replyText.trim() || !story) return
+    if (!replyText.trim() || !story) return;
     // Treat reply as a reaction with the text content
-    onReact(story.id, replyText.trim())
-    setReplyText('')
-    setReplyOpen(false)
-  }, [replyText, story, onReact])
+    onReact(story.id, replyText.trim());
+    setReplyText('');
+    setReplyOpen(false);
+  }, [replyText, story, onReact]);
 
   // ---------- guard ----------
 
-  if (!story) return null
+  if (!story) return null;
 
-  const energyConfig = ENERGY_CONFIG[story.energyRating]
-  const bgGradient = ENERGY_GRADIENTS[energyConfig.value] ?? ENERGY_GRADIENTS[0]
+  const energyConfig = ENERGY_CONFIG[story.energyRating];
+  const bgGradient = ENERGY_GRADIENTS[energyConfig.value] ?? ENERGY_GRADIENTS[0];
 
   // ---------- slide variants with parallax depth ----------
 
@@ -386,13 +375,13 @@ export function StoryViewer({
       scale: 0.92,
       opacity: 0,
     }),
-  }
+  };
 
   return (
     <>
       {/* Floating reactions layer */}
       <AnimatePresence>
-        {floatingReactions.map((r) => (
+        {floatingReactions.map(r => (
           <FloatingEmoji
             key={r.id}
             emoji={r.emoji}
@@ -405,13 +394,8 @@ export function StoryViewer({
 
       {/* Double-tap bursts */}
       <AnimatePresence>
-        {bursts.map((b) => (
-          <DoubleTapBurst
-            key={b.id}
-            x={b.x}
-            y={b.y}
-            onComplete={() => removeBurst(b.id)}
-          />
+        {bursts.map(b => (
+          <DoubleTapBurst key={b.id} x={b.x} y={b.y} onComplete={() => removeBurst(b.id)} />
         ))}
       </AnimatePresence>
 
@@ -454,13 +438,7 @@ export function StoryViewer({
             {stories.map((_, i) => (
               <ProgressSegment
                 key={i}
-                state={
-                  i < currentIndex
-                    ? 'completed'
-                    : i === currentIndex
-                      ? 'active'
-                      : 'upcoming'
-                }
+                state={i < currentIndex ? 'completed' : i === currentIndex ? 'active' : 'upcoming'}
                 progress={i === currentIndex ? progress : 0}
               />
             ))}
@@ -496,9 +474,9 @@ export function StoryViewer({
               </p>
             </div>
             <button
-              onClick={(e) => {
-                e.stopPropagation()
-                onClose()
+              onClick={e => {
+                e.stopPropagation();
+                onClose();
               }}
               aria-label="Close stories"
               className="p-2 rounded-full bg-white/10 text-white/80 hover:text-white hover:bg-white/20 transition-colors"
@@ -593,13 +571,13 @@ export function StoryViewer({
         <div className="z-10 px-4 pb-4 pt-2">
           {/* Reaction strip */}
           <div className="flex items-center justify-center gap-3 mb-3">
-            {STORY_REACTIONS.map((emoji) => (
+            {STORY_REACTIONS.map(emoji => (
               <motion.button
                 key={emoji}
                 whileTap={{ scale: 0.75 }}
-                onClick={(e) => {
-                  onReact(story.id, emoji)
-                  spawnReaction(emoji, e.clientX, e.clientY)
+                onClick={e => {
+                  onReact(story.id, emoji);
+                  spawnReaction(emoji, e.clientX, e.clientY);
                 }}
                 className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
               >
@@ -622,10 +600,10 @@ export function StoryViewer({
                   ref={replyInputRef}
                   type="text"
                   value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleReplySubmit()
-                    if (e.key === 'Escape') setReplyOpen(false)
+                  onChange={e => setReplyText(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') handleReplySubmit();
+                    if (e.key === 'Escape') setReplyOpen(false);
                   }}
                   placeholder="Send a reply..."
                   className="flex-1 bg-white/10 backdrop-blur-sm text-white text-sm placeholder-white/40 rounded-full px-4 py-3 outline-none focus:ring-2 focus:ring-white/30 transition-shadow"
@@ -654,5 +632,5 @@ export function StoryViewer({
         </div>
       </motion.div>
     </>
-  )
+  );
 }

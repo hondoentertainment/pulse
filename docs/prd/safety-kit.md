@@ -8,7 +8,7 @@ until T&S sign-off).
 ## 1. Problem & opportunity
 
 Google Maps, Yelp, and Partiful help users find places and plan nights, but none
-offer a first-class *safety layer*. Our toughest retention cohort - users under
+offer a first-class _safety layer_. Our toughest retention cohort - users under
 30, particularly women - consistently cite "getting home safely" as the single
 biggest anxiety of going out. We can differentiate by bundling four primitives
 into a single, calm, one-handed "Safety Kit":
@@ -37,17 +37,18 @@ into a single, calm, one-handed "Safety Kit":
 
 ## 3. Entities
 
-| Entity | Purpose |
-| --- | --- |
-| `emergency_contacts` | User's verified contacts (name, E.164 phone, relationship, verified_at, preferred_contact_method). |
-| `safety_sessions` | A single safety event (`kind`: safe_walk / share_night / panic) with `state` lifecycle. |
-| `safety_pings` | Time-series location + battery + network quality while a session is active. |
-| `trusted_rides` | Rideshare metadata (uber/lyft ride id, pickup/dropoff, status). |
-| OTP verification cache | Short-lived (10 min) 6-digit codes; stored in a narrow table with per-contact TTL. |
+| Entity                 | Purpose                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `emergency_contacts`   | User's verified contacts (name, E.164 phone, relationship, verified_at, preferred_contact_method). |
+| `safety_sessions`      | A single safety event (`kind`: safe_walk / share_night / panic) with `state` lifecycle.            |
+| `safety_pings`         | Time-series location + battery + network quality while a session is active.                        |
+| `trusted_rides`        | Rideshare metadata (uber/lyft ride id, pickup/dropoff, status).                                    |
+| OTP verification cache | Short-lived (10 min) 6-digit codes; stored in a narrow table with per-contact TTL.                 |
 
 ## 4. Flows
 
 ### 4.1 Arm safe-walk timer
+
 1. User opens `SafetyHomeCard`, taps "Start Safe Walk".
 2. Sheet collects destination (venue or freeform address), ETA (default 20 min),
    contacts.
@@ -60,22 +61,26 @@ into a single, calm, one-handed "Safety Kit":
    time, end button, extend button, panic button.
 
 ### 4.2 Auto-alert on expiry
+
 1. Vercel cron hits `GET /api/safety/cron/check-expired` every 60s.
 2. Cron finds sessions where `state = 'active'` and `expected_end_at < now()`.
 3. Flips to `alerted`, writes `contacts_notified`, invokes Twilio SMS + Realtime
    push for every verified contact in the session's contact snapshot.
 
 ### 4.3 Share-my-night
+
 - `ShareNightSheet` creates a session with kind `share_night` (longer TTL, lower
   ping frequency, no auto-alert - just a read-only share link for contacts).
 
 ### 4.4 Panic (manual trigger)
+
 - User holds `PanicButton` for 3s (hold-to-fire defeats pocket dials).
 - Client calls `POST /api/safety/session/trigger` with or without an existing
   session id; server creates/updates session in `alerted` state, writes audit
   entry, notifies contacts.
 
 ### 4.5 Rideshare handoff
+
 - `TrustedRideCta` lives inside existing integrations (render-guard only; does
   NOT modify integrations code). When user taps it, client writes a
   `trusted_rides` row and optionally spawns a `share_night` session scoped to

@@ -13,13 +13,13 @@
  *   restoreFocus(previouslyFocusedEl)
  */
 
-import { trapFocus as baseTrapFocus } from '@/lib/accessibility'
+import { trapFocus as baseTrapFocus } from '@/lib/accessibility';
 
 /**
  * Re-export the existing trapFocus helper so components can import from
  * a single `@/lib/a11y` namespace.
  */
-export const trapFocus = baseTrapFocus
+export const trapFocus = baseTrapFocus;
 
 /**
  * Capture the currently-focused element so it can be restored when a
@@ -33,20 +33,20 @@ export const trapFocus = baseTrapFocus
  *   }, [open])
  */
 export function saveFocus(): () => void {
-  if (typeof document === 'undefined') return () => {}
-  const previous = document.activeElement as HTMLElement | null
+  if (typeof document === 'undefined') return () => {};
+  const previous = document.activeElement as HTMLElement | null;
   return () => {
     if (previous && typeof previous.focus === 'function') {
       // Use rAF so restoration runs after the overlay has torn down
       requestAnimationFrame(() => {
         try {
-          previous.focus()
+          previous.focus();
         } catch {
           /* element may be gone */
         }
-      })
+      });
     }
-  }
+  };
 }
 
 /**
@@ -54,26 +54,23 @@ export function saveFocus(): () => void {
  * already has a ref to the trigger.
  */
 export function restoreFocus(element: HTMLElement | null | undefined): void {
-  if (!element || typeof element.focus !== 'function') return
+  if (!element || typeof element.focus !== 'function') return;
   requestAnimationFrame(() => {
     try {
-      element.focus()
+      element.focus();
     } catch {
       /* element may be gone */
     }
-  })
+  });
 }
 
 /**
  * Bind Escape-to-close onto a container. Returns cleanup.
  */
-export function onEscape(
-  container: HTMLElement | Document,
-  onClose: () => void
-): () => void {
+export function onEscape(container: HTMLElement | Document, onClose: () => void): () => void {
   const handler = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') onClose()
-  }
-  container.addEventListener('keydown', handler as EventListener)
-  return () => container.removeEventListener('keydown', handler as EventListener)
+    if (e.key === 'Escape') onClose();
+  };
+  container.addEventListener('keydown', handler as EventListener);
+  return () => container.removeEventListener('keydown', handler as EventListener);
 }

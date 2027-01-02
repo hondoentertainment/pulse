@@ -1,19 +1,17 @@
-import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Play, X } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Play, X } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
 
 interface PulseMediaCarouselProps {
-  photos?: string[]
-  video?: string
-  altPrefix?: string
-  className?: string
-  onDoubleTap?: () => void
+  photos?: string[];
+  video?: string;
+  altPrefix?: string;
+  className?: string;
+  onDoubleTap?: () => void;
 }
 
-type MediaItem =
-  | { type: 'video'; src: string }
-  | { type: 'photo'; src: string }
+type MediaItem = { type: 'video'; src: string } | { type: 'photo'; src: string };
 
 export function PulseMediaCarousel({
   photos = [],
@@ -22,27 +20,27 @@ export function PulseMediaCarousel({
   className,
   onDoubleTap,
 }: PulseMediaCarouselProps) {
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [expanded, setExpanded] = useState(false)
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const items: MediaItem[] = [
     ...(video ? [{ type: 'video' as const, src: video }] : []),
     ...photos.map(src => ({ type: 'photo' as const, src })),
-  ]
+  ];
 
-  if (items.length === 0) return null
+  if (items.length === 0) return null;
 
-  const active = items[Math.min(activeIndex, items.length - 1)]
+  const active = items[Math.min(activeIndex, items.length - 1)];
 
   return (
     <>
-      <div className={cn("relative overflow-hidden bg-secondary", className)}>
+      <div className={cn('relative overflow-hidden bg-secondary', className)}>
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          onDoubleClick={(event) => {
-            event.preventDefault()
-            onDoubleTap?.()
+          onDoubleClick={event => {
+            event.preventDefault();
+            onDoubleTap?.();
           }}
           className="block w-full text-left"
           aria-label="Open media"
@@ -90,8 +88,8 @@ export function PulseMediaCarousel({
                   onClick={() => setActiveIndex(index)}
                   aria-label={`Show media ${index + 1}`}
                   className={cn(
-                    "h-1.5 rounded-full bg-white/45 transition-all",
-                    index === activeIndex ? "w-5 bg-white" : "w-1.5"
+                    'h-1.5 rounded-full bg-white/45 transition-all',
+                    index === activeIndex ? 'w-5 bg-white' : 'w-1.5'
                   )}
                 />
               ))}
@@ -123,14 +121,24 @@ export function PulseMediaCarousel({
               exit={{ scale: 0.96 }}
             >
               {active.type === 'video' ? (
-                <video src={active.src} controls autoPlay playsInline className="max-h-[88vh] w-full object-contain" />
+                <video
+                  src={active.src}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="max-h-[88vh] w-full object-contain"
+                />
               ) : (
-                <img src={active.src} alt={`${altPrefix} expanded`} className="max-h-[88vh] w-full object-contain" />
+                <img
+                  src={active.src}
+                  alt={`${altPrefix} expanded`}
+                  className="max-h-[88vh] w-full object-contain"
+                />
               )}
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
     </>
-  )
+  );
 }

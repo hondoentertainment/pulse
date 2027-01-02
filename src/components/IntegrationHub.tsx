@@ -1,4 +1,4 @@
-import { Venue, Pulse, User } from '@/lib/types'
+import { Venue, Pulse, User } from '@/lib/types';
 import {
   generateRideshareLink,
   getVenueNowPlaying,
@@ -13,27 +13,33 @@ import {
   SpotifyNowPlaying,
   ReservationLink,
   RideshareLink,
-} from '@/lib/integrations'
-import { trackEvent } from '@/lib/analytics'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
+} from '@/lib/integrations';
+import { trackEvent } from '@/lib/analytics';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import {
-  ArrowLeft, Car, MusicNote, Calendar, Lightning,
-  ArrowSquareOut, Clock, MapPin,
-} from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { toast } from 'sonner'
+  ArrowLeft,
+  Car,
+  MusicNote,
+  Calendar,
+  Lightning,
+  ArrowSquareOut,
+  Clock,
+  MapPin,
+} from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 
 interface IntegrationHubProps {
-  venue: Venue
-  userLocation: { lat: number; lng: number } | null
-  venues: Venue[]
-  currentUser: User
-  pulses: Pulse[]
-  onBack: () => void
-  onVenueClick: (venue: Venue) => void
+  venue: Venue;
+  userLocation: { lat: number; lng: number } | null;
+  venues: Venue[];
+  currentUser: User;
+  pulses: Pulse[];
+  onBack: () => void;
+  onVenueClick: (venue: Venue) => void;
 }
 
 export function IntegrationHub({
@@ -45,31 +51,33 @@ export function IntegrationHub({
   onBack,
   onVenueClick,
 }: IntegrationHubProps) {
-  const availability = getVenueIntegrationAvailability(venue, userLocation)
-  const musicStatus = getIntegrationStatus('music', { configured: availability.music.available })
-  const reservationStatus = getIntegrationStatus('reservation', { configured: availability.reservation.available })
+  const availability = getVenueIntegrationAvailability(venue, userLocation);
+  const musicStatus = getIntegrationStatus('music', { configured: availability.music.available });
+  const reservationStatus = getIntegrationStatus('reservation', {
+    configured: availability.reservation.available,
+  });
 
   const rideshareLinks: RideshareLink[] = userLocation
     ? [
         generateRideshareLink('uber', venue, userLocation.lat, userLocation.lng),
         generateRideshareLink('lyft', venue, userLocation.lat, userLocation.lng),
       ]
-    : []
+    : [];
 
-  const nowPlaying: SpotifyNowPlaying = getVenueNowPlaying(venue)
+  const nowPlaying: SpotifyNowPlaying = getVenueNowPlaying(venue);
 
-  const reservations: ReservationLink[] = getVenueReservationLinks(venue)
-  const shortcuts = getShortcutActions()
-  const mapsUrl = getVenueMapsUrl(venue)
+  const reservations: ReservationLink[] = getVenueReservationLinks(venue);
+  const shortcuts = getShortcutActions();
+  const mapsUrl = getVenueMapsUrl(venue);
 
   const launch = (
     url: string,
     meta: {
-      integrationType: 'rideshare' | 'music' | 'reservation' | 'maps' | 'shortcuts'
-      actionId: string
-      provider?: string
-      successMessage: string
-      unavailableReason?: string
+      integrationType: 'rideshare' | 'music' | 'reservation' | 'maps' | 'shortcuts';
+      actionId: string;
+      provider?: string;
+      successMessage: string;
+      unavailableReason?: string;
     }
   ) => {
     if (meta.unavailableReason) {
@@ -82,15 +90,15 @@ export function IntegrationHub({
         provider: meta.provider,
         outcome: 'unavailable',
         reason: meta.unavailableReason,
-      })
-      toast.error(meta.unavailableReason)
-      return
+      });
+      toast.error(meta.unavailableReason);
+      return;
     }
 
     const result = launchIntegrationUrl(url, {
       opener: (...args) => window.open(...args),
-      locationAssign: (nextUrl) => window.location.assign(nextUrl),
-    })
+      locationAssign: nextUrl => window.location.assign(nextUrl),
+    });
 
     if (!result.ok) {
       trackEvent({
@@ -102,16 +110,17 @@ export function IntegrationHub({
         provider: meta.provider,
         outcome: result.reason === 'unavailable' ? 'unavailable' : 'failed',
         reason: result.reason,
-      })
+      });
 
-      const description = result.reason === 'popup-blocked'
-        ? 'Allow pop-ups for Pulse to open partner links.'
-        : 'Check your browser settings and try again.'
+      const description =
+        result.reason === 'popup-blocked'
+          ? 'Allow pop-ups for Pulse to open partner links.'
+          : 'Check your browser settings and try again.';
 
       toast.error('Launch failed', {
         description,
-      })
-      return
+      });
+      return;
     }
 
     trackEvent({
@@ -122,9 +131,9 @@ export function IntegrationHub({
       actionId: meta.actionId,
       provider: meta.provider,
       outcome: 'success',
-    })
-    toast.success(meta.successMessage)
-  }
+    });
+    toast.success(meta.successMessage);
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -172,13 +181,17 @@ export function IntegrationHub({
                   size="sm"
                   variant="outline"
                   className="border-green-500/30 text-green-500 hover:bg-green-500/10"
-                  onClick={() => launch(nowPlaying.launchUrl ?? '', {
-                    integrationType: 'music',
-                    actionId: 'open_music',
-                    provider: 'spotify',
-                    successMessage: `Opening ${formatSpotifyDisplay(nowPlaying)}`,
-                    unavailableReason: availability.music.available ? undefined : availability.music.reason,
-                  })}
+                  onClick={() =>
+                    launch(nowPlaying.launchUrl ?? '', {
+                      integrationType: 'music',
+                      actionId: 'open_music',
+                      provider: 'spotify',
+                      successMessage: `Opening ${formatSpotifyDisplay(nowPlaying)}`,
+                      unavailableReason: availability.music.available
+                        ? undefined
+                        : availability.music.reason,
+                    })
+                  }
                 >
                   <ArrowSquareOut size={14} />
                 </Button>
@@ -192,7 +205,11 @@ export function IntegrationHub({
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Car size={18} weight="fill" className="text-primary" />
@@ -208,17 +225,21 @@ export function IntegrationHub({
                 {rideshareLinks.map(link => (
                   <button
                     key={link.provider}
-                    onClick={() => launch(link.deepLink, {
-                      integrationType: 'rideshare',
-                      actionId: `open_${link.provider}`,
-                      provider: link.provider,
-                      successMessage: `Opening ${link.provider === 'uber' ? 'Uber' : 'Lyft'}...`,
-                    })}
+                    onClick={() =>
+                      launch(link.deepLink, {
+                        integrationType: 'rideshare',
+                        actionId: `open_${link.provider}`,
+                        provider: link.provider,
+                        successMessage: `Opening ${link.provider === 'uber' ? 'Uber' : 'Lyft'}...`,
+                      })
+                    }
                     className="w-full flex items-center gap-3 p-3 bg-secondary/50 rounded-lg hover:bg-secondary transition-colors"
                   >
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                      link.provider === 'uber' ? 'bg-black text-white' : 'bg-pink-600 text-white'
-                    }`}>
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                        link.provider === 'uber' ? 'bg-black text-white' : 'bg-pink-600 text-white'
+                      }`}
+                    >
                       <Car size={16} weight="fill" />
                     </div>
                     <div className="flex-1 text-left">
@@ -228,11 +249,13 @@ export function IntegrationHub({
                       <p className="text-xs text-muted-foreground">{link.label}</p>
                     </div>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock size={12} />
-                      ~{link.estimatedMinutes}min
+                      <Clock size={12} />~{link.estimatedMinutes}min
                     </div>
                     {link.surgeMultiplier && link.surgeMultiplier > 1.5 && (
-                      <Badge variant="outline" className="text-[10px] text-yellow-500 border-yellow-500/30">
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] text-yellow-500 border-yellow-500/30"
+                      >
                         Surge
                       </Badge>
                     )}
@@ -245,26 +268,36 @@ export function IntegrationHub({
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Calendar size={18} weight="fill" className="text-blue-500" />
               <h3 className="font-bold text-sm">Reserve a Table</h3>
               <Badge variant="outline" className="text-[10px]">
-                {reservations.some(link => link.kind === 'direct') ? 'Direct links' : 'Search fallback'}
+                {reservations.some(link => link.kind === 'direct')
+                  ? 'Direct links'
+                  : 'Search fallback'}
               </Badge>
             </div>
             <div className="space-y-2">
               {reservations.map(res => (
                 <button
                   key={res.provider}
-                  onClick={() => launch(res.deepLink, {
-                    integrationType: 'reservation',
-                    actionId: `open_${res.provider}`,
-                    provider: res.provider,
-                    successMessage: `Opening ${res.provider === 'opentable' ? 'OpenTable' : 'Resy'}...`,
-                    unavailableReason: availability.reservation.available ? undefined : availability.reservation.reason,
-                  })}
+                  onClick={() =>
+                    launch(res.deepLink, {
+                      integrationType: 'reservation',
+                      actionId: `open_${res.provider}`,
+                      provider: res.provider,
+                      successMessage: `Opening ${res.provider === 'opentable' ? 'OpenTable' : 'Resy'}...`,
+                      unavailableReason: availability.reservation.available
+                        ? undefined
+                        : availability.reservation.reason,
+                    })
+                  }
                   className="w-full flex items-center gap-3 p-3 bg-secondary/50 rounded-lg hover:bg-secondary transition-colors"
                 >
                   <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center">
@@ -275,10 +308,14 @@ export function IntegrationHub({
                       {res.provider === 'opentable' ? 'OpenTable' : 'Resy'}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {res.kind === 'direct' ? 'Linked venue page' : 'Search results for this venue'}
+                      {res.kind === 'direct'
+                        ? 'Linked venue page'
+                        : 'Search results for this venue'}
                     </p>
                     {res.nextSlot && (
-                      <p className="text-xs text-muted-foreground">Next available: {res.nextSlot}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Next available: {res.nextSlot}
+                      </p>
                     )}
                   </div>
                   <Badge variant={res.available ? 'default' : 'outline'} className="text-xs">
@@ -295,20 +332,28 @@ export function IntegrationHub({
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.12 }}
+        >
           <Card className="p-4 space-y-3">
             <div className="flex items-center gap-2">
               <MapPin size={18} weight="fill" className="text-orange-500" />
               <h3 className="font-bold text-sm">Map It</h3>
             </div>
             <button
-              onClick={() => launch(mapsUrl, {
-                integrationType: 'maps',
-                actionId: 'open_maps',
-                provider: 'google_maps',
-                successMessage: 'Opening maps...',
-                unavailableReason: availability.maps.available ? undefined : availability.maps.reason,
-              })}
+              onClick={() =>
+                launch(mapsUrl, {
+                  integrationType: 'maps',
+                  actionId: 'open_maps',
+                  provider: 'google_maps',
+                  successMessage: 'Opening maps...',
+                  unavailableReason: availability.maps.available
+                    ? undefined
+                    : availability.maps.reason,
+                })
+              }
               className="w-full flex items-center gap-3 p-3 bg-secondary/50 rounded-lg hover:bg-secondary transition-colors"
             >
               <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center">
@@ -327,7 +372,11 @@ export function IntegrationHub({
 
         <Separator />
 
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+        >
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Lightning size={18} weight="fill" className="text-accent" />
@@ -342,7 +391,7 @@ export function IntegrationHub({
                       userLocation,
                       currentUser,
                       pulses,
-                    })
+                    });
 
                     if (results.length > 0) {
                       trackEvent({
@@ -352,10 +401,10 @@ export function IntegrationHub({
                         integrationType: 'shortcuts',
                         actionId: action.id,
                         outcome: 'success',
-                      })
-                      onVenueClick(results[0])
-                      toast.success(action.name)
-                      return
+                      });
+                      onVenueClick(results[0]);
+                      toast.success(action.name);
+                      return;
                     }
 
                     trackEvent({
@@ -365,22 +414,33 @@ export function IntegrationHub({
                       integrationType: 'shortcuts',
                       actionId: action.id,
                       outcome: 'unavailable',
-                      reason: action.type === 'friends'
-                        ? 'No recent friend activity yet.'
-                        : 'No matching venues available.',
-                    })
+                      reason:
+                        action.type === 'friends'
+                          ? 'No recent friend activity yet.'
+                          : 'No matching venues available.',
+                    });
 
-                    toast.info(action.type === 'friends'
-                      ? 'No recent friend activity yet'
-                      : 'No matching venues available')
+                    toast.info(
+                      action.type === 'friends'
+                        ? 'No recent friend activity yet'
+                        : 'No matching venues available'
+                    );
                   }}
                   className="p-3 bg-secondary/50 rounded-lg text-left hover:bg-secondary transition-colors"
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    {action.type === 'tonight' && <Lightning size={14} weight="fill" className="text-accent" />}
-                    {action.type === 'nearby' && <MapPin size={14} weight="fill" className="text-green-500" />}
-                    {action.type === 'friends' && <MapPin size={14} weight="fill" className="text-blue-500" />}
-                    {action.type === 'trending' && <MapPin size={14} weight="fill" className="text-primary" />}
+                    {action.type === 'tonight' && (
+                      <Lightning size={14} weight="fill" className="text-accent" />
+                    )}
+                    {action.type === 'nearby' && (
+                      <MapPin size={14} weight="fill" className="text-green-500" />
+                    )}
+                    {action.type === 'friends' && (
+                      <MapPin size={14} weight="fill" className="text-blue-500" />
+                    )}
+                    {action.type === 'trending' && (
+                      <MapPin size={14} weight="fill" className="text-primary" />
+                    )}
                   </div>
                   <p className="text-xs font-medium">{action.name}</p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">{action.description}</p>
@@ -391,5 +451,5 @@ export function IntegrationHub({
         </motion.div>
       </div>
     </div>
-  )
+  );
 }

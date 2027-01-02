@@ -1,22 +1,29 @@
-import { type PulseWithUser } from '@/lib/types'
-import { getLiveNowReviews } from '@/lib/live-reviews'
-import { LiveReviewFeedCard } from '@/components/LiveReviewFeedCard'
-import { authorHandle } from '@/lib/venue-handle'
-import { track } from '@/lib/observability/analytics'
-import { orderPulsesDoorPinnedFirst, type VenueDoorPin } from '@/lib/door-pin'
-import { ownerRepliesForLiveNow, type OwnerInboxReply } from '@/lib/owner-inbox'
+import { type PulseWithUser } from '@/lib/types';
+import { getLiveNowReviews } from '@/lib/live-reviews';
+import { LiveReviewFeedCard } from '@/components/LiveReviewFeedCard';
+import { authorHandle } from '@/lib/venue-handle';
+import { track } from '@/lib/observability/analytics';
+import { orderPulsesDoorPinnedFirst, type VenueDoorPin } from '@/lib/door-pin';
+import { ownerRepliesForLiveNow, type OwnerInboxReply } from '@/lib/owner-inbox';
 
 interface LiveNowStripProps {
-  venueId: string
-  pulses: PulseWithUser[]
-  onSelect: (pulse: PulseWithUser) => void
-  venueName?: string
-  doorPin?: VenueDoorPin | null
-  ownerReplies?: readonly OwnerInboxReply[]
+  venueId: string;
+  pulses: PulseWithUser[];
+  onSelect: (pulse: PulseWithUser) => void;
+  venueName?: string;
+  doorPin?: VenueDoorPin | null;
+  ownerReplies?: readonly OwnerInboxReply[];
 }
 
-export function LiveNowStrip({ venueId, pulses, onSelect, venueName, doorPin, ownerReplies = [] }: LiveNowStripProps) {
-  const liveNow = orderPulsesDoorPinnedFirst(getLiveNowReviews(pulses, venueId), doorPin)
+export function LiveNowStrip({
+  venueId,
+  pulses,
+  onSelect,
+  venueName,
+  doorPin,
+  ownerReplies = [],
+}: LiveNowStripProps) {
+  const liveNow = orderPulsesDoorPinnedFirst(getLiveNowReviews(pulses, venueId), doorPin);
 
   return (
     <section aria-labelledby="live-now-heading">
@@ -47,11 +54,11 @@ export function LiveNowStrip({ venueId, pulses, onSelect, venueName, doorPin, ow
                     venueId,
                     position: index,
                     feed: 'live_now',
-                  })
-                  onSelect(pulse)
+                  });
+                  onSelect(pulse);
                 }}
               />
-              {ownerRepliesForLiveNow(ownerReplies, pulse.id).map((reply) => (
+              {ownerRepliesForLiveNow(ownerReplies, pulse.id).map(reply => (
                 <p key={reply.id} className="pb-2 text-[13px] font-semibold text-foreground">
                   Owner · {reply.body}
                 </p>
@@ -61,5 +68,5 @@ export function LiveNowStrip({ venueId, pulses, onSelect, venueName, doorPin, ow
         </div>
       )}
     </section>
-  )
+  );
 }

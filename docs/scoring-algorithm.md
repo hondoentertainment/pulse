@@ -56,6 +56,7 @@ contribution = energyValue × recencyFactor × engagementFactor
 ```
 
 **Engagement weights per reaction type:**
+
 - `fire`, `lightning`: 0.5 each
 - `eyes`: 0.2
 - `views`: 0.1
@@ -78,12 +79,12 @@ finalScore = min(100, round(totalScore + velocityBonus))
 
 ## Energy ratings
 
-| Rating | Value | Color (theme) |
-|--------|-------|---------------|
-| `dead` | 1 | Muted |
-| `chill` | 2 | Cool |
-| `buzzing` | 3 | Warm |
-| `electric` | 4 | Electric accent |
+| Rating     | Value | Color (theme)   |
+| ---------- | ----- | --------------- |
+| `dead`     | 1     | Muted           |
+| `chill`    | 2     | Cool            |
+| `buzzing`  | 3     | Warm            |
+| `electric` | 4     | Electric accent |
 
 Defined in `src/lib/types.ts` as `ENERGY_CONFIG`.
 
@@ -93,11 +94,11 @@ Defined in `src/lib/types.ts` as `ENERGY_CONFIG`.
 
 Trusted users' pulses carry more influence. See `src/lib/credibility.ts`.
 
-| Signal | Effect |
-|--------|-------|
-| New account | 0.5–0.7x weight |
+| Signal            | Effect                           |
+| ----------------- | -------------------------------- |
+| New account       | 0.5–0.7x weight                  |
 | Regular check-ins | Weight increases toward 2.0x max |
-| Spam patterns | Weight reduced |
+| Spam patterns     | Weight reduced                   |
 
 No public credibility number is shown — only ambient badges on pulse cards.
 
@@ -107,11 +108,11 @@ No public credibility number is shown — only ambient badges on pulse cards.
 
 `venue-trending.ts` categorizes venues beyond raw score:
 
-| Category | Criteria |
-|----------|----------|
-| **Trending Now** | High score + multi-user activity |
-| **Just Popped Off** | Rapid score increase (surge) |
-| **Gaining Energy** | Building momentum, pre-peak |
+| Category            | Criteria                         |
+| ------------------- | -------------------------------- |
+| **Trending Now**    | High score + multi-user activity |
+| **Just Popped Off** | Rapid score increase (surge)     |
+| **Gaining Energy**  | Building momentum, pre-peak      |
 
 `calculateScoreVelocity()` tracks score change over a sliding window. `useVenueSurgeTracker` generates notifications when thresholds are crossed.
 
@@ -120,6 +121,7 @@ No public credibility number is shown — only ambient badges on pulse cards.
 ## Score transparency (UI)
 
 The "Why this score?" panel (`ScoreBreakdown.tsx`) shows:
+
 - Pulse count in last 90 minutes
 - Average energy level
 - Recent score change (+/- in last 10 min)
@@ -142,6 +144,7 @@ Handled in `use-app-handlers.ts` after score recalculation.
 ## Server-side scoring
 
 Production target: authoritative scoring runs server-side on pulse insert. Client `pulse-engine.ts` remains for:
+
 - Optimistic UI updates
 - Offline/mock mode
 - Unit tests as specification
@@ -158,12 +161,12 @@ Supabase triggers in `20260429000000_realtime_venue_intelligence.sql` refresh `v
 
 ## Related modules
 
-| Module | Role |
-|--------|------|
-| `time-contextual-scoring.ts` | Normalize scores by time of day |
-| `weather-boost.ts` | Weather-adjusted ranking (not score itself) |
-| `predictive-surge.ts` | Forecast upcoming surges |
-| `neighborhood-scores.ts` | Aggregate area scores |
+| Module                       | Role                                        |
+| ---------------------------- | ------------------------------------------- |
+| `time-contextual-scoring.ts` | Normalize scores by time of day             |
+| `weather-boost.ts`           | Weather-adjusted ranking (not score itself) |
+| `predictive-surge.ts`        | Forecast upcoming surges                    |
+| `neighborhood-scores.ts`     | Aggregate area scores                       |
 
 ## Tests
 

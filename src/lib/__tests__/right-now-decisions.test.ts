@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { clearReports, reportCrowdLevel, reportWaitTime } from '../live-intelligence'
-import { getRightNowDecisionSections } from '../right-now-decisions'
-import type { User, Venue } from '../types'
-import { clearVenueOperatorStatuses, updateVenueOperatorStatus } from '../venue-operator-live'
+import { clearReports, reportCrowdLevel, reportWaitTime } from '../live-intelligence';
+import { getRightNowDecisionSections } from '../right-now-decisions';
+import type { User, Venue } from '../types';
+import { clearVenueOperatorStatuses, updateVenueOperatorStatus } from '../venue-operator-live';
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -15,7 +15,7 @@ function makeVenue(overrides: Partial<Venue> = {}): Venue {
     lastPulseAt: overrides.lastPulseAt,
     lastActivity: overrides.lastActivity,
     ...overrides,
-  }
+  };
 }
 
 function makeUser(overrides: Partial<User> = {}): User {
@@ -28,18 +28,18 @@ function makeUser(overrides: Partial<User> = {}): User {
     followedVenues: overrides.followedVenues || [],
     venueCheckInHistory: overrides.venueCheckInHistory || {},
     ...overrides,
-  }
+  };
 }
 
 describe('getRightNowDecisionSections', () => {
   beforeEach(() => {
-    clearReports()
-    clearVenueOperatorStatuses()
-  })
+    clearReports();
+    clearVenueOperatorStatuses();
+  });
 
   it('prefers the freshest, strongest venue in Surging Now', () => {
-    const now = Date.now()
-    const user = makeUser()
+    const now = Date.now();
+    const user = makeUser();
     const venues = [
       makeVenue({
         id: 'fresh-electric',
@@ -58,16 +58,16 @@ describe('getRightNowDecisionSections', () => {
         pulseScore: 60,
         lastPulseAt: new Date(now - 20 * 60 * 1000).toISOString(),
       }),
-    ]
+    ];
 
-    const sections = getRightNowDecisionSections(venues, user, { lat: 37.7749, lng: -122.4194 })
+    const sections = getRightNowDecisionSections(venues, user, { lat: 37.7749, lng: -122.4194 });
 
-    expect(sections.surgingNow[0]?.venue.id).toBe('fresh-electric')
-  })
+    expect(sections.surgingNow[0]?.venue.id).toBe('fresh-electric');
+  });
 
   it('keeps owner-confirmed nearby venues in the verified nearby bucket', () => {
-    const now = Date.now()
-    const user = makeUser()
+    const now = Date.now();
+    const user = makeUser();
     const venues = [
       makeVenue({
         id: 'surging-1',
@@ -99,25 +99,27 @@ describe('getRightNowDecisionSections', () => {
         location: { lat: 37.7762, lng: -122.4181, address: '' },
         lastPulseAt: new Date(now - 25 * 60 * 1000).toISOString(),
       }),
-    ]
+    ];
 
     updateVenueOperatorStatus('verified-nearby', 'owner-1', {
       guestListStatus: 'open',
       doorNote: 'Walk-ins getting in fast',
       special: 'Free before 11 PM',
-    })
-    reportWaitTime('verified-nearby', 'guest-1', 5)
+    });
+    reportWaitTime('verified-nearby', 'guest-1', 5);
 
-    const sections = getRightNowDecisionSections(venues, user, { lat: 37.7749, lng: -122.4194 })
-    const verifiedIds = sections.verifiedNearby.map(item => item.venue.id)
+    const sections = getRightNowDecisionSections(venues, user, { lat: 37.7749, lng: -122.4194 });
+    const verifiedIds = sections.verifiedNearby.map(item => item.venue.id);
 
-    expect(verifiedIds).toContain('verified-nearby')
-    expect(sections.verifiedNearby.find(item => item.venue.id === 'verified-nearby')?.sourceLabel).toBe('Venue verified')
-  })
+    expect(verifiedIds).toContain('verified-nearby');
+    expect(
+      sections.verifiedNearby.find(item => item.venue.id === 'verified-nearby')?.sourceLabel
+    ).toBe('Venue verified');
+  });
 
   it('rewards smooth-entry venues in Worth Leaving For', () => {
-    const now = Date.now()
-    const user = makeUser()
+    const now = Date.now();
+    const user = makeUser();
     const venues = [
       makeVenue({
         id: 'surging-1',
@@ -149,25 +151,27 @@ describe('getRightNowDecisionSections', () => {
         location: { lat: 37.7789, lng: -122.4164, address: '' },
         lastPulseAt: new Date(now - 10 * 60 * 1000).toISOString(),
       }),
-    ]
+    ];
 
     updateVenueOperatorStatus('smooth-entry', 'owner-1', {
       guestListStatus: 'open',
       doorNote: 'Door is moving',
-    })
-    reportWaitTime('smooth-entry', 'guest-1', 5)
-    reportCrowdLevel('smooth-entry', 'guest-1', 70)
+    });
+    reportWaitTime('smooth-entry', 'guest-1', 5);
+    reportCrowdLevel('smooth-entry', 'guest-1', 70);
 
     updateVenueOperatorStatus('rough-entry', 'owner-2', {
       guestListStatus: 'limited',
       doorNote: 'Door is tightening up',
-    })
-    reportWaitTime('rough-entry', 'guest-2', 35)
-    reportCrowdLevel('rough-entry', 'guest-2', 82)
+    });
+    reportWaitTime('rough-entry', 'guest-2', 35);
+    reportCrowdLevel('rough-entry', 'guest-2', 82);
 
-    const sections = getRightNowDecisionSections(venues, user, { lat: 37.7749, lng: -122.4194 })
-    const surfacedIds = [...sections.surgingNow, ...sections.worthLeavingFor].map(item => item.venue.id)
+    const sections = getRightNowDecisionSections(venues, user, { lat: 37.7749, lng: -122.4194 });
+    const surfacedIds = [...sections.surgingNow, ...sections.worthLeavingFor].map(
+      item => item.venue.id
+    );
 
-    expect(surfacedIds).toContain('smooth-entry')
-  })
-})
+    expect(surfacedIds).toContain('smooth-entry');
+  });
+});

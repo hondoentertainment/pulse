@@ -12,20 +12,20 @@ This repo’s **shipped web entry** is `src/App.tsx` → **venue + map** (`Venue
 
 ## Your weekly habits (not automatable)
 
-| Habit | Outcome |
-|--------|---------|
-| Apply / confirm production venue migrations + env | Persistence actually works |
+| Habit                                                | Outcome                          |
+| ---------------------------------------------------- | -------------------------------- |
+| Apply / confirm production venue migrations + env    | Persistence actually works       |
 | Review **Vercel Analytics** for venue / pulse events | Activation & drop-off visibility |
-| **User interviews** — target 2–5 per week | ICP and wording |
-| **Metrics stand-up** | D1/D7 pulse / check-in retention |
+| **User interviews** — target 2–5 per week            | ICP and wording                  |
+| **Metrics stand-up**                                 | D1/D7 pulse / check-in retention |
 
 ## Environment
 
-| Variable | Purpose |
-|----------|---------|
-| `VITE_LAUNCHED_CITIES` | Venue geo-gate. `Seattle,WA` is one market. |
-| `VITE_RESEARCH_FEEDBACK_URL` | Optional. Survey or Calendly in Settings. |
-| `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Persistence (rebuild required) |
+| Variable                                       | Purpose                                     |
+| ---------------------------------------------- | ------------------------------------------- |
+| `VITE_LAUNCHED_CITIES`                         | Venue geo-gate. `Seattle,WA` is one market. |
+| `VITE_RESEARCH_FEEDBACK_URL`                   | Optional. Survey or Calendly in Settings.   |
+| `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Persistence (rebuild required)              |
 
 ## CI / engineering
 

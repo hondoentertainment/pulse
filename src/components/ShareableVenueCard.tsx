@@ -1,24 +1,24 @@
-'use client'
+'use client';
 
-import { motion, AnimatePresence } from 'framer-motion'
-import { ShareNetwork, Link, X } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
-import type { Venue, EnergyRating } from '@/lib/types'
-import type { ReactNode } from 'react'
+import { motion, AnimatePresence } from 'framer-motion';
+import { ShareNetwork, Link, X } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import type { Venue, EnergyRating } from '@/lib/types';
+import type { ReactNode } from 'react';
 
 interface ShareableVenueCardProps {
-  venue: Venue
-  onShare: () => void
-  onClose: () => void
+  venue: Venue;
+  onShare: () => void;
+  onClose: () => void;
 }
 
 function getEnergyLevel(score: number): EnergyRating {
-  if (score >= 75) return 'electric'
-  if (score >= 50) return 'buzzing'
-  if (score >= 25) return 'chill'
-  return 'dead'
+  if (score >= 75) return 'electric';
+  if (score >= 50) return 'buzzing';
+  if (score >= 25) return 'chill';
+  return 'dead';
 }
 
 const ENERGY_GRADIENT: Record<EnergyRating, { from: string; via: string; to: string }> = {
@@ -42,27 +42,27 @@ const ENERGY_GRADIENT: Record<EnergyRating, { from: string; via: string; to: str
     via: 'via-slate-700',
     to: 'to-slate-900',
   },
-}
+};
 
 const ENERGY_LABEL: Record<EnergyRating, string> = {
   electric: 'Electric',
   buzzing: 'Buzzing',
   chill: 'Chill',
   dead: 'Dead',
-}
+};
 
 const GLOW_COLOR: Record<EnergyRating, string> = {
   electric: 'drop-shadow-[0_0_40px_rgba(217,70,239,0.6)]',
   buzzing: 'drop-shadow-[0_0_40px_rgba(244,63,94,0.5)]',
   chill: 'drop-shadow-[0_0_40px_rgba(56,189,248,0.4)]',
   dead: 'drop-shadow-[0_0_20px_rgba(148,163,184,0.3)]',
-}
+};
 
 const overlayVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1 },
   exit: { opacity: 0 },
-}
+};
 
 const cardVariants = {
   hidden: { opacity: 0, scale: 0.9 },
@@ -80,14 +80,14 @@ const cardVariants = {
     scale: 0.9,
     transition: { duration: 0.2 },
   },
-}
+};
 
 function formatDate(): string {
   return new Date().toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-  })
+  });
 }
 
 export function ShareableVenueCard({
@@ -95,8 +95,8 @@ export function ShareableVenueCard({
   onShare,
   onClose,
 }: ShareableVenueCardProps): ReactNode {
-  const energy = getEnergyLevel(venue.pulseScore)
-  const gradient = ENERGY_GRADIENT[energy]
+  const energy = getEnergyLevel(venue.pulseScore);
+  const gradient = ENERGY_GRADIENT[energy];
 
   return (
     <AnimatePresence>
@@ -153,9 +153,7 @@ export function ShareableVenueCard({
 
             {/* Date stamp */}
             <div className="relative z-10 self-end">
-              <span className="text-xs font-medium text-white/50">
-                {formatDate()}
-              </span>
+              <span className="text-xs font-medium text-white/50">{formatDate()}</span>
             </div>
 
             {/* Center content */}
@@ -192,20 +190,14 @@ export function ShareableVenueCard({
               </div>
 
               {/* Energy level */}
-              <span
-                className="text-lg font-semibold uppercase tracking-widest text-white/80"
-              >
+              <span className="text-lg font-semibold uppercase tracking-widest text-white/80">
                 {ENERGY_LABEL[energy]}
               </span>
             </div>
 
             {/* Watermark */}
             <div className="relative z-10 self-center">
-              <span
-                className="text-xs font-medium tracking-wider text-white/30"
-              >
-                via Pulse
-              </span>
+              <span className="text-xs font-medium tracking-wider text-white/30">via Pulse</span>
             </div>
           </div>
 
@@ -223,7 +215,7 @@ export function ShareableVenueCard({
               onClick={() => {
                 void navigator.clipboard.writeText(
                   `${venue.name} - Pulse Score: ${venue.pulseScore}`
-                )
+                );
               }}
               variant="outline"
               className="flex-1 gap-2 border-white/20 text-white hover:bg-white/10"
@@ -236,5 +228,5 @@ export function ShareableVenueCard({
         </motion.div>
       </motion.div>
     </AnimatePresence>
-  )
+  );
 }

@@ -1,17 +1,17 @@
-import { ArrowLeft, Broadcast, HeartStraight, ShareNetwork, Star } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import type { Venue } from '@/lib/types'
-import { PulseScore } from '@/components/PulseScore'
+import { ArrowLeft, Broadcast, HeartStraight, ShareNetwork, Star } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import type { Venue } from '@/lib/types';
+import { PulseScore } from '@/components/PulseScore';
 
 interface VenueDetailHeroProps {
-  venue: Venue
-  mediaUrl?: string
-  isFavorite: boolean
-  isFollowed?: boolean
-  onBack: () => void
-  onShare: () => void
-  onToggleFavorite: () => void
-  onToggleFollow?: () => void
+  venue: Venue;
+  mediaUrl?: string;
+  isFavorite: boolean;
+  isFollowed?: boolean;
+  onBack: () => void;
+  onShare: () => void;
+  onToggleFavorite: () => void;
+  onToggleFollow?: () => void;
 }
 
 export function VenueDetailHero({
@@ -24,7 +24,7 @@ export function VenueDetailHero({
   onToggleFavorite,
   onToggleFollow,
 }: VenueDetailHeroProps) {
-  const liveReports = venue.liveSummary?.reportCount ?? 0
+  const liveReports = venue.liveSummary?.reportCount ?? 0;
 
   return (
     <section className="relative h-[420px] overflow-hidden bg-secondary">
@@ -65,7 +65,11 @@ export function VenueDetailHero({
                 aria-label={isFollowed ? 'Unfollow venue' : 'Follow venue'}
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55"
               >
-                <HeartStraight size={22} weight={isFollowed ? 'fill' : 'regular'} className={isFollowed ? 'text-primary' : undefined} />
+                <HeartStraight
+                  size={22}
+                  weight={isFollowed ? 'fill' : 'regular'}
+                  className={isFollowed ? 'text-primary' : undefined}
+                />
               </button>
             )}
             <button
@@ -80,7 +84,11 @@ export function VenueDetailHero({
               aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
               className="flex h-11 w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55"
             >
-              <Star size={22} weight={isFavorite ? 'fill' : 'regular'} className={isFavorite ? 'text-accent' : undefined} />
+              <Star
+                size={22}
+                weight={isFavorite ? 'fill' : 'regular'}
+                className={isFavorite ? 'text-accent' : undefined}
+              />
             </button>
           </div>
         </div>
@@ -103,7 +111,9 @@ export function VenueDetailHero({
           </div>
           <div className="flex items-end justify-between gap-4">
             <div className="min-w-0">
-              <h1 className="text-4xl font-bold leading-tight text-white drop-shadow">{venue.name}</h1>
+              <h1 className="text-4xl font-bold leading-tight text-white drop-shadow">
+                {venue.name}
+              </h1>
               {(venue.city || venue.state) && (
                 <p className="mt-1 text-sm font-medium text-white/75">
                   {[venue.city, venue.state].filter(Boolean).join(', ')}
@@ -117,5 +127,5 @@ export function VenueDetailHero({
         </div>
       </div>
     </section>
-  )
+  );
 }

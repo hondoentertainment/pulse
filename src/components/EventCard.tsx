@@ -1,38 +1,45 @@
-import { Calendar, Clock, Users, Ticket, Lightning } from '@phosphor-icons/react'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import type { VenueEvent, RSVPStatus, EventSurgePrediction } from '@/lib/events'
-import { getRSVPCounts, getUserRSVP, EVENT_CATEGORIES } from '@/lib/events'
-import { cn } from '@/lib/utils'
-import { motion } from 'framer-motion'
+import { Calendar, Clock, Users, Ticket, Lightning } from '@phosphor-icons/react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import type { VenueEvent, RSVPStatus, EventSurgePrediction } from '@/lib/events';
+import { getRSVPCounts, getUserRSVP, EVENT_CATEGORIES } from '@/lib/events';
+import { cn } from '@/lib/utils';
+import { motion } from 'framer-motion';
 
 interface EventCardProps {
-  event: VenueEvent
-  venueName: string
-  currentUserId: string
-  prediction?: EventSurgePrediction
-  onRSVP: (eventId: string, status: RSVPStatus) => void
-  onShare?: (eventId: string) => void
+  event: VenueEvent;
+  venueName: string;
+  currentUserId: string;
+  prediction?: EventSurgePrediction;
+  onRSVP: (eventId: string, status: RSVPStatus) => void;
+  onShare?: (eventId: string) => void;
 }
 
-export function EventCard({ event, venueName, currentUserId, prediction, onRSVP, onShare: _onShare }: EventCardProps) {
-  const counts = getRSVPCounts(event)
-  const userStatus = getUserRSVP(event, currentUserId)
-  const catInfo = EVENT_CATEGORIES.find(c => c.value === event.category)
+export function EventCard({
+  event,
+  venueName,
+  currentUserId,
+  prediction,
+  onRSVP,
+  onShare: _onShare,
+}: EventCardProps) {
+  const counts = getRSVPCounts(event);
+  const userStatus = getUserRSVP(event, currentUserId);
+  const catInfo = EVENT_CATEGORIES.find(c => c.value === event.category);
 
-  const startDate = new Date(event.startTime)
-  const endDate = new Date(event.endTime)
-  const isToday = new Date().toDateString() === startDate.toDateString()
-  const isTomorrow = new Date(Date.now() + 86400000).toDateString() === startDate.toDateString()
+  const startDate = new Date(event.startTime);
+  const endDate = new Date(event.endTime);
+  const isToday = new Date().toDateString() === startDate.toDateString();
+  const isTomorrow = new Date(Date.now() + 86400000).toDateString() === startDate.toDateString();
 
   const dateLabel = isToday
     ? 'Today'
     : isTomorrow
-    ? 'Tomorrow'
-    : startDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+      ? 'Tomorrow'
+      : startDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-  const timeLabel = `${startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} – ${endDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+  const timeLabel = `${startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} – ${endDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 
   return (
     <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
@@ -70,8 +77,7 @@ export function EventCard({ event, venueName, currentUserId, prediction, onRSVP,
             </span>
             {event.coverCharge !== undefined && event.coverCharge > 0 && (
               <span className="flex items-center gap-1">
-                <Ticket size={12} weight="fill" />
-                ${event.coverCharge}
+                <Ticket size={12} weight="fill" />${event.coverCharge}
               </span>
             )}
           </div>
@@ -87,9 +93,7 @@ export function EventCard({ event, venueName, currentUserId, prediction, onRSVP,
                 <Users size={12} weight="fill" />
                 {counts.going} going
               </span>
-              {counts.interested > 0 && (
-                <span>{counts.interested} interested</span>
-              )}
+              {counts.interested > 0 && <span>{counts.interested} interested</span>}
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -97,8 +101,8 @@ export function EventCard({ event, venueName, currentUserId, prediction, onRSVP,
                 size="sm"
                 variant={userStatus === 'going' ? 'default' : 'outline'}
                 className={cn(
-                  "h-7 px-2.5 text-xs",
-                  userStatus === 'going' && "bg-accent text-accent-foreground hover:bg-accent/90"
+                  'h-7 px-2.5 text-xs',
+                  userStatus === 'going' && 'bg-accent text-accent-foreground hover:bg-accent/90'
                 )}
                 onClick={() => onRSVP(event.id, userStatus === 'going' ? 'not_going' : 'going')}
               >
@@ -108,10 +112,12 @@ export function EventCard({ event, venueName, currentUserId, prediction, onRSVP,
                 size="sm"
                 variant={userStatus === 'interested' ? 'default' : 'outline'}
                 className={cn(
-                  "h-7 px-2.5 text-xs",
-                  userStatus === 'interested' && "bg-primary text-primary-foreground"
+                  'h-7 px-2.5 text-xs',
+                  userStatus === 'interested' && 'bg-primary text-primary-foreground'
                 )}
-                onClick={() => onRSVP(event.id, userStatus === 'interested' ? 'not_going' : 'interested')}
+                onClick={() =>
+                  onRSVP(event.id, userStatus === 'interested' ? 'not_going' : 'interested')
+                }
               >
                 Interested
               </Button>
@@ -120,5 +126,5 @@ export function EventCard({ event, venueName, currentUserId, prediction, onRSVP,
         </div>
       </Card>
     </motion.div>
-  )
+  );
 }

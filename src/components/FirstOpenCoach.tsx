@@ -1,10 +1,7 @@
-import {
-  FIRST_OPEN_COACH_DISMISS,
-  FIRST_OPEN_COACH_LINE,
-} from '@/lib/first-open-coach'
+import { FIRST_OPEN_COACH_DISMISS, FIRST_OPEN_COACH_LINE } from '@/lib/first-open-coach';
 
 interface FirstOpenCoachProps {
-  onDismiss: () => void
+  onDismiss: () => void;
 }
 
 export function FirstOpenCoach({ onDismiss }: FirstOpenCoachProps) {
@@ -25,5 +22,5 @@ export function FirstOpenCoach({ onDismiss }: FirstOpenCoachProps) {
         {FIRST_OPEN_COACH_DISMISS}
       </button>
     </div>
-  )
+  );
 }

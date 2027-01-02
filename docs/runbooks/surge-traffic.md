@@ -95,6 +95,7 @@ If pressure persists after Steps 1–4:
 ## 5. Communications Template
 
 **During:**
+
 ```
 [14:10 UTC] We're seeing an unusually large crowd right now and some of you
 may see slower load times or a short delay when posting a pulse. We're
@@ -102,6 +103,7 @@ scaling up and expect things to feel normal within 15 minutes.
 ```
 
 **All-clear:**
+
 ```
 [14:45 UTC] The app is back to full speed. Thanks for being patient — the
 crowd that showed up tonight was our biggest ever.

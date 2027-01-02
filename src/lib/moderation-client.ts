@@ -15,56 +15,49 @@
  * and surface a useful error.
  */
 
-import { supabase } from './supabase'
+import { supabase } from './supabase';
 
-export type ContentKind =
-  | 'pulse'
-  | 'comment'
-  | 'profile_bio'
-  | 'venue_description'
+export type ContentKind = 'pulse' | 'comment' | 'profile_bio' | 'venue_description';
 
-export type ModerationSeverity = 'low' | 'med' | 'high'
+export type ModerationSeverity = 'low' | 'med' | 'high';
 
 export type ModerationResult = {
-  allowed: boolean
-  reasons: string[]
-  severity: ModerationSeverity
-  sanitized?: string
-}
+  allowed: boolean;
+  reasons: string[];
+  severity: ModerationSeverity;
+  sanitized?: string;
+};
 
 export type ModerateServerError = {
-  allowed: false
-  reasons: string[]
-  severity: ModerationSeverity
+  allowed: false;
+  reasons: string[];
+  severity: ModerationSeverity;
   /** Non-null when the failure was a transport/auth error rather than content. */
-  transportError?: string
+  transportError?: string;
   /** HTTP status of the backend response (0 when the fetch threw). */
-  status: number
-}
+  status: number;
+};
 
-export type ModerateServerResult = ModerationResult | ModerateServerError
+export type ModerateServerResult = ModerationResult | ModerateServerError;
 
-const MODERATION_ENDPOINT = '/api/moderation/check'
+const MODERATION_ENDPOINT = '/api/moderation/check';
 
-const fallbackError = (
-  message: string,
-  status: number,
-): ModerateServerError => ({
+const fallbackError = (message: string, status: number): ModerateServerError => ({
   allowed: false,
   reasons: [message],
   severity: 'high',
   transportError: message,
   status,
-})
+});
 
 const getAccessToken = async (): Promise<string | null> => {
   try {
-    const { data } = await supabase.auth.getSession()
-    return data.session?.access_token ?? null
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
   } catch {
-    return null
+    return null;
   }
-}
+};
 
 /**
  * Call the server moderation endpoint and return its verdict.
@@ -75,16 +68,16 @@ const getAccessToken = async (): Promise<string | null> => {
 export const moderateServer = async (
   content: string,
   kind: ContentKind,
-  opts: { signal?: AbortSignal; fetchImpl?: typeof fetch } = {},
+  opts: { signal?: AbortSignal; fetchImpl?: typeof fetch } = {}
 ): Promise<ModerateServerResult> => {
-  const fetchImpl = opts.fetchImpl ?? globalThis.fetch
+  const fetchImpl = opts.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== 'function') {
-    return fallbackError('fetch is not available in this runtime', 0)
+    return fallbackError('fetch is not available in this runtime', 0);
   }
 
-  const token = await getAccessToken()
+  const token = await getAccessToken();
 
-  let res: Response
+  let res: Response;
   try {
     res = await fetchImpl(MODERATION_ENDPOINT, {
       method: 'POST',
@@ -94,36 +87,36 @@ export const moderateServer = async (
       },
       body: JSON.stringify({ content, kind }),
       signal: opts.signal,
-    })
+    });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'network error'
-    return fallbackError(message, 0)
+    const message = err instanceof Error ? err.message : 'network error';
+    return fallbackError(message, 0);
   }
 
-  let payload: unknown
+  let payload: unknown;
   try {
-    payload = await res.json()
+    payload = await res.json();
   } catch {
     return fallbackError(
       `Moderation endpoint returned non-JSON (status ${res.status})`,
-      res.status,
-    )
+      res.status
+    );
   }
 
   if (!res.ok) {
-    const err = (payload as { error?: { message?: string } })?.error
+    const err = (payload as { error?: { message?: string } })?.error;
     return {
       allowed: false,
       reasons: [err?.message ?? `Moderation failed (status ${res.status})`],
       severity: 'high',
       transportError: err?.message ?? `status ${res.status}`,
       status: res.status,
-    }
+    };
   }
 
-  const data = (payload as { data?: ModerationResult })?.data
+  const data = (payload as { data?: ModerationResult })?.data;
   if (!data || typeof data.allowed !== 'boolean') {
-    return fallbackError('Malformed response from moderation endpoint', res.status)
+    return fallbackError('Malformed response from moderation endpoint', res.status);
   }
 
   return {
@@ -131,14 +124,12 @@ export const moderateServer = async (
     reasons: Array.isArray(data.reasons) ? data.reasons : [],
     severity: data.severity ?? 'low',
     sanitized: typeof data.sanitized === 'string' ? data.sanitized : undefined,
-  }
-}
+  };
+};
 
 /**
  * Type guard — narrow a result to the transport-error shape.
  */
-export const isTransportError = (
-  r: ModerateServerResult,
-): r is ModerateServerError => {
-  return (r as ModerateServerError).transportError !== undefined
-}
+export const isTransportError = (r: ModerateServerResult): r is ModerateServerError => {
+  return (r as ModerateServerError).transportError !== undefined;
+};

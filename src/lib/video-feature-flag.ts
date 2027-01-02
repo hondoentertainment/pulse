@@ -8,17 +8,17 @@
  */
 
 function parse(value: unknown, fallback: boolean): boolean {
-  if (typeof value !== 'string') return fallback
-  const v = value.trim().toLowerCase()
-  if (['1', 'true', 'yes', 'on'].includes(v)) return true
-  if (['0', 'false', 'no', 'off'].includes(v)) return false
-  return fallback
+  if (typeof value !== 'string') return fallback;
+  const v = value.trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(v)) return true;
+  if (['0', 'false', 'no', 'off'].includes(v)) return false;
+  return fallback;
 }
 
 export function isVideoFeedEnabled(): boolean {
   const env =
     typeof import.meta !== 'undefined'
       ? (import.meta as unknown as { env?: Record<string, unknown> }).env
-      : undefined
-  return parse(env?.VITE_VIDEO_FEED_ENABLED, false)
+      : undefined;
+  return parse(env?.VITE_VIDEO_FEED_ENABLED, false);
 }

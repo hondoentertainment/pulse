@@ -16,36 +16,36 @@
  * a route-level guard (see `/admin/venues/:id/metadata` in AppRoutes).
  */
 
-import { useMemo, useState, type FormEvent } from 'react'
-import { toast } from 'sonner'
+import { useMemo, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
+} from '@/components/ui/select';
 import {
   ACCESSIBILITY_FEATURES,
   type AccessibilityFeature,
   type VenueDressCode,
   type VenueIndoorOutdoor,
-} from '@/lib/types'
+} from '@/lib/types';
 import {
   COVER_CHARGE_NOTE_MAX,
   VENUE_DRESS_CODES,
   VENUE_INDOOR_OUTDOOR,
   updateVenueMetadata,
   type VenueMetadataPayload,
-} from '@/lib/venue-admin-client'
+} from '@/lib/venue-admin-client';
 
-const NONE_SENTINEL = '__none__'
+const NONE_SENTINEL = '__none__';
 
 const DRESS_CODE_LABELS: Record<VenueDressCode, string> = {
   casual: 'Casual',
@@ -54,13 +54,13 @@ const DRESS_CODE_LABELS: Record<VenueDressCode, string> = {
   formal: 'Formal',
   costume_required: 'Costume required',
   no_code: 'No dress code',
-}
+};
 
 const INDOOR_OUTDOOR_LABELS: Record<VenueIndoorOutdoor, string> = {
   indoor: 'Indoor',
   outdoor: 'Outdoor',
   both: 'Both (indoor + outdoor)',
-}
+};
 
 const ACCESSIBILITY_LABELS: Record<AccessibilityFeature, string> = {
   wheelchair_accessible: 'Wheelchair accessible',
@@ -72,39 +72,39 @@ const ACCESSIBILITY_LABELS: Record<AccessibilityFeature, string> = {
   service_animal_friendly: 'Service-animal friendly',
   signer_on_request: 'Signer on request',
   braille_menu: 'Braille menu',
-}
+};
 
 export interface VenueMetadataFormInitial {
-  dressCode?: VenueDressCode | null
-  coverChargeCents?: number | null
-  coverChargeNote?: string | null
-  accessibilityFeatures?: AccessibilityFeature[] | null
-  indoorOutdoor?: VenueIndoorOutdoor | null
-  capacityHint?: number | null
+  dressCode?: VenueDressCode | null;
+  coverChargeCents?: number | null;
+  coverChargeNote?: string | null;
+  accessibilityFeatures?: AccessibilityFeature[] | null;
+  indoorOutdoor?: VenueIndoorOutdoor | null;
+  capacityHint?: number | null;
 }
 
 export interface VenueMetadataFormProps {
-  venueId: string
-  venueName?: string
-  initial?: VenueMetadataFormInitial
+  venueId: string;
+  venueName?: string;
+  initial?: VenueMetadataFormInitial;
   /** Injected in tests so we can assert outbound calls without a fetch mock. */
-  onSubmitOverride?: typeof updateVenueMetadata
-  onSaved?: (payload: VenueMetadataPayload) => void
+  onSubmitOverride?: typeof updateVenueMetadata;
+  onSaved?: (payload: VenueMetadataPayload) => void;
 }
 
 type FieldErrors = Partial<{
-  coverChargeCents: string
-  coverChargeNote: string
-  capacityHint: string
-}>
+  coverChargeCents: string;
+  coverChargeNote: string;
+  capacityHint: string;
+}>;
 
 interface FormState {
-  dressCode: string
-  coverChargeCents: string
-  coverChargeNote: string
-  accessibility: Set<AccessibilityFeature>
-  indoorOutdoor: string
-  capacityHint: string
+  dressCode: string;
+  coverChargeCents: string;
+  coverChargeNote: string;
+  accessibility: Set<AccessibilityFeature>;
+  indoorOutdoor: string;
+  capacityHint: string;
 }
 
 function toFormState(initial: VenueMetadataFormInitial | undefined): FormState {
@@ -121,37 +121,37 @@ function toFormState(initial: VenueMetadataFormInitial | undefined): FormState {
       initial?.capacityHint !== undefined && initial.capacityHint !== null
         ? String(initial.capacityHint)
         : '',
-  }
+  };
 }
 
 function parseIntField(value: string): number | null | 'invalid' {
-  const trimmed = value.trim()
-  if (trimmed === '') return null
-  if (!/^\d+$/.test(trimmed)) return 'invalid'
-  const n = Number.parseInt(trimmed, 10)
-  if (!Number.isFinite(n) || n < 0) return 'invalid'
-  return n
+  const trimmed = value.trim();
+  if (trimmed === '') return null;
+  if (!/^\d+$/.test(trimmed)) return 'invalid';
+  const n = Number.parseInt(trimmed, 10);
+  if (!Number.isFinite(n) || n < 0) return 'invalid';
+  return n;
 }
 
 function validate(state: FormState): FieldErrors {
-  const errors: FieldErrors = {}
+  const errors: FieldErrors = {};
 
-  const cents = parseIntField(state.coverChargeCents)
-  if (cents === 'invalid') errors.coverChargeCents = 'Must be a non-negative integer (cents).'
+  const cents = parseIntField(state.coverChargeCents);
+  if (cents === 'invalid') errors.coverChargeCents = 'Must be a non-negative integer (cents).';
 
   if (state.coverChargeNote.length > COVER_CHARGE_NOTE_MAX) {
-    errors.coverChargeNote = `Up to ${COVER_CHARGE_NOTE_MAX} characters.`
+    errors.coverChargeNote = `Up to ${COVER_CHARGE_NOTE_MAX} characters.`;
   }
 
-  const capacity = parseIntField(state.capacityHint)
-  if (capacity === 'invalid') errors.capacityHint = 'Must be a non-negative integer.'
+  const capacity = parseIntField(state.capacityHint);
+  if (capacity === 'invalid') errors.capacityHint = 'Must be a non-negative integer.';
 
-  return errors
+  return errors;
 }
 
 function toPayload(state: FormState): VenueMetadataPayload {
-  const cents = parseIntField(state.coverChargeCents)
-  const capacity = parseIntField(state.capacityHint)
+  const cents = parseIntField(state.coverChargeCents);
+  const capacity = parseIntField(state.capacityHint);
   return {
     dress_code: state.dressCode === NONE_SENTINEL ? null : (state.dressCode as VenueDressCode),
     cover_charge_cents: cents === 'invalid' ? null : cents,
@@ -160,7 +160,7 @@ function toPayload(state: FormState): VenueMetadataPayload {
     indoor_outdoor:
       state.indoorOutdoor === NONE_SENTINEL ? null : (state.indoorOutdoor as VenueIndoorOutdoor),
     capacity_hint: capacity === 'invalid' ? null : capacity,
-  }
+  };
 }
 
 export function VenueMetadataForm({
@@ -170,41 +170,41 @@ export function VenueMetadataForm({
   onSubmitOverride,
   onSaved,
 }: VenueMetadataFormProps) {
-  const [state, setState] = useState<FormState>(() => toFormState(initial))
-  const [submitting, setSubmitting] = useState(false)
-  const [serverError, setServerError] = useState<string | null>(null)
+  const [state, setState] = useState<FormState>(() => toFormState(initial));
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const errors = useMemo(() => validate(state), [state])
-  const hasErrors = Object.keys(errors).length > 0
+  const errors = useMemo(() => validate(state), [state]);
+  const hasErrors = Object.keys(errors).length > 0;
 
   const toggleAccessibility = (feature: AccessibilityFeature) => {
-    setState((prev) => {
-      const next = new Set(prev.accessibility)
-      if (next.has(feature)) next.delete(feature)
-      else next.add(feature)
-      return { ...prev, accessibility: next }
-    })
-  }
+    setState(prev => {
+      const next = new Set(prev.accessibility);
+      if (next.has(feature)) next.delete(feature);
+      else next.add(feature);
+      return { ...prev, accessibility: next };
+    });
+  };
 
   const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (hasErrors) return
-    setSubmitting(true)
-    setServerError(null)
-    const payload = toPayload(state)
+    e.preventDefault();
+    if (hasErrors) return;
+    setSubmitting(true);
+    setServerError(null);
+    const payload = toPayload(state);
     try {
-      const submit = onSubmitOverride ?? updateVenueMetadata
-      await submit(venueId, payload)
-      toast.success('Venue metadata saved')
-      onSaved?.(payload)
+      const submit = onSubmitOverride ?? updateVenueMetadata;
+      await submit(venueId, payload);
+      toast.success('Venue metadata saved');
+      onSaved?.(payload);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to save venue metadata'
-      setServerError(msg)
-      toast.error('Save failed', { description: msg })
+      const msg = err instanceof Error ? err.message : 'Failed to save venue metadata';
+      setServerError(msg);
+      toast.error('Save failed', { description: msg });
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <Card className="p-5 space-y-5 border-border" data-testid="venue-metadata-form-card">
@@ -226,14 +226,14 @@ export function VenueMetadataForm({
           <Label htmlFor="venue-dress-code">Dress code</Label>
           <Select
             value={state.dressCode}
-            onValueChange={(v) => setState((prev) => ({ ...prev, dressCode: v }))}
+            onValueChange={v => setState(prev => ({ ...prev, dressCode: v }))}
           >
             <SelectTrigger id="venue-dress-code" className="w-full">
               <SelectValue placeholder="Not set" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={NONE_SENTINEL}>Not set</SelectItem>
-              {VENUE_DRESS_CODES.map((code) => (
+              {VENUE_DRESS_CODES.map(code => (
                 <SelectItem key={code} value={code}>
                   {DRESS_CODE_LABELS[code]}
                 </SelectItem>
@@ -254,16 +254,10 @@ export function VenueMetadataForm({
             value={state.coverChargeCents}
             aria-invalid={!!errors.coverChargeCents || undefined}
             aria-describedby={errors.coverChargeCents ? 'venue-cover-charge-error' : undefined}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, coverChargeCents: e.target.value }))
-            }
+            onChange={e => setState(prev => ({ ...prev, coverChargeCents: e.target.value }))}
           />
           {errors.coverChargeCents && (
-            <p
-              id="venue-cover-charge-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <p id="venue-cover-charge-error" role="alert" className="text-xs text-destructive">
               {errors.coverChargeCents}
             </p>
           )}
@@ -280,19 +274,13 @@ export function VenueMetadataForm({
             value={state.coverChargeNote}
             aria-invalid={!!errors.coverChargeNote || undefined}
             aria-describedby={errors.coverChargeNote ? 'venue-cover-note-error' : undefined}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, coverChargeNote: e.target.value }))
-            }
+            onChange={e => setState(prev => ({ ...prev, coverChargeNote: e.target.value }))}
           />
           <p className="text-xs text-muted-foreground">
             {state.coverChargeNote.length}/{COVER_CHARGE_NOTE_MAX}
           </p>
           {errors.coverChargeNote && (
-            <p
-              id="venue-cover-note-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <p id="venue-cover-note-error" role="alert" className="text-xs text-destructive">
               {errors.coverChargeNote}
             </p>
           )}
@@ -301,13 +289,11 @@ export function VenueMetadataForm({
         {/* Accessibility features */}
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Accessibility features</legend>
-          <p className="text-xs text-muted-foreground">
-            Toggle every feature this venue supports.
-          </p>
+          <p className="text-xs text-muted-foreground">Toggle every feature this venue supports.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            {ACCESSIBILITY_FEATURES.map((feature) => {
-              const id = `venue-a11y-${feature}`
-              const checked = state.accessibility.has(feature)
+            {ACCESSIBILITY_FEATURES.map(feature => {
+              const id = `venue-a11y-${feature}`;
+              const checked = state.accessibility.has(feature);
               return (
                 <label
                   key={feature}
@@ -321,7 +307,7 @@ export function VenueMetadataForm({
                   />
                   <span>{ACCESSIBILITY_LABELS[feature]}</span>
                 </label>
-              )
+              );
             })}
           </div>
         </fieldset>
@@ -331,14 +317,14 @@ export function VenueMetadataForm({
           <Label htmlFor="venue-indoor-outdoor">Indoor / outdoor</Label>
           <Select
             value={state.indoorOutdoor}
-            onValueChange={(v) => setState((prev) => ({ ...prev, indoorOutdoor: v }))}
+            onValueChange={v => setState(prev => ({ ...prev, indoorOutdoor: v }))}
           >
             <SelectTrigger id="venue-indoor-outdoor" className="w-full">
               <SelectValue placeholder="Not set" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={NONE_SENTINEL}>Not set</SelectItem>
-              {VENUE_INDOOR_OUTDOOR.map((v) => (
+              {VENUE_INDOOR_OUTDOOR.map(v => (
                 <SelectItem key={v} value={v}>
                   {INDOOR_OUTDOOR_LABELS[v]}
                 </SelectItem>
@@ -359,19 +345,13 @@ export function VenueMetadataForm({
             value={state.capacityHint}
             aria-invalid={!!errors.capacityHint || undefined}
             aria-describedby={errors.capacityHint ? 'venue-capacity-hint-error' : undefined}
-            onChange={(e) =>
-              setState((prev) => ({ ...prev, capacityHint: e.target.value }))
-            }
+            onChange={e => setState(prev => ({ ...prev, capacityHint: e.target.value }))}
           />
           <p className="text-xs text-muted-foreground">
             Rough occupancy used by the wait-time estimator.
           </p>
           {errors.capacityHint && (
-            <p
-              id="venue-capacity-hint-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <p id="venue-capacity-hint-error" role="alert" className="text-xs text-destructive">
               {errors.capacityHint}
             </p>
           )}
@@ -398,7 +378,7 @@ export function VenueMetadataForm({
         </div>
       </form>
     </Card>
-  )
+  );
 }
 
-export default VenueMetadataForm
+export default VenueMetadataForm;

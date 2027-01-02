@@ -1,95 +1,99 @@
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import { ArrowLeft, Plus, Trash, CheckCircle, Warning, PaperPlaneTilt } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  ArrowLeft,
+  Plus,
+  Trash,
+  CheckCircle,
+  Warning,
+  PaperPlaneTilt,
+} from '@phosphor-icons/react';
 
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 import {
   createEmergencyContact,
   deleteEmergencyContact,
   listEmergencyContacts,
   type EmergencyContact,
-} from '@/lib/data/safety'
-import {
-  confirmContactVerificationCode,
-  sendContactVerificationCode,
-} from '@/lib/safety-client'
+} from '@/lib/data/safety';
+import { confirmContactVerificationCode, sendContactVerificationCode } from '@/lib/safety-client';
 
 export interface EmergencyContactsPageProps {
-  userId: string
-  onBack: () => void
+  userId: string;
+  onBack: () => void;
 }
 
-const E164_HINT = 'Use international format, e.g. +15551234567'
+const E164_HINT = 'Use international format, e.g. +15551234567';
 
 export function EmergencyContactsPage(props: EmergencyContactsPageProps) {
-  const [contacts, setContacts] = useState<EmergencyContact[]>([])
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('+1')
-  const [relationship, setRelationship] = useState('')
-  const [pendingVerifyId, setPendingVerifyId] = useState<string | null>(null)
-  const [otpCode, setOtpCode] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [contacts, setContacts] = useState<EmergencyContact[]>([]);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('+1');
+  const [relationship, setRelationship] = useState('');
+  const [pendingVerifyId, setPendingVerifyId] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const refresh = async () => {
-    const result = await listEmergencyContacts(props.userId)
-    if (result.ok) setContacts(result.data)
-    else toast.error(result.error ?? 'Could not load contacts')
-    setLoading(false)
-  }
+    const result = await listEmergencyContacts(props.userId);
+    if (result.ok) setContacts(result.data);
+    else toast.error(result.error ?? 'Could not load contacts');
+    setLoading(false);
+  };
 
   useEffect(() => {
-    void refresh()
+    void refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.userId])
+  }, [props.userId]);
 
   const handleAdd = async () => {
-    if (!name.trim()) return toast.error('Add a name')
-    if (!/^\+[1-9][0-9]{6,14}$/.test(phone)) return toast.error(E164_HINT)
+    if (!name.trim()) return toast.error('Add a name');
+    if (!/^\+[1-9][0-9]{6,14}$/.test(phone)) return toast.error(E164_HINT);
     const result = await createEmergencyContact({
       userId: props.userId,
       name,
       phone_e164: phone,
       relationship: relationship || undefined,
-    })
-    if (!result.ok) return toast.error(result.error)
-    setName('')
-    setPhone('+1')
-    setRelationship('')
-    setContacts(prev => [...prev, result.data])
-    toast.success('Contact added. Verify to enable alerts.')
-  }
+    });
+    if (!result.ok) return toast.error(result.error);
+    setName('');
+    setPhone('+1');
+    setRelationship('');
+    setContacts(prev => [...prev, result.data]);
+    toast.success('Contact added. Verify to enable alerts.');
+  };
 
   const handleDelete = async (contactId: string) => {
-    const result = await deleteEmergencyContact(contactId)
-    if (!result.ok) return toast.error(result.error)
-    setContacts(prev => prev.filter(c => c.id !== contactId))
-  }
+    const result = await deleteEmergencyContact(contactId);
+    if (!result.ok) return toast.error(result.error);
+    setContacts(prev => prev.filter(c => c.id !== contactId));
+  };
 
   const handleSendCode = async (contactId: string) => {
-    const result = await sendContactVerificationCode({ contactId })
-    if (!result.ok) return toast.error(result.error)
-    setPendingVerifyId(contactId)
-    toast.success('Code sent. Ask them to read it back.')
-  }
+    const result = await sendContactVerificationCode({ contactId });
+    if (!result.ok) return toast.error(result.error);
+    setPendingVerifyId(contactId);
+    toast.success('Code sent. Ask them to read it back.');
+  };
 
   const handleConfirm = async () => {
-    if (!pendingVerifyId) return
-    if (!/^[0-9]{6}$/.test(otpCode)) return toast.error('Enter the 6-digit code')
+    if (!pendingVerifyId) return;
+    if (!/^[0-9]{6}$/.test(otpCode)) return toast.error('Enter the 6-digit code');
     const result = await confirmContactVerificationCode({
       contactId: pendingVerifyId,
       code: otpCode,
-    })
-    if (!result.ok) return toast.error(result.error)
-    toast.success('Contact verified.')
-    setPendingVerifyId(null)
-    setOtpCode('')
-    await refresh()
-  }
+    });
+    if (!result.ok) return toast.error(result.error);
+    toast.success('Contact verified.');
+    setPendingVerifyId(null);
+    setOtpCode('');
+    await refresh();
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -142,7 +146,9 @@ export function EmergencyContactsPage(props: EmergencyContactsPageProps) {
         <Card className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <Label className="font-bold text-sm">Your contacts</Label>
-            <Badge variant="outline" className="text-xs">{contacts.length}</Badge>
+            <Badge variant="outline" className="text-xs">
+              {contacts.length}
+            </Badge>
           </div>
           {loading ? (
             <p className="text-xs text-muted-foreground">Loading…</p>
@@ -153,23 +159,26 @@ export function EmergencyContactsPage(props: EmergencyContactsPageProps) {
           ) : (
             <div className="space-y-2">
               {contacts.map(contact => {
-                const verified = Boolean(contact.verified_at)
-                const isVerifying = pendingVerifyId === contact.id
+                const verified = Boolean(contact.verified_at);
+                const isVerifying = pendingVerifyId === contact.id;
                 return (
-                  <div
-                    key={contact.id}
-                    className="p-3 rounded-md bg-secondary/50 space-y-2"
-                  >
+                  <div key={contact.id} className="p-3 rounded-md bg-secondary/50 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-medium flex items-center gap-2">
                           {contact.name}
                           {verified ? (
-                            <Badge variant="outline" className="text-[10px] text-green-500 border-green-500/30">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] text-green-500 border-green-500/30"
+                            >
                               <CheckCircle size={10} weight="fill" /> Verified
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="text-[10px] text-yellow-500 border-yellow-500/30">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] text-yellow-500 border-yellow-500/30"
+                            >
                               <Warning size={10} weight="fill" /> Unverified
                             </Badge>
                           )}
@@ -181,11 +190,20 @@ export function EmergencyContactsPage(props: EmergencyContactsPageProps) {
                       </div>
                       <div className="flex items-center gap-1">
                         {!verified && (
-                          <Button size="sm" variant="outline" onClick={() => handleSendCode(contact.id)}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSendCode(contact.id)}
+                          >
                             <PaperPlaneTilt size={12} /> Verify
                           </Button>
                         )}
-                        <Button size="sm" variant="ghost" onClick={() => handleDelete(contact.id)} aria-label="Delete contact">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDelete(contact.id)}
+                          aria-label="Delete contact"
+                        >
                           <Trash size={14} />
                         </Button>
                       </div>
@@ -196,7 +214,9 @@ export function EmergencyContactsPage(props: EmergencyContactsPageProps) {
                         <div className="flex gap-2">
                           <Input
                             value={otpCode}
-                            onChange={e => setOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                            onChange={e =>
+                              setOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))
+                            }
                             placeholder="6-digit code"
                             inputMode="numeric"
                             className="h-11"
@@ -208,12 +228,12 @@ export function EmergencyContactsPage(props: EmergencyContactsPageProps) {
                       </>
                     )}
                   </div>
-                )
+                );
               })}
             </div>
           )}
         </Card>
       </div>
     </div>
-  )
+  );
 }

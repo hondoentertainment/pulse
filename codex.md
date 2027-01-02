@@ -5,6 +5,7 @@
 Pulse is a mobile-first nightlife discovery app built with React, TypeScript, and Vite. The product mixes venue discovery, live energy scoring, pulses, maps, crews, events, and social features.
 
 This codebase is in the middle of a transition from prototype behavior toward a more production-shaped app:
+
 - Supabase auth and data access have been introduced
 - Capacitor support is being added for native mobile builds
 - Some flows still rely on mock data, local state, or seeded demo content
@@ -68,4 +69,3 @@ npm run release-check
 - Avoid reverting unrelated local changes.
 - Prefer small, verifiable changes because several major migrations are happening at once.
 - When making product recommendations, ground them in the auth, Supabase, and Capacitor transition already underway.
-

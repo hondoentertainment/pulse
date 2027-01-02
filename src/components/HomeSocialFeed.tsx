@@ -1,36 +1,36 @@
-import { motion } from 'framer-motion'
-import type { ReactNode } from 'react'
-import { Sparkle, TrendUp, Users } from '@phosphor-icons/react'
-import type { Pulse, Venue } from '@/lib/types'
-import type { Recommendation } from '@/lib/venue-recommendations'
-import type { TrendingSection } from '@/lib/venue-trending'
-import type { PromotedVenue } from '@/lib/promoted-discoveries'
-import { RecommendationCard } from '@/components/RecommendationCard'
-import { TrendingSections } from '@/components/TrendingSections'
-import { LiveActivityFeed } from '@/components/LiveActivityFeed'
-import { Button } from '@/components/ui/button'
-import type { User } from '@/lib/types'
+import { motion } from 'framer-motion';
+import type { ReactNode } from 'react';
+import { Sparkle, TrendUp, Users } from '@phosphor-icons/react';
+import type { Pulse, Venue } from '@/lib/types';
+import type { Recommendation } from '@/lib/venue-recommendations';
+import type { TrendingSection } from '@/lib/venue-trending';
+import type { PromotedVenue } from '@/lib/promoted-discoveries';
+import { RecommendationCard } from '@/components/RecommendationCard';
+import { TrendingSections } from '@/components/TrendingSections';
+import { LiveActivityFeed } from '@/components/LiveActivityFeed';
+import { Button } from '@/components/ui/button';
+import type { User } from '@/lib/types';
 
 interface HomeSocialFeedProps {
-  recommendations: Recommendation[]
-  sections: TrendingSection[]
-  venues: Venue[]
-  pulses: Pulse[]
+  recommendations: Recommendation[];
+  sections: TrendingSection[];
+  venues: Venue[];
+  pulses: Pulse[];
   /** Subset for "Friends are moving" when using paginated live pulses (defaults to `pulses`). */
-  activityPulses?: Pulse[]
-  onLoadMoreActivityPulses?: () => void
-  hasMoreActivityPulses?: boolean
-  isLoadingMoreActivityPulses?: boolean
-  currentUser: User
-  allUsers: User[]
-  userLocation: { lat: number; lng: number } | null
-  promotions: PromotedVenue[]
-  onVenueClick: (venue: Venue) => void
-  onPromotionClick?: (promotionId: string) => void
-  isFavorite: (venueId: string) => boolean
-  onToggleFavorite: (venueId: string) => void
-  isFollowed: (venueId: string) => boolean
-  onToggleFollow: (venueId: string) => void
+  activityPulses?: Pulse[];
+  onLoadMoreActivityPulses?: () => void;
+  hasMoreActivityPulses?: boolean;
+  isLoadingMoreActivityPulses?: boolean;
+  currentUser: User;
+  allUsers: User[];
+  userLocation: { lat: number; lng: number } | null;
+  promotions: PromotedVenue[];
+  onVenueClick: (venue: Venue) => void;
+  onPromotionClick?: (promotionId: string) => void;
+  isFavorite: (venueId: string) => boolean;
+  onToggleFavorite: (venueId: string) => void;
+  isFollowed: (venueId: string) => boolean;
+  onToggleFollow: (venueId: string) => void;
 }
 
 export function HomeSocialFeed({
@@ -53,13 +53,17 @@ export function HomeSocialFeed({
   isFollowed,
   onToggleFollow,
 }: HomeSocialFeedProps) {
-  const promotedByVenueId = new Map(promotions.map(promo => [promo.venueId, promo.id]))
-  const pulsesForActivity = activityPulses ?? pulses
+  const promotedByVenueId = new Map(promotions.map(promo => [promo.venueId, promo.id]));
+  const pulsesForActivity = activityPulses ?? pulses;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-5">
       <div className="space-y-5">
-        <FeedBlock icon={<Sparkle size={18} weight="fill" />} title="For you tonight" kicker="Ranked by your taste, friends, and live intel">
+        <FeedBlock
+          icon={<Sparkle size={18} weight="fill" />}
+          title="For you tonight"
+          kicker="Ranked by your taste, friends, and live intel"
+        >
           {recommendations.length > 0 ? (
             <div className="space-y-2">
               {recommendations.slice(0, 3).map(rec => (
@@ -70,9 +74,9 @@ export function HomeSocialFeed({
                   isFollowed={isFollowed(rec.venue.id)}
                   onToggleFollow={onToggleFollow}
                   onClick={() => {
-                    const promoId = promotedByVenueId.get(rec.venue.id)
-                    if (promoId) onPromotionClick?.(promoId)
-                    onVenueClick(rec.venue)
+                    const promoId = promotedByVenueId.get(rec.venue.id);
+                    if (promoId) onPromotionClick?.(promoId);
+                    onVenueClick(rec.venue);
                   }}
                 />
               ))}
@@ -84,7 +88,11 @@ export function HomeSocialFeed({
           )}
         </FeedBlock>
 
-        <FeedBlock icon={<Users size={18} weight="fill" />} title="Friends are moving" kicker="Fresh check-ins and social proof">
+        <FeedBlock
+          icon={<Users size={18} weight="fill" />}
+          title="Friends are moving"
+          kicker="Fresh check-ins and social proof"
+        >
           <LiveActivityFeed
             currentUser={currentUser}
             allUsers={allUsers}
@@ -105,7 +113,11 @@ export function HomeSocialFeed({
           ) : null}
         </FeedBlock>
 
-        <FeedBlock icon={<TrendUp size={18} weight="fill" />} title="City pulse" kicker="Verified momentum, live reports, and likely surges">
+        <FeedBlock
+          icon={<TrendUp size={18} weight="fill" />}
+          title="City pulse"
+          kicker="Verified momentum, live reports, and likely surges"
+        >
           <div className="-mx-4">
             <TrendingSections
               sections={sections}
@@ -121,7 +133,7 @@ export function HomeSocialFeed({
         </FeedBlock>
       </div>
     </div>
-  )
+  );
 }
 
 function FeedBlock({
@@ -130,10 +142,10 @@ function FeedBlock({
   kicker,
   children,
 }: {
-  icon: ReactNode
-  title: string
-  kicker: string
-  children: ReactNode
+  icon: ReactNode;
+  title: string;
+  kicker: string;
+  children: ReactNode;
 }) {
   return (
     <motion.section
@@ -152,5 +164,5 @@ function FeedBlock({
       </div>
       {children}
     </motion.section>
-  )
+  );
 }

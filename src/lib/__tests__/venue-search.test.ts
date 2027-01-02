@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import type { Venue } from '../types'
-import { searchVenueCatalog, searchVenueResults } from '../venue-search'
+import { describe, expect, it } from 'vitest';
+import type { Venue } from '../types';
+import { searchVenueCatalog, searchVenueResults } from '../venue-search';
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -12,7 +12,7 @@ function makeVenue(overrides: Partial<Venue> = {}): Venue {
     inventorySource: 'curated-seed',
     seeded: true,
     ...overrides,
-  }
+  };
 }
 
 describe('searchVenueCatalog', () => {
@@ -30,27 +30,27 @@ describe('searchVenueCatalog', () => {
       inventorySource: 'osm',
       seeded: false,
     }),
-  ]
+  ];
 
   it('finds Neumos by name without GPS', () => {
-    const hits = searchVenueCatalog(catalog, 'neum')
-    expect(hits.map((hit) => hit.venue.id)).toEqual(['venue-1'])
-    expect(hits[0]?.matched).toBe('name')
-  })
+    const hits = searchVenueCatalog(catalog, 'neum');
+    expect(hits.map(hit => hit.venue.id)).toEqual(['venue-1']);
+    expect(hits[0]?.matched).toBe('name');
+  });
 
   it('finds Capitol Hill rooms by neighborhood', () => {
-    const ids = searchVenueResults(catalog, 'capitol').map((venue) => venue.id)
-    expect(ids).toContain('venue-1')
-    expect(ids).toContain('barrio')
-    expect(ids).not.toContain('tractor')
-  })
+    const ids = searchVenueResults(catalog, 'capitol').map(venue => venue.id);
+    expect(ids).toContain('venue-1');
+    expect(ids).toContain('barrio');
+    expect(ids).not.toContain('tractor');
+  });
 
   it('returns nothing for an empty query', () => {
-    expect(searchVenueCatalog(catalog, '   ')).toEqual([])
-  })
+    expect(searchVenueCatalog(catalog, '   ')).toEqual([]);
+  });
 
   it('prefers a curated name match over a weaker neighborhood hit', () => {
-    const hits = searchVenueCatalog(catalog, 'bar')
-    expect(hits[0]?.venue.name).toBe('Barrio')
-  })
-})
+    const hits = searchVenueCatalog(catalog, 'bar');
+    expect(hits[0]?.venue.name).toBe('Barrio');
+  });
+});

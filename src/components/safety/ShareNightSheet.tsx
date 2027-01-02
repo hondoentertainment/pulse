@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
-import { MapPin, Users, Clock } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { MapPin, Users, Clock } from '@phosphor-icons/react';
 
 import {
   Sheet,
@@ -8,54 +8,60 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
-import type { SafetyContactSnapshot, StartArgs } from './safety-types'
+import type { SafetyContactSnapshot, StartArgs } from './safety-types';
 
 export interface ShareNightSheetProps {
-  open: boolean
-  onClose: () => void
-  contacts: SafetyContactSnapshot[]
-  userLocation: { lat: number; lng: number } | null
-  onStartSession?: (input: StartArgs) => Promise<{ ok: boolean; error?: string }>
+  open: boolean;
+  onClose: () => void;
+  contacts: SafetyContactSnapshot[];
+  userLocation: { lat: number; lng: number } | null;
+  onStartSession?: (input: StartArgs) => Promise<{ ok: boolean; error?: string }>;
 }
 
-const DURATION_PRESETS = [1, 2, 3, 4, 5] as const // hours
+const DURATION_PRESETS = [1, 2, 3, 4, 5] as const; // hours
 
 export function ShareNightSheet(props: ShareNightSheetProps) {
-  const [plan, setPlan] = useState('')
-  const [hours, setHours] = useState<number>(3)
+  const [plan, setPlan] = useState('');
+  const [hours, setHours] = useState<number>(3);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    () => new Set(props.contacts.filter(c => c.verified_at).slice(0, 3).map(c => c.id)),
-  )
-  const [isSubmitting, setIsSubmitting] = useState(false)
+    () =>
+      new Set(
+        props.contacts
+          .filter(c => c.verified_at)
+          .slice(0, 3)
+          .map(c => c.id)
+      )
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const verifiedContacts = useMemo(
     () => props.contacts.filter(c => c.verified_at),
-    [props.contacts],
-  )
+    [props.contacts]
+  );
 
   const toggleContact = (id: string) =>
     setSelectedIds(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const handleStart = async () => {
-    if (!props.onStartSession) return
-    const contacts = verifiedContacts.filter(c => selectedIds.has(c.id))
+    if (!props.onStartSession) return;
+    const contacts = verifiedContacts.filter(c => selectedIds.has(c.id));
     if (contacts.length === 0) {
-      toast.error('Pick at least one verified contact to share with.')
-      return
+      toast.error('Pick at least one verified contact to share with.');
+      return;
     }
-    setIsSubmitting(true)
+    setIsSubmitting(true);
     const result = await props.onStartSession({
       kind: 'share_night',
       expectedDurationMinutes: hours * 60,
@@ -66,15 +72,15 @@ export function ShareNightSheet(props: ShareNightSheetProps) {
           : undefined,
       contacts,
       notes: plan || undefined,
-    })
-    setIsSubmitting(false)
+    });
+    setIsSubmitting(false);
     if (result.ok) {
-      toast.success('Your night plan is shared.')
-      props.onClose()
+      toast.success('Your night plan is shared.');
+      props.onClose();
     } else {
-      toast.error(result.error ?? 'Could not share plan')
+      toast.error(result.error ?? 'Could not share plan');
     }
-  }
+  };
 
   return (
     <Sheet open={props.open} onOpenChange={o => !o && props.onClose()}>
@@ -82,8 +88,8 @@ export function ShareNightSheet(props: ShareNightSheetProps) {
         <SheetHeader>
           <SheetTitle>Share My Night</SheetTitle>
           <SheetDescription>
-            Lightweight live-share of where you'll be. No auto-alert – contacts
-            just see your updates.
+            Lightweight live-share of where you'll be. No auto-alert – contacts just see your
+            updates.
           </SheetDescription>
         </SheetHeader>
 
@@ -116,7 +122,7 @@ export function ShareNightSheet(props: ShareNightSheetProps) {
                     'h-12 rounded-md text-sm font-medium transition-all',
                     hours === h
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-secondary text-muted-foreground hover:text-foreground',
+                      : 'bg-secondary text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {h}h
@@ -138,7 +144,7 @@ export function ShareNightSheet(props: ShareNightSheetProps) {
             ) : (
               <div className="space-y-2">
                 {verifiedContacts.map(contact => {
-                  const selected = selectedIds.has(contact.id)
+                  const selected = selectedIds.has(contact.id);
                   return (
                     <button
                       key={contact.id}
@@ -148,7 +154,7 @@ export function ShareNightSheet(props: ShareNightSheetProps) {
                         'w-full p-3 rounded-md text-left transition-all flex items-center justify-between',
                         selected
                           ? 'bg-primary/10 border border-primary/40'
-                          : 'bg-secondary/50 border border-transparent',
+                          : 'bg-secondary/50 border border-transparent'
                       )}
                     >
                       <div>
@@ -159,7 +165,7 @@ export function ShareNightSheet(props: ShareNightSheetProps) {
                         {selected ? 'Sharing' : 'Tap to include'}
                       </span>
                     </button>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -175,5 +181,5 @@ export function ShareNightSheet(props: ShareNightSheetProps) {
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

@@ -6,11 +6,11 @@ How to run, write, and debug tests in Pulse.
 
 ## Test stack
 
-| Layer | Tool | Location |
-|-------|------|----------|
-| Unit / component | Vitest + Testing Library | `src/**/__tests__/` |
-| E2E smoke | Playwright | `e2e/` |
-| Coverage | Vitest v8 | `coverage/` (CI artifact) |
+| Layer            | Tool                     | Location                  |
+| ---------------- | ------------------------ | ------------------------- |
+| Unit / component | Vitest + Testing Library | `src/**/__tests__/`       |
+| E2E smoke        | Playwright               | `e2e/`                    |
+| Coverage         | Vitest v8                | `coverage/` (CI artifact) |
 
 Config: `vite.config.ts` (Vitest), `playwright.config.ts` (E2E).
 
@@ -78,17 +78,18 @@ e2e/owner-events.spec.ts    # Owner event form after verified-claim seed
 ### Library modules
 
 ```typescript
-import { describe, it, expect } from 'vitest'
-import { calculatePulseScore } from '../pulse-engine'
+import { describe, it, expect } from 'vitest';
+import { calculatePulseScore } from '../pulse-engine';
 
 describe('calculatePulseScore', () => {
   it('returns 0 when no recent pulses', () => {
-    expect(calculatePulseScore([])).toBe(0)
-  })
-})
+    expect(calculatePulseScore([])).toBe(0);
+  });
+});
 ```
 
 **Conventions:**
+
 - File: `src/lib/__tests__/<module>.test.ts`
 - Mock external deps (fetch, Supabase), not internal modules
 - Use `describe` groups for related cases
@@ -108,6 +109,7 @@ it('shows venue name', () => {
 ```
 
 **Conventions:**
+
 - Test user-visible behavior, not implementation
 - Use `getByRole` over `getByTestId` when possible
 - File: `src/components/__tests__/<Component>.test.tsx`
@@ -115,10 +117,10 @@ it('shows venue name', () => {
 ### Hooks with env deps
 
 ```typescript
-import { vi } from 'vitest'
+import { vi } from 'vitest';
 
-vi.stubEnv('VITE_SUPABASE_URL', '')
-vi.stubEnv('VITE_SUPABASE_ANON_KEY', '')
+vi.stubEnv('VITE_SUPABASE_URL', '');
+vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
 ```
 
 See `src/lib/__tests__/data-toggle.test.ts` for backend toggle patterns.
@@ -127,7 +129,7 @@ See `src/lib/__tests__/data-toggle.test.ts` for backend toggle patterns.
 
 ```typescript
 // api/_lib/__tests__/ticket-verify.test.ts
-import { verifyTicketHmac } from '../ticket-verify'
+import { verifyTicketHmac } from '../ticket-verify';
 ```
 
 Pass mock `RequestLike` / `ResponseLike` objects.
@@ -167,12 +169,12 @@ CI uploads `playwright-report` as an artifact on failure.
 
 CI enforces floors on `src/lib/**` (see [CI Gates](ci-gates.md)):
 
-| Metric | Floor |
-|--------|-------|
-| Statements | 35% |
-| Branches | 33% |
-| Functions | 42% |
-| Lines | 34% |
+| Metric     | Floor |
+| ---------- | ----- |
+| Statements | 35%   |
+| Branches   | 33%   |
+| Functions  | 42%   |
+| Lines      | 34%   |
 
 Raise thresholds in `vite.config.ts` as coverage grows.
 
@@ -182,13 +184,13 @@ Raise thresholds in `vite.config.ts` as coverage grows.
 
 Every PR to `main` runs (`.github/workflows/ci.yml`):
 
-| Job | Command |
-|-----|---------|
-| lint | `npm run lint` |
-| test | `npm run test` |
-| build | `npm run build` |
-| smoke-preview | Venue smoke (`smoke-preview-venue`) |
-| dependency-audit | `npm audit --audit-level=high` |
+| Job              | Command                             |
+| ---------------- | ----------------------------------- |
+| lint             | `npm run lint`                      |
+| test             | `npm run test`                      |
+| build            | `npm run build`                     |
+| smoke-preview    | Venue smoke (`smoke-preview-venue`) |
+| dependency-audit | `npm audit --audit-level=high`      |
 
 Deploy workflow runs build + smoke before Vercel deploy.
 
@@ -198,11 +200,11 @@ Details: [GitHub Workflows](github-workflows.md).
 
 ## What to test
 
-| Priority | What |
-|----------|------|
-| High | Scoring, auth, payments, safety, moderation |
-| Medium | Recommendations, trending, offline queue |
-| Lower | Presentational components with no logic |
+| Priority | What                                        |
+| -------- | ------------------------------------------- |
+| High     | Scoring, auth, payments, safety, moderation |
+| Medium   | Recommendations, trending, offline queue    |
+| Lower    | Presentational components with no logic     |
 
 Do not add tests that only assert rendering without behavior.
 

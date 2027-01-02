@@ -1,4 +1,4 @@
-import type { Pulse } from './types'
+import type { Pulse } from './types';
 
 /**
  * Venue Challenges — Sponsored Challenges Engine
@@ -7,57 +7,57 @@ import type { Pulse } from './types'
  * by completing specific tasks at venues.
  */
 
-export type ChallengeRewardType = 'cash' | 'vip-access' | 'free-drinks' | 'merch'
-export type ChallengeStatus = 'draft' | 'active' | 'completed' | 'cancelled'
+export type ChallengeRewardType = 'cash' | 'vip-access' | 'free-drinks' | 'merch';
+export type ChallengeStatus = 'draft' | 'active' | 'completed' | 'cancelled';
 
 export interface ChallengeRequirements {
-  visitVenue: boolean
-  postPulse: boolean
-  minEnergyRating?: 'chill' | 'buzzing' | 'electric'
-  useHashtag?: string
-  includePhoto: boolean
-  minGroupSize?: number
-  visitCount?: number
+  visitVenue: boolean;
+  postPulse: boolean;
+  minEnergyRating?: 'chill' | 'buzzing' | 'electric';
+  useHashtag?: string;
+  includePhoto: boolean;
+  minGroupSize?: number;
+  visitCount?: number;
 }
 
 export interface ChallengeReward {
-  type: ChallengeRewardType
-  value: number
-  description: string
+  type: ChallengeRewardType;
+  value: number;
+  description: string;
 }
 
 export interface ChallengeEntry {
-  userId: string
-  pulseId?: string
-  submittedAt: string
-  reactions: number
-  verified: boolean
+  userId: string;
+  pulseId?: string;
+  submittedAt: string;
+  reactions: number;
+  verified: boolean;
 }
 
 export interface VenueChallenge {
-  id: string
-  venueId: string
-  sponsorVenueName: string
-  title: string
-  description: string
-  challengeType: 'post-from-venue' | 'best-vibe-shot' | 'bring-your-crew' | 'weekly-regular'
-  requirements: ChallengeRequirements
-  reward: ChallengeReward
-  startDate: string
-  endDate: string
-  maxParticipants: number
-  participants: string[]
-  entries: ChallengeEntry[]
-  budget: number
-  status: ChallengeStatus
-  createdAt: string
+  id: string;
+  venueId: string;
+  sponsorVenueName: string;
+  title: string;
+  description: string;
+  challengeType: 'post-from-venue' | 'best-vibe-shot' | 'bring-your-crew' | 'weekly-regular';
+  requirements: ChallengeRequirements;
+  reward: ChallengeReward;
+  startDate: string;
+  endDate: string;
+  maxParticipants: number;
+  participants: string[];
+  entries: ChallengeEntry[];
+  budget: number;
+  status: ChallengeStatus;
+  createdAt: string;
 }
 
 export interface ChallengeLeaderboardEntry {
-  userId: string
-  pulseId?: string
-  reactions: number
-  rank: number
+  userId: string;
+  pulseId?: string;
+  reactions: number;
+  rank: number;
 }
 
 /**
@@ -75,8 +75,8 @@ export function createChallenge(
   maxParticipants: number,
   budget: number
 ): VenueChallenge {
-  const now = new Date()
-  const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000)
+  const now = new Date();
+  const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
 
   return {
     id: `challenge-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -95,25 +95,22 @@ export function createChallenge(
     budget,
     status: 'active',
     createdAt: now.toISOString(),
-  }
+  };
 }
 
 /**
  * Join a challenge. Returns updated challenge or null if can't join.
  */
-export function joinChallenge(
-  challenge: VenueChallenge,
-  userId: string
-): VenueChallenge | null {
-  if (challenge.status !== 'active') return null
-  if (challenge.participants.includes(userId)) return null
-  if (challenge.participants.length >= challenge.maxParticipants) return null
-  if (new Date(challenge.endDate).getTime() < Date.now()) return null
+export function joinChallenge(challenge: VenueChallenge, userId: string): VenueChallenge | null {
+  if (challenge.status !== 'active') return null;
+  if (challenge.participants.includes(userId)) return null;
+  if (challenge.participants.length >= challenge.maxParticipants) return null;
+  if (new Date(challenge.endDate).getTime() < Date.now()) return null;
 
   return {
     ...challenge,
     participants: [...challenge.participants, userId],
-  }
+  };
 }
 
 /**
@@ -124,31 +121,31 @@ export function submitChallengeEntry(
   userId: string,
   pulse: Pulse
 ): VenueChallenge | null {
-  if (challenge.status !== 'active') return null
-  if (!challenge.participants.includes(userId)) return null
-  if (new Date(challenge.endDate).getTime() < Date.now()) return null
+  if (challenge.status !== 'active') return null;
+  if (!challenge.participants.includes(userId)) return null;
+  if (new Date(challenge.endDate).getTime() < Date.now()) return null;
 
   // Validate requirements
-  if (challenge.requirements.visitVenue && pulse.venueId !== challenge.venueId) return null
-  if (challenge.requirements.includePhoto && pulse.photos.length === 0) return null
+  if (challenge.requirements.visitVenue && pulse.venueId !== challenge.venueId) return null;
+  if (challenge.requirements.includePhoto && pulse.photos.length === 0) return null;
   if (challenge.requirements.minEnergyRating) {
-    const energyOrder = ['dead', 'chill', 'buzzing', 'electric']
-    const requiredLevel = energyOrder.indexOf(challenge.requirements.minEnergyRating)
-    const pulseLevel = energyOrder.indexOf(pulse.energyRating)
-    if (pulseLevel < requiredLevel) return null
+    const energyOrder = ['dead', 'chill', 'buzzing', 'electric'];
+    const requiredLevel = energyOrder.indexOf(challenge.requirements.minEnergyRating);
+    const pulseLevel = energyOrder.indexOf(pulse.energyRating);
+    if (pulseLevel < requiredLevel) return null;
   }
   if (challenge.requirements.useHashtag) {
     const hasHashtag = pulse.hashtags?.some(
       h => h.toLowerCase() === challenge.requirements.useHashtag!.toLowerCase()
-    )
-    if (!hasHashtag) return null
+    );
+    if (!hasHashtag) return null;
   }
 
   const reactions =
     pulse.reactions.fire.length +
     pulse.reactions.eyes.length +
     pulse.reactions.skull.length +
-    pulse.reactions.lightning.length
+    pulse.reactions.lightning.length;
 
   const entry: ChallengeEntry = {
     userId,
@@ -156,12 +153,12 @@ export function submitChallengeEntry(
     submittedAt: new Date().toISOString(),
     reactions,
     verified: true,
-  }
+  };
 
   return {
     ...challenge,
     entries: [...challenge.entries, entry],
-  }
+  };
 }
 
 /**
@@ -169,17 +166,14 @@ export function submitChallengeEntry(
  * For 'best-vibe-shot' — winner is by most reactions.
  * For others — all who completed the requirements win.
  */
-export function evaluateChallenge(
-  challenge: VenueChallenge,
-  allPulses: Pulse[]
-): VenueChallenge {
-  if (challenge.status !== 'active') return challenge
+export function evaluateChallenge(challenge: VenueChallenge, allPulses: Pulse[]): VenueChallenge {
+  if (challenge.status !== 'active') return challenge;
 
   // Update entry reaction counts from latest pulse data
   const updatedEntries = challenge.entries.map(entry => {
-    if (!entry.pulseId) return entry
-    const pulse = allPulses.find(p => p.id === entry.pulseId)
-    if (!pulse) return entry
+    if (!entry.pulseId) return entry;
+    const pulse = allPulses.find(p => p.id === entry.pulseId);
+    if (!pulse) return entry;
     return {
       ...entry,
       reactions:
@@ -187,22 +181,20 @@ export function evaluateChallenge(
         pulse.reactions.eyes.length +
         pulse.reactions.skull.length +
         pulse.reactions.lightning.length,
-    }
-  })
+    };
+  });
 
   return {
     ...challenge,
     entries: updatedEntries,
     status: 'completed',
-  }
+  };
 }
 
 /**
  * Get challenge leaderboard ranked by reactions/engagement.
  */
-export function getChallengeLeaderboard(
-  challenge: VenueChallenge
-): ChallengeLeaderboardEntry[] {
+export function getChallengeLeaderboard(challenge: VenueChallenge): ChallengeLeaderboardEntry[] {
   return challenge.entries
     .filter(e => e.verified)
     .sort((a, b) => b.reactions - a.reactions)
@@ -211,19 +203,15 @@ export function getChallengeLeaderboard(
       pulseId: entry.pulseId,
       reactions: entry.reactions,
       rank: index + 1,
-    }))
+    }));
 }
 
 /**
  * Get active challenges (not expired, not cancelled).
  */
-export function getActiveChallenges(
-  challenges: VenueChallenge[]
-): VenueChallenge[] {
-  const now = Date.now()
-  return challenges.filter(
-    c => c.status === 'active' && new Date(c.endDate).getTime() > now
-  )
+export function getActiveChallenges(challenges: VenueChallenge[]): VenueChallenge[] {
+  const now = Date.now();
+  return challenges.filter(c => c.status === 'active' && new Date(c.endDate).getTime() > now);
 }
 
 /**
@@ -233,30 +221,30 @@ export function getUserActiveChallenges(
   challenges: VenueChallenge[],
   userId: string
 ): VenueChallenge[] {
-  return getActiveChallenges(challenges).filter(c => c.participants.includes(userId))
+  return getActiveChallenges(challenges).filter(c => c.participants.includes(userId));
 }
 
 /**
  * Calculate time remaining for a challenge.
  */
-export function getChallengeTimeRemaining(
-  challenge: VenueChallenge
-): { days: number; hours: number; expired: boolean } {
-  const remaining = new Date(challenge.endDate).getTime() - Date.now()
-  if (remaining <= 0) return { days: 0, hours: 0, expired: true }
+export function getChallengeTimeRemaining(challenge: VenueChallenge): {
+  days: number;
+  hours: number;
+  expired: boolean;
+} {
+  const remaining = new Date(challenge.endDate).getTime() - Date.now();
+  if (remaining <= 0) return { days: 0, hours: 0, expired: true };
 
-  const days = Math.floor(remaining / (24 * 60 * 60 * 1000))
-  const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000))
-  return { days, hours, expired: false }
+  const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
+  const hours = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+  return { days, hours, expired: false };
 }
 
 /**
  * Create demo challenges for seed data.
  */
-export function createDemoChallenges(
-  venues: { id: string; name: string }[]
-): VenueChallenge[] {
-  if (venues.length < 3) return []
+export function createDemoChallenges(venues: { id: string; name: string }[]): VenueChallenge[] {
+  if (venues.length < 3) return [];
 
   return [
     createChallenge(
@@ -295,5 +283,5 @@ export function createDemoChallenges(
       30,
       300
     ),
-  ]
+  ];
 }

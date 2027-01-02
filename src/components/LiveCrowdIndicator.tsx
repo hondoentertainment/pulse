@@ -1,72 +1,72 @@
-import { useEffect, useRef, useState } from 'react'
-import { cn } from '@/lib/utils'
-import { ArrowUp, ArrowDown, Minus, Users } from '@phosphor-icons/react'
-import { motion, useSpring, useTransform, AnimatePresence } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+import { ArrowUp, ArrowDown, Minus, Users } from '@phosphor-icons/react';
+import { motion, useSpring, useTransform, AnimatePresence } from 'framer-motion';
 
 interface LiveCrowdIndicatorProps {
-  count: number
-  trend: 'rising' | 'falling' | 'steady'
-  friendCount?: number
-  avatars?: string[]
-  isEstimated?: boolean
+  count: number;
+  trend: 'rising' | 'falling' | 'steady';
+  friendCount?: number;
+  avatars?: string[];
+  isEstimated?: boolean;
 }
 
 function AnimatedCounter({ value }: { value: number }) {
-  const spring = useSpring(0, { stiffness: 100, damping: 20 })
-  const display = useTransform(spring, (v) => Math.round(v))
-  const [displayValue, setDisplayValue] = useState(value)
+  const spring = useSpring(0, { stiffness: 100, damping: 20 });
+  const display = useTransform(spring, v => Math.round(v));
+  const [displayValue, setDisplayValue] = useState(value);
 
   useEffect(() => {
-    spring.set(value)
-  }, [spring, value])
+    spring.set(value);
+  }, [spring, value]);
 
   useEffect(() => {
-    const unsubscribe = display.on('change', (v) => {
-      setDisplayValue(v)
-    })
-    return unsubscribe
-  }, [display])
+    const unsubscribe = display.on('change', v => {
+      setDisplayValue(v);
+    });
+    return unsubscribe;
+  }, [display]);
 
-  return <span>{displayValue}</span>
+  return <span>{displayValue}</span>;
 }
 
 function getGlowIntensity(count: number): string {
-  if (count >= 100) return 'shadow-[0_0_30px_rgba(239,68,68,0.3)]'
-  if (count >= 50) return 'shadow-[0_0_20px_rgba(249,115,22,0.25)]'
-  if (count >= 20) return 'shadow-[0_0_15px_rgba(234,179,8,0.2)]'
-  return 'shadow-[0_0_10px_rgba(59,130,246,0.15)]'
+  if (count >= 100) return 'shadow-[0_0_30px_rgba(239,68,68,0.3)]';
+  if (count >= 50) return 'shadow-[0_0_20px_rgba(249,115,22,0.25)]';
+  if (count >= 20) return 'shadow-[0_0_15px_rgba(234,179,8,0.2)]';
+  return 'shadow-[0_0_10px_rgba(59,130,246,0.15)]';
 }
 
 function getTrendIcon(trend: 'rising' | 'falling' | 'steady') {
   switch (trend) {
     case 'rising':
-      return <ArrowUp size={14} weight="bold" className="text-green-400" />
+      return <ArrowUp size={14} weight="bold" className="text-green-400" />;
     case 'falling':
-      return <ArrowDown size={14} weight="bold" className="text-red-400" />
+      return <ArrowDown size={14} weight="bold" className="text-red-400" />;
     case 'steady':
-      return <Minus size={14} weight="bold" className="text-yellow-400" />
+      return <Minus size={14} weight="bold" className="text-yellow-400" />;
   }
 }
 
 function getTrendColor(trend: 'rising' | 'falling' | 'steady') {
   switch (trend) {
     case 'rising':
-      return 'text-green-400'
+      return 'text-green-400';
     case 'falling':
-      return 'text-red-400'
+      return 'text-red-400';
     case 'steady':
-      return 'text-yellow-400'
+      return 'text-yellow-400';
   }
 }
 
 function getTrendLabel(trend: 'rising' | 'falling' | 'steady') {
   switch (trend) {
     case 'rising':
-      return 'Rising'
+      return 'Rising';
     case 'falling':
-      return 'Thinning'
+      return 'Thinning';
     case 'steady':
-      return 'Steady'
+      return 'Steady';
   }
 }
 
@@ -76,17 +76,23 @@ const PLACEHOLDER_COLORS = [
   'bg-gradient-to-br from-blue-400 to-indigo-600',
   'bg-gradient-to-br from-emerald-400 to-teal-600',
   'bg-gradient-to-br from-amber-400 to-orange-600',
-]
+];
 
-export function LiveCrowdIndicator({ count, trend, friendCount, avatars = [], isEstimated = false }: LiveCrowdIndicatorProps) {
-  const maxVisible = 4
-  const visibleAvatars = avatars.slice(0, maxVisible)
-  const extraCount = Math.max(0, avatars.length - maxVisible)
-  const prevCountRef = useRef(count)
+export function LiveCrowdIndicator({
+  count,
+  trend,
+  friendCount,
+  avatars = [],
+  isEstimated = false,
+}: LiveCrowdIndicatorProps) {
+  const maxVisible = 4;
+  const visibleAvatars = avatars.slice(0, maxVisible);
+  const extraCount = Math.max(0, avatars.length - maxVisible);
+  const prevCountRef = useRef(count);
 
   useEffect(() => {
-    prevCountRef.current = count
-  }, [count])
+    prevCountRef.current = count;
+  }, [count]);
 
   return (
     <motion.div
@@ -100,28 +106,52 @@ export function LiveCrowdIndicator({ count, trend, friendCount, avatars = [], is
     >
       {/* Avatar stack */}
       <div className="flex items-center -space-x-2.5 flex-shrink-0">
-        {visibleAvatars.length > 0 ? (
-          visibleAvatars.map((avatar, i) => (
-            <motion.div
-              key={`avatar-${i}`}
-              className="relative"
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{
-                repeat: Infinity,
-                duration: 3,
-                delay: i * 0.4,
-                ease: 'easeInOut',
-              }}
-            >
-              {avatar ? (
-                <img
-                  src={avatar}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="w-8 h-8 rounded-full border-2 border-card object-cover"
-                />
-              ) : (
+        {visibleAvatars.length > 0
+          ? visibleAvatars.map((avatar, i) => (
+              <motion.div
+                key={`avatar-${i}`}
+                className="relative"
+                animate={{ scale: [1, 1.05, 1] }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 3,
+                  delay: i * 0.4,
+                  ease: 'easeInOut',
+                }}
+              >
+                {avatar ? (
+                  <img
+                    src={avatar}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="w-8 h-8 rounded-full border-2 border-card object-cover"
+                  />
+                ) : (
+                  <div
+                    className={cn(
+                      'w-8 h-8 rounded-full border-2 border-card flex items-center justify-center text-xs font-bold text-white',
+                      PLACEHOLDER_COLORS[i % PLACEHOLDER_COLORS.length]
+                    )}
+                  >
+                    <Users size={14} weight="fill" />
+                  </div>
+                )}
+              </motion.div>
+            ))
+          : // Show placeholder avatars when no avatars provided
+            Array.from({ length: Math.min(count, maxVisible) }).map((_, i) => (
+              <motion.div
+                key={`placeholder-${i}`}
+                className="relative"
+                animate={{ scale: [1, 1.05, 1] }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 3,
+                  delay: i * 0.4,
+                  ease: 'easeInOut',
+                }}
+              >
                 <div
                   className={cn(
                     'w-8 h-8 rounded-full border-2 border-card flex items-center justify-center text-xs font-bold text-white',
@@ -130,34 +160,8 @@ export function LiveCrowdIndicator({ count, trend, friendCount, avatars = [], is
                 >
                   <Users size={14} weight="fill" />
                 </div>
-              )}
-            </motion.div>
-          ))
-        ) : (
-          // Show placeholder avatars when no avatars provided
-          Array.from({ length: Math.min(count, maxVisible) }).map((_, i) => (
-            <motion.div
-              key={`placeholder-${i}`}
-              className="relative"
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{
-                repeat: Infinity,
-                duration: 3,
-                delay: i * 0.4,
-                ease: 'easeInOut',
-              }}
-            >
-              <div
-                className={cn(
-                  'w-8 h-8 rounded-full border-2 border-card flex items-center justify-center text-xs font-bold text-white',
-                  PLACEHOLDER_COLORS[i % PLACEHOLDER_COLORS.length]
-                )}
-              >
-                <Users size={14} weight="fill" />
-              </div>
-            </motion.div>
-          ))
-        )}
+              </motion.div>
+            ))}
         {extraCount > 0 && (
           <div className="w-8 h-8 rounded-full border-2 border-card bg-muted flex items-center justify-center text-xs font-bold text-muted-foreground">
             +{extraCount}
@@ -175,7 +179,8 @@ export function LiveCrowdIndicator({ count, trend, friendCount, avatars = [], is
             transition={{ repeat: Infinity, duration: 1.5 }}
           />
           <span className="text-sm font-medium">
-            {isEstimated ? '~' : ''}<AnimatedCounter value={count} /> {isEstimated ? 'estimated here' : 'people here now'}
+            {isEstimated ? '~' : ''}
+            <AnimatedCounter value={count} /> {isEstimated ? 'estimated here' : 'people here now'}
           </span>
         </div>
 
@@ -205,5 +210,5 @@ export function LiveCrowdIndicator({ count, trend, friendCount, avatars = [], is
         </div>
       </div>
     </motion.div>
-  )
+  );
 }

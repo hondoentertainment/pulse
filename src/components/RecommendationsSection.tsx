@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { Sparkle } from '@phosphor-icons/react'
-import { RecommendationCard } from './RecommendationCard'
-import type { Recommendation } from '@/lib/venue-recommendations'
-import type { Venue } from '@/lib/types'
-import { motion } from 'framer-motion'
-import type { PromotedVenue } from '@/lib/promoted-discoveries'
+import { useEffect, useMemo, useRef } from 'react';
+import { Sparkle } from '@phosphor-icons/react';
+import { RecommendationCard } from './RecommendationCard';
+import type { Recommendation } from '@/lib/venue-recommendations';
+import type { Venue } from '@/lib/types';
+import { motion } from 'framer-motion';
+import type { PromotedVenue } from '@/lib/promoted-discoveries';
 
 interface RecommendationsSectionProps {
-  recommendations: Recommendation[]
-  onVenueClick: (venue: Venue) => void
-  promotions?: PromotedVenue[]
-  onPromotionImpression?: (promotionId: string) => void
-  onPromotionClick?: (promotionId: string) => void
+  recommendations: Recommendation[];
+  onVenueClick: (venue: Venue) => void;
+  promotions?: PromotedVenue[];
+  onPromotionImpression?: (promotionId: string) => void;
+  onPromotionClick?: (promotionId: string) => void;
 }
 
 export function RecommendationsSection({
@@ -24,19 +24,19 @@ export function RecommendationsSection({
   const promotedByVenueId = useMemo(
     () => new Map(promotions.map(promo => [promo.venueId, promo.id])),
     [promotions]
-  )
-  const seenImpressions = useRef<Set<string>>(new Set())
+  );
+  const seenImpressions = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (recommendations.length === 0) return
-    const visible = recommendations.slice(0, 5)
+    if (recommendations.length === 0) return;
+    const visible = recommendations.slice(0, 5);
     for (const rec of visible) {
-      const promoId = promotedByVenueId.get(rec.venue.id)
-      if (!promoId || seenImpressions.current.has(promoId)) continue
-      seenImpressions.current.add(promoId)
-      onPromotionImpression?.(promoId)
+      const promoId = promotedByVenueId.get(rec.venue.id);
+      if (!promoId || seenImpressions.current.has(promoId)) continue;
+      seenImpressions.current.add(promoId);
+      onPromotionImpression?.(promoId);
     }
-  }, [onPromotionImpression, recommendations, promotedByVenueId])
+  }, [onPromotionImpression, recommendations, promotedByVenueId]);
 
   if (recommendations.length === 0) {
     return (
@@ -49,15 +49,11 @@ export function RecommendationsSection({
           Follow or favorite a few venues and Pulse will tune this list to your night.
         </p>
       </div>
-    )
+    );
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mb-4"
-    >
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-4">
       <div className="flex items-center gap-2 mb-3">
         <Sparkle size={18} weight="fill" className="text-accent" />
         <h3 className="text-sm font-bold text-foreground">Best next moves</h3>
@@ -67,19 +63,19 @@ export function RecommendationsSection({
       </div>
 
       <div className="grid gap-2">
-        {recommendations.slice(0, 5).map((rec) => (
+        {recommendations.slice(0, 5).map(rec => (
           <RecommendationCard
             key={rec.venue.id}
             recommendation={rec}
             isSponsored={promotedByVenueId.has(rec.venue.id)}
             onClick={() => {
-              const promoId = promotedByVenueId.get(rec.venue.id)
-              if (promoId) onPromotionClick?.(promoId)
-              onVenueClick(rec.venue)
+              const promoId = promotedByVenueId.get(rec.venue.id);
+              if (promoId) onPromotionClick?.(promoId);
+              onVenueClick(rec.venue);
             }}
           />
         ))}
       </div>
     </motion.div>
-  )
+  );
 }

@@ -1,25 +1,18 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Moon,
-  Lightning,
-  Heart,
-  UsersThree,
-  Check,
-  X,
-} from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import type { MoodType } from '@/lib/personalization-engine'
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Moon, Lightning, Heart, UsersThree, Check, X } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import type { MoodType } from '@/lib/personalization-engine';
 
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
 interface MoodSelectorProps {
-  onMoodSelect: (mood: MoodType) => void
-  selectedMood: MoodType | null
+  onMoodSelect: (mood: MoodType) => void;
+  selectedMood: MoodType | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -27,13 +20,13 @@ interface MoodSelectorProps {
 // ---------------------------------------------------------------------------
 
 interface MoodConfig {
-  mood: MoodType
-  label: string
-  subtitle: string
-  icon: typeof Moon
-  gradient: string
-  glowColor: string
-  pillBg: string
+  mood: MoodType;
+  label: string;
+  subtitle: string;
+  icon: typeof Moon;
+  gradient: string;
+  glowColor: string;
+  pillBg: string;
 }
 
 const MOODS: MoodConfig[] = [
@@ -73,7 +66,7 @@ const MOODS: MoodConfig[] = [
     glowColor: 'shadow-orange-500/40',
     pillBg: 'bg-orange-600/20 text-orange-300 border-orange-500/30',
   },
-]
+];
 
 // ---------------------------------------------------------------------------
 // Shimmer keyframes (applied via Tailwind arbitrary)
@@ -82,7 +75,7 @@ const MOODS: MoodConfig[] = [
 const shimmerStyle = {
   backgroundSize: '200% 200%',
   animation: 'mood-shimmer 3s ease-in-out infinite',
-}
+};
 
 // ---------------------------------------------------------------------------
 // MoodCard (grid view)
@@ -93,11 +86,11 @@ function MoodCard({
   isSelected,
   onSelect,
 }: {
-  config: MoodConfig
-  isSelected: boolean
-  onSelect: () => void
+  config: MoodConfig;
+  isSelected: boolean;
+  onSelect: () => void;
 }) {
-  const Icon = config.icon
+  const Icon = config.icon;
 
   return (
     <motion.button
@@ -109,17 +102,12 @@ function MoodCard({
       className={cn(
         'relative flex flex-col items-center justify-center gap-2 rounded-2xl p-5 border overflow-hidden',
         'transition-shadow duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-500/50',
-        isSelected
-          ? `border-white/20 shadow-lg ${config.glowColor}`
-          : 'border-white/10 shadow-none',
+        isSelected ? `border-white/20 shadow-lg ${config.glowColor}` : 'border-white/10 shadow-none'
       )}
     >
       {/* Gradient background */}
       <div
-        className={cn(
-          'absolute inset-0 bg-gradient-to-br opacity-80',
-          config.gradient,
-        )}
+        className={cn('absolute inset-0 bg-gradient-to-br opacity-80', config.gradient)}
         style={shimmerStyle}
       />
 
@@ -144,7 +132,7 @@ function MoodCard({
         )}
       </AnimatePresence>
     </motion.button>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -156,11 +144,11 @@ function MoodPill({
   isSelected,
   onSelect,
 }: {
-  config: MoodConfig
-  isSelected: boolean
-  onSelect: () => void
+  config: MoodConfig;
+  isSelected: boolean;
+  onSelect: () => void;
 }) {
-  const Icon = config.icon
+  const Icon = config.icon;
 
   return (
     <motion.button
@@ -172,33 +160,30 @@ function MoodPill({
         'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all',
         isSelected
           ? `${config.pillBg} border-current/30`
-          : 'bg-zinc-800/60 text-zinc-400 border-white/10 hover:bg-zinc-800',
+          : 'bg-zinc-800/60 text-zinc-400 border-white/10 hover:bg-zinc-800'
       )}
     >
       <Icon weight={isSelected ? 'fill' : 'regular'} className="size-4" />
       <span>{config.label}</span>
       {isSelected && <Check weight="bold" className="size-3 ml-0.5" />}
     </motion.button>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
 // MoodSelector
 // ---------------------------------------------------------------------------
 
-export default function MoodSelector({
-  onMoodSelect,
-  selectedMood,
-}: MoodSelectorProps) {
-  const [collapsed, setCollapsed] = useState(false)
+export default function MoodSelector({ onMoodSelect, selectedMood }: MoodSelectorProps) {
+  const [collapsed, setCollapsed] = useState(false);
 
   const handleSelect = (mood: MoodType) => {
-    onMoodSelect(mood)
+    onMoodSelect(mood);
     // Collapse into pills after selection
     if (!collapsed) {
-      setTimeout(() => setCollapsed(true), 300)
+      setTimeout(() => setCollapsed(true), 300);
     }
-  }
+  };
 
   const handleClear = () => {
     // When clearing we need to notify parent with a mechanism —
@@ -206,16 +191,14 @@ export default function MoodSelector({
     // null state. We call onMoodSelect with the same mood to toggle,
     // but the clear button implies deselection. We'll call with the
     // selected mood and trust parent to toggle.
-    setCollapsed(false)
-  }
+    setCollapsed(false);
+  };
 
   return (
     <div className="flex flex-col gap-3">
       {/* Header */}
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-sm font-semibold text-white">
-          What&apos;s the vibe?
-        </h2>
+        <h2 className="text-sm font-semibold text-white">What&apos;s the vibe?</h2>
         {selectedMood && (
           <button
             type="button"
@@ -238,7 +221,7 @@ export default function MoodSelector({
             exit={{ opacity: 0, height: 0 }}
             className="flex items-center gap-2 overflow-x-auto scrollbar-hide"
           >
-            {MOODS.map((config) => (
+            {MOODS.map(config => (
               <MoodPill
                 key={config.mood}
                 config={config}
@@ -256,7 +239,7 @@ export default function MoodSelector({
             exit={{ opacity: 0 }}
             className="grid grid-cols-2 gap-3"
           >
-            {MOODS.map((config) => (
+            {MOODS.map(config => (
               <MoodCard
                 key={config.mood}
                 config={config}
@@ -276,5 +259,5 @@ export default function MoodSelector({
         }
       `}</style>
     </div>
-  )
+  );
 }

@@ -7,6 +7,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 ## Core Components Created
 
 ### 1. Data Models & Types (`src/lib/types.ts`)
+
 - **SocialPost**: Stores X/Twitter posts with engagement metrics
 - **TrackedHashtag**: Configuration for which hashtags to monitor
 - **SocialPulseWindow**: Rolling time windows (5min/15min/60min) for social activity
@@ -15,6 +16,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - **CorrelationInsight**: Aggregated insights for dashboard display
 
 ### 2. Social Pulse Engine (`src/lib/social-pulse-engine.ts`)
+
 - **calculateSocialPulseScore()**: Converts posts into 0-100 score based on:
   - Volume (post count)
   - Engagement-weighted intensity (likes, replies, reposts)
@@ -28,6 +30,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - **mapSocialPostToVenue()**: Three-level venue association (explicit mapping, geo-based, text-based)
 
 ### 3. Twitter Ingestion Service (`src/lib/twitter-ingestion.ts`)
+
 - **TwitterIngestionService**: Simulated X API v2 polling (ready for real API integration)
 - **fetchRecentPosts()**: Pulls recent posts for hashtags
 - **pollHashtag()**: Automated polling with deduplication
@@ -36,12 +39,14 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - **Post filtering**: Excludes retweets, non-English posts
 
 ### 4. React Hooks (`src/hooks/use-social-pulse.ts`)
+
 - **useSocialPulseIngestion()**: Auto-polls tracked hashtags every 60 seconds
 - **useSocialPulseWindows()**: Calculates rolling windows every 5 minutes
 - **useVenuePulseWindows()**: Calculates venue activity windows
 - **usePulseCorrelations()**: Computes correlations every 10 minutes
 
 ### 5. Social Buzz Detection (`src/hooks/use-social-buzz.ts`)
+
 - **useSocialBuzzVenues()**: Identifies venues with strong social correlation
 - Flags venues with correlation ≥0.6 and social score ≥40
 - Can be used to display "Social Buzz" badges in UI
@@ -49,24 +54,28 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 ### 6. Admin Dashboard Components
 
 #### **HashtagManager** (`src/components/HashtagManager.tsx`)
+
 - Add/remove tracked hashtags
 - Toggle active/inactive status
 - Map hashtags to specific venues
 - Shows last poll time and status
 
 #### **SocialPulseGraph** (`src/components/SocialPulseGraph.tsx`)
+
 - Real-time bar chart of Social Pulse scores
 - Displays post count, engagement, and velocity metrics
 - Shows score changes and trends
 - Animated updates with hover tooltips
 
 #### **CorrelationOverlayChart** (`src/components/CorrelationOverlayChart.tsx`)
+
 - Overlays Social Pulse vs Venue Pulse on same chart
 - Dual-line graph with gradient fills
 - Shows both metrics over time for visual comparison
 - SVG-based with smooth animations
 
 #### **CorrelationInsights** (`src/components/CorrelationInsights.tsx`)
+
 - Lists venues with correlation data
 - Shows correlation strength (Low/Medium/High)
 - Displays lag detection results
@@ -74,6 +83,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - Progress bars for 60min and 120min correlation coefficients
 
 #### **SocialPulseDashboard** (`src/components/SocialPulseDashboard.tsx`)
+
 - Main admin interface with three tabs:
   - **Overview**: Real-time graphs and comparisons
   - **Correlations**: Detailed correlation insights
@@ -84,6 +94,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - "Last Update" timestamp indicator
 
 ### 7. Integration with Main App
+
 - Added "Social Pulse Dashboard" button in Settings
 - Admin access through Profile → Settings
 - Dashboard accessible via `showAdminDashboard` state
@@ -92,6 +103,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 ## Key Features Implemented
 
 ### ✅ Hashtag Ingestion (X/Twitter)
+
 - Configure multiple tracked hashtags
 - Simulated X API v2 Recent Search (ready for real API)
 - Excludes retweets and non-English posts
@@ -101,6 +113,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - Rate limit tracking and status display
 
 ### ✅ Social Pulse Scoring Engine
+
 - Rolling time windows: 5min, 15min, 60min
 - Volume calculation (post count)
 - Engagement-weighted intensity
@@ -109,12 +122,14 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - Recency weighting (exponential decay)
 
 ### ✅ Venue Mapping Logic
+
 - **Explicit hashtag-to-venue mapping** (admin configured)
 - **Geo/place-based mapping** (when location data exists)
 - **Text-based venue name inference** (keyword matching)
 - Posts resolve to venue_id or "unassigned"
 
 ### ✅ Correlation Engine
+
 - Time-series storage for both social and venue pulses
 - Rolling Pearson correlation (60min and 120min windows)
 - Lag detection (does social lead venue pulse?)
@@ -122,6 +137,7 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - Persists correlation metrics per venue
 
 ### ✅ Admin Dashboard UI
+
 - Hashtag selector and configuration
 - Real-time Social Pulse graph
 - Venue Pulse vs Social Pulse overlay chart
@@ -133,7 +149,9 @@ A real-time Social Pulse ingestion and correlation system that pulls posts from 
 - Minimal, clean design
 
 ## Data Persistence
+
 All data is stored using the `useKV` hook for persistence between sessions:
+
 - `socialPosts`: All ingested social media posts
 - `trackedHashtags`: Configured hashtags and mappings
 - `socialPulseWindows`: Calculated social activity windows
@@ -141,6 +159,7 @@ All data is stored using the `useKV` hook for persistence between sessions:
 - `pulseCorrelations`: Correlation analysis results
 
 ## Performance Optimizations
+
 - Automatic cleanup of old windows (>4 hours)
 - Automatic cleanup of old correlations (>2 hours)
 - Efficient deduplication using Set data structures
@@ -148,11 +167,13 @@ All data is stored using the `useKV` hook for persistence between sessions:
 - Throttled updates (5-10 minute intervals)
 
 ## Non-Goals (As Specified)
+
 - ❌ No user posting to X
 - ❌ No sentiment analysis (hooks ready for future)
 - ❌ No complex authentication (basic admin access only)
 
 ## Success Criteria Met
+
 - ✅ Social Pulse updates automatically (60-second polling)
 - ✅ Correlation updates without manual refresh (10-minute intervals)
 - ✅ Clear visual indication when social activity is driving venue energy (Social Buzz badges)
@@ -163,6 +184,7 @@ All data is stored using the `useKV` hook for persistence between sessions:
 - ✅ Lag detection shows timing relationships
 
 ## Next Steps / Future Enhancements
+
 1. **Real X API Integration**: Replace simulated service with actual X API v2 calls
 2. **Sentiment Analysis**: Add sentiment scoring to social posts
 3. **Push Notifications**: Alert admins when strong correlations detected
@@ -173,6 +195,7 @@ All data is stored using the `useKV` hook for persistence between sessions:
 8. **User-Facing Social Buzz**: Show "Trending on Social" badges to regular users
 
 ## Technical Architecture
+
 ```
 User Input (Settings) → TrackedHashtag Configuration
                              ↓
@@ -201,27 +224,27 @@ Twitter API Polling ← TwitterIngestionService (60s interval)
 
 ### Created
 
-| File | Purpose |
-|------|---------|
-| `src/lib/social-pulse-engine.ts` | Core scoring and correlation logic |
-| `src/lib/twitter-ingestion.ts` | API polling and data ingestion |
-| `src/lib/demo-hashtags.ts` | Demo data for quick setup |
-| `src/hooks/use-social-pulse.ts` | React hooks for data management |
-| `src/hooks/use-social-buzz.ts` | Social buzz detection utility |
-| `src/components/HashtagManager.tsx` | Hashtag configuration UI |
-| `src/components/SocialPulseGraph.tsx` | Social activity visualization |
-| `src/components/CorrelationOverlayChart.tsx` | Dual-line comparison chart |
-| `src/components/CorrelationInsights.tsx` | Correlation results display |
-| `src/components/SocialPulseDashboard.tsx` | Main admin dashboard |
+| File                                         | Purpose                            |
+| -------------------------------------------- | ---------------------------------- |
+| `src/lib/social-pulse-engine.ts`             | Core scoring and correlation logic |
+| `src/lib/twitter-ingestion.ts`               | API polling and data ingestion     |
+| `src/lib/demo-hashtags.ts`                   | Demo data for quick setup          |
+| `src/hooks/use-social-pulse.ts`              | React hooks for data management    |
+| `src/hooks/use-social-buzz.ts`               | Social buzz detection utility      |
+| `src/components/HashtagManager.tsx`          | Hashtag configuration UI           |
+| `src/components/SocialPulseGraph.tsx`        | Social activity visualization      |
+| `src/components/CorrelationOverlayChart.tsx` | Dual-line comparison chart         |
+| `src/components/CorrelationInsights.tsx`     | Correlation results display        |
+| `src/components/SocialPulseDashboard.tsx`    | Main admin dashboard               |
 
 ### Modified
 
-| File | Changes |
-|------|---------|
-| `src/lib/types.ts` | Extended with Social Pulse types |
-| `src/App.tsx` | Added dashboard access state and navigation |
-| `src/components/Settings.tsx` | Added dashboard access button |
-| `PRD.md` | Updated with Social Pulse feature documentation |
+| File                          | Changes                                         |
+| ----------------------------- | ----------------------------------------------- |
+| `src/lib/types.ts`            | Extended with Social Pulse types                |
+| `src/App.tsx`                 | Added dashboard access state and navigation     |
+| `src/components/Settings.tsx` | Added dashboard access button                   |
+| `PRD.md`                      | Updated with Social Pulse feature documentation |
 
 ## Related Documentation
 

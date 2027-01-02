@@ -5,66 +5,67 @@
  * transfer system, group splitting, and refund policy.
  */
 
-export type TicketType = 'general_admission' | 'vip' | 'table_reservation' | 'guest_list'
+export type TicketType = 'general_admission' | 'vip' | 'table_reservation' | 'guest_list';
 
-export type TicketStatus = 'available' | 'reserved' | 'purchased' | 'used' | 'refunded' | 'transferred'
+export type TicketStatus =
+  'available' | 'reserved' | 'purchased' | 'used' | 'refunded' | 'transferred';
 
 export interface TicketTransferRecord {
-  fromUserId: string
-  toUserId: string
-  price: number
-  transferredAt: string
+  fromUserId: string;
+  toUserId: string;
+  price: number;
+  transferredAt: string;
 }
 
 export interface Ticket {
-  id: string
-  eventId: string
-  venueId: string
-  userId: string
-  type: TicketType
-  price: number
-  originalPrice: number
-  status: TicketStatus
-  purchasedAt: string
-  qrCode: string
-  transferable: boolean
-  transferHistory: TicketTransferRecord[]
-  reservedUntil?: string
-  groupOrderId?: string
+  id: string;
+  eventId: string;
+  venueId: string;
+  userId: string;
+  type: TicketType;
+  price: number;
+  originalPrice: number;
+  status: TicketStatus;
+  purchasedAt: string;
+  qrCode: string;
+  transferable: boolean;
+  transferHistory: TicketTransferRecord[];
+  reservedUntil?: string;
+  groupOrderId?: string;
 }
 
 export interface TicketTier {
-  type: TicketType
-  label: string
-  description: string
-  basePrice: number
-  available: number
-  total: number
-  perks: string[]
+  type: TicketType;
+  label: string;
+  description: string;
+  basePrice: number;
+  available: number;
+  total: number;
+  perks: string[];
 }
 
 export interface GroupOrder {
-  id: string
-  eventId: string
-  creatorUserId: string
-  memberUserIds: string[]
-  ticketType: TicketType
-  totalPrice: number
-  perPersonPrice: number
-  splits: Record<string, { amount: number; paid: boolean }>
-  status: 'pending' | 'partial' | 'completed' | 'cancelled'
-  createdAt: string
+  id: string;
+  eventId: string;
+  creatorUserId: string;
+  memberUserIds: string[];
+  ticketType: TicketType;
+  totalPrice: number;
+  perPersonPrice: number;
+  splits: Record<string, { amount: number; paid: boolean }>;
+  status: 'pending' | 'partial' | 'completed' | 'cancelled';
+  createdAt: string;
 }
 
 export interface RefundRequest {
-  id: string
-  ticketId: string
-  userId: string
-  reason: string
-  refundAmount: number
-  refundPercentage: number
-  status: 'pending' | 'approved' | 'denied'
-  createdAt: string
+  id: string;
+  ticketId: string;
+  userId: string;
+  reason: string;
+  refundAmount: number;
+  refundPercentage: number;
+  status: 'pending' | 'approved' | 'denied';
+  createdAt: string;
 }
 
 export const TICKET_TYPE_CONFIG: Record<TicketType, { label: string; emoji: string }> = {
@@ -72,7 +73,7 @@ export const TICKET_TYPE_CONFIG: Record<TicketType, { label: string; emoji: stri
   vip: { label: 'VIP', emoji: '⭐' },
   table_reservation: { label: 'Table Reservation', emoji: '🍾' },
   guest_list: { label: 'Guest List', emoji: '📋' },
-}
+};
 
 /**
  * Calculate dynamic pricing based on demand, time, and inventory.
@@ -88,38 +89,38 @@ export function calculateDynamicPrice(
   totalInventory: number
 ): { price: number; multiplier: number; demandLevel: 'low' | 'moderate' | 'high' | 'surge' } {
   // Demand factor: 0-1 scale, higher demand = higher price
-  const demandFactor = Math.min(demandScore / 100, 1)
+  const demandFactor = Math.min(demandScore / 100, 1);
 
   // Time factor: closer to event = higher price (exponential decay)
-  const hoursUntil = timeUntilEvent / (1000 * 60 * 60)
-  const timeFactor = hoursUntil <= 0 ? 1 : Math.max(0, 1 - (hoursUntil / 168)) // 168h = 1 week
+  const hoursUntil = timeUntilEvent / (1000 * 60 * 60);
+  const timeFactor = hoursUntil <= 0 ? 1 : Math.max(0, 1 - hoursUntil / 168); // 168h = 1 week
 
   // Scarcity factor: less inventory = higher price
-  const inventoryRatio = totalInventory > 0 ? inventoryRemaining / totalInventory : 1
-  const scarcityFactor = 1 - inventoryRatio
+  const inventoryRatio = totalInventory > 0 ? inventoryRemaining / totalInventory : 1;
+  const scarcityFactor = 1 - inventoryRatio;
 
   // Combined multiplier (weighted)
-  const rawMultiplier = 1 + (demandFactor * 0.4 + timeFactor * 0.3 + scarcityFactor * 0.3)
-  const multiplier = Math.min(rawMultiplier, 2.0) // Cap at 2x
+  const rawMultiplier = 1 + (demandFactor * 0.4 + timeFactor * 0.3 + scarcityFactor * 0.3);
+  const multiplier = Math.min(rawMultiplier, 2.0); // Cap at 2x
 
-  const price = Math.round(basePrice * multiplier * 100) / 100
+  const price = Math.round(basePrice * multiplier * 100) / 100;
 
-  let demandLevel: 'low' | 'moderate' | 'high' | 'surge'
-  if (multiplier < 1.15) demandLevel = 'low'
-  else if (multiplier < 1.4) demandLevel = 'moderate'
-  else if (multiplier < 1.7) demandLevel = 'high'
-  else demandLevel = 'surge'
+  let demandLevel: 'low' | 'moderate' | 'high' | 'surge';
+  if (multiplier < 1.15) demandLevel = 'low';
+  else if (multiplier < 1.4) demandLevel = 'moderate';
+  else if (multiplier < 1.7) demandLevel = 'high';
+  else demandLevel = 'surge';
 
-  return { price, multiplier, demandLevel }
+  return { price, multiplier, demandLevel };
 }
 
 /**
  * Generate a mock QR code string for a ticket.
  */
 export function generateTicketQR(ticketId: string, eventId: string, userId: string): string {
-  const payload = `PULSE-TKT:${ticketId}:${eventId}:${userId}:${Date.now()}`
+  const payload = `PULSE-TKT:${ticketId}:${eventId}:${userId}:${Date.now()}`;
   // In production, this would be an actual QR code. For now, return a unique string.
-  return btoa(payload)
+  return btoa(payload);
 }
 
 /**
@@ -133,9 +134,9 @@ export function reserveTicket(
   price: number,
   transferable: boolean = true
 ): Ticket {
-  const id = `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-  const now = new Date()
-  const reservedUntil = new Date(now.getTime() + 10 * 60 * 1000) // 10 min hold
+  const id = `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const now = new Date();
+  const reservedUntil = new Date(now.getTime() + 10 * 60 * 1000); // 10 min hold
 
   return {
     id,
@@ -151,28 +152,28 @@ export function reserveTicket(
     transferable,
     transferHistory: [],
     reservedUntil: reservedUntil.toISOString(),
-  }
+  };
 }
 
 /**
  * Confirm purchase of a reserved ticket.
  */
 export function confirmPurchase(ticket: Ticket): Ticket {
-  const qrCode = generateTicketQR(ticket.id, ticket.eventId, ticket.userId)
+  const qrCode = generateTicketQR(ticket.id, ticket.eventId, ticket.userId);
   return {
     ...ticket,
     status: 'purchased',
     purchasedAt: new Date().toISOString(),
     qrCode,
     reservedUntil: undefined,
-  }
+  };
 }
 
 /**
  * Mark a ticket as used (scanned at venue).
  */
 export function markTicketUsed(ticket: Ticket): Ticket {
-  return { ...ticket, status: 'used' }
+  return { ...ticket, status: 'used' };
 }
 
 /**
@@ -186,27 +187,30 @@ export function initiateTransfer(
   transferPrice: number
 ): { success: boolean; ticket?: Ticket; error?: string } {
   if (ticket.status !== 'purchased') {
-    return { success: false, error: 'Only purchased tickets can be transferred' }
+    return { success: false, error: 'Only purchased tickets can be transferred' };
   }
 
   if (!ticket.transferable) {
-    return { success: false, error: 'This ticket is not transferable' }
+    return { success: false, error: 'This ticket is not transferable' };
   }
 
   if (ticket.transferHistory.length >= 1) {
-    return { success: false, error: 'This ticket has already been transferred once (anti-scalping limit)' }
+    return {
+      success: false,
+      error: 'This ticket has already been transferred once (anti-scalping limit)',
+    };
   }
 
-  const maxPrice = ticket.originalPrice * 1.1
+  const maxPrice = ticket.originalPrice * 1.1;
   if (transferPrice > maxPrice) {
     return {
       success: false,
       error: `Transfer price cannot exceed $${maxPrice.toFixed(2)} (110% of original price)`,
-    }
+    };
   }
 
   if (toUserId === ticket.userId) {
-    return { success: false, error: 'Cannot transfer to yourself' }
+    return { success: false, error: 'Cannot transfer to yourself' };
   }
 
   const transferRecord: TicketTransferRecord = {
@@ -214,9 +218,9 @@ export function initiateTransfer(
     toUserId,
     price: transferPrice,
     transferredAt: new Date().toISOString(),
-  }
+  };
 
-  const newQr = generateTicketQR(ticket.id, ticket.eventId, toUserId)
+  const newQr = generateTicketQR(ticket.id, ticket.eventId, toUserId);
 
   return {
     success: true,
@@ -227,7 +231,7 @@ export function initiateTransfer(
       qrCode: newQr,
       transferHistory: [...ticket.transferHistory, transferRecord],
     },
-  }
+  };
 }
 
 /**
@@ -235,7 +239,7 @@ export function initiateTransfer(
  * there would be an intermediate pending step.
  */
 export function acceptTransfer(ticket: Ticket): Ticket {
-  return { ...ticket, status: 'purchased' }
+  return { ...ticket, status: 'purchased' };
 }
 
 /**
@@ -248,13 +252,13 @@ export function createGroupOrder(
   ticketType: TicketType,
   pricePerTicket: number
 ): GroupOrder {
-  const allMembers = [creatorUserId, ...memberUserIds.filter(id => id !== creatorUserId)]
-  const totalPrice = pricePerTicket * allMembers.length
-  const perPersonPrice = Math.round((totalPrice / allMembers.length) * 100) / 100
+  const allMembers = [creatorUserId, ...memberUserIds.filter(id => id !== creatorUserId)];
+  const totalPrice = pricePerTicket * allMembers.length;
+  const perPersonPrice = Math.round((totalPrice / allMembers.length) * 100) / 100;
 
-  const splits: Record<string, { amount: number; paid: boolean }> = {}
+  const splits: Record<string, { amount: number; paid: boolean }> = {};
   for (const memberId of allMembers) {
-    splits[memberId] = { amount: perPersonPrice, paid: false }
+    splits[memberId] = { amount: perPersonPrice, paid: false };
   }
 
   return {
@@ -268,31 +272,28 @@ export function createGroupOrder(
     splits,
     status: 'pending',
     createdAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
  * Record a member's payment in a group order.
  */
-export function splitPayment(
-  groupOrder: GroupOrder,
-  userId: string
-): GroupOrder {
-  if (!groupOrder.splits[userId]) return groupOrder
+export function splitPayment(groupOrder: GroupOrder, userId: string): GroupOrder {
+  if (!groupOrder.splits[userId]) return groupOrder;
 
   const updatedSplits = {
     ...groupOrder.splits,
     [userId]: { ...groupOrder.splits[userId], paid: true },
-  }
+  };
 
-  const allPaid = Object.values(updatedSplits).every(s => s.paid)
-  const somePaid = Object.values(updatedSplits).some(s => s.paid)
+  const allPaid = Object.values(updatedSplits).every(s => s.paid);
+  const somePaid = Object.values(updatedSplits).some(s => s.paid);
 
   return {
     ...groupOrder,
     splits: updatedSplits,
     status: allPaid ? 'completed' : somePaid ? 'partial' : 'pending',
-  }
+  };
 }
 
 /**
@@ -306,20 +307,20 @@ export function requestRefund(
   eventStartTime: string,
   reason: string
 ): RefundRequest {
-  const now = Date.now()
-  const eventStart = new Date(eventStartTime).getTime()
-  const hoursUntilEvent = (eventStart - now) / (1000 * 60 * 60)
+  const now = Date.now();
+  const eventStart = new Date(eventStartTime).getTime();
+  const hoursUntilEvent = (eventStart - now) / (1000 * 60 * 60);
 
-  let refundPercentage: number
+  let refundPercentage: number;
   if (hoursUntilEvent > 48) {
-    refundPercentage = 100
+    refundPercentage = 100;
   } else if (hoursUntilEvent > 24) {
-    refundPercentage = 50
+    refundPercentage = 50;
   } else {
-    refundPercentage = 0
+    refundPercentage = 0;
   }
 
-  const refundAmount = Math.round((ticket.price * refundPercentage) / 100 * 100) / 100
+  const refundAmount = Math.round(((ticket.price * refundPercentage) / 100) * 100) / 100;
 
   return {
     id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -330,32 +331,34 @@ export function requestRefund(
     refundPercentage,
     status: refundPercentage > 0 ? 'approved' : 'denied',
     createdAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
  * Apply a refund to a ticket.
  */
 export function applyRefund(ticket: Ticket): Ticket {
-  return { ...ticket, status: 'refunded' }
+  return { ...ticket, status: 'refunded' };
 }
 
 /**
  * Get the refund eligibility info for a ticket.
  */
-export function getRefundEligibility(
-  eventStartTime: string
-): { eligible: boolean; percentage: number; label: string } {
-  const now = Date.now()
-  const eventStart = new Date(eventStartTime).getTime()
-  const hoursUntilEvent = (eventStart - now) / (1000 * 60 * 60)
+export function getRefundEligibility(eventStartTime: string): {
+  eligible: boolean;
+  percentage: number;
+  label: string;
+} {
+  const now = Date.now();
+  const eventStart = new Date(eventStartTime).getTime();
+  const hoursUntilEvent = (eventStart - now) / (1000 * 60 * 60);
 
   if (hoursUntilEvent > 48) {
-    return { eligible: true, percentage: 100, label: 'Full refund available' }
+    return { eligible: true, percentage: 100, label: 'Full refund available' };
   } else if (hoursUntilEvent > 24) {
-    return { eligible: true, percentage: 50, label: '50% refund available' }
+    return { eligible: true, percentage: 50, label: '50% refund available' };
   } else {
-    return { eligible: false, percentage: 0, label: 'No refund available' }
+    return { eligible: false, percentage: 0, label: 'No refund available' };
   }
 }
 
@@ -363,7 +366,7 @@ export function getRefundEligibility(
  * Get default ticket tiers for an event.
  */
 export function getDefaultTicketTiers(coverCharge?: number): TicketTier[] {
-  const baseGA = coverCharge ?? 25
+  const baseGA = coverCharge ?? 25;
 
   return [
     {
@@ -393,14 +396,14 @@ export function getDefaultTicketTiers(coverCharge?: number): TicketTier[] {
       total: 100,
       perks: ['Reduced cover', 'Must arrive before 11 PM'],
     },
-  ]
+  ];
 }
 
 /**
  * Get user's tickets for an event.
  */
 export function getUserTickets(tickets: Ticket[], userId: string): Ticket[] {
-  return tickets.filter(t => t.userId === userId && t.status !== 'refunded')
+  return tickets.filter(t => t.userId === userId && t.status !== 'refunded');
 }
 
 /**
@@ -411,19 +414,17 @@ export function getUpcomingTickets(
   userId: string,
   events: { id: string; startTime: string }[]
 ): Ticket[] {
-  const now = Date.now()
+  const now = Date.now();
   const futureEventIds = new Set(
-    events
-      .filter(e => new Date(e.startTime).getTime() > now)
-      .map(e => e.id)
-  )
+    events.filter(e => new Date(e.startTime).getTime() > now).map(e => e.id)
+  );
 
-  return tickets
-    .filter(t =>
+  return tickets.filter(
+    t =>
       t.userId === userId &&
       (t.status === 'purchased' || t.status === 'reserved') &&
       futureEventIds.has(t.eventId)
-    )
+  );
 }
 
 /**
@@ -434,17 +435,15 @@ export function getPastTickets(
   userId: string,
   events: { id: string; startTime: string }[]
 ): Ticket[] {
-  const now = Date.now()
+  const now = Date.now();
   const pastEventIds = new Set(
-    events
-      .filter(e => new Date(e.startTime).getTime() <= now)
-      .map(e => e.id)
-  )
+    events.filter(e => new Date(e.startTime).getTime() <= now).map(e => e.id)
+  );
 
-  return tickets
-    .filter(t =>
+  return tickets.filter(
+    t =>
       t.userId === userId &&
       (t.status === 'purchased' || t.status === 'used') &&
       pastEventIds.has(t.eventId)
-    )
+  );
 }

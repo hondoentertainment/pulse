@@ -1,22 +1,22 @@
-import { useState } from 'react'
-import { ENERGY_CONFIG } from '@/lib/types'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Lightning, MapPin, Users, Fire, Compass, ArrowRight, Check } from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { isFeatureEnabled } from '@/lib/feature-flags'
-import { applyReferralCode } from '@/lib/creators-client'
-import { ALL_SEATTLE_TIP, COLD_START_HEADLINE, COLD_START_SUBLINE } from '@/lib/cold-start'
+import { useState } from 'react';
+import { ENERGY_CONFIG } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Lightning, MapPin, Users, Fire, Compass, ArrowRight, Check } from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { isFeatureEnabled } from '@/lib/feature-flags';
+import { applyReferralCode } from '@/lib/creators-client';
+import { ALL_SEATTLE_TIP, COLD_START_HEADLINE, COLD_START_SUBLINE } from '@/lib/cold-start';
 
 interface OnboardingFlowProps {
-  onComplete: (preferences: OnboardingPreferences) => void
+  onComplete: (preferences: OnboardingPreferences) => void;
 }
 
 export interface OnboardingPreferences {
-  favoriteCategories: string[]
-  preferredTimes: string[]
-  enableLocation: boolean
-  enableNotifications: boolean
+  favoriteCategories: string[];
+  preferredTimes: string[];
+  enableLocation: boolean;
+  enableNotifications: boolean;
 }
 
 const VENUE_CATEGORIES = [
@@ -28,42 +28,44 @@ const VENUE_CATEGORIES = [
   { id: 'live-music', label: 'Live Music', emoji: '🎵' },
   { id: 'sports-bar', label: 'Sports Bars', emoji: '🏈' },
   { id: 'cafe', label: 'Cafes', emoji: '☕' },
-]
+];
 
 const TIME_PREFERENCES = [
   { id: 'happy-hour', label: 'Happy Hour', time: '4-7 PM', emoji: '🌅' },
   { id: 'dinner', label: 'Dinner Time', time: '7-9 PM', emoji: '🍽️' },
   { id: 'nightlife', label: 'Late Night', time: '9 PM - 2 AM', emoji: '🌙' },
   { id: 'weekend-brunch', label: 'Weekend Brunch', time: '10 AM - 2 PM', emoji: '🥂' },
-]
+];
 
-const BASE_STEPS = ['welcome', 'categories', 'times', 'permissions'] as const
-const CREATOR_STEP = 'referral' as const
-const LAST_STEP = 'ready' as const
+const BASE_STEPS = ['welcome', 'categories', 'times', 'permissions'] as const;
+const CREATOR_STEP = 'referral' as const;
+const LAST_STEP = 'ready' as const;
 
-const STEPS = (isFeatureEnabled('creatorEconomy')
-  ? [...BASE_STEPS, CREATOR_STEP, LAST_STEP]
-  : [...BASE_STEPS, LAST_STEP]) as readonly ('welcome' | 'categories' | 'times' | 'permissions' | 'referral' | 'ready')[]
-type Step = typeof STEPS[number]
+const STEPS = (
+  isFeatureEnabled('creatorEconomy')
+    ? [...BASE_STEPS, CREATOR_STEP, LAST_STEP]
+    : [...BASE_STEPS, LAST_STEP]
+) as readonly ('welcome' | 'categories' | 'times' | 'permissions' | 'referral' | 'ready')[];
+type Step = (typeof STEPS)[number];
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
-  const [step, setStep] = useState<Step>('welcome')
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
-  const [selectedTimes, setSelectedTimes] = useState<string[]>([])
-  const [locationEnabled, setLocationEnabled] = useState(false)
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false)
-  const [referralCode, setReferralCode] = useState('')
-  const [referralError, setReferralError] = useState<string | null>(null)
-  const [referralSubmitting, setReferralSubmitting] = useState(false)
+  const [step, setStep] = useState<Step>('welcome');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
+  const [locationEnabled, setLocationEnabled] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+  const [referralError, setReferralError] = useState<string | null>(null);
+  const [referralSubmitting, setReferralSubmitting] = useState(false);
 
-  const currentStepIndex = STEPS.indexOf(step)
+  const currentStepIndex = STEPS.indexOf(step);
 
   const nextStep = () => {
-    const nextIndex = currentStepIndex + 1
+    const nextIndex = currentStepIndex + 1;
     if (nextIndex < STEPS.length) {
-      setStep(STEPS[nextIndex])
+      setStep(STEPS[nextIndex]);
     }
-  }
+  };
 
   const handleComplete = () => {
     onComplete({
@@ -71,20 +73,16 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       preferredTimes: selectedTimes,
       enableLocation: locationEnabled,
       enableNotifications: notificationsEnabled,
-    })
-  }
+    });
+  };
 
   const toggleCategory = (id: string) => {
-    setSelectedCategories(prev =>
-      prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]
-    )
-  }
+    setSelectedCategories(prev => (prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]));
+  };
 
   const toggleTime = (id: string) => {
-    setSelectedTimes(prev =>
-      prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]
-    )
-  }
+    setSelectedTimes(prev => (prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]));
+  };
 
   return (
     <main className="min-h-screen bg-background flex flex-col" aria-live="polite">
@@ -120,9 +118,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 </div>
                 <h1 className="mt-6 text-3xl font-bold tracking-tight">Welcome to Pulse</h1>
                 <p className="text-2xl font-bold text-white">{COLD_START_HEADLINE}</p>
-                <p className="text-foreground/75">
-                  {COLD_START_SUBLINE}
-                </p>
+                <p className="text-foreground/75">{COLD_START_SUBLINE}</p>
                 <p className="text-xs text-muted-foreground">{ALL_SEATTLE_TIP}</p>
               </div>
 
@@ -134,17 +130,25 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       style={{ backgroundColor: config.color }}
                     />
                     <span className="text-sm">
-                      <span className="font-medium">{config.emoji} {config.label}</span>
+                      <span className="font-medium">
+                        {config.emoji} {config.label}
+                      </span>
                     </span>
                   </div>
                 ))}
               </div>
 
-              <Button size="lg" className="h-12 w-full rounded-full text-[15px] font-bold" onClick={nextStep}>
+              <Button
+                size="lg"
+                className="h-12 w-full rounded-full text-[15px] font-bold"
+                onClick={nextStep}
+              >
                 Get Started
                 <ArrowRight size={18} className="ml-2" />
               </Button>
-              <Button variant="ghost" className="h-12 w-full" onClick={handleComplete}>Explore as a guest</Button>
+              <Button variant="ghost" className="h-12 w-full" onClick={handleComplete}>
+                Explore as a guest
+              </Button>
             </motion.div>
           )}
 
@@ -166,7 +170,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
               <div className="grid grid-cols-2 gap-3">
                 {VENUE_CATEGORIES.map(cat => {
-                  const isSelected = selectedCategories.includes(cat.id)
+                  const isSelected = selectedCategories.includes(cat.id);
                   return (
                     <motion.button
                       key={cat.id}
@@ -184,7 +188,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                         <Check size={16} className="text-primary absolute top-2 right-2" />
                       )}
                     </motion.button>
-                  )
+                  );
                 })}
               </div>
 
@@ -218,7 +222,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
               <div className="space-y-3">
                 {TIME_PREFERENCES.map(time => {
-                  const isSelected = selectedTimes.includes(time.id)
+                  const isSelected = selectedTimes.includes(time.id);
                   return (
                     <motion.button
                       key={time.id}
@@ -237,7 +241,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       </div>
                       {isSelected && <Check size={18} className="text-primary" />}
                     </motion.button>
-                  )
+                  );
                 })}
               </div>
 
@@ -268,13 +272,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <button
                   onClick={() => setLocationEnabled(!locationEnabled)}
                   className={`w-full p-4 rounded-xl border flex items-center gap-4 transition-all ${
-                    locationEnabled
-                      ? 'border-primary bg-primary/10'
-                      : 'border-border bg-card'
+                    locationEnabled ? 'border-primary bg-primary/10' : 'border-border bg-card'
                   }`}
                 >
-                  <div className={`p-3 rounded-full ${locationEnabled ? 'bg-primary/20' : 'bg-secondary'}`}>
-                    <MapPin size={24} weight="fill" className={locationEnabled ? 'text-primary' : 'text-muted-foreground'} />
+                  <div
+                    className={`p-3 rounded-full ${locationEnabled ? 'bg-primary/20' : 'bg-secondary'}`}
+                  >
+                    <MapPin
+                      size={24}
+                      weight="fill"
+                      className={locationEnabled ? 'text-primary' : 'text-muted-foreground'}
+                    />
                   </div>
                   <div className="text-left flex-1">
                     <p className="font-medium text-sm">Location Access</p>
@@ -286,17 +294,23 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <button
                   onClick={() => setNotificationsEnabled(!notificationsEnabled)}
                   className={`w-full p-4 rounded-xl border flex items-center gap-4 transition-all ${
-                    notificationsEnabled
-                      ? 'border-primary bg-primary/10'
-                      : 'border-border bg-card'
+                    notificationsEnabled ? 'border-primary bg-primary/10' : 'border-border bg-card'
                   }`}
                 >
-                  <div className={`p-3 rounded-full ${notificationsEnabled ? 'bg-accent/20' : 'bg-secondary'}`}>
-                    <Users size={24} weight="fill" className={notificationsEnabled ? 'text-accent' : 'text-muted-foreground'} />
+                  <div
+                    className={`p-3 rounded-full ${notificationsEnabled ? 'bg-accent/20' : 'bg-secondary'}`}
+                  >
+                    <Users
+                      size={24}
+                      weight="fill"
+                      className={notificationsEnabled ? 'text-accent' : 'text-muted-foreground'}
+                    />
                   </div>
                   <div className="text-left flex-1">
                     <p className="font-medium text-sm">Notifications</p>
-                    <p className="text-xs text-muted-foreground">Know when friends or venues are popping</p>
+                    <p className="text-xs text-muted-foreground">
+                      Know when friends or venues are popping
+                    </p>
                   </div>
                   {notificationsEnabled && <Check size={18} className="text-primary" />}
                 </button>
@@ -330,24 +344,21 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   aria-label="Referral code"
                   placeholder="ABCDEF"
                   value={referralCode}
-                  onChange={(e) => {
-                    setReferralCode(e.target.value.toUpperCase())
-                    setReferralError(null)
+                  onChange={e => {
+                    setReferralCode(e.target.value.toUpperCase());
+                    setReferralError(null);
                   }}
                   maxLength={8}
                   autoCapitalize="characters"
                 />
                 {referralError && (
-                  <p className="text-xs text-red-400" role="alert">{referralError}</p>
+                  <p className="text-xs text-red-400" role="alert">
+                    {referralError}
+                  </p>
                 )}
               </div>
               <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="flex-1"
-                  onClick={nextStep}
-                >
+                <Button variant="outline" size="lg" className="flex-1" onClick={nextStep}>
                   Skip
                 </Button>
                 <Button
@@ -355,14 +366,14 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   className="flex-1"
                   disabled={referralCode.length < 6 || referralSubmitting}
                   onClick={async () => {
-                    setReferralSubmitting(true)
+                    setReferralSubmitting(true);
                     try {
-                      await applyReferralCode(referralCode)
-                      nextStep()
+                      await applyReferralCode(referralCode);
+                      nextStep();
                     } catch (e) {
-                      setReferralError((e as Error).message)
+                      setReferralError((e as Error).message);
                     } finally {
-                      setReferralSubmitting(false)
+                      setReferralSubmitting(false);
                     }
                   }}
                 >
@@ -391,23 +402,33 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold tracking-tight">{COLD_START_HEADLINE}</h2>
-                <p className="text-muted-foreground">
-                  {COLD_START_SUBLINE}
-                </p>
-                <div className="mx-auto h-28 w-full rounded-2xl border border-border bg-card" aria-hidden />
+                <p className="text-muted-foreground">{COLD_START_SUBLINE}</p>
+                <div
+                  className="mx-auto h-28 w-full rounded-2xl border border-border bg-card"
+                  aria-hidden
+                />
                 <p className="text-xs text-muted-foreground">{ALL_SEATTLE_TIP}</p>
               </div>
 
               <div className="space-y-2 text-sm text-foreground/75">
                 {selectedCategories.length > 0 && (
-                  <p>{selectedCategories.length} venue type{selectedCategories.length > 1 ? 's' : ''} selected</p>
+                  <p>
+                    {selectedCategories.length} venue type{selectedCategories.length > 1 ? 's' : ''}{' '}
+                    selected
+                  </p>
                 )}
                 {selectedTimes.length > 0 && (
-                  <p>{selectedTimes.length} time preference{selectedTimes.length > 1 ? 's' : ''} set</p>
+                  <p>
+                    {selectedTimes.length} time preference{selectedTimes.length > 1 ? 's' : ''} set
+                  </p>
                 )}
               </div>
 
-              <Button size="lg" className="h-12 w-full rounded-full text-[15px] font-bold" onClick={handleComplete}>
+              <Button
+                size="lg"
+                className="h-12 w-full rounded-full text-[15px] font-bold"
+                onClick={handleComplete}
+              >
                 Start Exploring
               </Button>
             </motion.div>
@@ -415,5 +436,5 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         </AnimatePresence>
       </div>
     </main>
-  )
+  );
 }

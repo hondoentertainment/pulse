@@ -3,17 +3,17 @@
  * React Query (the app mounts a QueryClientProvider at root).
  */
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query';
 import {
   listMyVenueStaffRoles,
   type VenueStaffMembership,
   type VenueStaffRole,
-} from '@/lib/data/venue-staff'
+} from '@/lib/data/venue-staff';
 
 export interface VenueStaffStatus {
-  isStaff: boolean
-  venues: Array<{ venueId: string; role: VenueStaffRole }>
-  loading: boolean
+  isStaff: boolean;
+  venues: Array<{ venueId: string; role: VenueStaffRole }>;
+  loading: boolean;
 }
 
 export function useVenueStaffStatus(userId: string | null | undefined): VenueStaffStatus {
@@ -22,12 +22,12 @@ export function useVenueStaffStatus(userId: string | null | undefined): VenueSta
     queryFn: async () => (userId ? listMyVenueStaffRoles(userId) : []),
     enabled: !!userId,
     staleTime: 60_000,
-  })
+  });
 
-  const rows = query.data ?? []
+  const rows = query.data ?? [];
   return {
     isStaff: rows.length > 0,
     venues: rows.map(r => ({ venueId: r.venueId, role: r.role })),
     loading: query.isLoading,
-  }
+  };
 }

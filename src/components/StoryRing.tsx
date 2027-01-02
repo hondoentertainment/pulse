@@ -1,19 +1,19 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { cn } from '@/lib/utils'
-import type { PulseStory } from '@/lib/stories'
-import { getStoryRings } from '@/lib/stories'
-import { motion } from 'framer-motion'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+import type { PulseStory } from '@/lib/stories';
+import { getStoryRings } from '@/lib/stories';
+import { motion } from 'framer-motion';
 
 interface StoryRingProps {
-  stories: PulseStory[]
-  currentUserId: string
-  onStoryClick: (userId: string) => void
+  stories: PulseStory[];
+  currentUserId: string;
+  onStoryClick: (userId: string) => void;
 }
 
 export function StoryRing({ stories, currentUserId, onStoryClick }: StoryRingProps) {
-  const rings = getStoryRings(stories, currentUserId)
+  const rings = getStoryRings(stories, currentUserId);
 
-  if (rings.length === 0) return null
+  if (rings.length === 0) return null;
 
   return (
     <div className="flex gap-3 overflow-x-auto py-2 px-4 scrollbar-hide">
@@ -29,10 +29,10 @@ export function StoryRing({ stories, currentUserId, onStoryClick }: StoryRingPro
         >
           <div
             className={cn(
-              "rounded-full p-[2px]",
+              'rounded-full p-[2px]',
               ring.hasUnviewed
-                ? "bg-gradient-to-br from-accent via-purple-500 to-pink-500"
-                : "bg-muted"
+                ? 'bg-gradient-to-br from-accent via-purple-500 to-pink-500'
+                : 'bg-muted'
             )}
           >
             <Avatar className="h-14 w-14 border-2 border-background">
@@ -48,5 +48,5 @@ export function StoryRing({ stories, currentUserId, onStoryClick }: StoryRingPro
         </motion.button>
       ))}
     </div>
-  )
+  );
 }

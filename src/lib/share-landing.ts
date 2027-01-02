@@ -5,12 +5,12 @@
  */
 
 export function resolveShareVenueReady(input: {
-  cached: boolean
-  fresh: boolean
-  catalogReady: boolean
-  lookupSettled: boolean
+  cached: boolean;
+  fresh: boolean;
+  catalogReady: boolean;
+  lookupSettled: boolean;
 }): 'pending' | 'ready' | 'missing' {
-  if (input.fresh || input.cached) return 'ready'
-  if (!input.catalogReady || !input.lookupSettled) return 'pending'
-  return 'missing'
+  if (input.fresh || input.cached) return 'ready';
+  if (!input.catalogReady || !input.lookupSettled) return 'pending';
+  return 'missing';
 }

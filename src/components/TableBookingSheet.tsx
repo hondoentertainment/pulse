@@ -1,9 +1,15 @@
-import { useState, useMemo } from 'react'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
-import { Venue } from '@/lib/types'
+import { useState, useMemo } from 'react';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { Venue } from '@/lib/types';
 import {
   VenueTable,
   TableReservation,
@@ -14,19 +20,19 @@ import {
   getAvailableTables,
   calculateDeposit,
   createTableReservation,
-} from '@/lib/table-booking'
-import { formatPrice, createPaymentIntent, processPayment } from '@/lib/payment-processing'
-import { CalendarBlank, Clock, Users, MapPin, Minus, Plus, ChatText } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { cn } from '@/lib/utils'
+} from '@/lib/table-booking';
+import { formatPrice, createPaymentIntent, processPayment } from '@/lib/payment-processing';
+import { CalendarBlank, Clock, Users, MapPin, Minus, Plus, ChatText } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface TableBookingSheetProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  venue: Venue | null
-  userId: string
-  existingReservations: TableReservation[]
-  onBook: (reservation: TableReservation) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  venue: Venue | null;
+  userId: string;
+  existingReservations: TableReservation[];
+  onBook: (reservation: TableReservation) => void;
 }
 
 export function TableBookingSheet({
@@ -37,57 +43,60 @@ export function TableBookingSheet({
   existingReservations,
   onBook,
 }: TableBookingSheetProps) {
-  const today = useMemo(() => new Date(), [])
-  const [selectedDate, setSelectedDate] = useState<string>(
-    today.toISOString().split('T')[0]
-  )
-  const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null)
-  const [partySize, setPartySize] = useState(4)
-  const [selectedTable, setSelectedTable] = useState<VenueTable | null>(null)
-  const [specialRequests, setSpecialRequests] = useState('')
-  const [booking, setBooking] = useState(false)
+  const today = useMemo(() => new Date(), []);
+  const [selectedDate, setSelectedDate] = useState<string>(today.toISOString().split('T')[0]);
+  const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
+  const [partySize, setPartySize] = useState(4);
+  const [selectedTable, setSelectedTable] = useState<VenueTable | null>(null);
+  const [specialRequests, setSpecialRequests] = useState('');
+  const [booking, setBooking] = useState(false);
 
-  const timeSlots = useMemo(() => generateTimeSlots(selectedDate), [selectedDate])
+  const timeSlots = useMemo(() => generateTimeSlots(selectedDate), [selectedDate]);
 
   const venueTables = useMemo(() => {
-    if (!venue) return []
-    return getDefaultVenueTables(venue.id)
-  }, [venue])
+    if (!venue) return [];
+    return getDefaultVenueTables(venue.id);
+  }, [venue]);
 
   const availableTables = useMemo(() => {
-    if (!venue || !selectedSlot) return []
+    if (!venue || !selectedSlot) return [];
     return getAvailableTables(
       venueTables,
       existingReservations,
       selectedDate,
       selectedSlot,
       partySize
-    )
-  }, [venue, venueTables, existingReservations, selectedDate, selectedSlot, partySize])
+    );
+  }, [venue, venueTables, existingReservations, selectedDate, selectedSlot, partySize]);
 
   // Generate next 7 days for date picker
   const dateOptions = useMemo(() => {
-    const dates: { value: string; label: string; dayLabel: string }[] = []
+    const dates: { value: string; label: string; dayLabel: string }[] = [];
     for (let i = 0; i < 7; i++) {
-      const d = new Date(today)
-      d.setDate(d.getDate() + i)
+      const d = new Date(today);
+      d.setDate(d.getDate() + i);
       dates.push({
         value: d.toISOString().split('T')[0],
         label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        dayLabel: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' }),
-      })
+        dayLabel:
+          i === 0
+            ? 'Today'
+            : i === 1
+              ? 'Tomorrow'
+              : d.toLocaleDateString('en-US', { weekday: 'short' }),
+      });
     }
-    return dates
-  }, [today])
+    return dates;
+  }, [today]);
 
-  const deposit = selectedTable ? calculateDeposit(selectedTable.minimumSpend) : 0
+  const deposit = selectedTable ? calculateDeposit(selectedTable.minimumSpend) : 0;
 
   const handleBook = async () => {
-    if (!venue || !selectedTable || !selectedSlot) return
-    setBooking(true)
+    if (!venue || !selectedTable || !selectedSlot) return;
+    setBooking(true);
 
     try {
-      await new Promise(resolve => setTimeout(resolve, 800))
+      await new Promise(resolve => setTimeout(resolve, 800));
 
       const reservation = createTableReservation(
         venue.id,
@@ -99,46 +108,43 @@ export function TableBookingSheet({
         selectedTable.tableNumber,
         selectedTable.minimumSpend,
         specialRequests
-      )
+      );
 
       // Process deposit payment
-      const intent = createPaymentIntent(
-        deposit,
-        'table_booking',
-        userId,
-        venue.id,
-        undefined,
-        { reservationId: reservation.id, tableNumber: selectedTable.tableNumber }
-      )
-      processPayment(intent)
+      const intent = createPaymentIntent(deposit, 'table_booking', userId, venue.id, undefined, {
+        reservationId: reservation.id,
+        tableNumber: selectedTable.tableNumber,
+      });
+      processPayment(intent);
 
-      onBook(reservation)
-      onOpenChange(false)
+      onBook(reservation);
+      onOpenChange(false);
 
       // Reset
-      setSelectedSlot(null)
-      setSelectedTable(null)
-      setSpecialRequests('')
-      setPartySize(4)
+      setSelectedSlot(null);
+      setSelectedTable(null);
+      setSpecialRequests('');
+      setPartySize(4);
     } finally {
-      setBooking(false)
+      setBooking(false);
     }
-  }
+  };
 
-  if (!venue) return null
+  if (!venue) return null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-3xl border-t-primary/20 bg-card p-0 max-h-[85vh] overflow-y-auto">
+      <SheetContent
+        side="bottom"
+        className="rounded-t-3xl border-t-primary/20 bg-card p-0 max-h-[85vh] overflow-y-auto"
+      >
         <SheetHeader className="p-6 pb-0">
           <div className="mx-auto w-12 h-1.5 rounded-full bg-muted/30 mb-4" />
           <SheetTitle className="text-2xl font-bold flex items-center gap-2">
             <CalendarBlank size={28} className="text-primary" />
             Reserve a Table
           </SheetTitle>
-          <SheetDescription className="text-sm">
-            {venue.name}
-          </SheetDescription>
+          <SheetDescription className="text-sm">{venue.name}</SheetDescription>
         </SheetHeader>
 
         <div className="p-6 space-y-6">
@@ -153,15 +159,15 @@ export function TableBookingSheet({
                 <button
                   key={date.value}
                   onClick={() => {
-                    setSelectedDate(date.value)
-                    setSelectedSlot(null)
-                    setSelectedTable(null)
+                    setSelectedDate(date.value);
+                    setSelectedSlot(null);
+                    setSelectedTable(null);
                   }}
                   className={cn(
-                    "flex-shrink-0 px-4 py-3 rounded-xl border text-center transition-all min-w-[72px]",
+                    'flex-shrink-0 px-4 py-3 rounded-xl border text-center transition-all min-w-[72px]',
                     selectedDate === date.value
-                      ? "border-primary bg-primary/10"
-                      : "border-border hover:border-primary/30"
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border hover:border-primary/30'
                   )}
                 >
                   <p className="text-xs text-muted-foreground">{date.dayLabel}</p>
@@ -182,14 +188,14 @@ export function TableBookingSheet({
                 <button
                   key={i}
                   onClick={() => {
-                    setSelectedSlot(slot)
-                    setSelectedTable(null)
+                    setSelectedSlot(slot);
+                    setSelectedTable(null);
                   }}
                   className={cn(
-                    "px-4 py-3 rounded-xl border text-sm font-medium transition-all",
+                    'px-4 py-3 rounded-xl border text-sm font-medium transition-all',
                     selectedSlot?.start === slot.start
-                      ? "border-primary bg-primary/10"
-                      : "border-border hover:border-primary/30"
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border hover:border-primary/30'
                   )}
                 >
                   {slot.label}
@@ -244,9 +250,9 @@ export function TableBookingSheet({
                 ) : (
                   <div className="space-y-2">
                     {availableTables.map(table => {
-                      const isSelected = selectedTable?.id === table.id
-                      const locationConfig = TABLE_LOCATION_CONFIG[table.location]
-                      const dep = calculateDeposit(table.minimumSpend)
+                      const isSelected = selectedTable?.id === table.id;
+                      const locationConfig = TABLE_LOCATION_CONFIG[table.location];
+                      const dep = calculateDeposit(table.minimumSpend);
 
                       return (
                         <motion.button
@@ -254,10 +260,10 @@ export function TableBookingSheet({
                           whileTap={{ scale: 0.98 }}
                           onClick={() => setSelectedTable(table)}
                           className={cn(
-                            "w-full text-left p-4 rounded-xl border transition-all",
+                            'w-full text-left p-4 rounded-xl border transition-all',
                             isSelected
-                              ? "border-primary bg-primary/10"
-                              : "border-border hover:border-primary/30"
+                              ? 'border-primary bg-primary/10'
+                              : 'border-border hover:border-primary/30'
                           )}
                         >
                           <div className="flex items-start justify-between">
@@ -285,7 +291,7 @@ export function TableBookingSheet({
                             </div>
                           </div>
                         </motion.button>
-                      )
+                      );
                     })}
                   </div>
                 )}
@@ -304,7 +310,7 @@ export function TableBookingSheet({
                 </h3>
                 <textarea
                   value={specialRequests}
-                  onChange={(e) => setSpecialRequests(e.target.value)}
+                  onChange={e => setSpecialRequests(e.target.value)}
                   placeholder="Birthday celebration, bottle preferences, dietary needs..."
                   className="w-full h-20 bg-secondary rounded-xl p-3 text-sm resize-none placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30"
                   maxLength={300}
@@ -322,7 +328,8 @@ export function TableBookingSheet({
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Table</span>
                     <span className="font-medium">
-                      {selectedTable.tableNumber} ({TABLE_LOCATION_CONFIG[selectedTable.location].label})
+                      {selectedTable.tableNumber} (
+                      {TABLE_LOCATION_CONFIG[selectedTable.location].label})
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -360,5 +367,5 @@ export function TableBookingSheet({
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

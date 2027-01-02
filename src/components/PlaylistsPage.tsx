@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Venue, Pulse, User } from '@/lib/types'
+import { useState } from 'react';
+import { Venue, Pulse, User } from '@/lib/types';
 import {
   PulsePlaylist,
   PRESET_MOODS,
@@ -8,22 +8,22 @@ import {
   getPlaylistsByMood,
   generatePlaylistCard,
   suggestMood,
-} from '@/lib/playlists'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { ArrowLeft, Heart, MusicNotes, Plus, ShareNetwork } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { toast } from 'sonner'
+} from '@/lib/playlists';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { ArrowLeft, Heart, MusicNotes, Plus, ShareNetwork } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 
 interface PlaylistsPageProps {
-  currentUser: User
-  playlists: PulsePlaylist[]
-  pulses: Pulse[]
-  venues: Venue[]
-  onBack: () => void
-  onPlaylistsUpdate: (playlists: PulsePlaylist[]) => void
+  currentUser: User;
+  playlists: PulsePlaylist[];
+  pulses: Pulse[];
+  venues: Venue[];
+  onBack: () => void;
+  onPlaylistsUpdate: (playlists: PulsePlaylist[]) => void;
 }
 
 export function PlaylistsPage({
@@ -34,36 +34,42 @@ export function PlaylistsPage({
   onBack,
   onPlaylistsUpdate,
 }: PlaylistsPageProps) {
-  const [selectedMood, setSelectedMood] = useState<string | null>(null)
-  const [showCreate, setShowCreate] = useState(false)
-  const [newTitle, setNewTitle] = useState('')
-  const [newDescription, setNewDescription] = useState('')
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newDescription, setNewDescription] = useState('');
 
-  const userPlaylists = playlists.filter(p => p.createdBy === currentUser.id)
+  const userPlaylists = playlists.filter(p => p.createdBy === currentUser.id);
   const moodPlaylists = selectedMood
     ? getPlaylistsByMood(playlists, selectedMood)
-    : playlists.filter(p => p.published)
+    : playlists.filter(p => p.published);
 
   const handleCreate = () => {
-    if (!newTitle.trim()) return
-    const userPulses = pulses.filter(p => p.userId === currentUser.id)
-    const mood = suggestMood(userPulses, venues)
-    const playlist = createPlaylist(newTitle.trim(), newDescription.trim(), 'user', currentUser.id, {
-      mood,
-      tags: [mood],
-    })
-    onPlaylistsUpdate([...playlists, { ...playlist, published: true }])
-    setNewTitle('')
-    setNewDescription('')
-    setShowCreate(false)
-    toast.success('Playlist created!')
-  }
+    if (!newTitle.trim()) return;
+    const userPulses = pulses.filter(p => p.userId === currentUser.id);
+    const mood = suggestMood(userPulses, venues);
+    const playlist = createPlaylist(
+      newTitle.trim(),
+      newDescription.trim(),
+      'user',
+      currentUser.id,
+      {
+        mood,
+        tags: [mood],
+      }
+    );
+    onPlaylistsUpdate([...playlists, { ...playlist, published: true }]);
+    setNewTitle('');
+    setNewDescription('');
+    setShowCreate(false);
+    toast.success('Playlist created!');
+  };
 
   const handleLike = (playlistId: string) => {
     onPlaylistsUpdate(
       playlists.map(p => (p.id === playlistId ? togglePlaylistLike(p, currentUser.id) : p))
-    )
-  }
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -115,7 +121,9 @@ export function PlaylistsPage({
 
         {/* Mood Filter */}
         <div className="space-y-2">
-          <h3 className="font-bold text-sm text-muted-foreground uppercase tracking-wide">Browse by Mood</h3>
+          <h3 className="font-bold text-sm text-muted-foreground uppercase tracking-wide">
+            Browse by Mood
+          </h3>
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
             <button
               onClick={() => setSelectedMood(null)}
@@ -164,7 +172,11 @@ export function PlaylistsPage({
 
         {/* Browse Playlists */}
         <div className="space-y-3">
-          <h3 className="font-bold">{selectedMood ? `${PRESET_MOODS.find(m => m.value === selectedMood)?.emoji || ''} ${PRESET_MOODS.find(m => m.value === selectedMood)?.label || 'Playlists'}` : 'All Playlists'}</h3>
+          <h3 className="font-bold">
+            {selectedMood
+              ? `${PRESET_MOODS.find(m => m.value === selectedMood)?.emoji || ''} ${PRESET_MOODS.find(m => m.value === selectedMood)?.label || 'Playlists'}`
+              : 'All Playlists'}
+          </h3>
           {moodPlaylists.length > 0 ? (
             moodPlaylists.map((playlist, i) => (
               <PlaylistCardUI
@@ -180,13 +192,15 @@ export function PlaylistsPage({
             <Card className="p-8 text-center">
               <MusicNotes size={40} className="text-muted-foreground/50 mx-auto mb-3" />
               <p className="text-sm text-muted-foreground">No playlists yet</p>
-              <p className="text-xs text-muted-foreground mt-1">Create one to start curating your favorite pulses</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Create one to start curating your favorite pulses
+              </p>
             </Card>
           )}
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function PlaylistCardUI({
@@ -196,15 +210,15 @@ function PlaylistCardUI({
   onLike,
   index,
 }: {
-  playlist: PulsePlaylist
-  pulses: Pulse[]
-  currentUserId: string
-  onLike: () => void
-  index: number
+  playlist: PulsePlaylist;
+  pulses: Pulse[];
+  currentUserId: string;
+  onLike: () => void;
+  index: number;
 }) {
-  const card = generatePlaylistCard(playlist, pulses)
-  const isLiked = playlist.likes.includes(currentUserId)
-  const moodConfig = PRESET_MOODS.find(m => m.value === playlist.mood)
+  const card = generatePlaylistCard(playlist, pulses);
+  const isLiked = playlist.likes.includes(currentUserId);
+  const moodConfig = PRESET_MOODS.find(m => m.value === playlist.mood);
 
   return (
     <motion.div
@@ -248,25 +262,26 @@ function PlaylistCardUI({
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span>{card.pulseCount} pulse{card.pulseCount !== 1 ? 's' : ''}</span>
-              <span>{playlist.likes.length} like{playlist.likes.length !== 1 ? 's' : ''}</span>
+              <span>
+                {card.pulseCount} pulse{card.pulseCount !== 1 ? 's' : ''}
+              </span>
+              <span>
+                {playlist.likes.length} like{playlist.likes.length !== 1 ? 's' : ''}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => {
                   if (navigator.clipboard) {
-                    navigator.clipboard.writeText(card.shareText)
-                    toast.success('Share text copied!')
+                    navigator.clipboard.writeText(card.shareText);
+                    toast.success('Share text copied!');
                   }
                 }}
                 className="p-1.5 rounded-full hover:bg-secondary"
               >
                 <ShareNetwork size={16} className="text-muted-foreground" />
               </button>
-              <button
-                onClick={onLike}
-                className="p-1.5 rounded-full hover:bg-secondary"
-              >
+              <button onClick={onLike} className="p-1.5 rounded-full hover:bg-secondary">
                 <Heart
                   size={16}
                   weight={isLiked ? 'fill' : 'regular'}
@@ -278,5 +293,5 @@ function PlaylistCardUI({
         </div>
       </Card>
     </motion.div>
-  )
+  );
 }

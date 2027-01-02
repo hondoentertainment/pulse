@@ -9,16 +9,16 @@ export type FeatureFlag =
   | 'ticketing'
   | 'aiConcierge'
   | 'creatorEconomy'
-  | 'venueInbox'
+  | 'venueInbox';
 
-type FeatureFlagMap = Record<FeatureFlag, boolean>
+type FeatureFlagMap = Record<FeatureFlag, boolean>;
 
 function parseFlag(value: unknown, fallback: boolean): boolean {
-  if (typeof value !== 'string') return fallback
-  const normalized = value.trim().toLowerCase()
-  if (['1', 'true', 'yes', 'on'].includes(normalized)) return true
-  if (['0', 'false', 'no', 'off'].includes(normalized)) return false
-  return fallback
+  if (typeof value !== 'string') return fallback;
+  const normalized = value.trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
+  if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
+  return fallback;
 }
 
 const defaults: FeatureFlagMap = {
@@ -36,25 +36,28 @@ const defaults: FeatureFlagMap = {
   aiConcierge: false,
   creatorEconomy: false,
   venueInbox: true,
-}
+};
 
 export const featureFlags: FeatureFlagMap = {
   integrations: parseFlag(import.meta.env.VITE_FF_ENABLE_INTEGRATIONS, defaults.integrations),
-  socialDashboard: parseFlag(import.meta.env.VITE_FF_ENABLE_SOCIAL_DASHBOARD, defaults.socialDashboard),
+  socialDashboard: parseFlag(
+    import.meta.env.VITE_FF_ENABLE_SOCIAL_DASHBOARD,
+    defaults.socialDashboard
+  ),
   smartMap: parseFlag(import.meta.env.VITE_FF_ENABLE_SMART_MAP, defaults.smartMap),
   weatherBoost: parseFlag(import.meta.env.VITE_WEATHER_BOOST_ENABLED, defaults.weatherBoost),
   waitTime: parseFlag(import.meta.env.VITE_WAIT_TIME_ENABLED, defaults.waitTime),
   accessibilityFilter: parseFlag(
     import.meta.env.VITE_ACCESSIBILITY_FILTER_ENABLED,
-    defaults.accessibilityFilter,
+    defaults.accessibilityFilter
   ),
   safetyKit: parseFlag(import.meta.env.VITE_SAFETY_KIT_ENABLED, defaults.safetyKit),
   ticketing: parseFlag(import.meta.env.VITE_TICKETING_ENABLED, defaults.ticketing),
   aiConcierge: parseFlag(import.meta.env.VITE_AI_CONCIERGE_ENABLED, defaults.aiConcierge),
   creatorEconomy: parseFlag(import.meta.env.VITE_CREATOR_ECONOMY_ENABLED, defaults.creatorEconomy),
   venueInbox: parseFlag(import.meta.env.VITE_FF_VENUE_INBOX, defaults.venueInbox),
-}
+};
 
 export function isFeatureEnabled(flag: FeatureFlag): boolean {
-  return featureFlags[flag]
+  return featureFlags[flag];
 }

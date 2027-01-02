@@ -19,94 +19,99 @@ import {
   unauthorized,
   type RequestLike,
   type ResponseLike,
-} from '../_lib/http.js'
-import { checkContent } from '../_lib/moderation.js'
-import { extractBearer } from '../_lib/auth.js'
-import { assertWriteRateLimit } from '../_lib/rate-limit.js'
-import { countVideoPulsesForUserSince, insertVideoPulse, type VideoPulseRow } from '../_lib/store.js'
+} from '../_lib/http.js';
+import { checkContent } from '../_lib/moderation.js';
+import { extractBearer } from '../_lib/auth.js';
+import { assertWriteRateLimit } from '../_lib/rate-limit.js';
+import {
+  countVideoPulsesForUserSince,
+  insertVideoPulse,
+  type VideoPulseRow,
+} from '../_lib/store.js';
 
-const MAX_BYTES = 50 * 1024 * 1024
-const MAX_DURATION_MS = 3 * 60 * 1000 // 3 min hard cap
-const PULSE_TTL_MINUTES = 90
-const ALLOWED_MIME = ['video/mp4', 'video/webm', 'video/quicktime']
+const MAX_BYTES = 50 * 1024 * 1024;
+const MAX_DURATION_MS = 3 * 60 * 1000; // 3 min hard cap
+const PULSE_TTL_MINUTES = 90;
+const ALLOWED_MIME = ['video/mp4', 'video/webm', 'video/quicktime'];
 
 type PublishBody = {
-  venueId?: unknown
-  caption?: unknown
-  hashtags?: unknown
-  videoStorageKey?: unknown
-  durationMs?: unknown
-  width?: unknown
-  height?: unknown
-  thumbnailStorageKey?: unknown
-  mime?: unknown
-  bytes?: unknown
-  venueLat?: unknown
-  venueLng?: unknown
-}
+  venueId?: unknown;
+  caption?: unknown;
+  hashtags?: unknown;
+  videoStorageKey?: unknown;
+  durationMs?: unknown;
+  width?: unknown;
+  height?: unknown;
+  thumbnailStorageKey?: unknown;
+  mime?: unknown;
+  bytes?: unknown;
+  venueLat?: unknown;
+  venueLng?: unknown;
+};
 
 interface ValidPublishBody {
-  venueId: string
-  caption: string
-  hashtags: string[]
-  videoStorageKey: string
-  durationMs: number
-  width: number
-  height: number
-  thumbnailStorageKey: string | null
-  mime: string
-  bytes: number
-  venueLat: number
-  venueLng: number
+  venueId: string;
+  caption: string;
+  hashtags: string[];
+  videoStorageKey: string;
+  durationMs: number;
+  width: number;
+  height: number;
+  thumbnailStorageKey: string | null;
+  mime: string;
+  bytes: number;
+  venueLat: number;
+  venueLng: number;
 }
 
 function validate(body: PublishBody): ValidPublishBody | { error: string } {
-  if (!body || typeof body !== 'object') return { error: 'Missing body' }
+  if (!body || typeof body !== 'object') return { error: 'Missing body' };
 
-  if (typeof body.venueId !== 'string' || body.venueId.length === 0) return { error: 'venueId required' }
+  if (typeof body.venueId !== 'string' || body.venueId.length === 0)
+    return { error: 'venueId required' };
   if (typeof body.videoStorageKey !== 'string' || body.videoStorageKey.length === 0) {
-    return { error: 'videoStorageKey required' }
+    return { error: 'videoStorageKey required' };
   }
 
-  const durationMs = Number(body.durationMs)
+  const durationMs = Number(body.durationMs);
   if (!Number.isFinite(durationMs) || durationMs <= 0 || durationMs > MAX_DURATION_MS) {
-    return { error: 'durationMs must be positive and <= 180000' }
+    return { error: 'durationMs must be positive and <= 180000' };
   }
 
-  const width = Number(body.width)
-  const height = Number(body.height)
+  const width = Number(body.width);
+  const height = Number(body.height);
   if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
-    return { error: 'width and height required' }
+    return { error: 'width and height required' };
   }
 
-  const bytes = Number(body.bytes)
+  const bytes = Number(body.bytes);
   if (!Number.isFinite(bytes) || bytes <= 0 || bytes > MAX_BYTES) {
-    return { error: `bytes must be positive and <= ${MAX_BYTES}` }
+    return { error: `bytes must be positive and <= ${MAX_BYTES}` };
   }
 
   if (typeof body.mime !== 'string' || !ALLOWED_MIME.includes(body.mime)) {
-    return { error: 'mime must be one of video/mp4, video/webm, video/quicktime' }
+    return { error: 'mime must be one of video/mp4, video/webm, video/quicktime' };
   }
 
-  const venueLat = Number(body.venueLat)
-  const venueLng = Number(body.venueLng)
+  const venueLat = Number(body.venueLat);
+  const venueLng = Number(body.venueLng);
   if (!Number.isFinite(venueLat) || !Number.isFinite(venueLng)) {
-    return { error: 'venueLat and venueLng required' }
+    return { error: 'venueLat and venueLng required' };
   }
 
-  const caption = typeof body.caption === 'string' ? body.caption.slice(0, 500) : ''
+  const caption = typeof body.caption === 'string' ? body.caption.slice(0, 500) : '';
 
-  let hashtags: string[] = []
+  let hashtags: string[] = [];
   if (Array.isArray(body.hashtags)) {
     hashtags = body.hashtags
       .filter((t): t is string => typeof t === 'string' && t.length > 0)
-      .slice(0, 10)
+      .slice(0, 10);
   }
 
   const thumbnailStorageKey =
     typeof body.thumbnailStorageKey === 'string' && body.thumbnailStorageKey.length > 0
       ? body.thumbnailStorageKey
-      : null
+      : null;
 
   return {
     venueId: body.venueId,
@@ -121,63 +126,63 @@ function validate(body: PublishBody): ValidPublishBody | { error: string } {
     bytes,
     venueLat,
     venueLng,
-  }
+  };
 }
 
 function publicUrlFor(bucket: string, key: string): string {
-  return `https://placeholder.supabase.co/storage/v1/object/public/${bucket}/${key}`
+  return `https://placeholder.supabase.co/storage/v1/object/public/${bucket}/${key}`;
 }
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
-  if (handlePreflight(req, res)) return
-  setCors(res)
+  if (handlePreflight(req, res)) return;
+  setCors(res);
 
   if (req.method !== 'POST') {
-    methodNotAllowed(res)
-    return
+    methodNotAllowed(res);
+    return;
   }
 
-  const userId = getAuthUserId(req)
+  const userId = getAuthUserId(req);
   if (!userId) {
-    unauthorized(res)
-    return
+    unauthorized(res);
+    return;
   }
 
-  const validated = validate((req.body ?? {}) as PublishBody)
+  const validated = validate((req.body ?? {}) as PublishBody);
   if ('error' in validated) {
-    badRequest(res, validated.error)
-    return
+    badRequest(res, validated.error);
+    return;
   }
 
   // Moderation gate — caption + hashtags.
   const moderation = checkContent({
     content: [validated.caption, ...validated.hashtags].filter(Boolean).join(' '),
     kind: 'pulse',
-  })
+  });
   if (!moderation.allowed) {
     res.status(422).json({
       error: 'Content violates policy',
       findings: moderation.reasons,
-    })
-    return
+    });
+    return;
   }
 
   // Rate limit: 3 video pulses/hour/user. We check both the token bucket (so
   // callers get an accurate Retry-After) AND a hard count (for defense in
   // depth — the bucket can be generous after long inactivity).
-  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_publish', 3, 3_600_000)
+  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_publish', 3, 3_600_000);
   if (!rl.allowed) {
-    tooManyRequests(res, rl.retryAfterSeconds)
-    return
+    tooManyRequests(res, rl.retryAfterSeconds);
+    return;
   }
-  const sinceIso = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const sinceIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   if (countVideoPulsesForUserSince(userId, sinceIso) >= 3) {
-    tooManyRequests(res, 60 * 10)
-    return
+    tooManyRequests(res, 60 * 10);
+    return;
   }
 
-  const nowIso = new Date().toISOString()
-  const expiresAt = new Date(Date.now() + PULSE_TTL_MINUTES * 60 * 1000).toISOString()
+  const nowIso = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + PULSE_TTL_MINUTES * 60 * 1000).toISOString();
 
   const row: VideoPulseRow = {
     id: `vp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -200,11 +205,11 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     venueLng: validated.venueLng,
     pulseScore: 50, // seeded; batch job recomputes based on engagement
     reactionCount: 0,
-  }
+  };
 
-  insertVideoPulse(row)
+  insertVideoPulse(row);
   created(res, {
     pulse: row,
     moderation: { severity: moderation.severity, findings: moderation.reasons },
-  })
+  });
 }

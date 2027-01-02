@@ -1,11 +1,11 @@
-import { CalendarBlank, Car, Lightning, MapPin, SealCheck, Ticket } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import type { VenueActionCta } from '@/lib/venue-action-ctas'
-import { cn } from '@/lib/utils'
+import { CalendarBlank, Car, Lightning, MapPin, SealCheck, Ticket } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import type { VenueActionCta } from '@/lib/venue-action-ctas';
+import { cn } from '@/lib/utils';
 
 interface VenueActionPanelProps {
-  actions: VenueActionCta[]
-  onAction: (action: VenueActionCta) => void
+  actions: VenueActionCta[];
+  onAction: (action: VenueActionCta) => void;
 }
 
 const ACTION_ICONS = {
@@ -15,7 +15,7 @@ const ACTION_ICONS = {
   tickets: Ticket,
   surge_watch: Lightning,
   guest_list: SealCheck,
-} as const
+} as const;
 
 export function VenueActionPanel({ actions, onAction }: VenueActionPanelProps) {
   return (
@@ -29,20 +29,16 @@ export function VenueActionPanel({ actions, onAction }: VenueActionPanelProps) {
 
       <div className="grid grid-cols-2 gap-3">
         {actions.map(action => (
-          <VenueActionCard
-            key={action.id}
-            action={action}
-            onClick={() => onAction(action)}
-          />
+          <VenueActionCard key={action.id} action={action} onClick={() => onAction(action)} />
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 function VenueActionCard({ action, onClick }: { action: VenueActionCta; onClick: () => void }) {
-  const Icon = ACTION_ICONS[action.id]
-  const isDisabled = Boolean(action.disabledReason) || action.kind === 'status'
+  const Icon = ACTION_ICONS[action.id];
+  const isDisabled = Boolean(action.disabledReason) || action.kind === 'status';
 
   return (
     <motion.button
@@ -52,7 +48,8 @@ function VenueActionCard({ action, onClick }: { action: VenueActionCta; onClick:
         'rounded-2xl border p-4 text-left transition-colors',
         action.tone === 'primary' && 'border-primary/25 bg-primary/10 hover:border-primary/45',
         action.tone === 'accent' && 'border-amber-500/25 bg-amber-500/10 hover:border-amber-500/45',
-        action.tone === 'success' && 'border-emerald-500/25 bg-emerald-500/10 hover:border-emerald-500/45',
+        action.tone === 'success' &&
+          'border-emerald-500/25 bg-emerald-500/10 hover:border-emerald-500/45',
         action.tone === 'secondary' && 'border-border bg-card hover:border-primary/25',
         isDisabled && 'cursor-default opacity-90'
       )}
@@ -83,5 +80,5 @@ function VenueActionCard({ action, onClick }: { action: VenueActionCta; onClick:
         <p className="mt-2 text-[11px] text-muted-foreground">{action.disabledReason}</p>
       )}
     </motion.button>
-  )
+  );
 }

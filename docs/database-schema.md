@@ -10,38 +10,38 @@ Reference for the Supabase PostgreSQL schema defined in `supabase/migrations/`. 
 
 ## Migration inventory
 
-| File | Domain |
-|------|--------|
-| `20260322000000_initial_schema.sql` | profiles, venues, pulses, notifications |
-| `20260329000001_add_missing_tables_and_columns.sql` | presence, events, extra columns |
-| `20260329000002_rls_policies.sql` | Initial RLS |
-| `20260329000003_realtime.sql` | Realtime publication |
-| `20260417000001_core_tables_and_soft_delete.sql` | reactions, check_ins, follows, soft-delete |
-| `20260417000002_rls_policies_enforcement.sql` | Full RLS policy set |
-| `20260417000003_ticketing_and_reservations.sql` | events, tickets, reservations, venue_staff |
-| `20260417000004_safety_kit.sql` | emergency contacts, safety sessions |
-| `20260417000005_ai_concierge.sql` | concierge sessions, messages, plans |
-| `20260417000006_venue_structured_metadata.sql` | dress code, cover charge, accessibility |
-| `20260417000007_ticket_scans.sql` | door scan fields, venue_staff roles |
-| `20260417000008_push_tokens.sql` | device push tokens |
-| `20260417000009_creator_economy.sql` | creators, referrals, payouts |
-| `20260417000010_video_pulses.sql` | video metadata, reports, storage bucket |
-| `20260428000000_venue_feedback_leadership.sql` | live reports, aggregates, pulse_reactions |
-| `20260429000000_realtime_venue_intelligence.sql` | score functions, wait times, intelligence |
-| `20260816000000_signal_core.sql` | Leftover unused Signal entries + profiles (not dropped) |
-| `20260816000001_signal_pilot_signups.sql` | Leftover unused Pulse Pro waitlist emails (not dropped) |
-| `20260816000002_signal_push_subscriptions.sql` | Leftover unused Web Push endpoints (not dropped) |
-| `20260825000000_venue_signal_seattle_launch.sql` | Seattle neighborhoods, venue_signals, scouts, arrivals |
-| `20260909000000_live_reviews.sql` | Live reviews + heatmap |
-| `20260909120000_seattle_launch_venue_catalog.sql` | Idempotent 33-venue Seattle catalog upsert |
-| `20260909180000_seattle_osm_venue_catalog.sql` | Idempotent 500-venue Seattle OSM nightlife catalog |
-| `20260910140000_venue_claims_and_report_queue.sql` | `venue_claims` + `pulse_reports.status` |
-| `20260911000000_owner_report_triage.sql` | Owner/staff RLS to read + dismiss venue reports |
-| `20260912000000_venue_claim_verified_badge.sql` | `venues.claim_verified` + public `venue_claim_badges` |
-| `20261113170000_venue_claim_badges_security_invoker.sql` | Recreate `venue_claim_badges` as `security_invoker` over `venues.claim_verified` |
-| `20261113230427_security_advisor_function_grants.sql` | Empty `search_path` on flagged functions; revoke client `EXECUTE` on security-definer functions the app does not call |
-| `20261129120000_security_indexes_and_write_rate_limit.sql` | Events INSERT scoped to venue staff/verified claimants (no owner column). Owner report updates limited to status and resolution. FK covering indexes. Duplicate index drops. `assert_api_rate_limit`. |
-| `20260912120000_venue_follows_push_claim_rate.sql` | Reuses `follows` + `push_tokens` + `notifications`; web-push columns on `push_tokens`; domain-match claim RPC; pulse rate-limit trigger. Does **not** create `venue_follows` / `web_push_subscriptions`. |
+| File                                                       | Domain                                                                                                                                                                                                   |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20260322000000_initial_schema.sql`                        | profiles, venues, pulses, notifications                                                                                                                                                                  |
+| `20260329000001_add_missing_tables_and_columns.sql`        | presence, events, extra columns                                                                                                                                                                          |
+| `20260329000002_rls_policies.sql`                          | Initial RLS                                                                                                                                                                                              |
+| `20260329000003_realtime.sql`                              | Realtime publication                                                                                                                                                                                     |
+| `20260417000001_core_tables_and_soft_delete.sql`           | reactions, check_ins, follows, soft-delete                                                                                                                                                               |
+| `20260417000002_rls_policies_enforcement.sql`              | Full RLS policy set                                                                                                                                                                                      |
+| `20260417000003_ticketing_and_reservations.sql`            | events, tickets, reservations, venue_staff                                                                                                                                                               |
+| `20260417000004_safety_kit.sql`                            | emergency contacts, safety sessions                                                                                                                                                                      |
+| `20260417000005_ai_concierge.sql`                          | concierge sessions, messages, plans                                                                                                                                                                      |
+| `20260417000006_venue_structured_metadata.sql`             | dress code, cover charge, accessibility                                                                                                                                                                  |
+| `20260417000007_ticket_scans.sql`                          | door scan fields, venue_staff roles                                                                                                                                                                      |
+| `20260417000008_push_tokens.sql`                           | device push tokens                                                                                                                                                                                       |
+| `20260417000009_creator_economy.sql`                       | creators, referrals, payouts                                                                                                                                                                             |
+| `20260417000010_video_pulses.sql`                          | video metadata, reports, storage bucket                                                                                                                                                                  |
+| `20260428000000_venue_feedback_leadership.sql`             | live reports, aggregates, pulse_reactions                                                                                                                                                                |
+| `20260429000000_realtime_venue_intelligence.sql`           | score functions, wait times, intelligence                                                                                                                                                                |
+| `20260816000000_signal_core.sql`                           | Leftover unused Signal entries + profiles (not dropped)                                                                                                                                                  |
+| `20260816000001_signal_pilot_signups.sql`                  | Leftover unused Pulse Pro waitlist emails (not dropped)                                                                                                                                                  |
+| `20260816000002_signal_push_subscriptions.sql`             | Leftover unused Web Push endpoints (not dropped)                                                                                                                                                         |
+| `20260825000000_venue_signal_seattle_launch.sql`           | Seattle neighborhoods, venue_signals, scouts, arrivals                                                                                                                                                   |
+| `20260909000000_live_reviews.sql`                          | Live reviews + heatmap                                                                                                                                                                                   |
+| `20260909120000_seattle_launch_venue_catalog.sql`          | Idempotent 33-venue Seattle catalog upsert                                                                                                                                                               |
+| `20260909180000_seattle_osm_venue_catalog.sql`             | Idempotent 500-venue Seattle OSM nightlife catalog                                                                                                                                                       |
+| `20260910140000_venue_claims_and_report_queue.sql`         | `venue_claims` + `pulse_reports.status`                                                                                                                                                                  |
+| `20260911000000_owner_report_triage.sql`                   | Owner/staff RLS to read + dismiss venue reports                                                                                                                                                          |
+| `20260912000000_venue_claim_verified_badge.sql`            | `venues.claim_verified` + public `venue_claim_badges`                                                                                                                                                    |
+| `20261113170000_venue_claim_badges_security_invoker.sql`   | Recreate `venue_claim_badges` as `security_invoker` over `venues.claim_verified`                                                                                                                         |
+| `20261113230427_security_advisor_function_grants.sql`      | Empty `search_path` on flagged functions; revoke client `EXECUTE` on security-definer functions the app does not call                                                                                    |
+| `20261129120000_security_indexes_and_write_rate_limit.sql` | Events INSERT scoped to venue staff/verified claimants (no owner column). Owner report updates limited to status and resolution. FK covering indexes. Duplicate index drops. `assert_api_rate_limit`.    |
+| `20260912120000_venue_follows_push_claim_rate.sql`         | Reuses `follows` + `push_tokens` + `notifications`; web-push columns on `push_tokens`; domain-match claim RPC; pulse rate-limit trigger. Does **not** create `venue_follows` / `web_push_subscriptions`. |
 
 Verification queries: [supabase/verify/signal_launch.sql](../supabase/verify/signal_launch.sql) (leftover Signal tables), [supabase/verify/seattle_launch_venues.sql](../supabase/verify/seattle_launch_venues.sql) (533 Seattle venues), [supabase/verify/venue_claims.sql](../supabase/verify/venue_claims.sql), [supabase/verify/venue_claim_badges_security_invoker.sql](../supabase/verify/venue_claim_badges_security_invoker.sql) (`security_invoker` badge view), [supabase/verify/follows.sql](../supabase/verify/follows.sql), [supabase/verify/push_tokens.sql](../supabase/verify/push_tokens.sql), [supabase/verify/notifications.sql](../supabase/verify/notifications.sql), [supabase/verify/venue_claim_domain.sql](../supabase/verify/venue_claim_domain.sql), [supabase/verify/pulse_rate_limit.sql](../supabase/verify/pulse_rate_limit.sql), [supabase/verify/security_advisor_function_grants.sql](../supabase/verify/security_advisor_function_grants.sql) (empty `search_path`, security-definer `EXECUTE`, deny-all notice tables).
 
@@ -55,16 +55,16 @@ Owner-only RLS. `ON DELETE CASCADE` from `auth.users`.
 
 ### `signal_entries`
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | UUID | PK |
-| `user_id` | UUID | FK → `auth.users` |
-| `day_key` | TEXT | Local `YYYY-MM-DD` |
-| `check_in_window` | TEXT | `morning` \| `evening` |
-| `score` | INT | 0–100 |
-| `energy`, `mood`, `stress`, `sleep_quality` | INT | 1–10 |
-| `tags` | TEXT[] | Up to 3 in the UI |
-| `focus` | TEXT | energy / mood / focus / sleep |
+| Column                                      | Type   | Notes                         |
+| ------------------------------------------- | ------ | ----------------------------- |
+| `id`                                        | UUID   | PK                            |
+| `user_id`                                   | UUID   | FK → `auth.users`             |
+| `day_key`                                   | TEXT   | Local `YYYY-MM-DD`            |
+| `check_in_window`                           | TEXT   | `morning` \| `evening`        |
+| `score`                                     | INT    | 0–100                         |
+| `energy`, `mood`, `stress`, `sleep_quality` | INT    | 1–10                          |
+| `tags`                                      | TEXT[] | Up to 3 in the UI             |
+| `focus`                                     | TEXT   | energy / mood / focus / sleep |
 
 **Unique:** `(user_id, day_key, check_in_window)` — two check-ins per day max.
 
@@ -88,18 +88,18 @@ Web Push endpoints (`endpoint`, `p256dh`, `auth`). Unique `endpoint`.
 
 User profile extending `auth.users`.
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | UUID | PK, FK → `auth.users` |
-| `username` | TEXT | UNIQUE, required |
-| `display_name`, `bio` | TEXT | |
-| `profile_photo_url` | TEXT | |
-| `friends`, `favorite_venues`, `followed_venues` | UUID[]/TEXT[] | Legacy arrays |
-| `credibility_score` | FLOAT | Default 1.0 |
-| `presence_settings` | JSONB | |
-| `venue_check_in_history` | JSONB | |
-| `post_streak`, `last_post_date` | INT/DATE | |
-| `created_at`, `updated_at`, `deleted_at` | TIMESTAMPTZ | Soft-delete |
+| Column                                          | Type          | Notes                 |
+| ----------------------------------------------- | ------------- | --------------------- |
+| `id`                                            | UUID          | PK, FK → `auth.users` |
+| `username`                                      | TEXT          | UNIQUE, required      |
+| `display_name`, `bio`                           | TEXT          |                       |
+| `profile_photo_url`                             | TEXT          |                       |
+| `friends`, `favorite_venues`, `followed_venues` | UUID[]/TEXT[] | Legacy arrays         |
+| `credibility_score`                             | FLOAT         | Default 1.0           |
+| `presence_settings`                             | JSONB         |                       |
+| `venue_check_in_history`                        | JSONB         |                       |
+| `post_streak`, `last_post_date`                 | INT/DATE      |                       |
+| `created_at`, `updated_at`, `deleted_at`        | TIMESTAMPTZ   | Soft-delete           |
 
 **RLS:** Public SELECT; owner INSERT/UPDATE.
 
@@ -107,28 +107,28 @@ User profile extending `auth.users`.
 
 Venue catalog with live intelligence fields.
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | UUID | PK |
-| `name` | TEXT | |
-| `location_lat`, `location_lng` | FLOAT | |
-| `geom` | `extensions.geometry(Point, 4326)` | Stored generated point from `location_lng` / `location_lat` |
-| `city`, `state`, `category` | TEXT | |
-| `pulse_score`, `score_velocity` | FLOAT | Live energy (0–100) |
-| `last_pulse_at`, `last_activity` | TIMESTAMPTZ | |
-| `pre_trending`, `pre_trending_label` | BOOL/TEXT | Surge labels |
-| `seeded` | BOOL | Seed vs real venue |
-| `neighborhood` | TEXT | Launch neighborhood (Capitol Hill, Belltown, …) |
-| `inventory_source` | TEXT | `curated-seed` (launch 33) or `osm` (comprehensive Seattle catalog) |
-| `claim_verified` | BOOL | True only when a `venue_claims` row is `verified` (optional `20260912000000`) |
-| `owner_email_domain` | TEXT | Optional host for self-serve claim verify (`20260912120000`) |
-| `website` | TEXT | Public site; host used for domain-match claims |
-| `dress_code` | ENUM | casual, smart_casual, upscale, formal, etc. |
-| `cover_charge_cents` | INT | |
-| `accessibility_features` | TEXT[] | GIN-indexed |
-| `indoor_outdoor` | ENUM | indoor, outdoor, both |
-| `hours`, `integrations` | JSONB | |
-| `created_at`, `updated_at`, `deleted_at` | TIMESTAMPTZ | |
+| Column                                   | Type                               | Notes                                                                         |
+| ---------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------- |
+| `id`                                     | UUID                               | PK                                                                            |
+| `name`                                   | TEXT                               |                                                                               |
+| `location_lat`, `location_lng`           | FLOAT                              |                                                                               |
+| `geom`                                   | `extensions.geometry(Point, 4326)` | Stored generated point from `location_lng` / `location_lat`                   |
+| `city`, `state`, `category`              | TEXT                               |                                                                               |
+| `pulse_score`, `score_velocity`          | FLOAT                              | Live energy (0–100)                                                           |
+| `last_pulse_at`, `last_activity`         | TIMESTAMPTZ                        |                                                                               |
+| `pre_trending`, `pre_trending_label`     | BOOL/TEXT                          | Surge labels                                                                  |
+| `seeded`                                 | BOOL                               | Seed vs real venue                                                            |
+| `neighborhood`                           | TEXT                               | Launch neighborhood (Capitol Hill, Belltown, …)                               |
+| `inventory_source`                       | TEXT                               | `curated-seed` (launch 33) or `osm` (comprehensive Seattle catalog)           |
+| `claim_verified`                         | BOOL                               | True only when a `venue_claims` row is `verified` (optional `20260912000000`) |
+| `owner_email_domain`                     | TEXT                               | Optional host for self-serve claim verify (`20260912120000`)                  |
+| `website`                                | TEXT                               | Public site; host used for domain-match claims                                |
+| `dress_code`                             | ENUM                               | casual, smart_casual, upscale, formal, etc.                                   |
+| `cover_charge_cents`                     | INT                                |                                                                               |
+| `accessibility_features`                 | TEXT[]                             | GIN-indexed                                                                   |
+| `indoor_outdoor`                         | ENUM                               | indoor, outdoor, both                                                         |
+| `hours`, `integrations`                  | JSONB                              |                                                                               |
+| `created_at`, `updated_at`, `deleted_at` | TIMESTAMPTZ                        |                                                                               |
 
 **Indexes:** GIST on `geom`, score indexes, category/city, accessibility GIN.
 
@@ -138,13 +138,13 @@ Venue catalog with live intelligence fields.
 
 Versioned VenueSignal snapshot (`venue-signal.v1`). Client engine is source of truth; `refresh_venue_signal(venue_id)` writes a row for fan-out.
 
-| Column | Notes |
-|--------|-------|
-| `venue_id` | PK, FK → venues |
-| `model_configuration` | JSONB version + decay + 30s SLA |
-| `energy_score`, `confidence`, `trend` | Unified live score |
-| `freshness_minutes`, `source_mix`, `friction` | Worth-going inputs |
-| `computed_at` | TIMESTAMPTZ |
+| Column                                        | Notes                           |
+| --------------------------------------------- | ------------------------------- |
+| `venue_id`                                    | PK, FK → venues                 |
+| `model_configuration`                         | JSONB version + decay + 30s SLA |
+| `energy_score`, `confidence`, `trend`         | Unified live score              |
+| `freshness_minutes`, `source_mix`, `friction` | Worth-going inputs              |
+| `computed_at`                                 | TIMESTAMPTZ                     |
 
 ### `scout_applications` / `scout_profiles`
 
@@ -158,12 +158,12 @@ Post-Go arrival window + mismatch correction.
 
 ML wait-time snapshots.
 
-| Column | Notes |
-|--------|-------|
-| `venue_id` | FK → venues |
-| `estimated_minutes` | 0–240 |
-| `confidence` | low, med, high |
-| `sample_size`, `computed_at` | |
+| Column                       | Notes          |
+| ---------------------------- | -------------- |
+| `venue_id`                   | FK → venues    |
+| `estimated_minutes`          | 0–240          |
+| `confidence`                 | low, med, high |
+| `sample_size`, `computed_at` |                |
 
 ### `venue_live_reports` / `venue_live_aggregates`
 
@@ -181,23 +181,23 @@ Report types: `wait_time`, `cover_charge`, `music`, `crowd_level`, `dress_code`,
 
 Geo-anchored posts at venues. Expire after 90 minutes.
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | UUID | PK |
-| `user_id` | UUID | FK → profiles |
-| `venue_id` | UUID | FK → venues |
-| `crew_id` | UUID | No FK yet |
-| `photos` | TEXT[] | Up to 3 |
-| `video_url`, `video_*` | various | Video metadata (max 50 MB) |
-| `energy_rating` | ENUM | dead, chill, buzzing, electric |
-| `caption`, `hashtags` | TEXT/TEXT[] | Live reviews require caption (1–280) at the API/app layer |
-| `kind` | TEXT | `pulse` (legacy energy-only) or `review` (live review). Default `pulse`. |
-| `location_verified` | BOOLEAN | True when GPS was inside check-in radius. Default false. |
-| `has_body` | BOOLEAN | Generated: caption present after trim |
-| `views`, `credibility_weight` | INT/FLOAT | |
-| `reactions` | JSONB | Legacy; synced from `pulse_reactions` |
-| `created_at`, `expires_at` | TIMESTAMPTZ | Default expiry: +90 min |
-| `deleted_at` | TIMESTAMPTZ | Soft-delete |
+| Column                        | Type        | Notes                                                                    |
+| ----------------------------- | ----------- | ------------------------------------------------------------------------ |
+| `id`                          | UUID        | PK                                                                       |
+| `user_id`                     | UUID        | FK → profiles                                                            |
+| `venue_id`                    | UUID        | FK → venues                                                              |
+| `crew_id`                     | UUID        | No FK yet                                                                |
+| `photos`                      | TEXT[]      | Up to 3                                                                  |
+| `video_url`, `video_*`        | various     | Video metadata (max 50 MB)                                               |
+| `energy_rating`               | ENUM        | dead, chill, buzzing, electric                                           |
+| `caption`, `hashtags`         | TEXT/TEXT[] | Live reviews require caption (1–280) at the API/app layer                |
+| `kind`                        | TEXT        | `pulse` (legacy energy-only) or `review` (live review). Default `pulse`. |
+| `location_verified`           | BOOLEAN     | True when GPS was inside check-in radius. Default false.                 |
+| `has_body`                    | BOOLEAN     | Generated: caption present after trim                                    |
+| `views`, `credibility_weight` | INT/FLOAT   |                                                                          |
+| `reactions`                   | JSONB       | Legacy; synced from `pulse_reactions`                                    |
+| `created_at`, `expires_at`    | TIMESTAMPTZ | Default expiry: +90 min                                                  |
+| `deleted_at`                  | TIMESTAMPTZ | Soft-delete                                                              |
 
 **Migration:** `supabase/migrations/20260909000000_live_reviews.sql`
 
@@ -205,15 +205,15 @@ Geo-anchored posts at venues. Expire after 90 minutes.
 
 Persisted hide/report rows for pulses (MVP). Reporter can insert/select their own rows. Admins via `is_admin()`.
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | UUID | PK |
-| `reporter_id` | UUID | FK → profiles |
-| `pulse_id` | UUID | FK → pulses |
-| `reason` | TEXT | spam / inappropriate / harassment / misinformation / fake_location / other |
-| `details` | TEXT | Optional |
-| `created_at` | TIMESTAMPTZ | |
-| UNIQUE | `(reporter_id, pulse_id)` | One report per user per pulse |
+| Column        | Type                      | Notes                                                                      |
+| ------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `id`          | UUID                      | PK                                                                         |
+| `reporter_id` | UUID                      | FK → profiles                                                              |
+| `pulse_id`    | UUID                      | FK → pulses                                                                |
+| `reason`      | TEXT                      | spam / inappropriate / harassment / misinformation / fake_location / other |
+| `details`     | TEXT                      | Optional                                                                   |
+| `created_at`  | TIMESTAMPTZ               |                                                                            |
+| UNIQUE        | `(reporter_id, pulse_id)` | One report per user per pulse                                              |
 
 **Storage:** `pulse-videos` bucket (public read, owner-folder write).
 
@@ -223,10 +223,10 @@ Persisted hide/report rows for pulses (MVP). Reporter can insert/select their ow
 
 Two reaction models coexist:
 
-| Table | Model |
-|-------|-------|
-| `reactions` | UUID PK, soft-delete, types: fire/eyes/skull/lightning |
-| `pulse_reactions` | Composite PK, syncs to `pulses.reactions` JSONB |
+| Table             | Model                                                  |
+| ----------------- | ------------------------------------------------------ |
+| `reactions`       | UUID PK, soft-delete, types: fire/eyes/skull/lightning |
+| `pulse_reactions` | Composite PK, syncs to `pulses.reactions` JSONB        |
 
 Prefer `pulse_reactions` for new code. `toggle_pulse_reaction()` handles sync.
 
@@ -234,12 +234,12 @@ Prefer `pulse_reactions` for new code. `toggle_pulse_reaction()` handles sync.
 
 Current at-venue state (mutable).
 
-| Column | Notes |
-|--------|-------|
-| `user_id`, `venue_id` | FKs |
-| `lat`, `lng` | |
-| `checked_in_at`, `left_at` | |
-| `visibility` | everyone, friends, off |
+| Column                     | Notes                  |
+| -------------------------- | ---------------------- |
+| `user_id`, `venue_id`      | FKs                    |
+| `lat`, `lng`               |                        |
+| `checked_in_at`, `left_at` |                        |
+| `visibility`               | everyone, friends, off |
 
 **Realtime:** Yes.
 
@@ -247,11 +247,11 @@ Current at-venue state (mutable).
 
 Immutable geo-verified visit records.
 
-| Column | Notes |
-|--------|-------|
-| `checked_in_lat/lng`, `distance_from_venue_mi` | |
-| `source` | geo, manual, crew, event |
-| `crew_id` | UUID |
+| Column                                         | Notes                    |
+| ---------------------------------------------- | ------------------------ |
+| `checked_in_lat/lng`, `distance_from_venue_mi` |                          |
+| `source`                                       | geo, manual, crew, event |
+| `crew_id`                                      | UUID                     |
 
 **Realtime:** Yes.
 
@@ -259,14 +259,14 @@ Immutable geo-verified visit records.
 
 User→user or user→venue follows. **Tonight Following + venue Follow reuse this table** (`target_kind = 'venue'`, `target_venue_id`). Soft-delete via `deleted_at`. Do not add `venue_follows`.
 
-| Column | Notes |
-|--------|-------|
-| `id` | UUID PK |
-| `follower_id` | FK → profiles |
+| Column                                | Notes               |
+| ------------------------------------- | ------------------- |
+| `id`                                  | UUID PK             |
+| `follower_id`                         | FK → profiles       |
 | `target_user_id` OR `target_venue_id` | Exactly one (CHECK) |
-| `target_kind` | user, venue |
-| `created_at`, `updated_at` | |
-| `deleted_at` | Soft unfollow |
+| `target_kind`                         | user, venue         |
+| `created_at`, `updated_at`            |                     |
+| `deleted_at`                          | Soft unfollow       |
 
 **RLS (prod, unchanged):** live rows are selectable (`deleted_at IS NULL` or admin). INSERT requires `auth.uid() = follower_id`. UPDATE/DELETE allow the follower or admin. No new policies.
 
@@ -274,15 +274,15 @@ User→user or user→venue follows. **Tonight Following + venue Follow reuse th
 
 ### `notifications`
 
-| Column | Notes |
-|--------|-------|
-| `id` | UUID PK |
-| `user_id` | FK → profiles |
-| `type` | enum: friend_pulse, pulse_reaction, friend_nearby, trending_venue, impact, wave |
-| `pulse_id`, `venue_id` | Optional FKs |
-| `reaction_type`, `energy_threshold`, `recommended_venue_id` | Optional |
-| `read` | BOOL |
-| `created_at`, `updated_at` | |
+| Column                                                      | Notes                                                                           |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `id`                                                        | UUID PK                                                                         |
+| `user_id`                                                   | FK → profiles                                                                   |
+| `type`                                                      | enum: friend_pulse, pulse_reaction, friend_nearby, trending_venue, impact, wave |
+| `pulse_id`, `venue_id`                                      | Optional FKs                                                                    |
+| `reaction_type`, `energy_threshold`, `recommended_venue_id` | Optional                                                                        |
+| `read`                                                      | BOOL                                                                            |
+| `created_at`, `updated_at`                                  |                                                                                 |
 
 Live-pulse fan-out inserts `friend_pulse` rows (service role). No user INSERT policy.
 
@@ -292,16 +292,16 @@ Live-pulse fan-out inserts `friend_pulse` rows (service role). No user INSERT po
 
 Native APNs/FCM **and** PWA Web Push. Do not add `web_push_subscriptions`.
 
-| Column | Notes |
-|--------|-------|
-| `id` | UUID PK |
-| `user_id` | FK → profiles |
-| `token` | UNIQUE per (user_id, token). Web = Push endpoint URL |
-| `platform` | ios, android, **web** |
-| `device_id`, `app_version`, `last_seen_at` | |
-| `created_at`, `updated_at` | |
-| `p256dh`, `auth` | Additive Web Push keys (null on native) |
-| `lat`, `lng`, `scope` | Additive nearby / followed scope |
+| Column                                     | Notes                                                |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `id`                                       | UUID PK                                              |
+| `user_id`                                  | FK → profiles                                        |
+| `token`                                    | UNIQUE per (user_id, token). Web = Push endpoint URL |
+| `platform`                                 | ios, android, **web**                                |
+| `device_id`, `app_version`, `last_seen_at` |                                                      |
+| `created_at`, `updated_at`                 |                                                      |
+| `p256dh`, `auth`                           | Additive Web Push keys (null on native)              |
+| `lat`, `lng`, `scope`                      | Additive nearby / followed scope                     |
 
 **RLS (prod, unchanged):** owner-only CRUD (`auth.uid() = user_id`). Native senders skip `platform='web'`. No new policies. Do not reuse leftover `signal_push_subscriptions`.
 
@@ -323,14 +323,14 @@ Reasons: copyrighted_audio, nsfw, minor_in_frame, harassment, spam, misinformati
 
 ### `events`
 
-| Column | Notes |
-|--------|-------|
-| `venue_id` | FK → venues |
-| `title`, `description` | |
-| `starts_at`, `ends_at` | TIMESTAMPTZ |
-| `cover_price_cents`, `capacity` | |
-| `ticket_types` | JSONB |
-| `status` | draft, published, sold_out, cancelled, completed |
+| Column                          | Notes                                            |
+| ------------------------------- | ------------------------------------------------ |
+| `venue_id`                      | FK → venues                                      |
+| `title`, `description`          |                                                  |
+| `starts_at`, `ends_at`          | TIMESTAMPTZ                                      |
+| `cover_price_cents`, `capacity` |                                                  |
+| `ticket_types`                  | JSONB                                            |
+| `status`                        | draft, published, sold_out, cancelled, completed |
 
 `events` has no owner column. Authenticated INSERT is limited to a verified claimant or `venue_staff` row for `venue_id`, or `is_admin()`. Guests can still read rows.
 
@@ -338,24 +338,24 @@ Reasons: copyrighted_audio, nsfw, minor_in_frame, harassment, spam, misinformati
 
 Maps users to venue roles. **Note:** migrations define conflicting role enums — reconcile before production.
 
-| Migration | Roles |
-|-----------|-------|
-| `20260417000003` | owner, admin, staff |
+| Migration        | Roles                |
+| ---------------- | -------------------- |
+| `20260417000003` | owner, admin, staff  |
 | `20260417000007` | admin, door, manager |
 
 ### `venue_claims`
 
 Server source of truth for venue inbox access (`20260910140000`). Unique `(venue_id, user_id)`.
 
-| Column | Notes |
-|--------|-------|
-| `venue_id` | FK → venues |
-| `user_id` | FK → profiles |
-| `status` | `pending` \| `verified` \| `rejected` |
-| `evidence`, `notes` | Claimant text; admin notes on reject |
-| `work_email` | Optional work address for domain-match verify |
-| `work_email_confirmed_at` | Set when domain-match RPC verifies |
-| `reviewed_at` | Set when verified/rejected |
+| Column                    | Notes                                         |
+| ------------------------- | --------------------------------------------- |
+| `venue_id`                | FK → venues                                   |
+| `user_id`                 | FK → profiles                                 |
+| `status`                  | `pending` \| `verified` \| `rejected`         |
+| `evidence`, `notes`       | Claimant text; admin notes on reject          |
+| `work_email`              | Optional work address for domain-match verify |
+| `work_email_confirmed_at` | Set when domain-match RPC verifies            |
+| `reviewed_at`             | Set when verified/rejected                    |
 
 RLS: claimant reads own rows and inserts/updates **pending** only. `is_admin()` can do all. Inbox unlocks on `verified` or a `venue_staff` row. Guests and signed-in users read claimed venue ids from `venue_claim_badges` (column `venue_id` only). That view is `security_invoker` and selects non-deleted `venues` where `claim_verified` is true, so `venues` RLS applies. It does not read `venue_claims`, and there is no public `venue_claims` SELECT policy. Evidence, user ids, notes, and work emails stay on the claim row.
 
@@ -375,23 +375,23 @@ Stripe Connect state (1:1 with venue).
 
 ### `tickets`
 
-| Column | Notes |
-|--------|-------|
-| `event_id` | FK → events |
-| `user_id` | FK → auth.users |
-| `status` | pending, paid, refunded, transferred, cancelled |
-| `stripe_payment_intent` | UNIQUE |
-| `qr_code_secret` | HMAC-signed QR |
-| `scanned_at`, `scanned_by_user_id` | Door scan |
+| Column                             | Notes                                           |
+| ---------------------------------- | ----------------------------------------------- |
+| `event_id`                         | FK → events                                     |
+| `user_id`                          | FK → auth.users                                 |
+| `status`                           | pending, paid, refunded, transferred, cancelled |
+| `stripe_payment_intent`            | UNIQUE                                          |
+| `qr_code_secret`                   | HMAC-signed QR                                  |
+| `scanned_at`, `scanned_by_user_id` | Door scan                                       |
 
 ### `reservations`
 
-| Column | Notes |
-|--------|-------|
-| `venue_id`, `user_id` | FKs |
-| `party_size`, `starts_at`, `ends_at` | |
-| `status` | requested, confirmed, seated, cancelled, no_show, completed |
-| `deposit_cents`, `deposit_payment_intent` | |
+| Column                                    | Notes                                                       |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| `venue_id`, `user_id`                     | FKs                                                         |
+| `party_size`, `starts_at`, `ends_at`      |                                                             |
+| `status`                                  | requested, confirmed, seated, cancelled, no_show, completed |
+| `deposit_cents`, `deposit_payment_intent` |                                                             |
 
 ### `stripe_webhook_events`
 
@@ -405,22 +405,22 @@ RLS is enabled and there is no policy. That is deny-all for `anon` and `authenti
 
 ### `emergency_contacts`
 
-| Column | Notes |
-|--------|-------|
-| `user_id` | FK → profiles |
-| `name`, `phone_e164` | E.164 format |
-| `verified_at` | |
-| `preferred_contact_method` | sms, push |
+| Column                     | Notes         |
+| -------------------------- | ------------- |
+| `user_id`                  | FK → profiles |
+| `name`, `phone_e164`       | E.164 format  |
+| `verified_at`              |               |
+| `preferred_contact_method` | sms, push     |
 
 ### `safety_sessions`
 
-| Column | Notes |
-|--------|-------|
-| `kind` | safe_walk, share_night, panic |
-| `state` | armed, active, completed, alerted, cancelled |
-| `destination_venue_id` | FK → venues (optional) |
-| `contacts_snapshot` | JSONB |
-| `last_ping_at`, `expected_end_at` | |
+| Column                            | Notes                                        |
+| --------------------------------- | -------------------------------------------- |
+| `kind`                            | safe_walk, share_night, panic                |
+| `state`                           | armed, active, completed, alerted, cancelled |
+| `destination_venue_id`            | FK → venues (optional)                       |
+| `contacts_snapshot`               | JSONB                                        |
+| `last_ping_at`, `expected_end_at` |                                              |
 
 ### `safety_pings`
 
@@ -444,21 +444,21 @@ Alert/panic audit log.
 
 ### `concierge_sessions`
 
-| Column | Notes |
-|--------|-------|
-| `id` | TEXT PK |
-| `user_id` | FK → auth.users |
-| `total_input_tokens`, `total_output_tokens`, `total_cost_cents` | |
-| `model`, `metadata` | JSONB |
+| Column                                                          | Notes           |
+| --------------------------------------------------------------- | --------------- |
+| `id`                                                            | TEXT PK         |
+| `user_id`                                                       | FK → auth.users |
+| `total_input_tokens`, `total_output_tokens`, `total_cost_cents` |                 |
+| `model`, `metadata`                                             | JSONB           |
 
 ### `concierge_messages`
 
-| Column | Notes |
-|--------|-------|
-| `session_id` | FK → concierge_sessions |
-| `role` | user, assistant, tool |
-| `content` | JSONB |
-| `tool_name`, `tokens_in`, `tokens_out` | |
+| Column                                 | Notes                   |
+| -------------------------------------- | ----------------------- |
+| `session_id`                           | FK → concierge_sessions |
+| `role`                                 | user, assistant, tool   |
+| `content`                              | JSONB                   |
+| `tool_name`, `tokens_in`, `tokens_out` |                         |
 
 ### `concierge_plans`
 
@@ -470,22 +470,22 @@ Saved plan artifacts with `plan_json` JSONB and `accepted` flag.
 
 ### `creator_profiles`
 
-| Column | Notes |
-|--------|-------|
-| `user_id` | PK, FK → auth.users |
-| `handle` | UNIQUE |
-| `tier` | creator, verified, elite |
-| `total_earnings_cents` | |
-| `payout_account_id` | Shared Stripe infra |
+| Column                 | Notes                    |
+| ---------------------- | ------------------------ |
+| `user_id`              | PK, FK → auth.users      |
+| `handle`               | UNIQUE                   |
+| `tier`                 | creator, verified, elite |
+| `total_earnings_cents` |                          |
+| `payout_account_id`    | Shared Stripe infra      |
 
 ### `referral_codes`
 
-| Column | Notes |
-|--------|-------|
-| `code` | PK (6–8 char) |
-| `creator_user_id` | FK → auth.users |
-| `venue_id` | Optional scope |
-| `discount_cents`, `max_uses`, `uses_count`, `is_active` | |
+| Column                                                  | Notes           |
+| ------------------------------------------------------- | --------------- |
+| `code`                                                  | PK (6–8 char)   |
+| `creator_user_id`                                       | FK → auth.users |
+| `venue_id`                                              | Optional scope  |
+| `discount_cents`, `max_uses`, `uses_count`, `is_active` |                 |
 
 ### `referral_attributions`
 
@@ -536,10 +536,10 @@ erDiagram
 
 Tables in `supabase_realtime` publication:
 
-| Tables |
-|--------|
-| `pulses`, `presence`, `venues` |
-| `reactions`, `check_ins`, `follows`, `notifications` |
+| Tables                                                           |
+| ---------------------------------------------------------------- |
+| `pulses`, `presence`, `venues`                                   |
+| `reactions`, `check_ins`, `follows`, `notifications`             |
 | `venue_live_reports`, `venue_live_aggregates`, `pulse_reactions` |
 
 Subscribe from the client via `use-realtime-subscription` or Supabase Realtime channels.
@@ -550,13 +550,13 @@ Subscribe from the client via `use-realtime-subscription` or Supabase Realtime c
 
 Full policies live in `20260329000002_rls_policies.sql` and `20260417000002_rls_policies_enforcement.sql`.
 
-| Pattern | Example |
-|---------|---------|
-| Public read | `venues`, `pulses` (non-deleted) |
-| Owner write | `profiles`, `pulses`, `check_ins` |
-| Owner read/write | `notifications`, `push_tokens`, `safety_sessions` |
-| Staff read | `tickets` (via events join), `reservations` |
-| Admin bypass | `is_admin()` function checks `SUPABASE_ADMIN_EMAILS` |
+| Pattern           | Example                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| Public read       | `venues`, `pulses` (non-deleted)                                                                   |
+| Owner write       | `profiles`, `pulses`, `check_ins`                                                                  |
+| Owner read/write  | `notifications`, `push_tokens`, `safety_sessions`                                                  |
+| Staff read        | `tickets` (via events join), `reservations`                                                        |
+| Admin bypass      | `is_admin()` function checks `SUPABASE_ADMIN_EMAILS`                                               |
 | Service role only | `stripe_webhook_events`, `launch_quiet_notices`, `venue_surge_notices`, referral writes, cron jobs |
 
 `stripe_webhook_events`, `launch_quiet_notices`, and `venue_surge_notices` keep RLS on with zero policies. API roles see no rows. `service_role` bypasses RLS.
@@ -565,15 +565,15 @@ Flagged public functions in `20261113230427_security_advisor_function_grants.sql
 
 Security-definer functions the app calls keep `EXECUTE` for that role:
 
-| Function | Who calls it | `EXECUTE` kept |
-|----------|----------------|----------------|
-| `get_live_venue_intelligence(integer)` | Map, including guests (`src/lib/supabase-api.ts`) | `anon`, `authenticated` |
-| `venue_here_now_count(uuid)` | Map hover, including guests (`src/lib/data/presence.ts`) | `anon`, `authenticated` |
-| `venue_here_now_friends(uuid)` | Signed-in here-now names | `authenticated` |
-| `assert_pulse_rate_limit(uuid, uuid)` | Signed-in pulse create | `authenticated` |
-| `assert_pulse_reply_rate_limit(uuid, uuid)` | Signed-in replies | `authenticated` |
-| `toggle_pulse_reaction(uuid, pulse_reaction_type)` | Signed-in reactions | `authenticated` |
-| `try_verify_venue_claim_by_email_domain(uuid)` | Signed-in claim verify | `authenticated` |
+| Function                                           | Who calls it                                             | `EXECUTE` kept          |
+| -------------------------------------------------- | -------------------------------------------------------- | ----------------------- |
+| `get_live_venue_intelligence(integer)`             | Map, including guests (`src/lib/supabase-api.ts`)        | `anon`, `authenticated` |
+| `venue_here_now_count(uuid)`                       | Map hover, including guests (`src/lib/data/presence.ts`) | `anon`, `authenticated` |
+| `venue_here_now_friends(uuid)`                     | Signed-in here-now names                                 | `authenticated`         |
+| `assert_pulse_rate_limit(uuid, uuid)`              | Signed-in pulse create                                   | `authenticated`         |
+| `assert_pulse_reply_rate_limit(uuid, uuid)`        | Signed-in replies                                        | `authenticated`         |
+| `toggle_pulse_reaction(uuid, pulse_reaction_type)` | Signed-in reactions                                      | `authenticated`         |
+| `try_verify_venue_claim_by_email_domain(uuid)`     | Signed-in claim verify                                   | `authenticated`         |
 
 `get_live_venue_intelligence` and `venue_here_now_count` do not require `auth.uid()`. Guests call them, and they return venue fields or a count. `assert_pulse_rate_limit`, `assert_pulse_reply_rate_limit`, and `try_verify_venue_claim_by_email_domain` reject a missing or mismatched `auth.uid()`. `toggle_pulse_reaction` raises when `auth.uid()` is null. `venue_here_now_friends` returns rows only when `auth.uid()` is set.
 

@@ -1,45 +1,50 @@
-import { useMemo, useState } from 'react'
-import { Venue } from '@/lib/types'
-import { VenueEvent, getUserEvents, rsvpToEvent, getEventsSoon, RSVPStatus } from '@/lib/events'
-import { EventCard } from '@/components/EventCard'
-import { EmptySurgingStartHere } from '@/components/EmptySurgingStartHere'
-import { EVENTS_TONIGHT_EMPTY, eventsTonightEmptyBody } from '@/lib/events-tonight'
-import { CaretLeft, CalendarBlank } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import { useMemo, useState } from 'react';
+import { Venue } from '@/lib/types';
+import { VenueEvent, getUserEvents, rsvpToEvent, getEventsSoon, RSVPStatus } from '@/lib/events';
+import { EventCard } from '@/components/EventCard';
+import { EmptySurgingStartHere } from '@/components/EmptySurgingStartHere';
+import { EVENTS_TONIGHT_EMPTY, eventsTonightEmptyBody } from '@/lib/events-tonight';
+import { CaretLeft, CalendarBlank } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface EventsPageProps {
-  venues: Venue[]
-  events: VenueEvent[]
-  currentUserId: string
-  onBack: () => void
-  onEventUpdate: (events: VenueEvent[]) => void
-  onVenueClick: (venue: Venue) => void
+  venues: Venue[];
+  events: VenueEvent[];
+  currentUserId: string;
+  onBack: () => void;
+  onEventUpdate: (events: VenueEvent[]) => void;
+  onVenueClick: (venue: Venue) => void;
 }
 
-export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdate, onVenueClick }: EventsPageProps) {
-  const [filter, setFilter] = useState<'all' | 'mine' | 'soon'>('all')
+export function EventsPage({
+  venues,
+  events,
+  currentUserId,
+  onBack,
+  onEventUpdate,
+  onVenueClick,
+}: EventsPageProps) {
+  const [filter, setFilter] = useState<'all' | 'mine' | 'soon'>('all');
 
   const filteredEvents = useMemo(() => {
-    const now = new Date()
+    const now = new Date();
     switch (filter) {
       case 'mine':
-        return getUserEvents(events, currentUserId)
+        return getUserEvents(events, currentUserId);
       case 'soon':
-        return getEventsSoon(events, 6)
+        return getEventsSoon(events, 6);
       default:
-        return events.filter(e => new Date(e.endTime) > now).sort((a, b) =>
-          new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-        )
+        return events
+          .filter(e => new Date(e.endTime) > now)
+          .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
     }
-  }, [events, currentUserId, filter])
+  }, [events, currentUserId, filter]);
 
   const handleRSVP = (eventId: string, status: RSVPStatus) => {
-    const updated = events.map(e =>
-      e.id === eventId ? rsvpToEvent(e, currentUserId, status) : e
-    )
-    onEventUpdate(updated)
-  }
+    const updated = events.map(e => (e.id === eventId ? rsvpToEvent(e, currentUserId, status) : e));
+    onEventUpdate(updated);
+  };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -60,10 +65,10 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
               key={f}
               onClick={() => setFilter(f)}
               className={cn(
-                "px-3 py-1.5 rounded-full text-sm font-medium transition-all",
+                'px-3 py-1.5 rounded-full text-sm font-medium transition-all',
                 filter === f
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-card text-muted-foreground border border-border"
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-card text-muted-foreground border border-border'
               )}
             >
               {f === 'all' ? 'Upcoming' : f === 'soon' ? 'Happening Soon' : 'My Events'}
@@ -74,7 +79,7 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
 
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
         {filteredEvents.map((event, i) => {
-          const venue = venues.find(v => v.id === event.venueId)
+          const venue = venues.find(v => v.id === event.venueId);
           return (
             <motion.div
               key={event.id}
@@ -88,18 +93,20 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
                 currentUserId={currentUserId}
                 onRSVP={(_eventId, status) => handleRSVP(event.id, status)}
                 onShare={() => {
-                  if (venue) onVenueClick(venue)
+                  if (venue) onVenueClick(venue);
                 }}
               />
             </motion.div>
-          )
+          );
         })}
 
         {filteredEvents.length === 0 && (
           <div className="text-center py-12 space-y-3">
             <CalendarBlank size={48} className="mx-auto text-muted-foreground/50" />
             <p className="text-muted-foreground">{EVENTS_TONIGHT_EMPTY}</p>
-            <p className="text-sm text-muted-foreground/70">{eventsTonightEmptyBody(venues[0]?.city)}</p>
+            <p className="text-sm text-muted-foreground/70">
+              {eventsTonightEmptyBody(venues[0]?.city)}
+            </p>
             <EmptySurgingStartHere
               venues={venues}
               city={venues[0]?.city}
@@ -110,5 +117,5 @@ export function EventsPage({ venues, events, currentUserId, onBack, onEventUpdat
         )}
       </div>
     </div>
-  )
+  );
 }

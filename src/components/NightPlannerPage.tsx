@@ -1,34 +1,46 @@
-import { useState, useMemo } from 'react'
-import type { Venue, Pulse, User } from '@/lib/types'
-import { ENERGY_CONFIG } from '@/lib/types'
-import type { Crew } from '@/lib/crew-mode'
-import { getUserCrews } from '@/lib/crew-mode'
+import { useState, useMemo } from 'react';
+import type { Venue, Pulse, User } from '@/lib/types';
+import { ENERGY_CONFIG } from '@/lib/types';
+import type { Crew } from '@/lib/crew-mode';
+import { getUserCrews } from '@/lib/crew-mode';
 import {
   generateNightPlan,
   getTotalEstimatedSpend,
   PLANNER_VIBES,
   resolvePlannerStartLocation,
   VENUE_TYPES,
-} from '@/lib/night-planner'
-import type { NightPlan, PlanStop, PlanPreferences } from '@/lib/night-planner'
-import { LivePlanTracker } from '@/components/LivePlanTracker'
-import { CaretLeft, UsersThree, Sparkle, CurrencyDollar, Clock, ArrowsClockwise, LockSimple, ShareNetwork, Car, PersonSimpleWalk, ShieldCheck } from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Slider } from '@/components/ui/slider'
-import { Separator } from '@/components/ui/separator'
-import { toast } from 'sonner'
+} from '@/lib/night-planner';
+import type { NightPlan, PlanStop, PlanPreferences } from '@/lib/night-planner';
+import { LivePlanTracker } from '@/components/LivePlanTracker';
+import {
+  CaretLeft,
+  UsersThree,
+  Sparkle,
+  CurrencyDollar,
+  Clock,
+  ArrowsClockwise,
+  LockSimple,
+  ShareNetwork,
+  Car,
+  PersonSimpleWalk,
+  ShieldCheck,
+} from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Slider } from '@/components/ui/slider';
+import { Separator } from '@/components/ui/separator';
+import { toast } from 'sonner';
 
-type PlannerStep = 'who' | 'vibe' | 'budget' | 'plan'
+type PlannerStep = 'who' | 'vibe' | 'budget' | 'plan';
 
 interface NightPlannerPageProps {
-  currentUser: User
-  allUsers: User[]
-  venues: Venue[]
-  pulses: Pulse[]
-  crews: Crew[]
-  userLocation?: { lat: number; lng: number } | null
-  onBack: () => void
-  onVenueClick: (venue: Venue) => void
+  currentUser: User;
+  allUsers: User[];
+  venues: Venue[];
+  pulses: Pulse[];
+  crews: Crew[];
+  userLocation?: { lat: number; lng: number } | null;
+  onBack: () => void;
+  onVenueClick: (venue: Venue) => void;
 }
 
 export function NightPlannerPage({
@@ -41,89 +53,85 @@ export function NightPlannerPage({
   onBack,
   onVenueClick,
 }: NightPlannerPageProps) {
-  const [step, setStep] = useState<PlannerStep>('who')
-  const [groupSize, setGroupSize] = useState(2)
-  const [selectedCrewId, setSelectedCrewId] = useState<string | null>(null)
-  const [selectedVibes, setSelectedVibes] = useState<string[]>([])
-  const [selectedVenueTypes, setSelectedVenueTypes] = useState<string[]>([])
-  const [budget, setBudget] = useState(100)
-  const [startHour, setStartHour] = useState(20)
-  const [endHour, setEndHour] = useState(2)
-  const [generatedPlan, setGeneratedPlan] = useState<NightPlan | null>(null)
-  const [lockedStops, setLockedStops] = useState<Set<number>>(new Set())
-  const [showTracker, setShowTracker] = useState(false)
-  const [startedFromCatalog, setStartedFromCatalog] = useState(false)
+  const [step, setStep] = useState<PlannerStep>('who');
+  const [groupSize, setGroupSize] = useState(2);
+  const [selectedCrewId, setSelectedCrewId] = useState<string | null>(null);
+  const [selectedVibes, setSelectedVibes] = useState<string[]>([]);
+  const [selectedVenueTypes, setSelectedVenueTypes] = useState<string[]>([]);
+  const [budget, setBudget] = useState(100);
+  const [startHour, setStartHour] = useState(20);
+  const [endHour, setEndHour] = useState(2);
+  const [generatedPlan, setGeneratedPlan] = useState<NightPlan | null>(null);
+  const [lockedStops, setLockedStops] = useState<Set<number>>(new Set());
+  const [showTracker, setShowTracker] = useState(false);
+  const [startedFromCatalog, setStartedFromCatalog] = useState(false);
 
-  const userCrews = useMemo(
-    () => getUserCrews(crews, currentUser.id),
-    [crews, currentUser.id]
-  )
+  const userCrews = useMemo(() => getUserCrews(crews, currentUser.id), [crews, currentUser.id]);
 
   const handleVibeToggle = (vibeId: string) => {
     setSelectedVibes(prev =>
       prev.includes(vibeId) ? prev.filter(v => v !== vibeId) : [...prev, vibeId]
-    )
-  }
+    );
+  };
 
   const handleVenueTypeToggle = (typeId: string) => {
     setSelectedVenueTypes(prev =>
       prev.includes(typeId) ? prev.filter(t => t !== typeId) : [...prev, typeId]
-    )
-  }
+    );
+  };
 
   const handleCrewSelect = (crewId: string) => {
     if (selectedCrewId === crewId) {
-      setSelectedCrewId(null)
-      setGroupSize(2)
+      setSelectedCrewId(null);
+      setGroupSize(2);
     } else {
-      const crew = crews.find(c => c.id === crewId)
+      const crew = crews.find(c => c.id === crewId);
       if (crew) {
-        setSelectedCrewId(crewId)
-        setGroupSize(crew.memberIds.length)
+        setSelectedCrewId(crewId);
+        setGroupSize(crew.memberIds.length);
       }
     }
-  }
+  };
 
   const buildStartTime = (): string => {
-    const now = new Date()
-    const date = new Date(now)
-    date.setHours(startHour, 0, 0, 0)
+    const now = new Date();
+    const date = new Date(now);
+    date.setHours(startHour, 0, 0, 0);
     if (startHour < 12 && now.getHours() >= 12) {
       // If start is AM and current is PM, it's tomorrow
-      date.setDate(date.getDate() + 1)
+      date.setDate(date.getDate() + 1);
     }
-    return date.toISOString()
-  }
+    return date.toISOString();
+  };
 
   const buildEndTime = (): string => {
-    const start = new Date(buildStartTime())
-    const end = new Date(start)
-    end.setHours(endHour, 0, 0, 0)
+    const start = new Date(buildStartTime());
+    const end = new Date(start);
+    end.setHours(endHour, 0, 0, 0);
     if (endHour <= startHour) {
       // End is next day
-      end.setDate(end.getDate() + 1)
+      end.setDate(end.getDate() + 1);
     }
-    return end.toISOString()
-  }
+    return end.toISOString();
+  };
 
   const handleGenerate = () => {
-    const location = resolvePlannerStartLocation(userLocation, venues)
-    if (!location) return
-    const usedCatalogStart = !userLocation
-      || location.lat !== userLocation.lat
-      || location.lng !== userLocation.lng
-    setStartedFromCatalog(usedCatalogStart)
+    const location = resolvePlannerStartLocation(userLocation, venues);
+    if (!location) return;
+    const usedCatalogStart =
+      !userLocation || location.lat !== userLocation.lat || location.lng !== userLocation.lng;
+    setStartedFromCatalog(usedCatalogStart);
 
     const preferences: PlanPreferences = {
       vibes: selectedVibes,
       musicGenres: [],
       venueTypes: selectedVenueTypes,
       avoidCategories: [],
-    }
+    };
 
     const locked = generatedPlan
       ? generatedPlan.stops.filter((_, i) => lockedStops.has(i))
-      : undefined
+      : undefined;
 
     const plan = generateNightPlan(
       {
@@ -140,56 +148,56 @@ export function NightPlannerPage({
       venues,
       pulses,
       currentUser
-    )
+    );
 
-    setGeneratedPlan(plan)
-    setStep('plan')
-  }
+    setGeneratedPlan(plan);
+    setStep('plan');
+  };
 
   const handleShuffle = () => {
     // Keep locked stops, regenerate others
-    handleGenerate()
-    toast.success('Plan shuffled!')
-  }
+    handleGenerate();
+    toast.success('Plan shuffled!');
+  };
 
   const handleToggleLock = (index: number) => {
     setLockedStops(prev => {
-      const next = new Set(prev)
+      const next = new Set(prev);
       if (next.has(index)) {
-        next.delete(index)
+        next.delete(index);
       } else {
-        next.add(index)
+        next.add(index);
       }
-      return next
-    })
-  }
+      return next;
+    });
+  };
 
   const handleSharePlan = () => {
     toast.success('Plan shared with your crew!', {
       description: 'Votes, ETAs, and split ride costs are ready to compare.',
-    })
-  }
+    });
+  };
 
   const handleActivatePlan = () => {
     if (generatedPlan) {
-      setGeneratedPlan({ ...generatedPlan, status: 'active' })
-      setShowTracker(true)
+      setGeneratedPlan({ ...generatedPlan, status: 'active' });
+      setShowTracker(true);
     }
-  }
+  };
 
   const formatHour = (h: number): string => {
-    if (h === 0 || h === 24) return '12 AM'
-    if (h === 12) return '12 PM'
-    if (h > 12) return `${h - 12} PM`
-    return `${h} AM`
-  }
+    if (h === 0 || h === 24) return '12 AM';
+    if (h === 12) return '12 PM';
+    if (h > 12) return `${h - 12} PM`;
+    return `${h} AM`;
+  };
 
   const formatTime = (iso: string): string => {
     return new Date(iso).toLocaleTimeString('en-US', {
       hour: 'numeric',
       minute: '2-digit',
-    })
-  }
+    });
+  };
 
   if (showTracker && generatedPlan) {
     return (
@@ -201,7 +209,7 @@ export function NightPlannerPage({
         onBack={() => setShowTracker(false)}
         onVenueClick={onVenueClick}
       />
-    )
+    );
   }
 
   return (
@@ -209,11 +217,18 @@ export function NightPlannerPage({
       {/* Header */}
       <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={step === 'who' ? onBack : () => {
-            const steps: PlannerStep[] = ['who', 'vibe', 'budget', 'plan']
-            const idx = steps.indexOf(step)
-            if (idx > 0) setStep(steps[idx - 1])
-          }} className="p-1">
+          <button
+            onClick={
+              step === 'who'
+                ? onBack
+                : () => {
+                    const steps: PlannerStep[] = ['who', 'vibe', 'budget', 'plan'];
+                    const idx = steps.indexOf(step);
+                    if (idx > 0) setStep(steps[idx - 1]);
+                  }
+            }
+            className="p-1"
+          >
             <CaretLeft size={24} weight="bold" />
           </button>
           <div className="flex-1">
@@ -228,7 +243,11 @@ export function NightPlannerPage({
               <div
                 key={s}
                 className={`w-2 h-2 rounded-full transition-colors ${
-                  s === step ? 'bg-primary' : i < ['who', 'vibe', 'budget', 'plan'].indexOf(step) ? 'bg-primary/50' : 'bg-muted'
+                  s === step
+                    ? 'bg-primary'
+                    : i < ['who', 'vibe', 'budget', 'plan'].indexOf(step)
+                      ? 'bg-primary/50'
+                      : 'bg-muted'
                 }`}
               />
             ))}
@@ -254,7 +273,9 @@ export function NightPlannerPage({
               {/* Crew Selection */}
               {userCrews.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Your Crews</h3>
+                  <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                    Your Crews
+                  </h3>
                   <div className="space-y-2">
                     {userCrews.map(crew => (
                       <motion.button
@@ -268,18 +289,32 @@ export function NightPlannerPage({
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                            selectedCrewId === crew.id ? 'bg-primary/20' : 'bg-muted'
-                          }`}>
-                            <UsersThree size={20} weight="fill" className={selectedCrewId === crew.id ? 'text-primary' : 'text-muted-foreground'} />
+                          <div
+                            className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                              selectedCrewId === crew.id ? 'bg-primary/20' : 'bg-muted'
+                            }`}
+                          >
+                            <UsersThree
+                              size={20}
+                              weight="fill"
+                              className={
+                                selectedCrewId === crew.id
+                                  ? 'text-primary'
+                                  : 'text-muted-foreground'
+                              }
+                            />
                           </div>
                           <div className="flex-1">
                             <p className="font-medium">{crew.name}</p>
-                            <p className="text-xs text-muted-foreground">{crew.memberIds.length} members</p>
+                            <p className="text-xs text-muted-foreground">
+                              {crew.memberIds.length} members
+                            </p>
                           </div>
                           {selectedCrewId === crew.id && (
                             <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
-                              <span className="text-xs text-primary-foreground font-bold">&#10003;</span>
+                              <span className="text-xs text-primary-foreground font-bold">
+                                &#10003;
+                              </span>
                             </div>
                           )}
                         </div>
@@ -299,7 +334,10 @@ export function NightPlannerPage({
                     <motion.button
                       key={n}
                       whileTap={{ scale: 0.9 }}
-                      onClick={() => { setGroupSize(n); setSelectedCrewId(null) }}
+                      onClick={() => {
+                        setGroupSize(n);
+                        setSelectedCrewId(null);
+                      }}
                       className={`w-10 h-10 rounded-full font-bold text-sm transition-colors ${
                         groupSize === n && !selectedCrewId
                           ? 'bg-primary text-primary-foreground'
@@ -337,7 +375,9 @@ export function NightPlannerPage({
 
               {/* Vibe Pills */}
               <div className="space-y-3">
-                <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Mood</h3>
+                <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                  Mood
+                </h3>
                 <div className="flex flex-wrap gap-2">
                   {PLANNER_VIBES.map(vibe => (
                     <motion.button
@@ -360,7 +400,9 @@ export function NightPlannerPage({
 
               {/* Venue Types */}
               <div className="space-y-3">
-                <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Venue Types</h3>
+                <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                  Venue Types
+                </h3>
                 <div className="flex flex-wrap gap-2">
                   {VENUE_TYPES.map(type => (
                     <motion.button
@@ -405,7 +447,9 @@ export function NightPlannerPage({
               {/* Budget Slider */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Budget per Person</h3>
+                  <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                    Budget per Person
+                  </h3>
                   <span className="text-xl font-bold text-primary">${budget}</span>
                 </div>
                 <Slider
@@ -421,7 +465,8 @@ export function NightPlannerPage({
                   <span>$500</span>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Total for {groupSize} people: <span className="font-bold text-foreground">${budget * groupSize}</span>
+                  Total for {groupSize} people:{' '}
+                  <span className="font-bold text-foreground">${budget * groupSize}</span>
                 </p>
               </div>
 
@@ -429,7 +474,9 @@ export function NightPlannerPage({
 
               {/* Time Selection */}
               <div className="space-y-4">
-                <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Time Window</h3>
+                <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                  Time Window
+                </h3>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -443,10 +490,12 @@ export function NightPlannerPage({
                       className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
                     >
                       {Array.from({ length: 12 }, (_, i) => i + 16).map(h => {
-                        const displayH = h > 23 ? h - 24 : h
+                        const displayH = h > 23 ? h - 24 : h;
                         return (
-                          <option key={h} value={displayH}>{formatHour(displayH)}</option>
-                        )
+                          <option key={h} value={displayH}>
+                            {formatHour(displayH)}
+                          </option>
+                        );
                       })}
                     </select>
                   </div>
@@ -461,7 +510,9 @@ export function NightPlannerPage({
                       className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm"
                     >
                       {[22, 23, 0, 1, 2, 3, 4].map(h => (
-                        <option key={h} value={h}>{formatHour(h)}</option>
+                        <option key={h} value={h}>
+                          {formatHour(h)}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -491,7 +542,8 @@ export function NightPlannerPage({
                 <div>
                   <h2 className="text-2xl font-bold mb-1">Your Night Plan</h2>
                   <p className="text-muted-foreground text-sm">
-                    {generatedPlan.stops.length} stops &middot; {groupSize} people &middot; ~${getTotalEstimatedSpend(generatedPlan)}/person
+                    {generatedPlan.stops.length} stops &middot; {groupSize} people &middot; ~$
+                    {getTotalEstimatedSpend(generatedPlan)}/person
                   </p>
                   {startedFromCatalog && (
                     <p className="text-xs text-muted-foreground mt-1">
@@ -524,9 +576,7 @@ export function NightPlannerPage({
                 {generatedPlan.stops.map((stop, i) => (
                   <div key={`${stop.venueId}-${i}`}>
                     {/* Transit indicator (between stops) */}
-                    {i > 0 && (
-                      <TransitIndicator stop={stop} />
-                    )}
+                    {i > 0 && <TransitIndicator stop={stop} />}
                     {/* Stop card */}
                     <StopCard
                       stop={stop}
@@ -535,8 +585,8 @@ export function NightPlannerPage({
                       isLocked={lockedStops.has(i)}
                       onToggleLock={() => handleToggleLock(i)}
                       onVenueClick={() => {
-                        const venue = venues.find(v => v.id === stop.venueId)
-                        if (venue) onVenueClick(venue)
+                        const venue = venues.find(v => v.id === stop.venueId);
+                        if (venue) onVenueClick(venue);
                       }}
                       formatTime={formatTime}
                     />
@@ -549,8 +599,12 @@ export function NightPlannerPage({
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Total Estimated Cost</span>
                   <div className="text-right">
-                    <p className="font-bold text-lg">${getTotalEstimatedSpend(generatedPlan) * groupSize}</p>
-                    <p className="text-xs text-muted-foreground">${getTotalEstimatedSpend(generatedPlan)} per person</p>
+                    <p className="font-bold text-lg">
+                      ${getTotalEstimatedSpend(generatedPlan) * groupSize}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      ${getTotalEstimatedSpend(generatedPlan)} per person
+                    </p>
                   </div>
                 </div>
               </div>
@@ -579,7 +633,7 @@ export function NightPlannerPage({
         </AnimatePresence>
       </div>
     </div>
-  )
+  );
 }
 
 function StopCard({
@@ -591,32 +645,33 @@ function StopCard({
   onVenueClick,
   formatTime,
 }: {
-  stop: PlanStop
-  index: number
-  venues: Venue[]
-  isLocked: boolean
-  onToggleLock: () => void
-  onVenueClick: () => void
-  formatTime: (iso: string) => string
+  stop: PlanStop;
+  index: number;
+  venues: Venue[];
+  isLocked: boolean;
+  onToggleLock: () => void;
+  onVenueClick: () => void;
+  formatTime: (iso: string) => string;
 }) {
   const purposeLabels: Record<string, string> = {
     dinner: 'Dinner',
     drinks: 'Drinks',
     dancing: 'Dancing',
     latenight: 'Late Night',
-  }
+  };
 
   const purposeColors: Record<string, string> = {
     dinner: 'from-orange-500/20 to-amber-500/20 border-orange-500/20',
     drinks: 'from-blue-500/20 to-cyan-500/20 border-blue-500/20',
     dancing: 'from-purple-500/20 to-pink-500/20 border-purple-500/20',
     latenight: 'from-indigo-500/20 to-violet-500/20 border-indigo-500/20',
-  }
+  };
 
-  const venue = venues.find((row) => row.id === stop.venueId)
-  const energyConfig = (venue?.pulseScore ?? 0) > 0
-    ? ENERGY_CONFIG[stop.energyPrediction]
-    : { color: '#94a3b8', label: 'No live forecast', emoji: '' }
+  const venue = venues.find(row => row.id === stop.venueId);
+  const energyConfig =
+    (venue?.pulseScore ?? 0) > 0
+      ? ENERGY_CONFIG[stop.energyPrediction]
+      : { color: '#94a3b8', label: 'No live forecast', emoji: '' };
 
   return (
     <motion.div
@@ -634,21 +689,27 @@ function StopCard({
           {/* Timeline line continues below via TransitIndicator */}
         </div>
 
-        <div className={`flex-1 bg-gradient-to-br ${purposeColors[stop.purpose] ?? purposeColors.drinks} rounded-xl p-4 border mb-2`}>
+        <div
+          className={`flex-1 bg-gradient-to-br ${purposeColors[stop.purpose] ?? purposeColors.drinks} rounded-xl p-4 border mb-2`}
+        >
           <div className="flex items-start justify-between mb-2">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {purposeLabels[stop.purpose] ?? stop.purpose}
               </span>
               <button onClick={onVenueClick} className="block">
-                <h3 className="font-bold text-base hover:text-primary transition-colors">{stop.venueName}</h3>
+                <h3 className="font-bold text-base hover:text-primary transition-colors">
+                  {stop.venueName}
+                </h3>
               </button>
             </div>
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={onToggleLock}
               className={`p-1.5 rounded-lg transition-colors ${
-                isLocked ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:text-foreground'
+                isLocked
+                  ? 'bg-primary/20 text-primary'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
               title={isLocked ? 'Unlock this stop' : 'Lock this stop'}
             >
@@ -678,9 +739,7 @@ function StopCard({
               {energyConfig.emoji} {energyConfig.label}
             </div>
             {stop.venueCategory && (
-              <span className="text-xs text-muted-foreground">
-                {stop.venueCategory}
-              </span>
+              <span className="text-xs text-muted-foreground">{stop.venueCategory}</span>
             )}
             <span className="inline-flex items-center gap-1 rounded-full bg-card/60 px-2 py-0.5 text-xs text-muted-foreground">
               <Car size={12} />
@@ -700,11 +759,11 @@ function StopCard({
         </div>
       </div>
     </motion.div>
-  )
+  );
 }
 
 function TransitIndicator({ stop }: { stop: PlanStop }) {
-  const isWalk = stop.transitMode === 'walk'
+  const isWalk = stop.transitMode === 'walk';
 
   return (
     <div className="flex gap-3 mb-2">
@@ -712,12 +771,10 @@ function TransitIndicator({ stop }: { stop: PlanStop }) {
         <div className="w-px h-8 bg-border" />
       </div>
       <div className="flex items-center gap-2 text-xs text-muted-foreground py-1">
-        {isWalk ? (
-          <PersonSimpleWalk size={14} />
-        ) : (
-          <Car size={14} />
-        )}
-        <span>{stop.transitDuration} min {isWalk ? 'walk' : 'ride'}</span>
+        {isWalk ? <PersonSimpleWalk size={14} /> : <Car size={14} />}
+        <span>
+          {stop.transitDuration} min {isWalk ? 'walk' : 'ride'}
+        </span>
         {stop.transitDeepLink && !isWalk && (
           <a
             href={stop.transitDeepLink}
@@ -731,5 +788,5 @@ function TransitIndicator({ stop }: { stop: PlanStop }) {
         )}
       </div>
     </div>
-  )
+  );
 }

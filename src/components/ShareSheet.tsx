@@ -1,53 +1,51 @@
-import { useState } from 'react'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import {
-  ShareNetwork, Link, ChatCircle, InstagramLogo, Check
-} from '@phosphor-icons/react'
-import type { ShareCard } from '@/lib/sharing'
-import { buildNativeShareData, buildClipboardShareText } from '@/lib/sharing'
-import { Platform, isNative } from '@/lib/platform'
-import { toast } from 'sonner'
+import { useState } from 'react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { ShareNetwork, Link, ChatCircle, InstagramLogo, Check } from '@phosphor-icons/react';
+import type { ShareCard } from '@/lib/sharing';
+import { buildNativeShareData, buildClipboardShareText } from '@/lib/sharing';
+import { Platform, isNative } from '@/lib/platform';
+import { toast } from 'sonner';
 
 interface ShareSheetProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  card: ShareCard | null
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  card: ShareCard | null;
 }
 
 export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState(false);
 
-  if (!card) return null
+  if (!card) return null;
 
   const handleNativeShare = async () => {
-    const payload = buildNativeShareData(card)
+    const payload = buildNativeShareData(card);
     if (isNative()) {
-      const ok = await Platform.share(payload)
-      if (!ok) handleCopyLink()
-      return
+      const ok = await Platform.share(payload);
+      if (!ok) handleCopyLink();
+      return;
     }
     if (navigator.share) {
       try {
-        await navigator.share(payload)
+        await navigator.share(payload);
       } catch {
         // User cancelled
       }
     } else {
-      handleCopyLink()
+      handleCopyLink();
     }
-  }
+  };
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(buildClipboardShareText(card))
-      setCopied(true)
-      toast.success('Link copied!')
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(buildClipboardShareText(card));
+      setCopied(true);
+      toast.success('Link copied!');
+      setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error('Failed to copy')
+      toast.error('Failed to copy');
     }
-  }
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -74,7 +72,9 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
               className="text-xs font-bold px-2 py-0.5 rounded-full"
               style={{ color: card.energyColor, backgroundColor: `${card.energyColor}20` }}
             >
-              {card.energyLabel === 'Unknown' ? 'No live signal' : card.energyLabel+' '+card.score+'/100'}
+              {card.energyLabel === 'Unknown'
+                ? 'No live signal'
+                : card.energyLabel + ' ' + card.score + '/100'}
             </span>
           </div>
         </div>
@@ -93,17 +93,20 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
             onClick={handleCopyLink}
             className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-background hover:bg-muted transition-colors"
           >
-            {copied
-              ? <Check size={24} weight="bold" className="text-accent" />
-              : <Link size={24} weight="fill" className="text-foreground" />
-            }
-            <span className="text-[10px] text-muted-foreground">{copied ? 'Copied!' : 'Copy Link'}</span>
+            {copied ? (
+              <Check size={24} weight="bold" className="text-accent" />
+            ) : (
+              <Link size={24} weight="fill" className="text-foreground" />
+            )}
+            <span className="text-[10px] text-muted-foreground">
+              {copied ? 'Copied!' : 'Copy Link'}
+            </span>
           </button>
 
           <button
             onClick={() => {
-              toast.info('Opening Messages...')
-              onOpenChange(false)
+              toast.info('Opening Messages...');
+              onOpenChange(false);
             }}
             className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-background hover:bg-muted transition-colors"
           >
@@ -113,8 +116,8 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
 
           <button
             onClick={() => {
-              toast.info('Opening Story editor...')
-              onOpenChange(false)
+              toast.info('Opening Story editor...');
+              onOpenChange(false);
             }}
             className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-background hover:bg-muted transition-colors"
           >
@@ -128,5 +131,5 @@ export function ShareSheet({ open, onOpenChange, card }: ShareSheetProps) {
         </Button>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

@@ -5,16 +5,16 @@
 
 ## Agent-verified on 2026-09-15 (Supabase MCP)
 
-| Check | Result |
-|-------|--------|
+| Check                        | Result                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Core tables present with RLS | `venue_claims`, `venue_staff`, `pulse_reports`, `follows`, `push_tokens`, `notifications` — all RLS on |
-| Domain-claim columns | `venue_claims.work_email`, `work_email_confirmed_at`, `evidence`, `status` present |
-| Domain verify RPC | `try_verify_venue_claim_by_email_domain` present |
-| Follows | `follows.target_venue_id` present (reuse `follows`; no `venue_follows`) |
-| Web push columns | `push_tokens.p256dh`, `auth`, `platform` present; web endpoint lives in `token` when `platform='web'` |
-| Owner report triage | `pulse_reports.status`, `reviewed_at` present |
-| Catalog | ~536 venues on prod |
-| Leftover `signal_*` tables | Still present — **do not drop** without a dedicated review |
+| Domain-claim columns         | `venue_claims.work_email`, `work_email_confirmed_at`, `evidence`, `status` present                     |
+| Domain verify RPC            | `try_verify_venue_claim_by_email_domain` present                                                       |
+| Follows                      | `follows.target_venue_id` present (reuse `follows`; no `venue_follows`)                                |
+| Web push columns             | `push_tokens.p256dh`, `auth`, `platform` present; web endpoint lives in `token` when `platform='web'`  |
+| Owner report triage          | `pulse_reports.status`, `reviewed_at` present                                                          |
+| Catalog                      | ~536 venues on prod                                                                                    |
+| Leftover `signal_*` tables   | Still present — **do not drop** without a dedicated review                                             |
 
 `public.spatial_ref_sys` is PostGIS 3.3.7 installed in `public`, owned by `supabase_admin`. Do not enable RLS on it and do not `REVOKE` as `postgres` (not the owner). The first apply of `supabase/migrations/20261015140000_move_postgis_to_extensions.sql` rolled back (`42501` on `ALTER ROLE anon`); that file was edited in place and has not been applied. Clear advisor `0013_rls_disabled_in_public` by applying the updated file after this change is merged, then run `supabase/verify/postgis_extensions_schema.sql` on a **new** connection. Recycle pooled database connections after commit. The migration does not `ALTER` reserved roles. Details and rollback are in that migration's header.
 

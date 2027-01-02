@@ -1,28 +1,24 @@
-import { useMemo, useState } from 'react'
-import { User, Pulse, Venue } from '@/lib/types'
-import { isFeatureEnabled } from '@/lib/feature-flags'
-import { CreatorEconomyTab } from '@/components/creator/CreatorEconomyTab'
+import { useMemo, useState } from 'react';
+import { User, Pulse, Venue } from '@/lib/types';
+import { isFeatureEnabled } from '@/lib/feature-flags';
+import { CreatorEconomyTab } from '@/components/creator/CreatorEconomyTab';
 import {
   TipJar,
   getCreatorStats,
   getCreatorTierProgress,
   CREATOR_TIER_REQUIREMENTS,
   Attribution,
-} from '@/lib/creator-economy'
+} from '@/lib/creator-economy';
 import {
   VenueChallenge,
   getUserActiveChallenges,
   getChallengeTimeRemaining,
-} from '@/lib/venue-challenges'
-import {
-  Partnership,
-  getCreatorProposals,
-  getActivePartnerships,
-} from '@/lib/brand-partnerships'
-import { CreatorProfileBadge } from '@/components/CreatorProfileBadge'
-import { PayoutOnboarding } from '@/components/ticketing/PayoutOnboarding'
-import { Progress } from '@/components/ui/progress'
-import { Separator } from '@/components/ui/separator'
+} from '@/lib/venue-challenges';
+import { Partnership, getCreatorProposals, getActivePartnerships } from '@/lib/brand-partnerships';
+import { CreatorProfileBadge } from '@/components/CreatorProfileBadge';
+import { PayoutOnboarding } from '@/components/ticketing/PayoutOnboarding';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
 import {
   CaretLeft,
   ChartBar,
@@ -37,21 +33,21 @@ import {
   X,
   Clock,
   Star,
-} from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
+} from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
 
 interface CreatorDashboardProps {
-  currentUser: User
-  pulses: Pulse[]
-  venues: Venue[]
-  attributions: Attribution[]
-  tipJar: TipJar | null
-  challenges: VenueChallenge[]
-  partnerships: Partnership[]
-  onBack: () => void
-  onAcceptPartnership: (partnershipId: string) => void
-  onDeclinePartnership: (partnershipId: string) => void
-  onWithdrawTips: () => void
+  currentUser: User;
+  pulses: Pulse[];
+  venues: Venue[];
+  attributions: Attribution[];
+  tipJar: TipJar | null;
+  challenges: VenueChallenge[];
+  partnerships: Partnership[];
+  onBack: () => void;
+  onAcceptPartnership: (partnershipId: string) => void;
+  onDeclinePartnership: (partnershipId: string) => void;
+  onWithdrawTips: () => void;
 }
 
 export function CreatorDashboard({
@@ -70,7 +66,7 @@ export function CreatorDashboard({
   const userPulses = useMemo(
     () => pulses.filter(p => p.userId === currentUser.id),
     [pulses, currentUser.id]
-  )
+  );
 
   const totalReactions = useMemo(
     () =>
@@ -84,45 +80,45 @@ export function CreatorDashboard({
         0
       ),
     [userPulses]
-  )
+  );
 
   const stats = useMemo(
     () => getCreatorStats(currentUser.id, userPulses, attributions),
     [currentUser.id, userPulses, attributions]
-  )
+  );
 
   const tierProgress = useMemo(
     () => getCreatorTierProgress(userPulses.length, totalReactions, currentUser.friends.length),
     [userPulses.length, totalReactions, currentUser.friends.length]
-  )
+  );
 
   const activeChallenges = useMemo(
     () => getUserActiveChallenges(challenges, currentUser.id),
     [challenges, currentUser.id]
-  )
+  );
 
   const proposals = useMemo(
     () => getCreatorProposals(partnerships, currentUser.id),
     [partnerships, currentUser.id]
-  )
+  );
 
   const activePartnerships = useMemo(
     () => getActivePartnerships(partnerships, currentUser.id),
     [partnerships, currentUser.id]
-  )
+  );
 
   const totalEarnings =
     (tipJar?.totalTips ?? 0) +
     partnerships
       .filter(p => p.creatorId === currentUser.id && p.status === 'completed')
-      .reduce((sum, p) => sum + p.compensation, 0)
+      .reduce((sum, p) => sum + p.compensation, 0);
 
   const tierLabel = tierProgress.currentTier
     ? tierProgress.currentTier.charAt(0).toUpperCase() + tierProgress.currentTier.slice(1)
-    : 'Aspiring'
+    : 'Aspiring';
 
-  const creatorEconomyEnabled = isFeatureEnabled('creatorEconomy')
-  const [activeTab, setActiveTab] = useState<'overview' | 'creator'>('overview')
+  const creatorEconomyEnabled = isFeatureEnabled('creatorEconomy');
+  const [activeTab, setActiveTab] = useState<'overview' | 'creator'>('overview');
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -204,9 +200,7 @@ export function CreatorDashboard({
         </div>
 
         {/* Payouts (ticketing flag only) */}
-        {isFeatureEnabled('ticketing') && (
-          <PayoutOnboarding venueId={venues[0]?.id ?? null} />
-        )}
+        {isFeatureEnabled('ticketing') && <PayoutOnboarding venueId={venues[0]?.id ?? null} />}
 
         {/* Tier Progress */}
         <div className="bg-card rounded-xl p-4 border border-border space-y-3">
@@ -219,7 +213,10 @@ export function CreatorDashboard({
             <>
               <div className="space-y-2">
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Progress to {tierProgress.nextTier.charAt(0).toUpperCase() + tierProgress.nextTier.slice(1)}</span>
+                  <span>
+                    Progress to{' '}
+                    {tierProgress.nextTier.charAt(0).toUpperCase() + tierProgress.nextTier.slice(1)}
+                  </span>
                   <span>{tierProgress.progress}%</span>
                 </div>
                 <Progress value={tierProgress.progress} />
@@ -253,7 +250,8 @@ export function CreatorDashboard({
                   </div>
                   <Progress value={tierProgress.followersProgress} className="h-1" />
                   <p className="text-muted-foreground">
-                    {currentUser.friends.length}/{CREATOR_TIER_REQUIREMENTS[tierProgress.nextTier].minFollowers || 0}
+                    {currentUser.friends.length}/
+                    {CREATOR_TIER_REQUIREMENTS[tierProgress.nextTier].minFollowers || 0}
                   </p>
                 </div>
               </div>
@@ -305,7 +303,7 @@ export function CreatorDashboard({
             </div>
             <div className="space-y-2">
               {stats.topPerformingPulses.map((tp, i) => {
-                const venue = venues.find(v => v.id === tp.venueId)
+                const venue = venues.find(v => v.id === tp.venueId);
                 return (
                   <motion.div
                     key={tp.pulseId}
@@ -314,9 +312,7 @@ export function CreatorDashboard({
                     transition={{ delay: i * 0.05 }}
                     className="bg-card rounded-lg p-3 border border-border flex items-center gap-3"
                   >
-                    <span className="text-lg font-bold text-muted-foreground w-6">
-                      #{i + 1}
-                    </span>
+                    <span className="text-lg font-bold text-muted-foreground w-6">#{i + 1}</span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">
                         {venue?.name ?? 'Unknown venue'}
@@ -330,7 +326,7 @@ export function CreatorDashboard({
                       <p className="text-xs text-muted-foreground">{tp.views} views</p>
                     </div>
                   </motion.div>
-                )
+                );
               })}
             </div>
           </div>
@@ -353,8 +349,8 @@ export function CreatorDashboard({
             </p>
           ) : (
             activeChallenges.map(challenge => {
-              const venue = venues.find(v => v.id === challenge.venueId)
-              const timeLeft = getChallengeTimeRemaining(challenge)
+              const venue = venues.find(v => v.id === challenge.venueId);
+              const timeLeft = getChallengeTimeRemaining(challenge);
               return (
                 <div
                   key={challenge.id}
@@ -373,15 +369,13 @@ export function CreatorDashboard({
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Clock size={14} />
-                    {timeLeft.expired
-                      ? 'Expired'
-                      : `${timeLeft.days}d ${timeLeft.hours}h left`}
+                    {timeLeft.expired ? 'Expired' : `${timeLeft.days}d ${timeLeft.hours}h left`}
                     <span className="ml-auto">
                       {challenge.participants.length}/{challenge.maxParticipants} participants
                     </span>
                   </div>
                 </div>
-              )
+              );
             })
           )}
         </div>
@@ -411,7 +405,8 @@ export function CreatorDashboard({
                 </div>
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p>
-                    {proposal.deliverables.pulseCount} pulses, {proposal.deliverables.storyCount} stories
+                    {proposal.deliverables.pulseCount} pulses, {proposal.deliverables.storyCount}{' '}
+                    stories
                   </p>
                   <p className="font-medium text-green-400">
                     ${proposal.compensation} compensation
@@ -444,15 +439,10 @@ export function CreatorDashboard({
               <h3 className="font-bold">Active Partnerships</h3>
             </div>
             {activePartnerships.map(p => (
-              <div
-                key={p.id}
-                className="bg-card rounded-xl p-4 border border-border space-y-2"
-              >
+              <div key={p.id} className="bg-card rounded-xl p-4 border border-border space-y-2">
                 <div className="flex justify-between">
                   <p className="font-medium text-sm">{p.venueName}</p>
-                  <span className="text-xs text-green-400 font-medium">
-                    ${p.compensation}
-                  </span>
+                  <span className="text-xs text-green-400 font-medium">${p.compensation}</span>
                 </div>
                 <div className="text-xs text-muted-foreground">
                   <p>
@@ -462,7 +452,8 @@ export function CreatorDashboard({
                 </div>
                 <Progress
                   value={
-                    ((p.completedDeliverables.pulsesPosted + p.completedDeliverables.storiesPosted) /
+                    ((p.completedDeliverables.pulsesPosted +
+                      p.completedDeliverables.storiesPosted) /
                       (p.deliverables.pulseCount + p.deliverables.storyCount)) *
                     100
                   }
@@ -511,7 +502,7 @@ export function CreatorDashboard({
         )}
       </div>
     </div>
-  )
+  );
 }
 
 function StatCard({
@@ -520,10 +511,10 @@ function StatCard({
   value,
   color,
 }: {
-  icon: React.ReactNode
-  label: string
-  value: string
-  color: string
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  color: string;
 }) {
   return (
     <motion.div
@@ -535,28 +526,20 @@ function StatCard({
       <p className="text-xl font-bold">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </motion.div>
-  )
+  );
 }
 
-function EarningsRow({
-  label,
-  amount,
-  bold,
-}: {
-  label: string
-  amount: number
-  bold?: boolean
-}) {
+function EarningsRow({ label, amount, bold }: { label: string; amount: number; bold?: boolean }) {
   return (
     <div className={`flex justify-between text-sm ${bold ? 'font-bold' : ''}`}>
       <span className={bold ? '' : 'text-muted-foreground'}>{label}</span>
       <span className={bold ? 'text-green-400' : ''}>${amount.toFixed(2)}</span>
     </div>
-  )
+  );
 }
 
 function formatNumber(n: number): string {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`
-  return n.toString()
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+  return n.toString();
 }

@@ -1,32 +1,32 @@
-'use client'
+'use client';
 
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import type { ReactNode } from 'react'
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
 
-type TransitionDirection = 'left' | 'right' | 'up' | 'down'
+type TransitionDirection = 'left' | 'right' | 'up' | 'down';
 
 interface DirectionalPageTransitionProps {
-  children: ReactNode
-  direction?: TransitionDirection
-  className?: string
+  children: ReactNode;
+  direction?: TransitionDirection;
+  className?: string;
 }
 
 interface AxisOffset {
-  x?: number
-  y?: number
+  x?: number;
+  y?: number;
 }
 
 function getDirectionOffset(direction: TransitionDirection): AxisOffset {
   switch (direction) {
     case 'left':
-      return { x: -60 }
+      return { x: -60 };
     case 'right':
-      return { x: 60 }
+      return { x: 60 };
     case 'up':
-      return { y: -60 }
+      return { y: -60 };
     case 'down':
-      return { y: 60 }
+      return { y: 60 };
   }
 }
 
@@ -34,10 +34,10 @@ const springTransition = {
   type: 'spring' as const,
   stiffness: 300,
   damping: 30,
-}
+};
 
 function buildVariants(direction: TransitionDirection) {
-  const offset = getDirectionOffset(direction)
+  const offset = getDirectionOffset(direction);
 
   return {
     initial: {
@@ -59,7 +59,7 @@ function buildVariants(direction: TransitionDirection) {
         duration: 0.2,
       },
     },
-  }
+  };
 }
 
 export function DirectionalPageTransition({
@@ -67,7 +67,7 @@ export function DirectionalPageTransition({
   direction = 'right',
   className,
 }: DirectionalPageTransitionProps): ReactNode {
-  const variants = buildVariants(direction)
+  const variants = buildVariants(direction);
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -83,5 +83,5 @@ export function DirectionalPageTransition({
         {children}
       </motion.div>
     </AnimatePresence>
-  )
+  );
 }

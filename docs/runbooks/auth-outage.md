@@ -72,6 +72,7 @@ Effects (wired in `src/lib/auth.ts` + `useAuth`):
 ## 5. Communications Template
 
 **During:**
+
 ```
 [14:15 UTC] Sign-in is currently failing due to an issue with our auth
 provider. If you're already signed in, you can keep using the app in
@@ -79,6 +80,7 @@ read-only mode. Next update at 14:45 UTC.
 ```
 
 **All-clear:**
+
 ```
 [15:00 UTC] Sign-in is working again. If you're still seeing an error, try
 closing and reopening the app. Thanks for your patience.

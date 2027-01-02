@@ -1,16 +1,16 @@
-import { ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
-import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { CircleNotch } from '@phosphor-icons/react'
-import { buildAuthPath } from '@/lib/auth-return-intent'
+import { ReactNode } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
+import { CircleNotch } from '@phosphor-icons/react';
+import { buildAuthPath } from '@/lib/auth-return-intent';
 
 interface ProtectedRouteProps {
   /** The content to render when the user is authenticated */
-  children: ReactNode
+  children: ReactNode;
   /** Where to redirect unauthenticated users (defaults to "/auth") */
-  redirectTo?: string
+  redirectTo?: string;
   /** Optional fallback while auth state is loading */
-  loadingFallback?: ReactNode
+  loadingFallback?: ReactNode;
 }
 
 /**
@@ -34,13 +34,13 @@ export function ProtectedRoute({
   redirectTo = '/auth',
   loadingFallback,
 }: ProtectedRouteProps) {
-  const { user, isLoading, isPlaceholder } = useSupabaseAuth()
-  const location = useLocation()
+  const { user, isLoading, isPlaceholder } = useSupabaseAuth();
+  const location = useLocation();
 
   // In placeholder/demo mode, skip auth checks so the app is usable
   // during development without a Supabase backend.
   if (isPlaceholder) {
-    return <>{children}</>
+    return <>{children}</>;
   }
 
   // Show a loading state while the auth session is being resolved
@@ -49,22 +49,18 @@ export function ProtectedRoute({
       <>
         {loadingFallback ?? (
           <div className="min-h-screen flex items-center justify-center bg-background">
-            <CircleNotch
-              size={32}
-              weight="bold"
-              className="text-primary animate-spin"
-            />
+            <CircleNotch size={32} weight="bold" className="text-primary animate-spin" />
           </div>
         )}
       </>
-    )
+    );
   }
 
   // Redirect unauthenticated users, preserving the intended destination
   if (!user) {
-    const intended = `${location.pathname}${location.search}`
-    return <Navigate to={buildAuthPath(intended) || redirectTo} replace />
+    const intended = `${location.pathname}${location.search}`;
+    return <Navigate to={buildAuthPath(intended) || redirectTo} replace />;
   }
 
-  return <>{children}</>
+  return <>{children}</>;
 }

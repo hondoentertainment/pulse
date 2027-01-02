@@ -1,35 +1,35 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
-import type { Provider } from '@supabase/supabase-js'
-import { User as AuthUser, Session } from '@supabase/supabase-js'
-import type { User as PulseUser } from '@/lib/types'
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import type { Provider } from '@supabase/supabase-js';
+import { User as AuthUser, Session } from '@supabase/supabase-js';
+import type { User as PulseUser } from '@/lib/types';
 import {
   hasPlaceholderCredentials,
   hasSupabaseConfig,
   isE2EAuthBypassEnabled,
   supabase,
-} from '@/lib/supabase'
-import { authRedirectBaseUrl } from '@/lib/auth-redirect'
-import { createFallbackProfile, fetchOrCreateProfile } from '@/lib/auth-profile'
+} from '@/lib/supabase';
+import { authRedirectBaseUrl } from '@/lib/auth-redirect';
+import { createFallbackProfile, fetchOrCreateProfile } from '@/lib/auth-profile';
 
 /** Re-export for tests and callers that branch on demo vs real backend. */
-export { hasPlaceholderCredentials }
+export { hasPlaceholderCredentials };
 
 interface SupabaseAuthContextType {
-  session: Session | null
-  user: AuthUser | null
-  profile: PulseUser | null
-  isLoading: boolean
+  session: Session | null;
+  user: AuthUser | null;
+  profile: PulseUser | null;
+  isLoading: boolean;
   /** True when there is no real Supabase project configured (demo / local fixtures). */
-  isPlaceholder: boolean
-  authError: string | null
-  signIn: () => Promise<void>
-  signInWithOAuth: (provider: Provider) => Promise<void>
-  signInWithOtp: (email: string) => Promise<void>
-  signOut: () => Promise<void>
-  updateProfile: (updates: Partial<PulseUser>) => Promise<void>
+  isPlaceholder: boolean;
+  authError: string | null;
+  signIn: () => Promise<void>;
+  signInWithOAuth: (provider: Provider) => Promise<void>;
+  signInWithOtp: (email: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  updateProfile: (updates: Partial<PulseUser>) => Promise<void>;
 }
 
-const SupabaseAuthContext = createContext<SupabaseAuthContextType | undefined>(undefined)
+const SupabaseAuthContext = createContext<SupabaseAuthContextType | undefined>(undefined);
 
 function createBypassUser(): AuthUser {
   return {
@@ -42,7 +42,7 @@ function createBypassUser(): AuthUser {
     aud: 'authenticated',
     created_at: new Date().toISOString(),
     email: 'nightowl@pulse.test',
-  } as AuthUser
+  } as AuthUser;
 }
 
 function createBypassSession(user: AuthUser): Session {
@@ -53,189 +53,194 @@ function createBypassSession(user: AuthUser): Session {
     expires_in: 60 * 60,
     token_type: 'bearer',
     user,
-  } as Session
+  } as Session;
 }
 
 function createPreviewAuthState() {
-  const previewUser = createBypassUser()
+  const previewUser = createBypassUser();
   return {
     user: previewUser,
     session: createBypassSession(previewUser),
     profile: createFallbackProfile(previewUser),
-  }
+  };
 }
 
 export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [user, setUser] = useState<AuthUser | null>(null)
-  const [profile, setProfile] = useState<PulseUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [authError, setAuthError] = useState<string | null>(null)
+  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [profile, setProfile] = useState<PulseUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  const isPlaceholder = !hasSupabaseConfig || hasPlaceholderCredentials()
+  const isPlaceholder = !hasSupabaseConfig || hasPlaceholderCredentials();
 
   const activatePreviewSession = () => {
-    const preview = createPreviewAuthState()
-    setSession(preview.session)
-    setUser(preview.user)
-    setProfile(preview.profile)
-    setIsLoading(false)
-  }
+    const preview = createPreviewAuthState();
+    setSession(preview.session);
+    setUser(preview.user);
+    setProfile(preview.profile);
+    setIsLoading(false);
+  };
 
   useEffect(() => {
-    let isMounted = true
+    let isMounted = true;
 
     if (isE2EAuthBypassEnabled) {
-      const bypassUser = createBypassUser()
-      const bypassSession = createBypassSession(bypassUser)
-      setSession(bypassSession)
-      setUser(bypassUser)
-      setProfile(createFallbackProfile(bypassUser))
-      setIsLoading(false)
-      return
+      const bypassUser = createBypassUser();
+      const bypassSession = createBypassSession(bypassUser);
+      setSession(bypassSession);
+      setUser(bypassUser);
+      setProfile(createFallbackProfile(bypassUser));
+      setIsLoading(false);
+      return;
     }
 
     if (!hasSupabaseConfig) {
-      setSession(null)
-      setUser(null)
-      setProfile(null)
-      setIsLoading(false)
-      return
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+      setIsLoading(false);
+      return;
     }
 
     // Check initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!isMounted) return
-      setSession(session)
-      setUser(session?.user ?? null)
-      if (session?.user) {
-        fetchProfile(session.user.id)
-      } else {
-        setIsLoading(false)
-      }
-    }).catch((error) => {
-      console.error('Error loading auth session:', error)
-      if (isMounted) setIsLoading(false)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!isMounted) return;
+        setSession(session);
+        setUser(session?.user ?? null);
+        if (session?.user) {
+          fetchProfile(session.user.id);
+        } else {
+          setIsLoading(false);
+        }
+      })
+      .catch(error => {
+        console.error('Error loading auth session:', error);
+        if (isMounted) setIsLoading(false);
+      });
 
     // Listen to auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session)
-      setUser(session?.user ?? null)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
       if (session?.user) {
-        fetchProfile(session.user.id)
+        fetchProfile(session.user.id);
       } else {
-        setProfile(null)
-        setIsLoading(false)
+        setProfile(null);
+        setIsLoading(false);
       }
-    })
+    });
 
     return () => {
-      isMounted = false
-      subscription.unsubscribe()
-    }
-  }, [])
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const fetchProfile = async (userId: string) => {
     try {
-      setIsLoading(true)
-      const { data: authData } = await supabase.auth.getUser()
-      const authUser = authData.user
+      setIsLoading(true);
+      const { data: authData } = await supabase.auth.getUser();
+      const authUser = authData.user;
 
       if (!authUser || authUser.id !== userId) {
-        setProfile(null)
-        return
+        setProfile(null);
+        return;
       }
 
-      const nextProfile = await fetchOrCreateProfile(supabase, authUser)
-      setProfile(nextProfile)
+      const nextProfile = await fetchOrCreateProfile(supabase, authUser);
+      setProfile(nextProfile);
     } catch (error) {
-      console.error('Error fetching profile:', error)
-      const { data: authData } = await supabase.auth.getUser()
-      const authUser = authData.user
+      console.error('Error fetching profile:', error);
+      const { data: authData } = await supabase.auth.getUser();
+      const authUser = authData.user;
       if (authUser && authUser.id === userId) {
-        setProfile(createFallbackProfile(authUser))
+        setProfile(createFallbackProfile(authUser));
       }
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const signIn = async () => {
-    setAuthError(null)
+    setAuthError(null);
     if (!hasSupabaseConfig || hasPlaceholderCredentials()) {
-      activatePreviewSession()
-      return
+      activatePreviewSession();
+      return;
     }
 
-    const { error } = await supabase.auth.signInAnonymously()
+    const { error } = await supabase.auth.signInAnonymously();
     if (error) {
-      const msg = error.message || 'Sign-in failed'
-      setAuthError(msg)
-      throw new Error(msg)
+      const msg = error.message || 'Sign-in failed';
+      setAuthError(msg);
+      throw new Error(msg);
     }
-  }
+  };
 
   const signInWithOAuth = async (provider: Provider) => {
-    setAuthError(null)
+    setAuthError(null);
     if (!hasSupabaseConfig || hasPlaceholderCredentials()) {
-      const msg = 'Supabase is not configured; add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
-      setAuthError(msg)
-      throw new Error(msg)
+      const msg = 'Supabase is not configured; add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
+      setAuthError(msg);
+      throw new Error(msg);
     }
 
-    const redirectTo = authRedirectBaseUrl() || undefined
+    const redirectTo = authRedirectBaseUrl() || undefined;
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: redirectTo ? { redirectTo } : undefined,
-    })
+    });
     if (error) {
-      setAuthError(error.message)
-      throw new Error(error.message)
+      setAuthError(error.message);
+      throw new Error(error.message);
     }
-  }
+  };
 
   const signInWithOtp = async (email: string) => {
-    setAuthError(null)
+    setAuthError(null);
     if (!hasSupabaseConfig || hasPlaceholderCredentials()) {
-      const msg = 'Supabase is not configured; add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
-      setAuthError(msg)
-      throw new Error(msg)
+      const msg = 'Supabase is not configured; add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.';
+      setAuthError(msg);
+      throw new Error(msg);
     }
 
-    const emailRedirectTo = authRedirectBaseUrl() || undefined
+    const emailRedirectTo = authRedirectBaseUrl() || undefined;
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: emailRedirectTo ? { emailRedirectTo } : undefined,
-    })
+    });
     if (error) {
-      setAuthError(error.message)
-      throw new Error(error.message)
+      setAuthError(error.message);
+      throw new Error(error.message);
     }
-  }
+  };
 
   const signOut = async () => {
-    setAuthError(null)
+    setAuthError(null);
     if (!hasSupabaseConfig || hasPlaceholderCredentials()) {
-      setSession(null)
-      setUser(null)
-      setProfile(null)
-      return
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+      return;
     }
 
-    const { error } = await supabase.auth.signOut()
-    if (error) console.error('Sign out error:', error)
-  }
+    const { error } = await supabase.auth.signOut();
+    if (error) console.error('Sign out error:', error);
+  };
 
   const updateProfile = async (updates: Partial<PulseUser>) => {
-    if (!user || !profile) return
-    const newProfile = { ...profile, ...updates }
-    setProfile(newProfile)
+    if (!user || !profile) return;
+    const newProfile = { ...profile, ...updates };
+    setProfile(newProfile);
 
     if (!hasSupabaseConfig || isE2EAuthBypassEnabled) {
-      return
+      return;
     }
-    
+
     const dbUpdates = {
       username: newProfile.username,
       profile_photo_url: newProfile.profilePhoto,
@@ -248,19 +253,16 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
       venue_check_in_history: newProfile.venueCheckInHistory,
       post_streak: newProfile.postStreak,
       last_post_date: newProfile.lastPostDate,
-    }
-    
-    const { error } = await supabase
-      .from('profiles')
-      .update(dbUpdates)
-      .eq('id', user.id)
-      
+    };
+
+    const { error } = await supabase.from('profiles').update(dbUpdates).eq('id', user.id);
+
     if (error) {
-      console.error('Error updating profile in Supabase:', error)
+      console.error('Error updating profile in Supabase:', error);
       // Revert optimistic update
-      fetchProfile(user.id)
+      fetchProfile(user.id);
     }
-  }
+  };
 
   return (
     <SupabaseAuthContext.Provider
@@ -280,13 +282,13 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
     >
       {children}
     </SupabaseAuthContext.Provider>
-  )
+  );
 }
 
 export function useSupabaseAuth() {
-  const context = useContext(SupabaseAuthContext)
+  const context = useContext(SupabaseAuthContext);
   if (context === undefined) {
-    throw new Error('useSupabaseAuth must be used within a SupabaseAuthProvider')
+    throw new Error('useSupabaseAuth must be used within a SupabaseAuthProvider');
   }
-  return context
+  return context;
 }

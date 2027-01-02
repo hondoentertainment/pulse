@@ -1,34 +1,59 @@
-import { Venue, Pulse, PulseWithUser, User } from '@/lib/types'
-import { PulseStory, getActiveStories } from '@/lib/stories'
-import { VenueEvent, getEventsSoon } from '@/lib/events'
-import { getPeopleYouMayKnow } from '@/lib/social-graph'
-import { StoryRing } from '@/components/StoryRing'
-import { FriendSuggestions } from '@/components/FriendSuggestions'
-import { EventCard } from '@/components/EventCard'
-import { PredictiveSurgePanel } from '@/components/PredictiveSurgePanel'
-import { RightNowSection } from '@/components/RightNowSection'
-import { Separator } from '@/components/ui/separator'
-import { Compass, CalendarBlank, UsersThree, Trophy, ChartBar, MapTrifold, MusicNotes, GearSix, Lightning, Ticket, Sparkle } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import MoodSelector from '@/components/MoodSelector'
-import type { MoodType } from '@/lib/personalization-engine'
-import { useState } from 'react'
+import { Venue, Pulse, PulseWithUser, User } from '@/lib/types';
+import { PulseStory, getActiveStories } from '@/lib/stories';
+import { VenueEvent, getEventsSoon } from '@/lib/events';
+import { getPeopleYouMayKnow } from '@/lib/social-graph';
+import { StoryRing } from '@/components/StoryRing';
+import { FriendSuggestions } from '@/components/FriendSuggestions';
+import { EventCard } from '@/components/EventCard';
+import { PredictiveSurgePanel } from '@/components/PredictiveSurgePanel';
+import { RightNowSection } from '@/components/RightNowSection';
+import { Separator } from '@/components/ui/separator';
+import {
+  Compass,
+  CalendarBlank,
+  UsersThree,
+  Trophy,
+  ChartBar,
+  MapTrifold,
+  MusicNotes,
+  GearSix,
+  Lightning,
+  Ticket,
+  Sparkle,
+} from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import MoodSelector from '@/components/MoodSelector';
+import type { MoodType } from '@/lib/personalization-engine';
+import { useState } from 'react';
 
 interface DiscoverTabProps {
-  venues: Venue[]
-  pulses: Pulse[]
-  pulsesWithUsers: PulseWithUser[]
-  currentUser: User
-  allUsers: User[]
-  stories: PulseStory[]
-  events: VenueEvent[]
-  userLocation?: { lat: number; lng: number } | null
-  onVenueClick: (venue: Venue) => void
-  onStoryClick: (stories: PulseStory[], index: number) => void
-  onAddFriend: (userId: string) => void
-  onNavigate: (page: 'events' | 'crews' | 'achievements' | 'insights' | 'neighborhoods' | 'playlists' | 'settings' | 'integrations' | 'challenges' | 'my-tickets' | 'night-planner') => void
-  isFollowed: (venueId: string) => boolean
-  onToggleFollow: (venueId: string) => void
+  venues: Venue[];
+  pulses: Pulse[];
+  pulsesWithUsers: PulseWithUser[];
+  currentUser: User;
+  allUsers: User[];
+  stories: PulseStory[];
+  events: VenueEvent[];
+  userLocation?: { lat: number; lng: number } | null;
+  onVenueClick: (venue: Venue) => void;
+  onStoryClick: (stories: PulseStory[], index: number) => void;
+  onAddFriend: (userId: string) => void;
+  onNavigate: (
+    page:
+      | 'events'
+      | 'crews'
+      | 'achievements'
+      | 'insights'
+      | 'neighborhoods'
+      | 'playlists'
+      | 'settings'
+      | 'integrations'
+      | 'challenges'
+      | 'my-tickets'
+      | 'night-planner'
+  ) => void;
+  isFollowed: (venueId: string) => boolean;
+  onToggleFollow: (venueId: string) => void;
 }
 
 export function DiscoverTab({
@@ -47,10 +72,10 @@ export function DiscoverTab({
   isFollowed,
   onToggleFollow,
 }: DiscoverTabProps) {
-  const [selectedMood, setSelectedMood] = useState<MoodType | null>(null)
-  const activeStories = getActiveStories(stories)
-  const upcomingEvents = getEventsSoon(events, 12).slice(0, 3)
-  const suggestions = getPeopleYouMayKnow(currentUser, allUsers, pulses).slice(0, 5)
+  const [selectedMood, setSelectedMood] = useState<MoodType | null>(null);
+  const activeStories = getActiveStories(stories);
+  const upcomingEvents = getEventsSoon(events, 12).slice(0, 3);
+  const suggestions = getPeopleYouMayKnow(currentUser, allUsers, pulses).slice(0, 5);
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
@@ -63,7 +88,8 @@ export function DiscoverTab({
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Discover</p>
             <h2 className="mt-1 text-2xl font-bold tracking-tight">Plan less. Move smarter.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Start with the right-now picks, then jump into events, crews, or your recap when you need more.
+              Start with the right-now picks, then jump into events, crews, or your recap when you
+              need more.
             </p>
           </div>
         </div>
@@ -75,9 +101,9 @@ export function DiscoverTab({
           <StoryRing
             stories={activeStories}
             currentUserId={currentUser.id}
-            onStoryClick={(userId) => {
-              const userStories = activeStories.filter(s => s.userId === userId)
-              onStoryClick(userStories, 0)
+            onStoryClick={userId => {
+              const userStories = activeStories.filter(s => s.userId === userId);
+              onStoryClick(userStories, 0);
             }}
           />
           <Separator />
@@ -104,10 +130,7 @@ export function DiscoverTab({
       />
 
       {/* Phase 4: Mood Selector */}
-      <MoodSelector
-        onMoodSelect={setSelectedMood}
-        selectedMood={selectedMood}
-      />
+      <MoodSelector onMoodSelect={setSelectedMood} selectedMood={selectedMood} />
 
       <Separator />
 
@@ -128,7 +151,9 @@ export function DiscoverTab({
         <QuickAction
           icon={<CalendarBlank size={24} weight="fill" />}
           label="Events"
-          sublabel={upcomingEvents.length > 0 ? `${upcomingEvents.length} coming up` : 'Browse events'}
+          sublabel={
+            upcomingEvents.length > 0 ? `${upcomingEvents.length} coming up` : 'Browse events'
+          }
           color="from-primary/14 to-accent/10"
           borderColor="border-primary/20"
           onClick={() => onNavigate('events')}
@@ -210,12 +235,15 @@ export function DiscoverTab({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold">Happening Soon</h3>
-              <button onClick={() => onNavigate('events')} className="text-xs text-primary font-medium">
+              <button
+                onClick={() => onNavigate('events')}
+                className="text-xs text-primary font-medium"
+              >
                 See All
               </button>
             </div>
             {upcomingEvents.map(event => {
-              const venue = venues.find(v => v.id === event.venueId)
+              const venue = venues.find(v => v.id === event.venueId);
               return (
                 <EventCard
                   key={event.id}
@@ -224,7 +252,7 @@ export function DiscoverTab({
                   currentUserId={currentUser.id}
                   onRSVP={() => {}}
                 />
-              )
+              );
             })}
           </div>
         </>
@@ -236,15 +264,12 @@ export function DiscoverTab({
           <Separator />
           <div className="space-y-3">
             <h3 className="font-bold">People You May Know</h3>
-            <FriendSuggestions
-              suggestions={suggestions}
-              onAddFriend={onAddFriend}
-            />
+            <FriendSuggestions suggestions={suggestions} onAddFriend={onAddFriend} />
           </div>
         </>
       )}
     </div>
-  )
+  );
 }
 
 function QuickAction({
@@ -253,14 +278,14 @@ function QuickAction({
   sublabel,
   color,
   borderColor,
-  onClick
+  onClick,
 }: {
-  icon: React.ReactNode
-  label: string
-  sublabel: string
-  color: string
-  borderColor: string
-  onClick: () => void
+  icon: React.ReactNode;
+  label: string;
+  sublabel: string;
+  color: string;
+  borderColor: string;
+  onClick: () => void;
 }) {
   return (
     <motion.button
@@ -273,5 +298,5 @@ function QuickAction({
       <p className="font-medium text-sm">{label}</p>
       <p className="text-xs text-muted-foreground">{sublabel}</p>
     </motion.button>
-  )
+  );
 }

@@ -1,19 +1,19 @@
-import type { Venue } from '@/lib/types'
+import type { Venue } from '@/lib/types';
 import {
   EMPTY_SURGING_CTA,
   EMPTY_SURGING_HEADLINE,
   EMPTY_SURGING_START_HERE,
   emptySurgingBody,
   listEmptySurgingStartHere,
-} from '@/lib/empty-surging'
-import { venueHandle } from '@/lib/venue-handle'
-import { UX_PILL_IDLE } from '@/lib/ux-chrome'
+} from '@/lib/empty-surging';
+import { venueHandle } from '@/lib/venue-handle';
+import { UX_PILL_IDLE } from '@/lib/ux-chrome';
 
 interface EmptySurgingStartHereProps {
-  venues: readonly Venue[]
-  city?: string | null
-  onVenueClick: (venue: Venue) => void
-  onBeFirstPulse: (venue: Venue) => void
+  venues: readonly Venue[];
+  city?: string | null;
+  onVenueClick: (venue: Venue) => void;
+  onBeFirstPulse: (venue: Venue) => void;
 }
 
 export function EmptySurgingStartHere({
@@ -22,19 +22,21 @@ export function EmptySurgingStartHere({
   onVenueClick,
   onBeFirstPulse,
 }: EmptySurgingStartHereProps) {
-  const startHere = listEmptySurgingStartHere(venues)
+  const startHere = listEmptySurgingStartHere(venues);
 
   return (
     <div className="border-y border-border py-5">
       <p className="text-[15px] font-semibold text-foreground">{EMPTY_SURGING_HEADLINE}</p>
-      <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{emptySurgingBody(city ?? venues[0]?.city)}</p>
+      <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+        {emptySurgingBody(city ?? venues[0]?.city)}
+      </p>
       {startHere.length > 0 && (
         <div className="pt-4">
           <h3 className="pb-1 text-[13px] font-semibold text-muted-foreground">
             {EMPTY_SURGING_START_HERE}
           </h3>
           <ul>
-            {startHere.map((venue) => (
+            {startHere.map(venue => (
               <li key={venue.id} className="flex items-center gap-2 border-b border-border py-3">
                 <button
                   type="button"
@@ -62,5 +64,5 @@ export function EmptySurgingStartHere({
         </div>
       )}
     </div>
-  )
+  );
 }

@@ -7,27 +7,27 @@
  * consistent.
  */
 
-import { supabase } from '@/lib/supabase'
-import { requireUserId } from '@/lib/auth/require-auth'
-import { fromAlive, unwrap } from '@/lib/auth/rls-helpers'
+import { supabase } from '@/lib/supabase';
+import { requireUserId } from '@/lib/auth/require-auth';
+import { fromAlive, unwrap } from '@/lib/auth/rls-helpers';
 
-export type ReactionType = 'fire' | 'eyes' | 'skull' | 'lightning'
+export type ReactionType = 'fire' | 'eyes' | 'skull' | 'lightning';
 
 export interface Reaction {
-  id: string
-  pulseId: string
-  userId: string
-  reactionType: ReactionType
-  createdAt: string
+  id: string;
+  pulseId: string;
+  userId: string;
+  reactionType: ReactionType;
+  createdAt: string;
 }
 
 interface ReactionRow {
-  id: string
-  pulse_id: string
-  user_id: string
-  reaction_type: ReactionType
-  created_at: string
-  deleted_at: string | null
+  id: string;
+  pulse_id: string;
+  user_id: string;
+  reaction_type: ReactionType;
+  created_at: string;
+  deleted_at: string | null;
 }
 
 function rowToReaction(row: ReactionRow): Reaction {
@@ -37,36 +37,34 @@ function rowToReaction(row: ReactionRow): Reaction {
     userId: row.user_id,
     reactionType: row.reaction_type,
     createdAt: row.created_at,
-  }
+  };
 }
 
-const SELECT_COLUMNS = 'id, pulse_id, user_id, reaction_type, created_at, deleted_at'
+const SELECT_COLUMNS = 'id, pulse_id, user_id, reaction_type, created_at, deleted_at';
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
 export async function listReactionsForPulse(pulseId: string): Promise<Reaction[]> {
   const result = await fromAlive('reactions', SELECT_COLUMNS)
     .eq('pulse_id', pulseId)
-    .order('created_at', { ascending: false })
-  const rows = unwrap<ReactionRow[]>(result)
-  return rows.map(rowToReaction)
+    .order('created_at', { ascending: false });
+  const rows = unwrap<ReactionRow[]>(result);
+  return rows.map(rowToReaction);
 }
 
 /**
  * Group reactions by type for rendering counts on a pulse card.
  */
-export async function countReactionsByType(
-  pulseId: string,
-): Promise<Record<ReactionType, number>> {
-  const rows = await listReactionsForPulse(pulseId)
+export async function countReactionsByType(pulseId: string): Promise<Record<ReactionType, number>> {
+  const rows = await listReactionsForPulse(pulseId);
   const counts: Record<ReactionType, number> = {
     fire: 0,
     eyes: 0,
     skull: 0,
     lightning: 0,
-  }
-  for (const r of rows) counts[r.reactionType] += 1
-  return counts
+  };
+  for (const r of rows) counts[r.reactionType] += 1;
+  return counts;
 }
 
 // ── Writes ───────────────────────────────────────────────────────────────
@@ -74,11 +72,8 @@ export async function countReactionsByType(
 /**
  * Add a reaction. Idempotent — repeat calls return the existing row.
  */
-export async function addReaction(
-  pulseId: string,
-  reactionType: ReactionType,
-): Promise<Reaction> {
-  const userId = await requireUserId({ action: 'react to a pulse' })
+export async function addReaction(pulseId: string, reactionType: ReactionType): Promise<Reaction> {
+  const userId = await requireUserId({ action: 'react to a pulse' });
 
   const result = await supabase
     .from('reactions')
@@ -92,32 +87,29 @@ export async function addReaction(
       {
         onConflict: 'pulse_id,user_id,reaction_type',
         ignoreDuplicates: false,
-      },
+      }
     )
     .select(SELECT_COLUMNS)
-    .single()
+    .single();
 
-  const row = unwrap<ReactionRow>(result)
-  return rowToReaction(row)
+  const row = unwrap<ReactionRow>(result);
+  return rowToReaction(row);
 }
 
 /**
  * Remove a reaction (soft-delete). Safe if the reaction never existed.
  */
-export async function removeReaction(
-  pulseId: string,
-  reactionType: ReactionType,
-): Promise<void> {
-  const userId = await requireUserId({ action: 'remove your reaction' })
+export async function removeReaction(pulseId: string, reactionType: ReactionType): Promise<void> {
+  const userId = await requireUserId({ action: 'remove your reaction' });
   const result = await supabase
     .from('reactions')
     .update({ deleted_at: new Date().toISOString() })
     .eq('pulse_id', pulseId)
     .eq('user_id', userId)
     .eq('reaction_type', reactionType)
-    .is('deleted_at', null)
+    .is('deleted_at', null);
   if (result.error) {
-    throw Object.assign(new Error(result.error.message), { cause: result.error })
+    throw Object.assign(new Error(result.error.message), { cause: result.error });
   }
 }
 
@@ -126,9 +118,9 @@ export async function removeReaction(
  */
 export async function toggleReaction(
   pulseId: string,
-  reactionType: ReactionType,
+  reactionType: ReactionType
 ): Promise<'added' | 'removed'> {
-  const userId = await requireUserId({ action: 'react to a pulse' })
+  const userId = await requireUserId({ action: 'react to a pulse' });
 
   const existing = await supabase
     .from('reactions')
@@ -136,13 +128,13 @@ export async function toggleReaction(
     .eq('pulse_id', pulseId)
     .eq('user_id', userId)
     .eq('reaction_type', reactionType)
-    .maybeSingle()
+    .maybeSingle();
 
   if (existing.data && existing.data.deleted_at === null) {
-    await removeReaction(pulseId, reactionType)
-    return 'removed'
+    await removeReaction(pulseId, reactionType);
+    return 'removed';
   }
 
-  await addReaction(pulseId, reactionType)
-  return 'added'
+  await addReaction(pulseId, reactionType);
+  return 'added';
 }

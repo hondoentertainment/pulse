@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Warning, ShieldWarning } from '@phosphor-icons/react'
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Warning, ShieldWarning } from '@phosphor-icons/react';
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/utils';
 
 export interface PanicButtonProps {
   /** Milliseconds the user must hold the button. Default 3000. */
-  holdDurationMs?: number
+  holdDurationMs?: number;
   /** Fired when the hold completes successfully. */
-  onTrigger: () => void
+  onTrigger: () => void;
   /** Optional disabled state e.g. while a previous trigger is in flight. */
-  disabled?: boolean
+  disabled?: boolean;
   /** Custom label for the resting state. */
-  label?: string
+  label?: string;
 }
 
 /**
@@ -21,61 +21,61 @@ export interface PanicButtonProps {
  * duration. Releasing early cancels cleanly.
  */
 export function PanicButton(props: PanicButtonProps) {
-  const holdDurationMs = props.holdDurationMs ?? 3000
-  const [progress, setProgress] = useState(0)
-  const [isHolding, setIsHolding] = useState(false)
-  const [fired, setFired] = useState(false)
-  const frameRef = useRef<number | null>(null)
-  const startRef = useRef<number>(0)
-  const firedRef = useRef<boolean>(false)
+  const holdDurationMs = props.holdDurationMs ?? 3000;
+  const [progress, setProgress] = useState(0);
+  const [isHolding, setIsHolding] = useState(false);
+  const [fired, setFired] = useState(false);
+  const frameRef = useRef<number | null>(null);
+  const startRef = useRef<number>(0);
+  const firedRef = useRef<boolean>(false);
 
   const clearFrame = useCallback(() => {
     if (frameRef.current != null) {
-      cancelAnimationFrame(frameRef.current)
-      frameRef.current = null
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
     }
-  }, [])
+  }, []);
 
   const onDown = useCallback(() => {
-    if (props.disabled || firedRef.current) return
-    setIsHolding(true)
-    setProgress(0)
-    startRef.current = performance.now()
+    if (props.disabled || firedRef.current) return;
+    setIsHolding(true);
+    setProgress(0);
+    startRef.current = performance.now();
     const step = () => {
-      const elapsed = performance.now() - startRef.current
-      const next = Math.min(1, elapsed / holdDurationMs)
-      setProgress(next)
+      const elapsed = performance.now() - startRef.current;
+      const next = Math.min(1, elapsed / holdDurationMs);
+      setProgress(next);
       if (next >= 1) {
-        firedRef.current = true
-        setFired(true)
-        setIsHolding(false)
-        props.onTrigger()
-        return
+        firedRef.current = true;
+        setFired(true);
+        setIsHolding(false);
+        props.onTrigger();
+        return;
       }
-      frameRef.current = requestAnimationFrame(step)
-    }
-    frameRef.current = requestAnimationFrame(step)
-  }, [holdDurationMs, props])
+      frameRef.current = requestAnimationFrame(step);
+    };
+    frameRef.current = requestAnimationFrame(step);
+  }, [holdDurationMs, props]);
 
   const onUp = useCallback(() => {
-    if (firedRef.current) return
-    setIsHolding(false)
-    setProgress(0)
-    clearFrame()
-  }, [clearFrame])
+    if (firedRef.current) return;
+    setIsHolding(false);
+    setProgress(0);
+    clearFrame();
+  }, [clearFrame]);
 
-  useEffect(() => () => clearFrame(), [clearFrame])
+  useEffect(() => () => clearFrame(), [clearFrame]);
 
   useEffect(() => {
-    if (!fired) return
+    if (!fired) return;
     const t = setTimeout(() => {
-      firedRef.current = false
-      setFired(false)
-    }, 2500)
-    return () => clearTimeout(t)
-  }, [fired])
+      firedRef.current = false;
+      setFired(false);
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [fired]);
 
-  const secondsRemaining = Math.max(0, Math.ceil((holdDurationMs * (1 - progress)) / 1000))
+  const secondsRemaining = Math.max(0, Math.ceil((holdDurationMs * (1 - progress)) / 1000));
 
   return (
     <button
@@ -92,7 +92,7 @@ export function PanicButton(props: PanicButtonProps) {
         'relative w-full h-20 rounded-xl font-semibold text-base overflow-hidden',
         'bg-destructive text-white shadow-lg',
         'active:scale-[0.99] transition-transform',
-        'disabled:opacity-50 disabled:pointer-events-none',
+        'disabled:opacity-50 disabled:pointer-events-none'
       )}
       data-testid="panic-button"
     >
@@ -140,5 +140,5 @@ export function PanicButton(props: PanicButtonProps) {
         </AnimatePresence>
       </div>
     </button>
-  )
+  );
 }

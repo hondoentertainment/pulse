@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-import '@testing-library/jest-dom/vitest'
-import { fireEvent, render as rtlRender, screen, type RenderOptions } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import '@testing-library/jest-dom/vitest';
+import { fireEvent, render as rtlRender, screen, type RenderOptions } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 
 function createTestQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: { retry: false },
     },
-  })
+  });
 }
 
 // VenuePage calls useLocation(); every render needs a Router context.
@@ -22,19 +22,31 @@ const render = (ui: React.ReactElement, options?: RenderOptions) =>
       </QueryClientProvider>
     ),
     ...options,
-  })
+  });
 
 vi.mock('framer-motion', () => {
   const strip = (props: Record<string, unknown>) => {
-    const filtered: Record<string, unknown> = {}
-    const blocked = new Set(['initial','animate','exit','transition','whileHover','whileTap','whileInView','variants','layout','layoutId','style'])
+    const filtered: Record<string, unknown> = {};
+    const blocked = new Set([
+      'initial',
+      'animate',
+      'exit',
+      'transition',
+      'whileHover',
+      'whileTap',
+      'whileInView',
+      'variants',
+      'layout',
+      'layoutId',
+      'style',
+    ]);
     for (const [k, v] of Object.entries(props)) {
-      if (blocked.has(k)) continue
-      if (typeof v === 'function' && !k.startsWith('on')) continue
-      filtered[k] = v
+      if (blocked.has(k)) continue;
+      if (typeof v === 'function' && !k.startsWith('on')) continue;
+      filtered[k] = v;
     }
-    return filtered
-  }
+    return filtered;
+  };
   return {
     motion: {
       div: ({ children, ...p }: any) => <div {...strip(p)}>{children}</div>,
@@ -47,8 +59,8 @@ vi.mock('framer-motion', () => {
     useMotionValue: (v: number) => ({ get: () => v, set: () => {} }),
     useScroll: () => ({ scrollY: { get: () => 0 } }),
     useInView: () => true,
-  }
-})
+  };
+});
 
 vi.mock('@phosphor-icons/react', () => ({
   Plus: (p: any) => <span data-testid="icon-Plus" {...p} />,
@@ -78,37 +90,37 @@ vi.mock('@phosphor-icons/react', () => ({
   TShirt: (p: any) => <span data-testid="icon-TShirt" {...p} />,
   ArrowsClockwise: (p: any) => <span data-testid="icon-ArrowsClockwise" {...p} />,
   PencilSimple: (p: any) => <span data-testid="icon-PencilSimple" {...p} />,
-}))
+}));
 
 vi.mock('@github/spark/hooks', () => ({
   useKV: (_k: string, defaultValue: any) => [defaultValue, vi.fn()],
-}))
+}));
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), loading: vi.fn() },
-}))
+}));
 
 vi.mock('@/lib/supabase', () => ({
   hasSupabaseConfig: false,
-}))
-vi.mock('@/lib/units', () => ({ formatDistance: () => '0.5 mi' }))
+}));
+vi.mock('@/lib/units', () => ({ formatDistance: () => '0.5 mi' }));
 vi.mock('@/lib/pulse-engine', () => ({
   formatTimeAgo: () => '5m ago',
   getEnergyLabel: () => 'Buzzing',
   getEnergyColor: () => '#ff00ff',
   calculateDistance: () => 1,
-}))
+}));
 vi.mock('@/lib/time-contextual-scoring', () => ({
   getContextualLabel: () => 'Peak hour',
   getTimeOfDay: () => 'evening',
   getPeakConfig: () => ({}),
   normalizeCategoryKeyPublic: (c: string) => c,
-}))
+}));
 vi.mock('@/lib/sharing', () => ({
   generateVenueShareCard: () => ({ title: 'Share', description: 'desc' }),
   getPulseDeepLink: () => 'https://pulse.app/p/1',
   getVenueSharePreviewUrl: () => 'https://pulse.app/api/share/venue?venueId=1',
-}))
+}));
 vi.mock('@/lib/live-intelligence', () => ({
   getVenueLiveData: () => null,
   getVenueLiveDataFromReports: () => null,
@@ -121,69 +133,71 @@ vi.mock('@/lib/live-intelligence', () => ({
   reportCrowdLevel: vi.fn(),
   reportDressCode: vi.fn(),
   reportNowPlaying: vi.fn(),
-}))
+}));
 vi.mock('@/lib/content-moderation', () => ({
   REPORT_REASONS: ['spam', 'harassment'],
-}))
+}));
 vi.mock('@/lib/venue-operator-live', () => ({
   seedVenueOperatorStatus: vi.fn(),
-}))
+}));
 vi.mock('@/lib/utils', () => ({
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
-}))
-vi.mock('@/lib/credibility', () => ({ getUserTrustBadges: () => [] }))
+}));
+vi.mock('@/lib/credibility', () => ({ getUserTrustBadges: () => [] }));
 
 vi.mock('@/hooks/use-unit-preference', () => ({
   useUnitPreference: () => ({ unitSystem: 'imperial' }),
-}))
+}));
 vi.mock('@/hooks/use-haptics', () => ({
   useHaptics: () => ({ triggerLight: vi.fn(), triggerMedium: vi.fn(), triggerHeavy: vi.fn() }),
-}))
+}));
 
 // ── Child component mocks ─────────────────────────────────────
 vi.mock('@/components/PulseScore', () => ({
   PulseScore: ({ score }: any) => <span data-testid="pulse-score">{score}</span>,
-}))
+}));
 vi.mock('@/components/PulseCard', () => ({
   PulseCard: ({ pulse, onReaction }: any) => (
     <div data-testid={`pulse-card-${pulse.id}`}>
       <button onClick={() => onReaction('fire')}>React Fire</button>
     </div>
   ),
-}))
+}));
 vi.mock('@/components/ScoreBreakdown', () => ({
   ScoreBreakdown: () => <div data-testid="score-breakdown" />,
-}))
+}));
 vi.mock('@/components/ShareSheet', () => ({
   ShareSheet: ({ open }: any) => (open ? <div data-testid="share-sheet" /> : null),
-}))
+}));
 vi.mock('@/components/VenueLivePanel', () => ({
   VenueLivePanel: () => <div data-testid="venue-live-panel" />,
-}))
+}));
 vi.mock('@/components/QuickReportSheet', () => ({
   QuickReportSheet: ({ open }: any) => (open ? <div data-testid="report-sheet" /> : null),
-}))
+}));
 vi.mock('@/components/ParallaxVenueHero', () => ({
   ParallaxVenueHero: () => <div data-testid="parallax-hero" />,
-}))
+}));
 vi.mock('@/components/AnimatedEmptyState', () => ({
   AnimatedEmptyState: ({ onAction, actionLabel }: any) => (
     <div data-testid="empty-state">
       <button onClick={onAction}>{actionLabel}</button>
     </div>
   ),
-}))
+}));
 vi.mock('@/components/WhoIsHereRow', () => ({
   WhoIsHereRow: ({ onClick }: any) => (
-    <button data-testid="who-here" onClick={onClick}>Who's Here</button>
+    <button data-testid="who-here" onClick={onClick}>
+      Who's Here
+    </button>
   ),
-}))
+}));
 vi.mock('@/components/LiveCrowdIndicator', () => ({
   LiveCrowdIndicator: () => <div data-testid="live-crowd" />,
-}))
+}));
 vi.mock('@/components/VenueEnergyTimeline', () => ({
   VenueEnergyTimeline: () => <div data-testid="energy-timeline" />,
-}))
+}));
 vi.mock('@/components/VenueQuickActions', () => ({
   VenueQuickActions: ({ onCheckIn, onShare, onSave }: any) => (
     <div data-testid="quick-actions">
@@ -192,14 +206,14 @@ vi.mock('@/components/VenueQuickActions', () => ({
       <button onClick={onSave}>Quick Save</button>
     </div>
   ),
-}))
+}));
 vi.mock('@/components/VenueMemoryCard', () => ({
   default: () => <div data-testid="venue-memory" />,
-}))
+}));
 
 // ── Imports after mocks ───────────────────────────────────────
-import { VenuePage } from '@/components/VenuePage'
-import type { Venue, PulseWithUser, User } from '@/lib/types'
+import { VenuePage } from '@/components/VenuePage';
+import type { Venue, PulseWithUser, User } from '@/lib/types';
 
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -209,7 +223,7 @@ function makeVenue(overrides: Partial<Venue> = {}): Venue {
     pulseScore: 65,
     category: 'Bar',
     ...overrides,
-  }
+  };
 }
 function makeUser(overrides: Partial<User> = {}): User {
   return {
@@ -218,11 +232,11 @@ function makeUser(overrides: Partial<User> = {}): User {
     friends: [],
     createdAt: '2025-01-01T00:00:00Z',
     ...overrides,
-  }
+  };
 }
 function makePulse(overrides: Partial<PulseWithUser> = {}): PulseWithUser {
-  const v = makeVenue()
-  const u = makeUser()
+  const v = makeVenue();
+  const u = makeUser();
   return {
     id: 'pulse-1',
     userId: u.id,
@@ -236,7 +250,7 @@ function makePulse(overrides: Partial<PulseWithUser> = {}): PulseWithUser {
     user: u,
     venue: v,
     ...overrides,
-  }
+  };
 }
 
 const baseProps = () => ({
@@ -254,82 +268,82 @@ const baseProps = () => ({
   onReaction: vi.fn(),
   onToggleFavorite: vi.fn(),
   onOpenPresence: vi.fn(),
-})
+});
 
 describe.skip('VenuePage', () => {
   it('renders the venue name and details', () => {
-    render(<VenuePage {...baseProps()} />)
-    expect(screen.getAllByRole('heading', { name: /Test Venue/ }).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText(/123 Main St/).length).toBeGreaterThanOrEqual(1)
-  })
+    render(<VenuePage {...baseProps()} />);
+    expect(screen.getAllByRole('heading', { name: /Test Venue/ }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/123 Main St/).length).toBeGreaterThanOrEqual(1);
+  });
 
   it('shows the I’m here · Pulse CTA', () => {
-    render(<VenuePage {...baseProps()} />)
-    expect(screen.getAllByRole('button', { name: /I’m here · Pulse/i }).length).toBeGreaterThan(0)
-  })
+    render(<VenuePage {...baseProps()} />);
+    expect(screen.getAllByRole('button', { name: /I’m here · Pulse/i }).length).toBeGreaterThan(0);
+  });
 
   it('calls onCreatePulse when I’m here · Pulse is clicked', () => {
-    const onCreatePulse = vi.fn()
-    render(<VenuePage {...baseProps()} onCreatePulse={onCreatePulse} />)
-    const buttons = screen.getAllByRole('button', { name: /I’m here · Pulse/i })
-    fireEvent.click(buttons[0])
-    expect(onCreatePulse).toHaveBeenCalled()
-  })
+    const onCreatePulse = vi.fn();
+    render(<VenuePage {...baseProps()} onCreatePulse={onCreatePulse} />);
+    const buttons = screen.getAllByRole('button', { name: /I’m here · Pulse/i });
+    fireEvent.click(buttons[0]);
+    expect(onCreatePulse).toHaveBeenCalled();
+  });
 
   it('renders empty state when no pulses', () => {
-    render(<VenuePage {...baseProps()} />)
-    expect(screen.getByTestId('empty-state')).toBeInTheDocument()
-  })
+    render(<VenuePage {...baseProps()} />);
+    expect(screen.getByTestId('empty-state')).toBeInTheDocument();
+  });
 
   it('renders pulse cards when pulses exist', () => {
-    const pulses = [makePulse({ id: 'p-1' }), makePulse({ id: 'p-2' })]
-    render(<VenuePage {...baseProps()} venuePulses={pulses} />)
-    expect(screen.getByTestId('pulse-card-p-1')).toBeInTheDocument()
-    expect(screen.getByTestId('pulse-card-p-2')).toBeInTheDocument()
-  })
+    const pulses = [makePulse({ id: 'p-1' }), makePulse({ id: 'p-2' })];
+    render(<VenuePage {...baseProps()} venuePulses={pulses} />);
+    expect(screen.getByTestId('pulse-card-p-1')).toBeInTheDocument();
+    expect(screen.getByTestId('pulse-card-p-2')).toBeInTheDocument();
+  });
 
   it('reaction flow dispatches onReaction with pulse id and type', () => {
-    const onReaction = vi.fn()
-    const pulses = [makePulse({ id: 'p-react' })]
-    render(<VenuePage {...baseProps()} venuePulses={pulses} onReaction={onReaction} />)
-    fireEvent.click(screen.getAllByText('React Fire')[0])
-    expect(onReaction).toHaveBeenCalledWith('p-react', 'fire')
-  })
+    const onReaction = vi.fn();
+    const pulses = [makePulse({ id: 'p-react' })];
+    render(<VenuePage {...baseProps()} venuePulses={pulses} onReaction={onReaction} />);
+    fireEvent.click(screen.getAllByText('React Fire')[0]);
+    expect(onReaction).toHaveBeenCalledWith('p-react', 'fire');
+  });
 
   it('check-in/create pulse still renders without currentUser (auth-gated reporting)', () => {
-    render(<VenuePage {...baseProps()} currentUser={null} />)
-    expect(screen.getAllByRole('button', { name: /I’m here · Pulse/i }).length).toBeGreaterThan(0)
+    render(<VenuePage {...baseProps()} currentUser={null} />);
+    expect(screen.getAllByRole('button', { name: /I’m here · Pulse/i }).length).toBeGreaterThan(0);
     // Venue memory card should NOT render when there is no user
-    expect(screen.queryByTestId('venue-memory')).not.toBeInTheDocument()
-  })
+    expect(screen.queryByTestId('venue-memory')).not.toBeInTheDocument();
+  });
 
   it('shows Venue Memory Card when currentUser provided', () => {
-    render(<VenuePage {...baseProps()} />)
-    expect(screen.getByTestId('venue-memory')).toBeInTheDocument()
-  })
+    render(<VenuePage {...baseProps()} />);
+    expect(screen.getByTestId('venue-memory')).toBeInTheDocument();
+  });
 
   it('Back button calls onBack', () => {
-    const onBack = vi.fn()
-    render(<VenuePage {...baseProps()} onBack={onBack} />)
+    const onBack = vi.fn();
+    render(<VenuePage {...baseProps()} onBack={onBack} />);
     // ArrowLeft button is the first button in the header
-    const buttons = screen.getAllByRole('button')
-    fireEvent.click(buttons[0])
-    expect(onBack).toHaveBeenCalled()
-  })
+    const buttons = screen.getAllByRole('button');
+    fireEvent.click(buttons[0]);
+    expect(onBack).toHaveBeenCalled();
+  });
 
   it('toggle favorite calls onToggleFavorite', () => {
-    const onToggleFavorite = vi.fn()
-    render(<VenuePage {...baseProps()} onToggleFavorite={onToggleFavorite} />)
+    const onToggleFavorite = vi.fn();
+    render(<VenuePage {...baseProps()} onToggleFavorite={onToggleFavorite} />);
     // The quick-actions mock includes a Quick Save button wired to onToggleFavorite
-    fireEvent.click(screen.getByText('Quick Save'))
-    expect(onToggleFavorite).toHaveBeenCalled()
-  })
+    fireEvent.click(screen.getByText('Quick Save'));
+    expect(onToggleFavorite).toHaveBeenCalled();
+  });
 
   it('renders "Check In With Crew" only when onStartCrewCheckIn is provided', () => {
-    const { rerender } = render(<VenuePage {...baseProps()} />)
-    expect(screen.queryByText(/Check In With Crew/)).not.toBeInTheDocument()
+    const { rerender } = render(<VenuePage {...baseProps()} />);
+    expect(screen.queryByText(/Check In With Crew/)).not.toBeInTheDocument();
 
-    rerender(<VenuePage {...baseProps()} onStartCrewCheckIn={vi.fn()} />)
-    expect(screen.getByText(/Check In With Crew/)).toBeInTheDocument()
-  })
-})
+    rerender(<VenuePage {...baseProps()} onStartCrewCheckIn={vi.fn()} />);
+    expect(screen.getByText(/Check In With Crew/)).toBeInTheDocument();
+  });
+});

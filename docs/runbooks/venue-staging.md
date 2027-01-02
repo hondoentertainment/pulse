@@ -26,10 +26,10 @@ npm run test:smoke:venue
 
 Two catalogs:
 
-| Source | Count | `inventory_source` | Apply file |
-|---|---|---|---|
-| Curated launch (`src/lib/seattle-launch-venues.ts`) | 33 | `curated-seed` | `20260909120000_seattle_launch_venue_catalog.sql` |
-| OpenStreetMap Overpass | 500 | `osm` | `20260909180000_seattle_osm_venue_catalog.sql` |
+| Source                                              | Count | `inventory_source` | Apply file                                        |
+| --------------------------------------------------- | ----- | ------------------ | ------------------------------------------------- |
+| Curated launch (`src/lib/seattle-launch-venues.ts`) | 33    | `curated-seed`     | `20260909120000_seattle_launch_venue_catalog.sql` |
+| OpenStreetMap Overpass                              | 500   | `osm`              | `20260909180000_seattle_osm_venue_catalog.sql`    |
 
 OSM query, bbox `47.495,-122.459,47.734,-122.224`: `amenity=bar/pub/nightclub/biergarten/hookah_lounge/stripclub/casino`, `tourism=nightclub`, `amenity=music_venue/brewery`, `craft=brewery`, restaurants/cafes with `bar=yes` or `cocktails=yes`. Best 500 after filters. Refresh: `node scripts/fetch-seattle-osm-venues.mjs && node scripts/build-seattle-osm-catalog.mjs`.
 

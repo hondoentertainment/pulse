@@ -6,16 +6,16 @@
  * This allows the same codebase to run as a PWA or a native iOS/Android app.
  */
 
-import { Capacitor } from '@capacitor/core'
-import { Geolocation as CapGeolocation } from '@capacitor/geolocation'
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
-import { PushNotifications } from '@capacitor/push-notifications'
-import { StatusBar, Style } from '@capacitor/status-bar'
-import { App } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core';
+import { Geolocation as CapGeolocation } from '@capacitor/geolocation';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { PushNotifications } from '@capacitor/push-notifications';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { App } from '@capacitor/app';
 
 /** Whether we're running inside a native Capacitor shell */
-export const isNative = Capacitor.isNativePlatform()
-export const platform = Capacitor.getPlatform() // 'ios' | 'android' | 'web'
+export const isNative = Capacitor.isNativePlatform();
+export const platform = Capacitor.getPlatform(); // 'ios' | 'android' | 'web'
 
 // ─── Geolocation ─────────────────────────────────────────
 /**
@@ -26,15 +26,15 @@ export async function requestLocationPermission(): Promise<boolean> {
   if (!isNative) {
     // Web fallback
     try {
-      const result = await navigator.permissions.query({ name: 'geolocation' })
-      return result.state !== 'denied'
+      const result = await navigator.permissions.query({ name: 'geolocation' });
+      return result.state !== 'denied';
     } catch {
-      return true // Assume allowed, will fail at getCurrentPosition
+      return true; // Assume allowed, will fail at getCurrentPosition
     }
   }
 
-  const status = await CapGeolocation.requestPermissions()
-  return status.location === 'granted' || status.coarseLocation === 'granted'
+  const status = await CapGeolocation.requestPermissions();
+  return status.location === 'granted' || status.coarseLocation === 'granted';
 }
 
 /**
@@ -46,49 +46,44 @@ export async function getCurrentPosition(): Promise<{ lat: number; lng: number }
       const pos = await CapGeolocation.getCurrentPosition({
         enableHighAccuracy: true,
         timeout: 10000,
-      })
-      return { lat: pos.coords.latitude, lng: pos.coords.longitude }
+      });
+      return { lat: pos.coords.latitude, lng: pos.coords.longitude };
     }
 
     // Web fallback
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       navigator.geolocation.getCurrentPosition(
-        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
         () => resolve(null),
         { enableHighAccuracy: true, timeout: 10000 }
-      )
-    })
+      );
+    });
   } catch {
-    return null
+    return null;
   }
 }
 
 /**
  * Watch position with native GPS. Returns a cleanup function.
  */
-export function watchPosition(
-  callback: (pos: { lat: number; lng: number }) => void
-): () => void {
+export function watchPosition(callback: (pos: { lat: number; lng: number }) => void): () => void {
   if (isNative) {
-    const watchId = CapGeolocation.watchPosition(
-      { enableHighAccuracy: true },
-      (pos) => {
-        if (pos) callback({ lat: pos.coords.latitude, lng: pos.coords.longitude })
-      }
-    )
+    const watchId = CapGeolocation.watchPosition({ enableHighAccuracy: true }, pos => {
+      if (pos) callback({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    });
 
     return () => {
-      watchId.then((id) => CapGeolocation.clearWatch({ id }))
-    }
+      watchId.then(id => CapGeolocation.clearWatch({ id }));
+    };
   }
 
   // Web fallback
   const id = navigator.geolocation.watchPosition(
-    (pos) => callback({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+    pos => callback({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
     undefined,
     { enableHighAccuracy: true }
-  )
-  return () => navigator.geolocation.clearWatch(id)
+  );
+  return () => navigator.geolocation.clearWatch(id);
 }
 
 // ─── Haptics ─────────────────────────────────────────────
@@ -97,20 +92,24 @@ export function watchPosition(
  */
 export async function hapticImpact(style: 'light' | 'medium' | 'heavy' = 'medium') {
   if (isNative) {
-    const map = { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy }
-    await Haptics.impact({ style: map[style] })
-    return
+    const map = { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy };
+    await Haptics.impact({ style: map[style] });
+    return;
   }
-  navigator.vibrate?.([style === 'light' ? 10 : style === 'medium' ? 20 : 40])
+  navigator.vibrate?.([style === 'light' ? 10 : style === 'medium' ? 20 : 40]);
 }
 
 export async function hapticNotification(type: 'success' | 'warning' | 'error' = 'success') {
   if (isNative) {
-    const map = { success: NotificationType.Success, warning: NotificationType.Warning, error: NotificationType.Error }
-    await Haptics.notification({ type: map[type] })
-    return
+    const map = {
+      success: NotificationType.Success,
+      warning: NotificationType.Warning,
+      error: NotificationType.Error,
+    };
+    await Haptics.notification({ type: map[type] });
+    return;
   }
-  navigator.vibrate?.([20, 50, 20])
+  navigator.vibrate?.([20, 50, 20]);
 }
 
 // ─── Push Notifications ──────────────────────────────────
@@ -119,21 +118,21 @@ export async function hapticNotification(type: 'success' | 'warning' | 'error' =
  * Returns the device token for server-side targeting.
  */
 export async function registerNativePush(): Promise<string | null> {
-  if (!isNative) return null
+  if (!isNative) return null;
 
-  const permission = await PushNotifications.requestPermissions()
-  if (permission.receive !== 'granted') return null
+  const permission = await PushNotifications.requestPermissions();
+  if (permission.receive !== 'granted') return null;
 
-  await PushNotifications.register()
+  await PushNotifications.register();
 
-  return new Promise((resolve) => {
-    PushNotifications.addListener('registration', (token) => {
-      resolve(token.value)
-    })
+  return new Promise(resolve => {
+    PushNotifications.addListener('registration', token => {
+      resolve(token.value);
+    });
     PushNotifications.addListener('registrationError', () => {
-      resolve(null)
-    })
-  })
+      resolve(null);
+    });
+  });
 }
 
 /**
@@ -142,15 +141,18 @@ export async function registerNativePush(): Promise<string | null> {
 export function onPushNotificationTap(
   callback: (data: Record<string, unknown>) => void
 ): () => void {
-  if (!isNative) return () => {}
+  if (!isNative) return () => {};
 
-  const listener = PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
-    callback(notification.notification.data)
-  })
+  const listener = PushNotifications.addListener(
+    'pushNotificationActionPerformed',
+    notification => {
+      callback(notification.notification.data);
+    }
+  );
 
   return () => {
-    listener.then(handle => handle.remove()).catch(() => {})
-  }
+    listener.then(handle => handle.remove()).catch(() => {});
+  };
 }
 
 // ─── Status Bar ──────────────────────────────────────────
@@ -158,10 +160,10 @@ export function onPushNotificationTap(
  * Configure the native status bar for the Midnight Sapphire theme.
  */
 export async function configureStatusBar() {
-  if (!isNative) return
-  await StatusBar.setStyle({ style: Style.Dark })
+  if (!isNative) return;
+  await StatusBar.setStyle({ style: Style.Dark });
   if (platform === 'android') {
-    await StatusBar.setBackgroundColor({ color: '#0a0a0f' })
+    await StatusBar.setBackgroundColor({ color: '#0a0a0f' });
   }
 }
 
@@ -169,19 +171,17 @@ export async function configureStatusBar() {
 /**
  * Listen for app state changes (foreground/background).
  */
-export function onAppStateChange(
-  callback: (state: { isActive: boolean }) => void
-): () => void {
+export function onAppStateChange(callback: (state: { isActive: boolean }) => void): () => void {
   if (!isNative) {
     // Web fallback using visibility API
     const handler = () => {
-      callback({ isActive: document.visibilityState === 'visible' })
-    }
-    document.addEventListener('visibilitychange', handler)
-    return () => document.removeEventListener('visibilitychange', handler)
+      callback({ isActive: document.visibilityState === 'visible' });
+    };
+    document.addEventListener('visibilitychange', handler);
+    return () => document.removeEventListener('visibilitychange', handler);
   }
-  const listener = App.addListener('appStateChange', callback)
+  const listener = App.addListener('appStateChange', callback);
   return () => {
-    listener.then(handle => handle.remove()).catch(() => {})
-  }
+    listener.then(handle => handle.remove()).catch(() => {});
+  };
 }

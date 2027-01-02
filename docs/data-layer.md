@@ -18,18 +18,18 @@ Pulse supports two data backends: **local mock fixtures** (prototype default) an
 
 ### Environment variables
 
-| Variable | Effect |
-|----------|--------|
-| `VITE_SUPABASE_URL` | Supabase project URL (required for backend) |
-| `VITE_SUPABASE_ANON_KEY` | Public anon key (required for backend) |
-| `VITE_USE_SUPABASE_BACKEND` | Explicit override: `true`/`false`/`1`/`0` |
+| Variable                    | Effect                                      |
+| --------------------------- | ------------------------------------------- |
+| `VITE_SUPABASE_URL`         | Supabase project URL (required for backend) |
+| `VITE_SUPABASE_ANON_KEY`    | Public anon key (required for backend)      |
+| `VITE_USE_SUPABASE_BACKEND` | Explicit override: `true`/`false`/`1`/`0`   |
 
 Placeholder values (e.g. `placeholder-project.supabase.co`) are treated as unconfigured and force mock mode.
 
 ### Exported constant
 
 ```typescript
-import { USE_SUPABASE_BACKEND } from '@/lib/data'
+import { USE_SUPABASE_BACKEND } from '@/lib/data';
 
 // true  → reads/writes go through Supabase adapters
 // false → reads/writes use src/lib/mock-data.ts fixtures
@@ -39,16 +39,16 @@ In dev, when mock mode is active, a one-time console info line explains the stat
 
 ## Module layout (`src/lib/data/`)
 
-| Module | Responsibility |
-|--------|----------------|
-| `config.ts` | Backend resolution, `hasSupabaseEnv()`, dev warnings |
-| `index.ts` | Re-exports domain adapters |
-| `venues.ts` | Venue catalog reads |
-| `events.ts` | Event listings |
-| `notifications.ts` | In-app notification feed |
-| `concierge.ts` | Concierge session persistence |
-| `video-pulses.ts` | Video pulse metadata |
-| `venue-staff.ts` | Staff role lookups |
+| Module             | Responsibility                                       |
+| ------------------ | ---------------------------------------------------- |
+| `config.ts`        | Backend resolution, `hasSupabaseEnv()`, dev warnings |
+| `index.ts`         | Re-exports domain adapters                           |
+| `venues.ts`        | Venue catalog reads                                  |
+| `events.ts`        | Event listings                                       |
+| `notifications.ts` | In-app notification feed                             |
+| `concierge.ts`     | Concierge session persistence                        |
+| `video-pulses.ts`  | Video pulse metadata                                 |
+| `venue-staff.ts`   | Staff role lookups                                   |
 
 Each adapter follows the same pattern: if `USE_SUPABASE_BACKEND`, call Supabase client queries; otherwise return or mutate mock fixtures.
 
@@ -97,10 +97,10 @@ Migration is incremental: individual call sites in `src/lib/data/*` can flip to 
 
 Two server paths coexist:
 
-| Path | When used |
-|------|-----------|
-| Direct Supabase (client) | Reads/writes where RLS is sufficient |
-| `/api/*` routes | Moderation, rate limits, Stripe, Twilio, third-party proxies |
+| Path                     | When used                                                    |
+| ------------------------ | ------------------------------------------------------------ |
+| Direct Supabase (client) | Reads/writes where RLS is sufficient                         |
+| `/api/*` routes          | Moderation, rate limits, Stripe, Twilio, third-party proxies |
 
 New write paths with business logic (pulse creation, ticketing) should go through `api/` handlers. Simple reads can use Supabase client + RLS.
 
@@ -115,16 +115,16 @@ New write paths with business logic (pulse creation, ticketing) should go throug
 To force mock mode in tests:
 
 ```typescript
-vi.stubEnv('VITE_SUPABASE_URL', '')
-vi.stubEnv('VITE_SUPABASE_ANON_KEY', '')
+vi.stubEnv('VITE_SUPABASE_URL', '');
+vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
 ```
 
 To force Supabase mode:
 
 ```typescript
-vi.stubEnv('VITE_SUPABASE_URL', 'https://abcdefgh.supabase.co')
-vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'real-looking-key')
-vi.stubEnv('VITE_USE_SUPABASE_BACKEND', 'true')
+vi.stubEnv('VITE_SUPABASE_URL', 'https://abcdefgh.supabase.co');
+vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'real-looking-key');
+vi.stubEnv('VITE_USE_SUPABASE_BACKEND', 'true');
 ```
 
 ## Rollout checklist

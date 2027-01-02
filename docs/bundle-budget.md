@@ -9,23 +9,23 @@ _Last updated: 2026-04-17 (post spark-gate + phosphor-extract)._
 
 ## Actuals vs. budgets
 
-| Chunk / asset | Actual (min) | Actual (gzip) | Budget (min) | Budget (gzip) | Notes |
-| --- | ---: | ---: | ---: | ---: | --- |
-| `index.html` | 2.40 kB | 0.93 kB | 8 kB | 2 kB | — |
-| `assets/index-*.css` | 699.55 kB | 102.32 kB | 760 kB | 115 kB | Tailwind JIT output; big because of tree of design tokens. Next wave: split out PWA-cold styles. |
-| `assets/index-*.js` (app entry) | 244.46 kB | 75.12 kB | 280 kB | 90 kB | Routing shell, context providers, hooks. |
-| `assets/react-vendor-*.js` | 216.06 kB | 69.22 kB | 250 kB | 80 kB | React 19 + react-dom + scheduler. |
-| `assets/phosphor-*.js` | 296.11 kB | 68.95 kB | 320 kB | 78 kB | All ~145 used icons; see `bundle-optimization.md`. |
-| `assets/sentry-*.js` | 257.55 kB | 85.06 kB | 300 kB | 100 kB | Deferred via `sentry-lazy`. |
-| `assets/supabase-*.js` | 172.93 kB | 45.77 kB | 200 kB | 55 kB | Loaded on first auth/query. |
-| `assets/framer-motion-*.js` | 117.79 kB | 39.07 kB | 135 kB | 45 kB | |
-| `assets/radix-*.js` | 104.38 kB | 32.25 kB | 125 kB | 40 kB | All Radix primitives. |
-| `assets/mapbox-gl-*.js` | 1704.12 kB | 469.84 kB | 1800 kB | 500 kB | Lazy — only loaded when a map is opened. Budget tracked, not first-paint-critical. See `maplibre-migration.md`. |
-| `assets/tanstack-query-*.js` | 37.49 kB | 11.16 kB | 50 kB | 15 kB | |
-| `assets/sonner-*.js` | 33.83 kB | 9.67 kB | 40 kB | 12 kB | |
-| `assets/vercel-*.js` | 5.99 kB | 2.05 kB | 12 kB | 4 kB | |
-| **First-paint JS total** (entry + react-vendor + phosphor) | **756.63 kB** | **213.29 kB** | **850 kB** | **245 kB** | Hard ceiling. Pushed down from ≈ 1180 kB / 347 kB last wave. |
-| **PWA precache total** | **2529.70 kB** | — | **3700 kB** | — | Service-worker precache includes CSS + all statically imported JS, excludes `proxy.js` (deleted) and `mapbox-gl-*.js` / `maplibre-gl-*.js` / `*.map`. |
+| Chunk / asset                                              |   Actual (min) | Actual (gzip) | Budget (min) | Budget (gzip) | Notes                                                                                                                                                 |
+| ---------------------------------------------------------- | -------------: | ------------: | -----------: | ------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                                               |        2.40 kB |       0.93 kB |         8 kB |          2 kB | —                                                                                                                                                     |
+| `assets/index-*.css`                                       |      699.55 kB |     102.32 kB |       760 kB |        115 kB | Tailwind JIT output; big because of tree of design tokens. Next wave: split out PWA-cold styles.                                                      |
+| `assets/index-*.js` (app entry)                            |      244.46 kB |      75.12 kB |       280 kB |         90 kB | Routing shell, context providers, hooks.                                                                                                              |
+| `assets/react-vendor-*.js`                                 |      216.06 kB |      69.22 kB |       250 kB |         80 kB | React 19 + react-dom + scheduler.                                                                                                                     |
+| `assets/phosphor-*.js`                                     |      296.11 kB |      68.95 kB |       320 kB |         78 kB | All ~145 used icons; see `bundle-optimization.md`.                                                                                                    |
+| `assets/sentry-*.js`                                       |      257.55 kB |      85.06 kB |       300 kB |        100 kB | Deferred via `sentry-lazy`.                                                                                                                           |
+| `assets/supabase-*.js`                                     |      172.93 kB |      45.77 kB |       200 kB |         55 kB | Loaded on first auth/query.                                                                                                                           |
+| `assets/framer-motion-*.js`                                |      117.79 kB |      39.07 kB |       135 kB |         45 kB |                                                                                                                                                       |
+| `assets/radix-*.js`                                        |      104.38 kB |      32.25 kB |       125 kB |         40 kB | All Radix primitives.                                                                                                                                 |
+| `assets/mapbox-gl-*.js`                                    |     1704.12 kB |     469.84 kB |      1800 kB |        500 kB | Lazy — only loaded when a map is opened. Budget tracked, not first-paint-critical. See `maplibre-migration.md`.                                       |
+| `assets/tanstack-query-*.js`                               |       37.49 kB |      11.16 kB |        50 kB |         15 kB |                                                                                                                                                       |
+| `assets/sonner-*.js`                                       |       33.83 kB |       9.67 kB |        40 kB |         12 kB |                                                                                                                                                       |
+| `assets/vercel-*.js`                                       |        5.99 kB |       2.05 kB |        12 kB |          4 kB |                                                                                                                                                       |
+| **First-paint JS total** (entry + react-vendor + phosphor) |  **756.63 kB** | **213.29 kB** |   **850 kB** |    **245 kB** | Hard ceiling. Pushed down from ≈ 1180 kB / 347 kB last wave.                                                                                          |
+| **PWA precache total**                                     | **2529.70 kB** |             — |  **3700 kB** |             — | Service-worker precache includes CSS + all statically imported JS, excludes `proxy.js` (deleted) and `mapbox-gl-*.js` / `maplibre-gl-*.js` / `*.map`. |
 
 ## What changed this wave
 

@@ -1,21 +1,21 @@
-import { useState } from 'react'
+import { useState } from 'react';
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import { applyForCreator } from '@/lib/creators-client'
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { applyForCreator } from '@/lib/creators-client';
 
 interface ApplyForCreatorSheetProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSubmitted?: () => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmitted?: () => void;
 }
 
 /**
@@ -27,44 +27,43 @@ export function ApplyForCreatorSheet({
   onOpenChange,
   onSubmitted,
 }: ApplyForCreatorSheetProps) {
-  const [handle, setHandle] = useState('')
-  const [bio, setBio] = useState('')
-  const [niche, setNiche] = useState('')
-  const [socialLinks, setSocialLinks] = useState('')
-  const [samples, setSamples] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [handle, setHandle] = useState('');
+  const [bio, setBio] = useState('');
+  const [niche, setNiche] = useState('');
+  const [socialLinks, setSocialLinks] = useState('');
+  const [samples, setSamples] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const canSubmit =
-    handle.trim().length >= 3 && socialLinks.trim().length > 0 && !submitting
+  const canSubmit = handle.trim().length >= 3 && socialLinks.trim().length > 0 && !submitting;
 
   const handleSubmit = async () => {
-    setSubmitting(true)
-    setError(null)
+    setSubmitting(true);
+    setError(null);
     try {
       const linkList = socialLinks
         .split(/\n+/)
-        .map((s) => s.trim())
-        .filter(Boolean)
+        .map(s => s.trim())
+        .filter(Boolean);
       const sampleList = samples
         .split(/\n+/)
-        .map((s) => s.trim())
-        .filter(Boolean)
+        .map(s => s.trim())
+        .filter(Boolean);
       await applyForCreator({
         handle: handle.trim(),
         bio: bio.trim() || undefined,
         niche: niche.trim() || undefined,
         social_links: linkList,
         content_samples: sampleList,
-      })
-      onSubmitted?.()
-      onOpenChange(false)
+      });
+      onSubmitted?.();
+      onOpenChange(false);
     } catch (e) {
-      setError((e as Error).message)
+      setError((e as Error).message);
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -72,8 +71,7 @@ export function ApplyForCreatorSheet({
         <SheetHeader>
           <SheetTitle>Apply to become a verified creator</SheetTitle>
           <SheetDescription>
-            Share your socials and content. Our team reviews applications
-            within 3 business days.
+            Share your socials and content. Our team reviews applications within 3 business days.
           </SheetDescription>
         </SheetHeader>
 
@@ -84,7 +82,7 @@ export function ApplyForCreatorSheet({
               id="handle"
               placeholder="@yourhandle"
               value={handle}
-              onChange={(e) => setHandle(e.target.value)}
+              onChange={e => setHandle(e.target.value)}
             />
           </div>
 
@@ -94,7 +92,7 @@ export function ApplyForCreatorSheet({
               id="niche"
               placeholder="e.g. nightlife, cocktails, live music"
               value={niche}
-              onChange={(e) => setNiche(e.target.value)}
+              onChange={e => setNiche(e.target.value)}
             />
           </div>
 
@@ -105,7 +103,7 @@ export function ApplyForCreatorSheet({
               rows={3}
               placeholder="Tell us what you cover"
               value={bio}
-              onChange={(e) => setBio(e.target.value)}
+              onChange={e => setBio(e.target.value)}
             />
           </div>
 
@@ -116,7 +114,7 @@ export function ApplyForCreatorSheet({
               rows={3}
               placeholder="https://instagram.com/..."
               value={socialLinks}
-              onChange={(e) => setSocialLinks(e.target.value)}
+              onChange={e => setSocialLinks(e.target.value)}
             />
           </div>
 
@@ -127,7 +125,7 @@ export function ApplyForCreatorSheet({
               rows={3}
               placeholder="https://..."
               value={samples}
-              onChange={(e) => setSamples(e.target.value)}
+              onChange={e => setSamples(e.target.value)}
             />
           </div>
 
@@ -137,15 +135,11 @@ export function ApplyForCreatorSheet({
             </p>
           )}
 
-          <Button
-            className="w-full"
-            onClick={handleSubmit}
-            disabled={!canSubmit}
-          >
+          <Button className="w-full" onClick={handleSubmit} disabled={!canSubmit}>
             {submitting ? 'Submitting...' : 'Submit application'}
           </Button>
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

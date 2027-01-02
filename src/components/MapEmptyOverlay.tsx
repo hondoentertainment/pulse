@@ -1,9 +1,9 @@
 interface MapEmptyOverlayProps {
-  catalogCount: number
-  filteredCount: number
-  inViewCount: number
-  onShowCatalog: () => void
-  onClearFilters?: () => void
+  catalogCount: number;
+  filteredCount: number;
+  inViewCount: number;
+  onShowCatalog: () => void;
+  onClearFilters?: () => void;
 }
 
 /**
@@ -17,9 +17,9 @@ export function MapEmptyOverlay({
   onShowCatalog,
   onClearFilters,
 }: MapEmptyOverlayProps) {
-  if (catalogCount === 0 || inViewCount < 0 || inViewCount > 0) return null
+  if (catalogCount === 0 || inViewCount < 0 || inViewCount > 0) return null;
 
-  const filteredAway = filteredCount === 0
+  const filteredAway = filteredCount === 0;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-30">
@@ -31,7 +31,8 @@ export function MapEmptyOverlay({
           {filteredAway ? 'Filters hid Seattle pins' : 'Seattle pins are just off-screen'}
         </h3>
         <p className="mt-2 text-[12px] leading-4 text-muted-foreground">
-          Map → venue → pulse. Location off uses Launch 33 / Downtown Seattle — we never invent live reviews.
+          Map → venue → pulse. Location off uses Launch 33 / Downtown Seattle — we never invent live
+          reviews.
         </p>
         <div className="mt-2 flex flex-col gap-2">
           <button
@@ -53,5 +54,5 @@ export function MapEmptyOverlay({
         </div>
       </div>
     </div>
-  )
+  );
 }

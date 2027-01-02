@@ -1,16 +1,16 @@
-import { Broadcast, Clock, Gauge, Queue, Sparkle } from '@phosphor-icons/react'
-import type { WorthGoingSummary as WorthGoingSummaryModel } from '@/lib/worth-going'
-import { cn } from '@/lib/utils'
+import { Broadcast, Clock, Gauge, Queue, Sparkle } from '@phosphor-icons/react';
+import type { WorthGoingSummary as WorthGoingSummaryModel } from '@/lib/worth-going';
+import { cn } from '@/lib/utils';
 
 const VERDICT_STYLES = {
   go: 'border-accent/40 bg-accent/10 text-accent',
   maybe: 'border-primary/40 bg-primary/10 text-primary',
   wait: 'border-muted-foreground/30 bg-muted/40 text-muted-foreground',
   unknown: 'border-border bg-card text-muted-foreground',
-} as const
+} as const;
 
 interface WorthGoingSummaryProps {
-  summary: WorthGoingSummaryModel
+  summary: WorthGoingSummaryModel;
 }
 
 export function WorthGoingSummary({ summary }: WorthGoingSummaryProps) {
@@ -22,13 +22,18 @@ export function WorthGoingSummary({ summary }: WorthGoingSummaryProps) {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Worth going</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Worth going
+          </p>
           <h2 id="worth-going-heading" className="mt-1 text-xl font-bold">
             {summary.headline}
           </h2>
         </div>
         <span
-          className={cn('rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide', VERDICT_STYLES[summary.verdict])}
+          className={cn(
+            'rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide',
+            VERDICT_STYLES[summary.verdict]
+          )}
         >
           {summary.verdict}
         </span>
@@ -70,5 +75,5 @@ export function WorthGoingSummary({ summary }: WorthGoingSummaryProps) {
         {summary.reasons.join(' · ')}
       </p>
     </section>
-  )
+  );
 }

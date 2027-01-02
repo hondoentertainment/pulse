@@ -1,17 +1,26 @@
-import type { Recommendation } from '@/lib/venue-recommendations'
-import { memo } from 'react'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Sparkle, Users, Clock, TrendUp, Compass, MapPin, Broadcast, HeartStraight } from '@phosphor-icons/react'
-import { getEnergyLabel, getEnergyColor } from '@/lib/pulse-engine'
-import { motion } from 'framer-motion'
+import type { Recommendation } from '@/lib/venue-recommendations';
+import { memo } from 'react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import {
+  Sparkle,
+  Users,
+  Clock,
+  TrendUp,
+  Compass,
+  MapPin,
+  Broadcast,
+  HeartStraight,
+} from '@phosphor-icons/react';
+import { getEnergyLabel, getEnergyColor } from '@/lib/pulse-engine';
+import { motion } from 'framer-motion';
 
 interface RecommendationCardProps {
-  recommendation: Recommendation
-  isSponsored?: boolean
-  isFollowed?: boolean
-  onToggleFollow?: (venueId: string) => void
-  onClick: () => void
+  recommendation: Recommendation;
+  isSponsored?: boolean;
+  isFollowed?: boolean;
+  onToggleFollow?: (venueId: string) => void;
+  onClick: () => void;
 }
 
 const REASON_ICONS: Record<string, typeof Sparkle> = {
@@ -22,7 +31,7 @@ const REASON_ICONS: Record<string, typeof Sparkle> = {
   new_discovery: Compass,
   nearby: MapPin,
   live_intel: Broadcast,
-}
+};
 
 export const RecommendationCard = memo(function RecommendationCard({
   recommendation,
@@ -31,18 +40,15 @@ export const RecommendationCard = memo(function RecommendationCard({
   onToggleFollow,
   onClick,
 }: RecommendationCardProps) {
-  const { venue, reasons } = recommendation
-  const label = getEnergyLabel(venue.pulseScore)
-  const color = getEnergyColor(venue.pulseScore)
+  const { venue, reasons } = recommendation;
+  const label = getEnergyLabel(venue.pulseScore);
+  const color = getEnergyColor(venue.pulseScore);
 
   // Show top 2 reasons
-  const topReasons = reasons.slice(0, 2)
+  const topReasons = reasons.slice(0, 2);
 
   return (
-    <motion.div
-      whileHover={{ y: -2, scale: 1.01 }}
-      whileTap={{ scale: 0.98 }}
-    >
+    <motion.div whileHover={{ y: -2, scale: 1.01 }} whileTap={{ scale: 0.98 }}>
       <Card
         className="relative p-3 bg-card/80 border-border hover:border-accent/40 cursor-pointer transition-colors"
         onClick={onClick}
@@ -50,9 +56,9 @@ export const RecommendationCard = memo(function RecommendationCard({
         {onToggleFollow && (
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onToggleFollow(venue.id)
+            onClick={e => {
+              e.stopPropagation();
+              onToggleFollow(venue.id);
             }}
             aria-label={isFollowed ? `Unfollow ${venue.name}` : `Follow ${venue.name}`}
             className="absolute top-2 right-2 z-10 flex min-h-9 min-w-9 items-center justify-center rounded-full bg-background/85 backdrop-blur-sm transition-colors hover:bg-background"
@@ -68,7 +74,8 @@ export const RecommendationCard = memo(function RecommendationCard({
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm text-foreground truncate">{venue.name}</p>
             <p className="text-xs text-muted-foreground truncate">
-              {venue.category}{venue.city ? ` · ${venue.city}` : ''}
+              {venue.category}
+              {venue.city ? ` · ${venue.city}` : ''}
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -89,7 +96,7 @@ export const RecommendationCard = memo(function RecommendationCard({
 
         <div className="flex flex-wrap gap-1.5 mt-2">
           {topReasons.map((reason, i) => {
-            const Icon = REASON_ICONS[reason.type] ?? Sparkle
+            const Icon = REASON_ICONS[reason.type] ?? Sparkle;
             return (
               <span
                 key={i}
@@ -98,10 +105,10 @@ export const RecommendationCard = memo(function RecommendationCard({
                 <Icon size={10} weight="fill" />
                 {reason.label}
               </span>
-            )
+            );
           })}
         </div>
       </Card>
     </motion.div>
-  )
-})
+  );
+});

@@ -18,9 +18,9 @@
 export function authRedirectBaseUrl(
   location: Pick<Location, 'origin'> | null | undefined = typeof window !== 'undefined'
     ? window.location
-    : null,
+    : null
 ): string {
-  const origin = location?.origin
-  if (!origin || typeof origin !== 'string') return ''
-  return origin.replace(/\/$/, '')
+  const origin = location?.origin;
+  if (!origin || typeof origin !== 'string') return '';
+  return origin.replace(/\/$/, '');
 }

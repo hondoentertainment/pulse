@@ -1,48 +1,48 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Clock, X, Plus, Shield } from '@phosphor-icons/react'
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Clock, X, Plus, Shield } from '@phosphor-icons/react';
 
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-import { PanicButton } from './PanicButton'
-import type { SafetyContactSnapshot } from './safety-types'
+import { PanicButton } from './PanicButton';
+import type { SafetyContactSnapshot } from './safety-types';
 
 export interface ActiveSession {
-  id: string
-  state: 'armed' | 'active' | 'alerted'
-  kind: 'safe_walk' | 'share_night' | 'panic'
-  destinationLabel?: string | null
-  contacts: SafetyContactSnapshot[]
+  id: string;
+  state: 'armed' | 'active' | 'alerted';
+  kind: 'safe_walk' | 'share_night' | 'panic';
+  destinationLabel?: string | null;
+  contacts: SafetyContactSnapshot[];
 }
 
 export interface ActiveSessionBannerProps {
-  session: ActiveSession
-  secondsRemaining: number | null
-  onEnd: () => void
-  onExtend: (minutes: number) => void
-  onPanic: () => void
-  permission: 'idle' | 'prompted' | 'granted' | 'denied' | 'unavailable'
+  session: ActiveSession;
+  secondsRemaining: number | null;
+  onEnd: () => void;
+  onExtend: (minutes: number) => void;
+  onPanic: () => void;
+  permission: 'idle' | 'prompted' | 'granted' | 'denied' | 'unavailable';
 }
 
 function formatSeconds(s: number | null): string {
-  if (s == null) return '--:--'
-  const m = Math.floor(s / 60)
-  const sec = s % 60
-  return `${m}:${sec.toString().padStart(2, '0')}`
+  if (s == null) return '--:--';
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2, '0')}`;
 }
 
 export function ActiveSessionBanner(props: ActiveSessionBannerProps) {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(false);
 
   const kindLabel =
     props.session.kind === 'safe_walk'
       ? 'Safe Walk'
       : props.session.kind === 'share_night'
         ? 'Sharing Night'
-        : 'Panic'
+        : 'Panic';
 
-  const alerted = props.session.state === 'alerted'
+  const alerted = props.session.state === 'alerted';
 
   return (
     <motion.div
@@ -53,7 +53,7 @@ export function ActiveSessionBanner(props: ActiveSessionBannerProps) {
         'sticky top-0 z-30 border-b shadow-sm',
         alerted
           ? 'bg-destructive text-destructive-foreground border-destructive'
-          : 'bg-primary/10 text-foreground border-primary/30',
+          : 'bg-primary/10 text-foreground border-primary/30'
       )}
       data-testid="active-session-banner"
       role="status"
@@ -97,8 +97,7 @@ export function ActiveSessionBanner(props: ActiveSessionBannerProps) {
             <div className="max-w-2xl mx-auto px-4 pb-3 space-y-3">
               {props.permission === 'denied' && (
                 <p className="text-xs p-2 rounded-md bg-yellow-500/15 text-yellow-700 dark:text-yellow-300">
-                  Location permission is off. SMS will still fire, but without a
-                  map link.
+                  Location permission is off. SMS will still fire, but without a map link.
                 </p>
               )}
               <div className="text-xs space-y-1">
@@ -129,11 +128,7 @@ export function ActiveSessionBanner(props: ActiveSessionBannerProps) {
                 >
                   <Plus size={14} /> +30m
                 </Button>
-                <Button
-                  variant="secondary"
-                  className="h-12"
-                  onClick={props.onEnd}
-                >
+                <Button variant="secondary" className="h-12" onClick={props.onEnd}>
                   <X size={14} /> End
                 </Button>
               </div>
@@ -144,5 +139,5 @@ export function ActiveSessionBanner(props: ActiveSessionBannerProps) {
         )}
       </AnimatePresence>
     </motion.div>
-  )
+  );
 }

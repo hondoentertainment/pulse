@@ -1,24 +1,30 @@
-import { useState } from 'react'
-import { TrackedHashtag, Venue } from '@/lib/types'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
-import { Plus, Trash, Hash, Sparkle } from '@phosphor-icons/react'
-import { toast } from 'sonner'
-import { DEMO_HASHTAGS } from '@/lib/demo-hashtags'
+import { useState } from 'react';
+import { TrackedHashtag, Venue } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { Plus, Trash, Hash, Sparkle } from '@phosphor-icons/react';
+import { toast } from 'sonner';
+import { DEMO_HASHTAGS } from '@/lib/demo-hashtags';
 
 interface HashtagManagerProps {
-  trackedHashtags: TrackedHashtag[]
-  venues: Venue[]
-  onAdd: (hashtag: Omit<TrackedHashtag, 'id' | 'createdAt' | 'updatedAt'>) => void
-  onRemove: (id: string) => void
-  onToggleActive: (id: string, active: boolean) => void
-  onUpdateVenueMapping: (id: string, venueId: string | undefined) => void
+  trackedHashtags: TrackedHashtag[];
+  venues: Venue[];
+  onAdd: (hashtag: Omit<TrackedHashtag, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onRemove: (id: string) => void;
+  onToggleActive: (id: string, active: boolean) => void;
+  onUpdateVenueMapping: (id: string, venueId: string | undefined) => void;
 }
 
 export function HashtagManager({
@@ -27,38 +33,38 @@ export function HashtagManager({
   onAdd,
   onRemove,
   onToggleActive,
-  onUpdateVenueMapping: _onUpdateVenueMapping
+  onUpdateVenueMapping: _onUpdateVenueMapping,
 }: HashtagManagerProps) {
-  const [newHashtag, setNewHashtag] = useState('')
-  const [selectedVenue, setSelectedVenue] = useState<string>('')
+  const [newHashtag, setNewHashtag] = useState('');
+  const [selectedVenue, setSelectedVenue] = useState<string>('');
 
   const handleAdd = () => {
     if (!newHashtag.trim()) {
-      toast.error('Hashtag cannot be empty')
-      return
+      toast.error('Hashtag cannot be empty');
+      return;
     }
 
-    const cleanHashtag = newHashtag.trim().replace(/^#/, '')
-    
-    const exists = trackedHashtags.some(h => 
-      h.hashtag.toLowerCase() === cleanHashtag.toLowerCase()
-    )
-    
+    const cleanHashtag = newHashtag.trim().replace(/^#/, '');
+
+    const exists = trackedHashtags.some(
+      h => h.hashtag.toLowerCase() === cleanHashtag.toLowerCase()
+    );
+
     if (exists) {
-      toast.error('Hashtag already tracked')
-      return
+      toast.error('Hashtag already tracked');
+      return;
     }
 
     onAdd({
       hashtag: cleanHashtag,
       venueId: selectedVenue || undefined,
-      active: true
-    })
+      active: true,
+    });
 
-    setNewHashtag('')
-    setSelectedVenue('')
-    toast.success(`Tracking #${cleanHashtag}`)
-  }
+    setNewHashtag('');
+    setSelectedVenue('');
+    toast.success(`Tracking #${cleanHashtag}`);
+  };
 
   return (
     <Card>
@@ -77,16 +83,16 @@ export function HashtagManager({
             <Label htmlFor="new-hashtag">New Hashtag</Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Hash 
-                  size={16} 
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" 
+                <Hash
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                 />
                 <Input
                   id="new-hashtag"
                   placeholder="nightlife"
                   value={newHashtag}
-                  onChange={(e) => setNewHashtag(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+                  onChange={e => setNewHashtag(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleAdd()}
                   className="pl-9"
                 />
               </div>
@@ -101,7 +107,7 @@ export function HashtagManager({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Unassigned</SelectItem>
-                {venues.map((venue) => (
+                {venues.map(venue => (
                   <SelectItem key={venue.id} value={venue.id}>
                     {venue.name}
                   </SelectItem>
@@ -120,14 +126,17 @@ export function HashtagManager({
               </Label>
               <div className="flex flex-wrap gap-2">
                 {DEMO_HASHTAGS.filter(
-                  dh => !trackedHashtags.some(th => th.hashtag.toLowerCase() === dh.hashtag.toLowerCase())
-                ).map((dh) => (
+                  dh =>
+                    !trackedHashtags.some(
+                      th => th.hashtag.toLowerCase() === dh.hashtag.toLowerCase()
+                    )
+                ).map(dh => (
                   <Badge
                     key={dh.hashtag}
                     variant="outline"
                     className="cursor-pointer hover:border-primary/50 transition-colors"
                     onClick={() => {
-                      setNewHashtag(dh.hashtag)
+                      setNewHashtag(dh.hashtag);
                     }}
                   >
                     #{dh.hashtag}
@@ -149,9 +158,9 @@ export function HashtagManager({
             <div className="space-y-2">
               <h4 className="text-sm font-semibold text-muted-foreground">Active Tracking</h4>
               <div className="space-y-2">
-                {trackedHashtags.map((hashtag) => {
-                  const venue = venues.find(v => v.id === hashtag.venueId)
-                  
+                {trackedHashtags.map(hashtag => {
+                  const venue = venues.find(v => v.id === hashtag.venueId);
+
                   return (
                     <div
                       key={hashtag.id}
@@ -159,9 +168,9 @@ export function HashtagManager({
                     >
                       <Switch
                         checked={hashtag.active}
-                        onCheckedChange={(checked) => onToggleActive(hashtag.id, checked)}
+                        onCheckedChange={checked => onToggleActive(hashtag.id, checked)}
                       />
-                      
+
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-semibold">#{hashtag.hashtag}</span>
@@ -187,14 +196,14 @@ export function HashtagManager({
                         variant="ghost"
                         size="sm"
                         onClick={() => {
-                          onRemove(hashtag.id)
-                          toast.success(`Removed #${hashtag.hashtag}`)
+                          onRemove(hashtag.id);
+                          toast.success(`Removed #${hashtag.hashtag}`);
                         }}
                       >
                         <Trash size={16} weight="bold" className="text-destructive" />
                       </Button>
                     </div>
-                  )
+                  );
                 })}
               </div>
             </div>
@@ -209,5 +218,5 @@ export function HashtagManager({
         )}
       </CardContent>
     </Card>
-  )
+  );
 }

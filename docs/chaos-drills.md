@@ -13,12 +13,12 @@ We run chaos drills to make sure the runbooks work, the alerts fire, and the peo
 
 ## 1. Quarterly Schedule
 
-| Quarter | Live drill | Tabletop |
-|---------|-----------|----------|
-| Q1 (Feb) | Deploy rollback drill | Moderation bypass |
-| Q2 (May) | Supabase PITR restore drill | Traffic surge |
-| Q3 (Aug) | Auth outage — graceful degradation | Data loss |
-| Q4 (Nov) | Incident simulation (live, blind) | Deploy rollback |
+| Quarter  | Live drill                         | Tabletop          |
+| -------- | ---------------------------------- | ----------------- |
+| Q1 (Feb) | Deploy rollback drill              | Moderation bypass |
+| Q2 (May) | Supabase PITR restore drill        | Traffic surge     |
+| Q3 (Aug) | Auth outage — graceful degradation | Data loss         |
+| Q4 (Nov) | Incident simulation (live, blind)  | Deploy rollback   |
 
 Each drill produces an entry in the `ops-drills` Linear project with: scenario, duration, pass/fail, findings, follow-up tickets.
 
@@ -27,6 +27,7 @@ Each drill produces an entry in the `ops-drills` Linear project with: scenario, 
 **Goal:** prove we can roll back a bad prod deploy in < 5 min, by someone who did not do the original deploy.
 
 **Pre-work (night before):**
+
 - Pick a volunteer who is on-call next week.
 - Prepare a "bad" commit on a feature branch that breaks `/api/pulses/create` (e.g. throws 500 unconditionally). Do **not** merge yet.
 
@@ -42,6 +43,7 @@ Each drill produces an entry in the `ops-drills` Linear project with: scenario, 
 5. Once rolled back, revert the bad commit in git and redeploy clean.
 
 **Pass criteria:**
+
 - Alert fires in ≤ 5 min.
 - Rollback completes in ≤ 5 min from page.
 - No un-runbooked steps were needed.
@@ -53,6 +55,7 @@ PITR is not enabled. This drill waits until Kyle turns it on. Until then, the ba
 **Goal:** prove a real restore works and meets RTO ≤ 30 min / RPO ≤ 1 min.
 
 **Pre-work:**
+
 - Schedule a 90-minute window.
 - Ensure staging has recent, non-trivial data (seed + recent synthetic traffic).
 
@@ -71,6 +74,7 @@ PITR is not enabled. This drill waits until Kyle turns it on. Until then, the ba
 6. Measure RTO (from "T+0 deletion" to "all integrity checks pass").
 
 **Pass criteria:**
+
 - RTO ≤ 30 min.
 - All integrity checks pass.
 - No rows other than the intentionally deleted ones were affected.
@@ -80,6 +84,7 @@ PITR is not enabled. This drill waits until Kyle turns it on. Until then, the ba
 **Goal:** confirm `PULSE_AUTH_DEGRADED_MODE` behaves as `runbooks/auth-outage.md` claims.
 
 **Pre-work:**
+
 - Point a staging client at a broken Auth endpoint (or toggle the flag directly).
 - Have two test accounts: one with a fresh JWT, one with an expired JWT.
 
@@ -94,6 +99,7 @@ PITR is not enabled. This drill waits until Kyle turns it on. Until then, the ba
 4. Turn the flag off. Confirm both users recover on next app focus.
 
 **Pass criteria:**
+
 - No JS errors thrown during any of the above.
 - The banner message is clear and honest.
 - No retry storm / 4xx flood in the network tab.
@@ -103,6 +109,7 @@ PITR is not enabled. This drill waits until Kyle turns it on. Until then, the ba
 **Goal:** simulate an end-to-end incident the on-call engineer has not seen.
 
 **Pre-work:**
+
 - The Platform lead (or drill master) picks a scenario from the runbooks **without telling the on-call engineer**.
 - Scenarios rotate each year: surge traffic, moderation bypass, data loss, Supabase outage.
 
@@ -114,6 +121,7 @@ PITR is not enabled. This drill waits until Kyle turns it on. Until then, the ba
 4. Drill lasts until on-call declares all-clear or 60 minutes elapses.
 
 **Pass criteria:**
+
 - On-call reaches the correct runbook within 10 min.
 - All steps that would have been needed in production were either executed or explicitly called out as "would do in prod".
 - Comms templates were used (internal + external).
@@ -123,6 +131,7 @@ PITR is not enabled. This drill waits until Kyle turns it on. Until then, the ba
 Tabletops are conversations, not executions. They take 45–60 min.
 
 **Format:**
+
 1. Drill master reads a one-paragraph scenario.
 2. Group walks through the relevant runbook aloud, step by step.
 3. At each step, someone plays "the system" and answers "what do you see when you run that?"
@@ -136,12 +145,14 @@ Copy into the Linear `ops-drills` ticket after every drill.
 
 ```markdown
 ## Drill: <name>
+
 **Date:** YYYY-MM-DD
 **Participants:** @a @b @c
 **Type:** live | tabletop
 **Pass/Fail:** pass | partial | fail
 
 ## Timeline
+
 - HH:MM — drill started
 - HH:MM — first alert fired (target: N min)
 - HH:MM — runbook opened
@@ -150,22 +161,27 @@ Copy into the Linear `ops-drills` ticket after every drill.
 - HH:MM — drill ended
 
 ## What went well
+
 - …
 
 ## What did not
+
 - …
 
 ## Runbook issues found
+
 - [ ] <step X> was ambiguous — update wording
 - [ ] <command> failed because of missing permission — grant on-call role
 - [ ] Expected alert did not fire — fix threshold in `docs/observability.md`
 
 ## Follow-up tickets
+
 - LIN-1234 — …
 - LIN-1235 — …
 
 ## Next drill
-Owner: @X  Target date: YYYY-MM-DD
+
+Owner: @X Target date: YYYY-MM-DD
 ```
 
 ## 8. Escalation During a Drill

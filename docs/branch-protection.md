@@ -8,15 +8,15 @@ This agent cannot change protection (no admin API). A solo maintainer also canno
 
 Prefer the shipping venue jobs. Do **not** require retired Signal job names (`smoke-preview-signal`, `e2e-signal`). The `smoke-preview` alias still exists and needs `smoke-preview-venue`.
 
-| Check | Workflow job | Notes |
-|-------|----------------|-------|
-| Lint | `lint` | Required |
-| Unit tests + coverage | `test` | Required |
-| Build | `build` | Required |
-| Bundle size | `bundle-size` | Optional — Lighthouse JS budget is noisy |
-| Venue smoke | `smoke-preview` **or** `smoke-preview-venue` | Required. The `smoke-preview` job is an alias so stale protection stays green |
-| TypeScript strict | `typecheck-strict` | Blocking on current `main` |
-| Dependency audit | `dependency-audit` | Blocking on current `main` |
+| Check                 | Workflow job                                 | Notes                                                                         |
+| --------------------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Lint                  | `lint`                                       | Required                                                                      |
+| Unit tests + coverage | `test`                                       | Required                                                                      |
+| Build                 | `build`                                      | Required                                                                      |
+| Bundle size           | `bundle-size`                                | Optional — Lighthouse JS budget is noisy                                      |
+| Venue smoke           | `smoke-preview` **or** `smoke-preview-venue` | Required. The `smoke-preview` job is an alias so stale protection stays green |
+| TypeScript strict     | `typecheck-strict`                           | Blocking on current `main`                                                    |
+| Dependency audit      | `dependency-audit`                           | Blocking on current `main`                                                    |
 
 ## Solo-maintainer clicks
 

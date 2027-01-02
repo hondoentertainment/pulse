@@ -13,45 +13,45 @@ import {
   requireAuth,
   rateLimit,
   jsonError,
-} from './_shared.js'
-import { getStore, VerificationRequestRow } from './_store.js'
+} from './_shared.js';
+import { getStore, VerificationRequestRow } from './_store.js';
 
 type ApplyBody = {
-  handle?: string
-  bio?: string
-  niche?: string
-  social_links?: unknown
-  content_samples?: unknown
-}
+  handle?: string;
+  bio?: string;
+  niche?: string;
+  social_links?: unknown;
+  content_samples?: unknown;
+};
 
 function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((v) => typeof v === 'string')
+  return Array.isArray(value) && value.every(v => typeof v === 'string');
 }
 
 export default function handler(req: RequestLike, res: ResponseLike) {
-  setCors(res)
-  if (req.method === 'OPTIONS') return res.status(200).end()
-  if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
+  setCors(res);
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed');
 
-  const authed = requireAuth(req, res)
-  if (!authed) return
+  const authed = requireAuth(req, res);
+  if (!authed) return;
 
-  const rl = rateLimit(`apply:${authed.userId}`, 3, 24 * 60 * 60 * 1000)
-  if (!rl.allowed) return jsonError(res, 429, 'Too many apply attempts')
+  const rl = rateLimit(`apply:${authed.userId}`, 3, 24 * 60 * 60 * 1000);
+  if (!rl.allowed) return jsonError(res, 429, 'Too many apply attempts');
 
-  const body = (req.body ?? {}) as ApplyBody
+  const body = (req.body ?? {}) as ApplyBody;
   if (!body.handle || typeof body.handle !== 'string' || body.handle.length < 3) {
-    return jsonError(res, 400, 'handle is required (min 3 chars)')
+    return jsonError(res, 400, 'handle is required (min 3 chars)');
   }
   if (!isStringArray(body.social_links) || body.social_links.length === 0) {
-    return jsonError(res, 400, 'social_links must be a non-empty string array')
+    return jsonError(res, 400, 'social_links must be a non-empty string array');
   }
   if (!isStringArray(body.content_samples)) {
-    return jsonError(res, 400, 'content_samples must be a string array')
+    return jsonError(res, 400, 'content_samples must be a string array');
   }
 
-  const store = getStore()
-  const now = new Date().toISOString()
+  const store = getStore();
+  const now = new Date().toISOString();
 
   // Create or refresh the creator profile at base tier
   if (!store.profiles.has(authed.userId)) {
@@ -67,10 +67,10 @@ export default function handler(req: RequestLike, res: ResponseLike) {
       payout_account_id: null,
       created_at: now,
       updated_at: now,
-    })
+    });
   }
 
-  const id = `ver_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+  const id = `ver_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const row: VerificationRequestRow = {
     id,
     user_id: authed.userId,
@@ -81,8 +81,8 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     review_note: null,
     created_at: now,
     updated_at: now,
-  }
-  store.verifications.set(id, row)
+  };
+  store.verifications.set(id, row);
 
-  res.status(201).json({ data: row })
+  res.status(201).json({ data: row });
 }

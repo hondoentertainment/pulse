@@ -1,17 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Venue } from '@/lib/types'
-import { MagnifyingGlass, MapPin, X } from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import {
-  searchVenueCatalog,
-  VENUE_SEARCH_PLACEHOLDER,
-} from '@/lib/venue-search'
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Venue } from '@/lib/types';
+import { MagnifyingGlass, MapPin, X } from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { searchVenueCatalog, VENUE_SEARCH_PLACEHOLDER } from '@/lib/venue-search';
 
 interface VenueTypeaheadProps {
-  venues: readonly Venue[]
-  onVenueSelect: (venue: Venue) => void
-  placeholder?: string
+  venues: readonly Venue[];
+  onVenueSelect: (venue: Venue) => void;
+  placeholder?: string;
 }
 
 export function VenueTypeahead({
@@ -19,43 +16,43 @@ export function VenueTypeahead({
   onVenueSelect,
   placeholder = VENUE_SEARCH_PLACEHOLDER,
 }: VenueTypeaheadProps) {
-  const [query, setQuery] = useState('')
-  const [isFocused, setIsFocused] = useState(false)
-  const [selectedIndex, setSelectedIndex] = useState(0)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const hits = useMemo(() => searchVenueCatalog(venues, query), [venues, query])
+  const hits = useMemo(() => searchVenueCatalog(venues, query), [venues, query]);
 
   useEffect(() => {
-    setSelectedIndex(0)
-  }, [query])
+    setSelectedIndex(0);
+  }, [query]);
 
-  const showResults = isFocused && query.trim().length > 0
+  const showResults = isFocused && query.trim().length > 0;
 
   const handleSelect = (venue: Venue) => {
-    onVenueSelect(venue)
-    setQuery('')
-    setIsFocused(false)
-    inputRef.current?.blur()
-  }
+    onVenueSelect(venue);
+    setQuery('');
+    setIsFocused(false);
+    inputRef.current?.blur();
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (hits.length === 0) return
+    if (hits.length === 0) return;
     if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setSelectedIndex((prev) => Math.min(prev + 1, hits.length - 1))
+      event.preventDefault();
+      setSelectedIndex(prev => Math.min(prev + 1, hits.length - 1));
     } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setSelectedIndex((prev) => Math.max(prev - 1, 0))
+      event.preventDefault();
+      setSelectedIndex(prev => Math.max(prev - 1, 0));
     } else if (event.key === 'Enter' && hits[selectedIndex]) {
-      event.preventDefault()
-      handleSelect(hits[selectedIndex].venue)
+      event.preventDefault();
+      handleSelect(hits[selectedIndex].venue);
     } else if (event.key === 'Escape') {
-      event.preventDefault()
-      setIsFocused(false)
-      inputRef.current?.blur()
+      event.preventDefault();
+      setIsFocused(false);
+      inputRef.current?.blur();
     }
-  }
+  };
 
   return (
     <div className="relative w-full">
@@ -75,10 +72,10 @@ export function VenueTypeahead({
           aria-label={placeholder}
           placeholder={placeholder}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={event => setQuery(event.target.value)}
           onFocus={() => setIsFocused(true)}
           onBlur={() => {
-            window.setTimeout(() => setIsFocused(false), 160)
+            window.setTimeout(() => setIsFocused(false), 160);
           }}
           onKeyDown={handleKeyDown}
           autoComplete="off"
@@ -87,7 +84,7 @@ export function VenueTypeahead({
           className={cn(
             'h-11 w-full rounded-full border border-border bg-card pl-10 text-[15px] text-foreground outline-none',
             'placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/40',
-            query ? 'pr-12' : 'pr-4',
+            query ? 'pr-12' : 'pr-4'
           )}
         />
         {query && (
@@ -96,8 +93,8 @@ export function VenueTypeahead({
             aria-label="Clear search"
             className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted-foreground"
             onClick={() => {
-              setQuery('')
-              inputRef.current?.focus()
+              setQuery('');
+              inputRef.current?.focus();
             }}
           >
             <X size={16} weight="bold" />
@@ -131,12 +128,12 @@ export function VenueTypeahead({
                       role="option"
                       aria-label={hit.venue.name}
                       aria-selected={selectedIndex === index}
-                      onMouseDown={(event) => event.preventDefault()}
+                      onMouseDown={event => event.preventDefault()}
                       onClick={() => handleSelect(hit.venue)}
                       onMouseEnter={() => setSelectedIndex(index)}
                       className={cn(
                         'flex w-full items-center gap-3 px-3 py-3 text-left',
-                        selectedIndex === index ? 'bg-muted' : 'hover:bg-muted/60',
+                        selectedIndex === index ? 'bg-muted' : 'hover:bg-muted/60'
                       )}
                     >
                       <MapPin size={18} weight="fill" className="shrink-0 text-muted-foreground" />
@@ -145,7 +142,10 @@ export function VenueTypeahead({
                           {hit.venue.name}
                         </span>
                         <span className="block truncate text-[13px] text-muted-foreground">
-                          {[hit.venue.neighborhood, hit.matched === 'neighborhood' ? 'Neighborhood' : hit.venue.category]
+                          {[
+                            hit.venue.neighborhood,
+                            hit.matched === 'neighborhood' ? 'Neighborhood' : hit.venue.category,
+                          ]
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
@@ -159,5 +159,5 @@ export function VenueTypeahead({
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }

@@ -1,33 +1,43 @@
-import { useState } from 'react'
+import { useState } from 'react';
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription
-} from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Slider } from '@/components/ui/slider'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
-import { Switch } from '@/components/ui/switch'
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/slider';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import {
-  Clock, Ticket, MusicNotes, Users, TShirt, CheckCircle, PaperPlaneTilt
-} from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import type { DressCode } from '@/lib/live-intelligence'
+  Clock,
+  Ticket,
+  MusicNotes,
+  Users,
+  TShirt,
+  CheckCircle,
+  PaperPlaneTilt,
+} from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import type { DressCode } from '@/lib/live-intelligence';
 
 interface QuickReportSheetProps {
-  open: boolean
-  onClose: () => void
-  venueName: string
-  onSubmitWaitTime: (minutes: number) => void
-  onSubmitCoverCharge: (amount: number | null, note?: string) => void
-  onSubmitMusicGenre: (genre: string) => void
-  onSubmitCrowdLevel: (level: number) => void
-  onSubmitDressCode: (code: DressCode) => void
-  onSubmitNowPlaying: (track: string, artist: string) => void
+  open: boolean;
+  onClose: () => void;
+  venueName: string;
+  onSubmitWaitTime: (minutes: number) => void;
+  onSubmitCoverCharge: (amount: number | null, note?: string) => void;
+  onSubmitMusicGenre: (genre: string) => void;
+  onSubmitCrowdLevel: (level: number) => void;
+  onSubmitDressCode: (code: DressCode) => void;
+  onSubmitNowPlaying: (track: string, artist: string) => void;
 }
 
-type ReportSection = 'wait' | 'cover' | 'music' | 'crowd' | 'dress' | null
+type ReportSection = 'wait' | 'cover' | 'music' | 'crowd' | 'dress' | null;
 
 const WAIT_PRESETS = [
   { label: 'No wait', value: 0 },
@@ -35,19 +45,29 @@ const WAIT_PRESETS = [
   { label: '10 min', value: 10 },
   { label: '15 min', value: 15 },
   { label: '30+ min', value: 30 },
-]
+];
 
 const GENRE_OPTIONS = [
-  'House', 'Hip-Hop', 'Top 40', 'R&B', 'Latin', 'Techno',
-  'Jazz', 'Rock', 'EDM', 'Country', 'Reggaeton', 'Pop'
-]
+  'House',
+  'Hip-Hop',
+  'Top 40',
+  'R&B',
+  'Latin',
+  'Techno',
+  'Jazz',
+  'Rock',
+  'EDM',
+  'Country',
+  'Reggaeton',
+  'Pop',
+];
 
 const DRESS_OPTIONS: { label: string; value: DressCode }[] = [
   { label: 'Casual', value: 'casual' },
   { label: 'Smart Casual', value: 'smart-casual' },
   { label: 'Dressy', value: 'dressy' },
   { label: 'Formal', value: 'formal' },
-]
+];
 
 const CROWD_EMOJIS = [
   { emoji: '🦗', label: 'Empty', range: [0, 15] },
@@ -55,10 +75,10 @@ const CROWD_EMOJIS = [
   { emoji: '👥', label: 'Moderate', range: [36, 55] },
   { emoji: '🔥', label: 'Busy', range: [56, 75] },
   { emoji: '🤯', label: 'Packed', range: [76, 100] },
-]
+];
 
 function getCrowdEmoji(level: number) {
-  return CROWD_EMOJIS.find(e => level >= e.range[0] && level <= e.range[1]) || CROWD_EMOJIS[0]
+  return CROWD_EMOJIS.find(e => level >= e.range[0] && level <= e.range[1]) || CROWD_EMOJIS[0];
 }
 
 export function QuickReportSheet({
@@ -72,49 +92,50 @@ export function QuickReportSheet({
   onSubmitDressCode,
   onSubmitNowPlaying,
 }: QuickReportSheetProps) {
-  const [activeSection, setActiveSection] = useState<ReportSection>(null)
-  const [submitted, setSubmitted] = useState<Set<string>>(new Set())
+  const [activeSection, setActiveSection] = useState<ReportSection>(null);
+  const [submitted, setSubmitted] = useState<Set<string>>(new Set());
 
   // Cover charge state
-  const [isFree, setIsFree] = useState(false)
-  const [coverAmount, setCoverAmount] = useState('')
-  const [coverNote, setCoverNote] = useState('')
+  const [isFree, setIsFree] = useState(false);
+  const [coverAmount, setCoverAmount] = useState('');
+  const [coverNote, setCoverNote] = useState('');
 
   // Crowd level state
-  const [crowdLevel, setCrowdLevel] = useState(50)
+  const [crowdLevel, setCrowdLevel] = useState(50);
 
   // Music state
-  const [trackName, setTrackName] = useState('')
-  const [artistName, setArtistName] = useState('')
+  const [trackName, setTrackName] = useState('');
+  const [artistName, setArtistName] = useState('');
 
   const handleSubmit = (type: string) => {
-    setSubmitted(prev => new Set(prev).add(type))
-    setActiveSection(null)
+    setSubmitted(prev => new Set(prev).add(type));
+    setActiveSection(null);
     // Brief animation before allowing next report
-  }
+  };
 
   const handleClose = () => {
-    setActiveSection(null)
-    setSubmitted(new Set())
-    setIsFree(false)
-    setCoverAmount('')
-    setCoverNote('')
-    setCrowdLevel(50)
-    setTrackName('')
-    setArtistName('')
-    onClose()
-  }
+    setActiveSection(null);
+    setSubmitted(new Set());
+    setIsFree(false);
+    setCoverAmount('');
+    setCoverNote('');
+    setCrowdLevel(50);
+    setTrackName('');
+    setArtistName('');
+    onClose();
+  };
 
-  const allSubmitted = submitted.size > 0
+  const allSubmitted = submitted.size > 0;
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="bottom" className="rounded-t-3xl border-t-accent/20 bg-card max-h-[85vh] overflow-y-auto">
+      <SheetContent
+        side="bottom"
+        className="rounded-t-3xl border-t-accent/20 bg-card max-h-[85vh] overflow-y-auto"
+      >
         <SheetHeader className="pb-2">
           <div className="mx-auto w-12 h-1.5 rounded-full bg-muted/30 mb-2" />
-          <SheetTitle className="text-xl font-bold">
-            Report Live Intel
-          </SheetTitle>
+          <SheetTitle className="text-xl font-bold">Report Live Intel</SheetTitle>
           <SheetDescription className="text-sm">
             Help others know what's happening at {venueName}
           </SheetDescription>
@@ -157,9 +178,7 @@ export function QuickReportSheet({
                 <Clock size={20} weight="fill" className="text-orange-400 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-medium">Wait Time</p>
-                  {submitted.has('wait') && (
-                    <p className="text-[10px] text-green-400">Reported</p>
-                  )}
+                  {submitted.has('wait') && <p className="text-[10px] text-green-400">Reported</p>}
                 </div>
               </button>
 
@@ -176,9 +195,7 @@ export function QuickReportSheet({
                 <Ticket size={20} weight="fill" className="text-green-400 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-medium">Cover</p>
-                  {submitted.has('cover') && (
-                    <p className="text-[10px] text-green-400">Reported</p>
-                  )}
+                  {submitted.has('cover') && <p className="text-[10px] text-green-400">Reported</p>}
                 </div>
               </button>
 
@@ -195,9 +212,7 @@ export function QuickReportSheet({
                 <Users size={20} weight="fill" className="text-blue-400 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-medium">Crowd</p>
-                  {submitted.has('crowd') && (
-                    <p className="text-[10px] text-green-400">Reported</p>
-                  )}
+                  {submitted.has('crowd') && <p className="text-[10px] text-green-400">Reported</p>}
                 </div>
               </button>
 
@@ -214,9 +229,7 @@ export function QuickReportSheet({
                 <MusicNotes size={20} weight="fill" className="text-purple-400 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-medium">Music</p>
-                  {submitted.has('music') && (
-                    <p className="text-[10px] text-green-400">Reported</p>
-                  )}
+                  {submitted.has('music') && <p className="text-[10px] text-green-400">Reported</p>}
                 </div>
               </button>
 
@@ -233,9 +246,7 @@ export function QuickReportSheet({
                 <TShirt size={20} weight="fill" className="text-pink-400 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-medium">Dress Code</p>
-                  {submitted.has('dress') && (
-                    <p className="text-[10px] text-green-400">Reported</p>
-                  )}
+                  {submitted.has('dress') && <p className="text-[10px] text-green-400">Reported</p>}
                 </div>
               </button>
             </div>
@@ -263,8 +274,8 @@ export function QuickReportSheet({
                       size="sm"
                       className="h-12"
                       onClick={() => {
-                        onSubmitWaitTime(preset.value)
-                        handleSubmit('wait')
+                        onSubmitWaitTime(preset.value);
+                        handleSubmit('wait');
                       }}
                     >
                       {preset.label}
@@ -337,9 +348,9 @@ export function QuickReportSheet({
                     size="sm"
                     className="flex-1"
                     onClick={() => {
-                      const amount = isFree ? null : (parseInt(coverAmount) || 0)
-                      onSubmitCoverCharge(amount, coverNote || undefined)
-                      handleSubmit('cover')
+                      const amount = isFree ? null : parseInt(coverAmount) || 0;
+                      onSubmitCoverCharge(amount, coverNote || undefined);
+                      handleSubmit('cover');
                     }}
                   >
                     <PaperPlaneTilt size={16} className="mr-1" />
@@ -397,8 +408,8 @@ export function QuickReportSheet({
                     size="sm"
                     className="flex-1"
                     onClick={() => {
-                      onSubmitCrowdLevel(crowdLevel)
-                      handleSubmit('crowd')
+                      onSubmitCrowdLevel(crowdLevel);
+                      handleSubmit('crowd');
                     }}
                   >
                     <PaperPlaneTilt size={16} className="mr-1" />
@@ -429,8 +440,8 @@ export function QuickReportSheet({
                       <button
                         key={genre}
                         onClick={() => {
-                          onSubmitMusicGenre(genre)
-                          handleSubmit('music')
+                          onSubmitMusicGenre(genre);
+                          handleSubmit('music');
                         }}
                         className="px-3 py-1.5 rounded-full text-xs font-medium bg-secondary border border-border hover:border-purple-400/50 hover:bg-purple-500/10 transition-all"
                       >
@@ -463,10 +474,10 @@ export function QuickReportSheet({
                       size="sm"
                       className="w-full"
                       onClick={() => {
-                        onSubmitNowPlaying(trackName, artistName)
-                        handleSubmit('music')
-                        setTrackName('')
-                        setArtistName('')
+                        onSubmitNowPlaying(trackName, artistName);
+                        handleSubmit('music');
+                        setTrackName('');
+                        setArtistName('');
                       }}
                     >
                       <PaperPlaneTilt size={16} className="mr-1" />
@@ -508,8 +519,8 @@ export function QuickReportSheet({
                       size="sm"
                       className="h-12"
                       onClick={() => {
-                        onSubmitDressCode(option.value)
-                        handleSubmit('dress')
+                        onSubmitDressCode(option.value);
+                        handleSubmit('dress');
                       }}
                     >
                       {option.label}
@@ -531,5 +542,5 @@ export function QuickReportSheet({
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

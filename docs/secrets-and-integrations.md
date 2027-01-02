@@ -23,25 +23,25 @@ client bundle and defeat the whole point.
 
 ### Core platform
 
-| Variable | Scope | Used by | Notes |
-| --- | --- | --- | --- |
-| `VITE_SUPABASE_URL` | client + server | Supabase JS client, `api/_lib/auth.ts` | Safe to expose. |
-| `VITE_SUPABASE_ANON_KEY` | client + server | Supabase JS client, `api/_lib/auth.ts` | Safe to expose. |
-| `SUPABASE_URL` | server only | `api/_lib/auth.ts` (preferred) | Optional server-only override of `VITE_SUPABASE_URL`. |
-| `SUPABASE_ANON_KEY` | server only | `api/_lib/auth.ts` (preferred) | Optional server-only override of `VITE_SUPABASE_ANON_KEY`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | server only | migrations, privileged writes | **Never** expose. Not used by the Edge Functions in this PR. |
-| `SUPABASE_ADMIN_EMAILS` | server only | `api/keys/generate.ts` | Comma-separated allowlist of admin emails. Callers outside this list get `403`. |
-| `VITE_VAPID_PUBLIC_KEY` | client + server | `src/lib/web-push-client.ts` | Public Web Push key. Safe to expose. Empty = honest no-op. |
-| `VAPID_PUBLIC_KEY` | server only | `api/_lib/web-push-live.ts` | Same public key for send. |
-| `VAPID_PRIVATE_KEY` | server only | `api/_lib/web-push-live.ts`, edge `notify-live-pulse` | **Never** expose. Do not invent production values. |
-| `VAPID_SUBJECT` | server only | Web Push VAPID | Optional contact URL / mailto. |
+| Variable                    | Scope           | Used by                                               | Notes                                                                           |
+| --------------------------- | --------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`         | client + server | Supabase JS client, `api/_lib/auth.ts`                | Safe to expose.                                                                 |
+| `VITE_SUPABASE_ANON_KEY`    | client + server | Supabase JS client, `api/_lib/auth.ts`                | Safe to expose.                                                                 |
+| `SUPABASE_URL`              | server only     | `api/_lib/auth.ts` (preferred)                        | Optional server-only override of `VITE_SUPABASE_URL`.                           |
+| `SUPABASE_ANON_KEY`         | server only     | `api/_lib/auth.ts` (preferred)                        | Optional server-only override of `VITE_SUPABASE_ANON_KEY`.                      |
+| `SUPABASE_SERVICE_ROLE_KEY` | server only     | migrations, privileged writes                         | **Never** expose. Not used by the Edge Functions in this PR.                    |
+| `SUPABASE_ADMIN_EMAILS`     | server only     | `api/keys/generate.ts`                                | Comma-separated allowlist of admin emails. Callers outside this list get `403`. |
+| `VITE_VAPID_PUBLIC_KEY`     | client + server | `src/lib/web-push-client.ts`                          | Public Web Push key. Safe to expose. Empty = honest no-op.                      |
+| `VAPID_PUBLIC_KEY`          | server only     | `api/_lib/web-push-live.ts`                           | Same public key for send.                                                       |
+| `VAPID_PRIVATE_KEY`         | server only     | `api/_lib/web-push-live.ts`, edge `notify-live-pulse` | **Never** expose. Do not invent production values.                              |
+| `VAPID_SUBJECT`             | server only     | Web Push VAPID                                        | Optional contact URL / mailto.                                                  |
 
 ### Spotify (`api/integrations/spotify.ts`)
 
-| Variable | Used for |
-| --- | --- |
-| `SPOTIFY_CLIENT_ID` | Client-credentials token exchange (public catalog search). |
-| `SPOTIFY_CLIENT_SECRET` | Client-credentials token exchange. |
+| Variable                | Used for                                                   |
+| ----------------------- | ---------------------------------------------------------- |
+| `SPOTIFY_CLIENT_ID`     | Client-credentials token exchange (public catalog search). |
+| `SPOTIFY_CLIENT_SECRET` | Client-credentials token exchange.                         |
 
 User-scoped calls (`op=playlists`) require the browser to additionally
 send `X-Spotify-Token: <user-oauth-token>`. That OAuth flow is the
@@ -49,34 +49,34 @@ caller's responsibility — the Edge Function does not store user tokens.
 
 ### Uber (`api/integrations/uber.ts`)
 
-| Variable | Used for |
-| --- | --- |
+| Variable            | Used for                                                      |
+| ------------------- | ------------------------------------------------------------- |
 | `UBER_SERVER_TOKEN` | Server token for `/v1.2/estimates/price` + `/estimates/time`. |
 
 ### Lyft (`api/integrations/lyft.ts`)
 
-| Variable | Used for |
-| --- | --- |
-| `LYFT_CLIENT_ID` | OAuth client credentials for `/oauth/token`. |
-| `LYFT_CLIENT_SECRET` | OAuth client credentials. |
+| Variable             | Used for                                     |
+| -------------------- | -------------------------------------------- |
+| `LYFT_CLIENT_ID`     | OAuth client credentials for `/oauth/token`. |
+| `LYFT_CLIENT_SECRET` | OAuth client credentials.                    |
 
 ### Geocoding (`api/integrations/geocode.ts`)
 
-| Variable | Used for |
-| --- | --- |
-| `MAPBOX_SERVER_TOKEN` | Reverse geocoding via `api.mapbox.com` (default provider). |
+| Variable                 | Used for                                                              |
+| ------------------------ | --------------------------------------------------------------------- |
+| `MAPBOX_SERVER_TOKEN`    | Reverse geocoding via `api.mapbox.com` (default provider).            |
 | `GOOGLE_MAPS_SERVER_KEY` | Reverse geocoding via Google Geocoding API (when `?provider=google`). |
 
 `VITE_MAPBOX_TOKEN` (public, URL-restricted) remains separate — it is
 fine to expose for map tile rendering because the token is locked to the
-app's domain. The *server* token should be a **different** token without
+app's domain. The _server_ token should be a **different** token without
 URL restrictions so geocoding can run from Vercel's outbound IPs.
 
 ### Webhook signing (`api/webhooks/sign.ts`)
 
-| Variable | Used for |
-| --- | --- |
-| `WEBHOOK_HMAC_SECRET` | Default HMAC-SHA256 signing secret for outbound webhooks. |
+| Variable                   | Used for                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `WEBHOOK_HMAC_SECRET`      | Default HMAC-SHA256 signing secret for outbound webhooks.                                                             |
 | `WEBHOOK_HMAC_SECRET_<ID>` | Optional per-subscription override. `<ID>` is the subscription ID upper-cased with non-alphanumerics replaced by `_`. |
 
 ### API keys (`api/keys/generate.ts`)
@@ -107,26 +107,26 @@ differs.
 
 ### Smoke-test checklist per integration
 
-| Integration | Verify |
-| --- | --- |
-| Spotify | `GET /api/integrations/spotify?op=search&q=daft+punk` returns `{ data: [...] }` with ≥ 1 track. |
-| Uber | `POST /api/integrations/uber` with sample coordinates returns non-empty `priceEstimates`. |
-| Lyft | `POST /api/integrations/lyft` with sample coordinates returns non-empty `costEstimates`. |
-| Geocode (Mapbox) | `GET /api/integrations/geocode?lat=37.77&lng=-122.41` returns a `city` value. |
-| Geocode (Google) | Same with `&provider=google`. |
-| Webhook sign | `POST /api/webhooks/sign` (admin-auth) returns a 64-char hex `signature`. |
-| API key gen | `POST /api/keys/generate` (admin-auth) returns a `pk_<tier>_<hex>` key. |
+| Integration      | Verify                                                                                          |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| Spotify          | `GET /api/integrations/spotify?op=search&q=daft+punk` returns `{ data: [...] }` with ≥ 1 track. |
+| Uber             | `POST /api/integrations/uber` with sample coordinates returns non-empty `priceEstimates`.       |
+| Lyft             | `POST /api/integrations/lyft` with sample coordinates returns non-empty `costEstimates`.        |
+| Geocode (Mapbox) | `GET /api/integrations/geocode?lat=37.77&lng=-122.41` returns a `city` value.                   |
+| Geocode (Google) | Same with `&provider=google`.                                                                   |
+| Webhook sign     | `POST /api/webhooks/sign` (admin-auth) returns a 64-char hex `signature`.                       |
+| API key gen      | `POST /api/keys/generate` (admin-auth) returns a `pk_<tier>_<hex>` key.                         |
 
 ---
 
 ## Which key goes where?
 
-| Key lives in | Never exposed to | Reason |
-| --- | --- | --- |
-| Vercel env (server only, **no** `VITE_` prefix) | Client bundle | All secrets in the table above. |
-| Vercel env (client + server, `VITE_` prefix) | — | Public anon keys, public Mapbox tile token, feature flags. |
-| `.env.local` (developer machine) | Git, CI logs | Same layout as Vercel env. Gitignored. |
-| Supabase Edge Function secrets | Client bundle | Not currently used; reserved for future DB-side triggers. |
+| Key lives in                                    | Never exposed to | Reason                                                     |
+| ----------------------------------------------- | ---------------- | ---------------------------------------------------------- |
+| Vercel env (server only, **no** `VITE_` prefix) | Client bundle    | All secrets in the table above.                            |
+| Vercel env (client + server, `VITE_` prefix)    | —                | Public anon keys, public Mapbox tile token, feature flags. |
+| `.env.local` (developer machine)                | Git, CI logs     | Same layout as Vercel env. Gitignored.                     |
+| Supabase Edge Function secrets                  | Client bundle    | Not currently used; reserved for future DB-side triggers.  |
 
 Pulse never commits real values to git. `.env.example` documents the
 names but ships with empty placeholders.

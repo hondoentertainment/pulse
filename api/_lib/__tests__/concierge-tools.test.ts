@@ -13,13 +13,13 @@
  *     ResponseLike.
  *   - Moderation is NOT mocked — it's a pure function in the same lib.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /* ------------------------------------------------------------------ */
 /* Mocks                                                              */
 /* ------------------------------------------------------------------ */
 
-type ResolvedQuery = { data: unknown; error: { message: string } | null }
+type ResolvedQuery = { data: unknown; error: { message: string } | null };
 
 // Tables the mocked client should resolve from. Mutated per-test via
 // `setTable(...)`. Shared across test files via globalThis so the
@@ -27,22 +27,22 @@ type ResolvedQuery = { data: unknown; error: { message: string } | null }
 // from this file (which would hit hoist-order errors).
 interface GlobalMockBag {
   __conciergeMocks?: {
-    tableResponses: Record<string, ResolvedQuery>
-  }
+    tableResponses: Record<string, ResolvedQuery>;
+  };
 }
 const mockBag: NonNullable<GlobalMockBag['__conciergeMocks']> = {
   tableResponses: {},
-}
-;(globalThis as unknown as GlobalMockBag).__conciergeMocks = mockBag
+};
+(globalThis as unknown as GlobalMockBag).__conciergeMocks = mockBag;
 
 const setTable = (name: string, value: ResolvedQuery): void => {
-  mockBag.tableResponses[name] = value
-}
+  mockBag.tableResponses[name] = value;
+};
 const clearTables = (): void => {
   for (const key of Object.keys(mockBag.tableResponses)) {
-    delete mockBag.tableResponses[key]
+    delete mockBag.tableResponses[key];
   }
-}
+};
 
 vi.mock('../supabase-server.js', () => {
   // A chainable query builder: every method call returns the SAME proxy
@@ -57,50 +57,55 @@ vi.mock('../supabase-server.js', () => {
           if (prop === 'then') {
             return (
               onFulfilled: (r: ResolvedQuery) => unknown,
-              onRejected?: (err: unknown) => unknown,
-            ) => Promise.resolve(resolved).then(onFulfilled, onRejected)
+              onRejected?: (err: unknown) => unknown
+            ) => Promise.resolve(resolved).then(onFulfilled, onRejected);
           }
           if (prop === 'maybeSingle') {
             return () =>
               Promise.resolve({
-                data: Array.isArray(resolved.data) ? resolved.data[0] ?? null : resolved.data,
+                data: Array.isArray(resolved.data) ? (resolved.data[0] ?? null) : resolved.data,
                 error: resolved.error,
-              })
+              });
           }
           if (prop === 'single') {
             return () =>
               Promise.resolve({
-                data: Array.isArray(resolved.data) ? resolved.data[0] ?? null : resolved.data,
+                data: Array.isArray(resolved.data) ? (resolved.data[0] ?? null) : resolved.data,
                 error: resolved.error,
-              })
+              });
           }
           // Any other method call: return a function that returns the
           // same chainable so further `.x()` keeps working.
-          return () => proxy
+          return () => proxy;
         },
-      },
-    )
-    return proxy
-  }
+      }
+    );
+    return proxy;
+  };
   const createUserClient = () => {
-    const bag = (globalThis as unknown as GlobalMockBag).__conciergeMocks
+    const bag = (globalThis as unknown as GlobalMockBag).__conciergeMocks;
     return {
       from: (table: string) => {
-        const resolved = bag?.tableResponses[table] ?? { data: [], error: null }
-        return makeQueryInner(resolved)
+        const resolved = bag?.tableResponses[table] ?? { data: [], error: null };
+        return makeQueryInner(resolved);
       },
       rpc: () => Promise.resolve({ data: null, error: null }),
-    }
-  }
-  return { createUserClient }
-})
+    };
+  };
+  return { createUserClient };
+});
 
 vi.mock('../../integrations/uber.js', () => ({
   default: async (
     _req: unknown,
-    res: { status: (n: number) => unknown; json: (p: unknown) => void; setHeader?: (n: string, v: string) => void; end?: () => void },
+    res: {
+      status: (n: number) => unknown;
+      json: (p: unknown) => void;
+      setHeader?: (n: string, v: string) => void;
+      end?: () => void;
+    }
   ) => {
-    res.status(200)
+    res.status(200);
     res.json({
       data: {
         priceEstimates: [
@@ -109,16 +114,21 @@ vi.mock('../../integrations/uber.js', () => ({
         ],
         timeEstimates: [{ estimate: 300 }],
       },
-    })
+    });
   },
-}))
+}));
 
 vi.mock('../../integrations/lyft.js', () => ({
   default: async (
     _req: unknown,
-    res: { status: (n: number) => unknown; json: (p: unknown) => void; setHeader?: (n: string, v: string) => void; end?: () => void },
+    res: {
+      status: (n: number) => unknown;
+      json: (p: unknown) => void;
+      setHeader?: (n: string, v: string) => void;
+      end?: () => void;
+    }
   ) => {
-    res.status(200)
+    res.status(200);
     res.json({
       data: {
         costEstimates: [
@@ -131,29 +141,29 @@ vi.mock('../../integrations/lyft.js', () => ({
         ],
         etaEstimates: [{ eta_seconds: 240 }],
       },
-    })
+    });
   },
-}))
+}));
 
 /* ------------------------------------------------------------------ */
 /* Import under test AFTER mocks are declared.                         */
 /* ------------------------------------------------------------------ */
 
-import { executeToolCall, type ConciergeToolContext } from '../concierge-tools'
+import { executeToolCall, type ConciergeToolContext } from '../concierge-tools';
 
 function parse(content: string): Record<string, unknown> {
-  return JSON.parse(content) as Record<string, unknown>
+  return JSON.parse(content) as Record<string, unknown>;
 }
 
 const baseCtx: ConciergeToolContext = {
   userId: 'user-abc',
   userJwt: 'jwt-xyz',
   userContext: { location: { lat: 40.72, lng: -73.95 } },
-}
+};
 
 beforeEach(() => {
-  clearTables()
-})
+  clearTables();
+});
 
 /* ------------------------------------------------------------------ */
 /* Tests                                                              */
@@ -187,28 +197,28 @@ describe('executeToolCall — search_venues', () => {
         },
       ],
       error: null,
-    })
+    });
 
-    const result = await executeToolCall('search_venues', { vibe: 'rooftop' }, baseCtx)
-    const payload = parse(result.content)
-    expect(payload.stub).toBeUndefined()
-    expect(payload.count).toBe(2)
-    const results = payload.results as Array<Record<string, unknown>>
-    expect(results[0]).toMatchObject({ id: 'v1', name: 'Rooftop Bar', pulseScore: 88 })
+    const result = await executeToolCall('search_venues', { vibe: 'rooftop' }, baseCtx);
+    const payload = parse(result.content);
+    expect(payload.stub).toBeUndefined();
+    expect(payload.count).toBe(2);
+    const results = payload.results as Array<Record<string, unknown>>;
+    expect(results[0]).toMatchObject({ id: 'v1', name: 'Rooftop Bar', pulseScore: 88 });
     // v1 is closer than v2 so despite lower pulseScore, distance penalty
     // makes it rank first.
-    expect(results[0].id).toBe('v1')
-    expect(typeof results[0].distanceMi).toBe('number')
-  })
+    expect(results[0].id).toBe('v1');
+    expect(typeof results[0].distanceMi).toBe('number');
+  });
 
   it('surfaces DB errors as structured { error } content', async () => {
-    setTable('venues', { data: null, error: { message: 'rls denied' } })
-    const result = await executeToolCall('search_venues', {}, baseCtx)
-    const payload = parse(result.content)
-    expect(result.isError).toBe(true)
-    expect(payload.error).toMatchObject({ code: 'db_error', message: 'rls denied' })
-  })
-})
+    setTable('venues', { data: null, error: { message: 'rls denied' } });
+    const result = await executeToolCall('search_venues', {}, baseCtx);
+    const payload = parse(result.content);
+    expect(result.isError).toBe(true);
+    expect(payload.error).toMatchObject({ code: 'db_error', message: 'rls denied' });
+  });
+});
 
 describe('executeToolCall — build_plan', () => {
   it('returns a real NightPlan with stops from Supabase', async () => {
@@ -249,8 +259,8 @@ describe('executeToolCall — build_plan', () => {
         },
       ],
       error: null,
-    })
-    setTable('pulses', { data: [], error: null })
+    });
+    setTable('pulses', { data: [], error: null });
 
     const input = {
       groupSize: 4,
@@ -259,20 +269,20 @@ describe('executeToolCall — build_plan', () => {
       endTime: new Date('2026-05-02T01:00:00Z').toISOString(),
       location: { lat: 40.72, lng: -73.95 },
       preferences: { vibes: ['classy'], musicGenres: [], venueTypes: [], avoidCategories: [] },
-    }
-    const result = await executeToolCall('build_plan', input, baseCtx)
-    const payload = parse(result.content)
-    expect(payload.stub).toBeUndefined()
-    expect(payload.plan).toBeTruthy()
-    const plan = payload.plan as Record<string, unknown>
-    expect(Array.isArray(plan.stops)).toBe(true)
-    expect((plan.stops as unknown[]).length).toBeGreaterThanOrEqual(2)
-    expect(plan.budget).toMatchObject({ perPerson: 80 })
-  })
+    };
+    const result = await executeToolCall('build_plan', input, baseCtx);
+    const payload = parse(result.content);
+    expect(payload.stub).toBeUndefined();
+    expect(payload.plan).toBeTruthy();
+    const plan = payload.plan as Record<string, unknown>;
+    expect(Array.isArray(plan.stops)).toBe(true);
+    expect((plan.stops as unknown[]).length).toBeGreaterThanOrEqual(2);
+    expect(plan.budget).toMatchObject({ perPerson: 80 });
+  });
 
   it('errors when the venue pool is empty', async () => {
-    setTable('venues', { data: [], error: null })
-    setTable('pulses', { data: [], error: null })
+    setTable('venues', { data: [], error: null });
+    setTable('pulses', { data: [], error: null });
     const result = await executeToolCall(
       'build_plan',
       {
@@ -282,38 +292,48 @@ describe('executeToolCall — build_plan', () => {
         endTime: '2026-05-02T00:00:00Z',
         location: { lat: 40.72, lng: -73.95 },
       },
-      baseCtx,
-    )
-    const payload = parse(result.content)
-    expect(result.isError).toBe(true)
-    expect(payload.error).toMatchObject({ code: 'no_venues' })
-  })
-})
+      baseCtx
+    );
+    const payload = parse(result.content);
+    expect(result.isError).toBe(true);
+    expect(payload.error).toMatchObject({ code: 'no_venues' });
+  });
+});
 
 describe('executeToolCall — estimate_rideshare', () => {
   it('normalises Uber + Lyft payloads into a shared shape', async () => {
     const result = await executeToolCall(
       'estimate_rideshare',
       { pickup: { lat: 40.72, lng: -73.95 }, dropoff: { lat: 40.74, lng: -73.99 } },
-      baseCtx,
-    )
-    const payload = parse(result.content)
-    expect(payload.stub).toBeUndefined()
-    expect(payload.uber).toMatchObject({ lowEstimate: 12, highEstimate: 16, eta: 5, currency: 'USD' })
-    expect(payload.lyft).toMatchObject({ lowEstimate: 11, highEstimate: 15, eta: 4, currency: 'USD' })
-  })
+      baseCtx
+    );
+    const payload = parse(result.content);
+    expect(payload.stub).toBeUndefined();
+    expect(payload.uber).toMatchObject({
+      lowEstimate: 12,
+      highEstimate: 16,
+      eta: 5,
+      currency: 'USD',
+    });
+    expect(payload.lyft).toMatchObject({
+      lowEstimate: 11,
+      highEstimate: 15,
+      eta: 4,
+      currency: 'USD',
+    });
+  });
 
   it('rejects invalid pickup/dropoff as a structured error', async () => {
-    const result = await executeToolCall('estimate_rideshare', { pickup: 'nope' }, baseCtx)
-    const payload = parse(result.content)
-    expect(result.isError).toBe(true)
-    expect(payload.error).toMatchObject({ code: 'bad_input' })
-  })
-})
+    const result = await executeToolCall('estimate_rideshare', { pickup: 'nope' }, baseCtx);
+    const payload = parse(result.content);
+    expect(result.isError).toBe(true);
+    expect(payload.error).toMatchObject({ code: 'bad_input' });
+  });
+});
 
 describe('executeToolCall — check_surge', () => {
   it('returns a prediction from recent pulses', async () => {
-    const now = Date.now()
+    const now = Date.now();
     setTable('pulses', {
       data: [
         {
@@ -332,60 +352,60 @@ describe('executeToolCall — check_surge', () => {
         },
       ],
       error: null,
-    })
+    });
     const result = await executeToolCall(
       'check_surge',
       { venueId: 'v1', atTime: new Date(now).toISOString() },
-      baseCtx,
-    )
-    const payload = parse(result.content)
-    expect(payload.stub).toBeUndefined()
-    expect(payload.venueId).toBe('v1')
-    expect(payload.predictedEnergy).toMatch(/^(dead|chill|buzzing|electric)$/)
-    expect(typeof payload.confidence).toBe('number')
-    expect(payload.sampleSize).toBe(2)
-  })
+      baseCtx
+    );
+    const payload = parse(result.content);
+    expect(payload.stub).toBeUndefined();
+    expect(payload.venueId).toBe('v1');
+    expect(payload.predictedEnergy).toMatch(/^(dead|chill|buzzing|electric)$/);
+    expect(typeof payload.confidence).toBe('number');
+    expect(payload.sampleSize).toBe(2);
+  });
 
   it('fails fast without a venue id', async () => {
-    const result = await executeToolCall('check_surge', {}, baseCtx)
-    const payload = parse(result.content)
-    expect(result.isError).toBe(true)
-    expect(payload.error).toMatchObject({ code: 'bad_input' })
-  })
-})
+    const result = await executeToolCall('check_surge', {}, baseCtx);
+    const payload = parse(result.content);
+    expect(result.isError).toBe(true);
+    expect(payload.error).toMatchObject({ code: 'bad_input' });
+  });
+});
 
 describe('executeToolCall — check_moderation', () => {
   it('returns a real { allowed, reasons, severity } payload', async () => {
     const result = await executeToolCall(
       'check_moderation',
       { content: 'Let us grab drinks at 9pm', kind: 'comment' },
-      baseCtx,
-    )
-    const payload = parse(result.content)
-    expect(payload.stub).toBeUndefined()
-    expect(payload.allowed).toBe(true)
-    expect(Array.isArray(payload.reasons)).toBe(true)
-    expect(['low', 'med', 'high']).toContain(payload.severity)
-    expect(typeof payload.sanitized).toBe('string')
-  })
+      baseCtx
+    );
+    const payload = parse(result.content);
+    expect(payload.stub).toBeUndefined();
+    expect(payload.allowed).toBe(true);
+    expect(Array.isArray(payload.reasons)).toBe(true);
+    expect(['low', 'med', 'high']).toContain(payload.severity);
+    expect(typeof payload.sanitized).toBe('string');
+  });
 
   it('blocks content flagged by the engine', async () => {
     const result = await executeToolCall(
       'check_moderation',
       { content: 'Visit http://shady.ru now for free money!!!', kind: 'comment' },
-      baseCtx,
-    )
-    const payload = parse(result.content)
-    expect(payload.allowed).toBe(false)
-    expect((payload.reasons as string[]).length).toBeGreaterThan(0)
-  })
-})
+      baseCtx
+    );
+    const payload = parse(result.content);
+    expect(payload.allowed).toBe(false);
+    expect((payload.reasons as string[]).length).toBeGreaterThan(0);
+  });
+});
 
 describe('executeToolCall — unknown tool', () => {
   it('returns an unknown_tool error instead of throwing', async () => {
-    const result = await executeToolCall('make_coffee', {}, baseCtx)
-    const payload = parse(result.content)
-    expect(result.isError).toBe(true)
-    expect(payload.error).toMatchObject({ code: 'unknown_tool' })
-  })
-})
+    const result = await executeToolCall('make_coffee', {}, baseCtx);
+    const payload = parse(result.content);
+    expect(result.isError).toBe(true);
+    expect(payload.error).toMatchObject({ code: 'unknown_tool' });
+  });
+});

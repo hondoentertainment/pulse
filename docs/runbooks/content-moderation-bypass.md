@@ -104,12 +104,15 @@ Suspended users fail auth at the API layer; their pulses are hidden from feeds b
    ```
 
 2. Invalidate caches. Pulses have a 90-min decay window, but the venue-level score can linger:
+
    ```sql
    UPDATE venues SET score_dirty = true WHERE id IN (
      SELECT DISTINCT venue_id FROM pulses WHERE id IN (<list>)
    );
    ```
+
    The nightly recompute job will fix these; for urgent cases, trigger:
+
    ```sql
    SELECT recompute_venue_score(id) FROM venues WHERE score_dirty = true;
    ```
@@ -127,12 +130,14 @@ Suspended users fail auth at the API layer; their pulses are hidden from feeds b
 Intentionally minimal — do not advertise the bypass vector.
 
 **Internal:**
+
 ```
 [T&S] Bypass pattern <X> mitigated. <N> pulses removed, <M> users suspended.
 Full write-up in <incident doc link>.
 ```
 
 **External (only if required, e.g. user directly reported and is affected):**
+
 ```
 Thanks for the report — the content you flagged has been removed and we've
 taken action on the account involved.

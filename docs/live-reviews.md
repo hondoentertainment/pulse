@@ -6,11 +6,11 @@ A **LiveReview** is an on-site pulse: venue + energy (Dead / Chill / Buzzing / E
 
 Reviews reuse `pulses` instead of a parallel table.
 
-| Field | Meaning |
-|-------|---------|
-| `kind` | `review` for venue create; existing rows stay `pulse` |
-| `caption` | Required for `kind=review` |
-| `has_body` | Generated column / client derived from caption |
+| Field               | Meaning                                                                     |
+| ------------------- | --------------------------------------------------------------------------- |
+| `kind`              | `review` for venue create; existing rows stay `pulse`                       |
+| `caption`           | Required for `kind=review`                                                  |
+| `has_body`          | Generated column / client derived from caption                              |
 | `location_verified` | True only when GPS placed the author inside `CHECK_IN_RADIUS_MILES` (~100m) |
 
 **Migrations:** `supabase/migrations/20260909000000_live_reviews.sql` (reviews + `pulse_reports`), `supabase/migrations/20260910140000_venue_claims_and_report_queue.sql` (`venue_claims` + report status).

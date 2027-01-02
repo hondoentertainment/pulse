@@ -1,4 +1,4 @@
-import type { Pulse, Venue, EnergyRating } from './types'
+import type { Pulse, Venue, EnergyRating } from './types';
 
 /**
  * Pulse Playlists & Mood Boards Engine
@@ -7,44 +7,44 @@ import type { Pulse, Venue, EnergyRating } from './types'
  * venue-curated playlists, and shareable playlist cards.
  */
 
-export type PlaylistType = 'curated' | 'user' | 'venue'
+export type PlaylistType = 'curated' | 'user' | 'venue';
 
 export interface PulsePlaylist {
-  id: string
-  title: string
-  description: string
-  type: PlaylistType
-  createdBy: string
-  venueId?: string
-  pulseIds: string[]
-  coverPhoto?: string
-  mood?: string
-  tags: string[]
-  likes: string[]
-  createdAt: string
-  updatedAt: string
-  published: boolean
+  id: string;
+  title: string;
+  description: string;
+  type: PlaylistType;
+  createdBy: string;
+  venueId?: string;
+  pulseIds: string[];
+  coverPhoto?: string;
+  mood?: string;
+  tags: string[];
+  likes: string[];
+  createdAt: string;
+  updatedAt: string;
+  published: boolean;
 }
 
 export interface PlaylistCard {
-  playlistId: string
-  title: string
-  description: string
-  mood: string
-  pulseCount: number
-  coverPhoto?: string
-  previewPhotos: string[]
-  shareUrl: string
-  shareText: string
+  playlistId: string;
+  title: string;
+  description: string;
+  mood: string;
+  pulseCount: number;
+  coverPhoto?: string;
+  previewPhotos: string[];
+  shareUrl: string;
+  shareText: string;
 }
 
 export interface MoodBoard {
-  id: string
-  userId: string
-  title: string
-  savedPulseIds: string[]
-  createdAt: string
-  updatedAt: string
+  id: string;
+  userId: string;
+  title: string;
+  savedPulseIds: string[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const PRESET_MOODS = [
@@ -56,7 +56,7 @@ export const PRESET_MOODS = [
   { value: 'hidden-gems', label: 'Hidden Gems', emoji: '💎' },
   { value: 'brunch-spots', label: 'Brunch Spots', emoji: '🥂' },
   { value: 'dive-bars', label: 'Dive Bar Energy', emoji: '🍺' },
-] as const
+] as const;
 
 /**
  * Create a new playlist.
@@ -67,13 +67,13 @@ export function createPlaylist(
   type: PlaylistType,
   createdBy: string,
   options?: {
-    venueId?: string
-    mood?: string
-    tags?: string[]
-    coverPhoto?: string
+    venueId?: string;
+    mood?: string;
+    tags?: string[];
+    coverPhoto?: string;
   }
 ): PulsePlaylist {
-  const now = new Date().toISOString()
+  const now = new Date().toISOString();
   return {
     id: `playlist-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     title,
@@ -89,19 +89,19 @@ export function createPlaylist(
     createdAt: now,
     updatedAt: now,
     published: false,
-  }
+  };
 }
 
 /**
  * Add a pulse to a playlist.
  */
 export function addToPlaylist(playlist: PulsePlaylist, pulseId: string): PulsePlaylist {
-  if (playlist.pulseIds.includes(pulseId)) return playlist
+  if (playlist.pulseIds.includes(pulseId)) return playlist;
   return {
     ...playlist,
     pulseIds: [...playlist.pulseIds, pulseId],
     updatedAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
@@ -112,7 +112,7 @@ export function removeFromPlaylist(playlist: PulsePlaylist, pulseId: string): Pu
     ...playlist,
     pulseIds: playlist.pulseIds.filter(id => id !== pulseId),
     updatedAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
@@ -120,48 +120,43 @@ export function removeFromPlaylist(playlist: PulsePlaylist, pulseId: string): Pu
  */
 export function reorderPlaylist(playlist: PulsePlaylist, pulseIds: string[]): PulsePlaylist {
   // Only keep IDs that exist in the playlist
-  const valid = pulseIds.filter(id => playlist.pulseIds.includes(id))
+  const valid = pulseIds.filter(id => playlist.pulseIds.includes(id));
   // Add back any missing ones at the end
-  const missing = playlist.pulseIds.filter(id => !valid.includes(id))
+  const missing = playlist.pulseIds.filter(id => !valid.includes(id));
   return {
     ...playlist,
     pulseIds: [...valid, ...missing],
     updatedAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
  * Toggle like on a playlist.
  */
 export function togglePlaylistLike(playlist: PulsePlaylist, userId: string): PulsePlaylist {
-  const hasLiked = playlist.likes.includes(userId)
+  const hasLiked = playlist.likes.includes(userId);
   return {
     ...playlist,
-    likes: hasLiked
-      ? playlist.likes.filter(id => id !== userId)
-      : [...playlist.likes, userId],
-  }
+    likes: hasLiked ? playlist.likes.filter(id => id !== userId) : [...playlist.likes, userId],
+  };
 }
 
 /**
  * Publish/unpublish a playlist.
  */
 export function togglePublish(playlist: PulsePlaylist): PulsePlaylist {
-  return { ...playlist, published: !playlist.published, updatedAt: new Date().toISOString() }
+  return { ...playlist, published: !playlist.published, updatedAt: new Date().toISOString() };
 }
 
 /**
  * Generate a shareable playlist card.
  */
-export function generatePlaylistCard(
-  playlist: PulsePlaylist,
-  pulses: Pulse[]
-): PlaylistCard {
-  const playlistPulses = pulses.filter(p => playlist.pulseIds.includes(p.id))
+export function generatePlaylistCard(playlist: PulsePlaylist, pulses: Pulse[]): PlaylistCard {
+  const playlistPulses = pulses.filter(p => playlist.pulseIds.includes(p.id));
   const previewPhotos = playlistPulses
     .flatMap(p => p.photos)
     .filter(Boolean)
-    .slice(0, 4)
+    .slice(0, 4);
 
   return {
     playlistId: playlist.id,
@@ -173,14 +168,14 @@ export function generatePlaylistCard(
     previewPhotos,
     shareUrl: `https://pulse.app/playlist/${playlist.id}`,
     shareText: `${playlist.title} — ${playlist.pulseIds.length} pulse${playlist.pulseIds.length !== 1 ? 's' : ''} on Pulse`,
-  }
+  };
 }
 
 /**
  * Create a mood board for saving pulses.
  */
 export function createMoodBoard(userId: string, title: string): MoodBoard {
-  const now = new Date().toISOString()
+  const now = new Date().toISOString();
   return {
     id: `board-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     userId,
@@ -188,19 +183,19 @@ export function createMoodBoard(userId: string, title: string): MoodBoard {
     savedPulseIds: [],
     createdAt: now,
     updatedAt: now,
-  }
+  };
 }
 
 /**
  * Save a pulse to a mood board.
  */
 export function saveToBoardAction(board: MoodBoard, pulseId: string): MoodBoard {
-  if (board.savedPulseIds.includes(pulseId)) return board
+  if (board.savedPulseIds.includes(pulseId)) return board;
   return {
     ...board,
     savedPulseIds: [...board.savedPulseIds, pulseId],
     updatedAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
@@ -211,7 +206,7 @@ export function removeFromBoard(board: MoodBoard, pulseId: string): MoodBoard {
     ...board,
     savedPulseIds: board.savedPulseIds.filter(id => id !== pulseId),
     updatedAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
@@ -220,7 +215,7 @@ export function removeFromBoard(board: MoodBoard, pulseId: string): MoodBoard {
 export function getVenuePlaylists(playlists: PulsePlaylist[], venueId: string): PulsePlaylist[] {
   return playlists
     .filter(p => p.venueId === venueId && p.published)
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 }
 
 /**
@@ -229,7 +224,7 @@ export function getVenuePlaylists(playlists: PulsePlaylist[], venueId: string): 
 export function getPlaylistsByMood(playlists: PulsePlaylist[], mood: string): PulsePlaylist[] {
   return playlists
     .filter(p => p.mood === mood && p.published)
-    .sort((a, b) => b.likes.length - a.likes.length)
+    .sort((a, b) => b.likes.length - a.likes.length);
 }
 
 /**
@@ -238,36 +233,33 @@ export function getPlaylistsByMood(playlists: PulsePlaylist[], mood: string): Pu
 export function getUserMoodBoards(boards: MoodBoard[], userId: string): MoodBoard[] {
   return boards
     .filter(b => b.userId === userId)
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 }
 
 /**
  * Auto-suggest a mood for a playlist based on its pulses.
  */
-export function suggestMood(
-  pulses: Pulse[],
-  venues: Venue[]
-): string {
-  const venueMap = new Map(venues.map(v => [v.id, v]))
+export function suggestMood(pulses: Pulse[], venues: Venue[]): string {
+  const venueMap = new Map(venues.map(v => [v.id, v]));
 
   // Analyze energy distribution
-  const energyCounts: Record<EnergyRating, number> = { dead: 0, chill: 0, buzzing: 0, electric: 0 }
-  for (const p of pulses) energyCounts[p.energyRating]++
+  const energyCounts: Record<EnergyRating, number> = { dead: 0, chill: 0, buzzing: 0, electric: 0 };
+  for (const p of pulses) energyCounts[p.energyRating]++;
 
   // Check time distribution
-  const hours = pulses.map(p => new Date(p.createdAt).getHours())
-  const avgHour = hours.length > 0 ? hours.reduce((a, b) => a + b, 0) / hours.length : 12
+  const hours = pulses.map(p => new Date(p.createdAt).getHours());
+  const avgHour = hours.length > 0 ? hours.reduce((a, b) => a + b, 0) / hours.length : 12;
 
   // Check venue categories
   const categories = pulses
     .map(p => venueMap.get(p.venueId)?.category?.toLowerCase() ?? '')
-    .filter(Boolean)
+    .filter(Boolean);
 
-  if (avgHour >= 22 || avgHour < 4) return 'late-night-eats'
-  if (categories.some(c => c.includes('rooftop'))) return 'rooftop-vibes'
-  if (categories.some(c => c.includes('music') || c.includes('concert'))) return 'live-music'
-  if (energyCounts.electric > energyCounts.buzzing) return 'rooftop-vibes'
-  if (energyCounts.chill > energyCounts.buzzing) return 'hidden-gems'
+  if (avgHour >= 22 || avgHour < 4) return 'late-night-eats';
+  if (categories.some(c => c.includes('rooftop'))) return 'rooftop-vibes';
+  if (categories.some(c => c.includes('music') || c.includes('concert'))) return 'live-music';
+  if (energyCounts.electric > energyCounts.buzzing) return 'rooftop-vibes';
+  if (energyCounts.chill > energyCounts.buzzing) return 'hidden-gems';
 
-  return 'hidden-gems'
+  return 'hidden-gems';
 }

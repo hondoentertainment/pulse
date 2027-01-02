@@ -16,38 +16,35 @@ import {
   unauthorized,
   type RequestLike,
   type ResponseLike,
-} from '../_lib/http.js'
-import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js'
-import { createUserClient } from '../_lib/supabase-server.js'
+} from '../_lib/http.js';
+import { extractBearer, verifySupabaseJwt } from '../_lib/auth.js';
+import { createUserClient } from '../_lib/supabase-server.js';
 
-export default async function handler(
-  req: RequestLike,
-  res: ResponseLike,
-): Promise<void> {
-  if (handlePreflight(req, res)) return
+export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
+  if (handlePreflight(req, res)) return;
   if (req.method !== 'GET' && req.method !== 'POST') {
-    return methodNotAllowed(res, ['GET', 'OPTIONS'])
+    return methodNotAllowed(res, ['GET', 'OPTIONS']);
   }
 
-  const auth = await verifySupabaseJwt(req)
-  if (!auth.ok || !auth.user) return unauthorized(res, auth.error ?? 'Unauthorized')
-  const token = extractBearer(req)
-  if (!token) return unauthorized(res, 'Missing bearer token')
+  const auth = await verifySupabaseJwt(req);
+  if (!auth.ok || !auth.user) return unauthorized(res, auth.error ?? 'Unauthorized');
+  const token = extractBearer(req);
+  if (!token) return unauthorized(res, 'Missing bearer token');
 
-  const supabase = createUserClient(token)
+  const supabase = createUserClient(token);
 
   try {
     const { data, error } = await supabase
       .from('tickets')
       .select(
-        'id, event_id, user_id, ticket_type, price_cents, currency, status, stripe_payment_intent, qr_code_secret, created_at, paid_at, refunded_at, transferred_at',
+        'id, event_id, user_id, ticket_type, price_cents, currency, status, stripe_payment_intent, qr_code_secret, created_at, paid_at, refunded_at, transferred_at'
       )
       .order('created_at', { ascending: false })
-      .limit(200)
+      .limit(200);
 
-    if (error) return serverError(res, error.message ?? 'ticket_list_failed')
-    ok(res, data ?? [])
+    if (error) return serverError(res, error.message ?? 'ticket_list_failed');
+    ok(res, data ?? []);
   } catch (err) {
-    serverError(res, err instanceof Error ? err.message : 'internal_error')
+    serverError(res, err instanceof Error ? err.message : 'internal_error');
   }
 }

@@ -20,26 +20,23 @@
  * We intentionally do NOT read `SUPABASE_SERVICE_ROLE_KEY` here.
  */
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const readEnv = (...keys: string[]): string | undefined => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const env = (globalThis as any).process?.env ?? {}
+  const env = (globalThis as any).process?.env ?? {};
   for (const key of keys) {
-    if (env[key]) return env[key] as string
+    if (env[key]) return env[key] as string;
   }
-  return undefined
-}
+  return undefined;
+};
 
 export const getSupabaseConfig = (): { url: string; anonKey: string } => {
   const url =
-    readEnv('SUPABASE_URL', 'VITE_SUPABASE_URL') ||
-    'https://placeholder-project.supabase.co'
-  const anonKey =
-    readEnv('SUPABASE_ANON_KEY', 'VITE_SUPABASE_ANON_KEY') ||
-    'placeholder-anon-key'
-  return { url, anonKey }
-}
+    readEnv('SUPABASE_URL', 'VITE_SUPABASE_URL') || 'https://placeholder-project.supabase.co';
+  const anonKey = readEnv('SUPABASE_ANON_KEY', 'VITE_SUPABASE_ANON_KEY') || 'placeholder-anon-key';
+  return { url, anonKey };
+};
 
 /**
  * Build a Supabase client that acts on behalf of the caller.
@@ -48,7 +45,7 @@ export const getSupabaseConfig = (): { url: string; anonKey: string } => {
  * `auth.uid()`. Sessions are disabled — each invocation is stateless.
  */
 export const createUserClient = (userJwt: string): SupabaseClient => {
-  const { url, anonKey } = getSupabaseConfig()
+  const { url, anonKey } = getSupabaseConfig();
   return createClient(url, anonKey, {
     auth: {
       persistSession: false,
@@ -60,8 +57,8 @@ export const createUserClient = (userJwt: string): SupabaseClient => {
         Authorization: `Bearer ${userJwt}`,
       },
     },
-  })
-}
+  });
+};
 
 /**
  * Anon/public catalog client. RLS stays in force — use for user-facing
@@ -69,15 +66,15 @@ export const createUserClient = (userJwt: string): SupabaseClient => {
  * Does not read or require `SUPABASE_SERVICE_ROLE_KEY`.
  */
 export const createAnonClient = (): SupabaseClient => {
-  const { url, anonKey } = getSupabaseConfig()
+  const { url, anonKey } = getSupabaseConfig();
   return createClient(url, anonKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,
     },
-  })
-}
+  });
+};
 
 /**
  * Elevated client that bypasses RLS. ONLY for server-only lifecycle actions
@@ -90,17 +87,19 @@ export const createAnonClient = (): SupabaseClient => {
  * instead of constructing an unauthenticated client.
  */
 export const createAdminClient = (): SupabaseClient | null => {
-  const env = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
-  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE
-  if (!serviceRoleKey) return null
-  const { url } = getSupabaseConfig()
+  const env =
+    (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process
+      ?.env ?? {};
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_ROLE;
+  if (!serviceRoleKey) return null;
+  const { url } = getSupabaseConfig();
   return createClient(url, serviceRoleKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,
     },
-  })
-}
+  });
+};
 
-export const getServiceSupabase = createAdminClient
+export const getServiceSupabase = createAdminClient;

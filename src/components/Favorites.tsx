@@ -1,31 +1,31 @@
-import { Venue } from '@/lib/types'
-import { PulseScore } from '@/components/PulseScore'
-import { Card } from '@/components/ui/card'
-import { Star, MapPin } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { formatDistance } from '@/lib/units'
+import { Venue } from '@/lib/types';
+import { PulseScore } from '@/components/PulseScore';
+import { Card } from '@/components/ui/card';
+import { Star, MapPin } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { formatDistance } from '@/lib/units';
 
 interface FavoritesProps {
-  favoriteVenues: Venue[]
-  userLocation: { lat: number; lng: number } | null
-  unitSystem: 'imperial' | 'metric'
-  onVenueClick: (venue: Venue) => void
-  onToggleFavorite: (venueId: string) => void
+  favoriteVenues: Venue[];
+  userLocation: { lat: number; lng: number } | null;
+  unitSystem: 'imperial' | 'metric';
+  onVenueClick: (venue: Venue) => void;
+  onToggleFavorite: (venueId: string) => void;
 }
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 3958.8
-  const φ1 = (lat1 * Math.PI) / 180
-  const φ2 = (lat2 * Math.PI) / 180
-  const Δφ = ((lat2 - lat1) * Math.PI) / 180
-  const Δλ = ((lon2 - lon1) * Math.PI) / 180
+  const R = 3958.8;
+  const φ1 = (lat1 * Math.PI) / 180;
+  const φ2 = (lat2 * Math.PI) / 180;
+  const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+  const Δλ = ((lon2 - lon1) * Math.PI) / 180;
 
   const a =
     Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2)
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-  return R * c
+  return R * c;
 }
 
 export function Favorites({
@@ -33,7 +33,7 @@ export function Favorites({
   userLocation,
   unitSystem,
   onVenueClick,
-  onToggleFavorite
+  onToggleFavorite,
 }: FavoritesProps) {
   if (favoriteVenues.length === 0) {
     return (
@@ -44,7 +44,7 @@ export function Favorites({
           Star venues you care about and they will stay one tap away here.
         </p>
       </div>
-    )
+    );
   }
 
   return (
@@ -57,7 +57,7 @@ export function Favorites({
               venue.location.lat,
               venue.location.lng
             )
-          : undefined
+          : undefined;
 
         return (
           <motion.div
@@ -71,9 +71,9 @@ export function Favorites({
               onClick={() => onVenueClick(venue)}
             >
               <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onToggleFavorite(venue.id)
+                onClick={e => {
+                  e.stopPropagation();
+                  onToggleFavorite(venue.id);
                 }}
                 aria-label={`Remove ${venue.name} from favorites`}
                 className="absolute top-2 right-2 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-background/80 backdrop-blur-sm transition-colors hover:bg-background"
@@ -112,24 +112,24 @@ export function Favorites({
               </div>
             </Card>
           </motion.div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 function formatTimeAgo(dateString: string): string {
-  const now = new Date()
-  const date = new Date(dateString)
-  const diffMs = now.getTime() - date.getTime()
-  const diffMins = Math.floor(diffMs / 60000)
+  const now = new Date();
+  const date = new Date(dateString);
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
 
-  if (diffMins < 1) return 'Just now'
-  if (diffMins < 60) return `${diffMins}m ago`
-  
-  const diffHours = Math.floor(diffMins / 60)
-  if (diffHours < 24) return `${diffHours}h ago`
-  
-  const diffDays = Math.floor(diffHours / 24)
-  return `${diffDays}d ago`
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d ago`;
 }

@@ -54,33 +54,33 @@ Venue routes: `/` (map home), `/trending`, `/discover`, `/map`, `/venue/:id`, an
 
 125+ React components organized by feature area:
 
-| Group | Examples | Responsibility |
-|-------|---------|----------------|
-| **Navigation** | BottomNav, AppHeader, MainTabRouter | App shell, routing, page transitions |
-| **Pages** | DiscoverTab, TrendingTab, VenuePage, ProfileTab | Top-level page views |
-| **Venue** | VenueCard, VenueCompareSheet, VenueLivePanel | Venue display and interaction |
-| **Social** | SocialPulseDashboard, FriendActivityTimeline, CrewPanel | Social feeds and coordination |
-| **Content** | CreatePulseDialog, StoryViewer, AudioVibePreview | Content creation and viewing |
-| **Search** | GlobalSearch, MapSearch, InteractiveMap | Discovery and exploration |
-| **Admin** | VenueOwnerDashboard, ModerationQueuePage, AnalyticsDashboard | Management tools |
-| **UI Primitives** | Button, Card, Dialog, Sheet, Tabs, etc. | Shadcn/Radix design system |
+| Group             | Examples                                                     | Responsibility                       |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------ |
+| **Navigation**    | BottomNav, AppHeader, MainTabRouter                          | App shell, routing, page transitions |
+| **Pages**         | DiscoverTab, TrendingTab, VenuePage, ProfileTab              | Top-level page views                 |
+| **Venue**         | VenueCard, VenueCompareSheet, VenueLivePanel                 | Venue display and interaction        |
+| **Social**        | SocialPulseDashboard, FriendActivityTimeline, CrewPanel      | Social feeds and coordination        |
+| **Content**       | CreatePulseDialog, StoryViewer, AudioVibePreview             | Content creation and viewing         |
+| **Search**        | GlobalSearch, MapSearch, InteractiveMap                      | Discovery and exploration            |
+| **Admin**         | VenueOwnerDashboard, ModerationQueuePage, AnalyticsDashboard | Management tools                     |
+| **UI Primitives** | Button, Card, Dialog, Sheet, Tabs, etc.                      | Shadcn/Radix design system           |
 
 ### Hooks (`src/hooks/`)
 
 19 custom hooks bridging domain logic and UI:
 
-| Hook | Purpose |
-|------|---------|
-| `use-app-state` | Main state provider — venues, pulses, users, notifications |
-| `use-app-handlers` | Event handlers — pulse submission, reactions, check-ins |
-| `use-realtime-location` | GPS tracking with accuracy indicators |
-| `use-supabase-auth` | Authentication flow |
-| `use-social-pulse` | Social dashboard state and polling |
-| `use-offline-mode` | Offline detection and queue management |
-| `use-realtime-subscription` | Supabase real-time subscriptions |
-| `use-venue-surge-tracker` | Monitor venues for energy surges |
-| `use-voice-search` / `use-voice-filter` | Voice input via Web Speech API |
-| `use-simulated-activity` | Demo data generation (prototype) |
+| Hook                                    | Purpose                                                    |
+| --------------------------------------- | ---------------------------------------------------------- |
+| `use-app-state`                         | Main state provider — venues, pulses, users, notifications |
+| `use-app-handlers`                      | Event handlers — pulse submission, reactions, check-ins    |
+| `use-realtime-location`                 | GPS tracking with accuracy indicators                      |
+| `use-supabase-auth`                     | Authentication flow                                        |
+| `use-social-pulse`                      | Social dashboard state and polling                         |
+| `use-offline-mode`                      | Offline detection and queue management                     |
+| `use-realtime-subscription`             | Supabase real-time subscriptions                           |
+| `use-venue-surge-tracker`               | Monitor venues for energy surges                           |
+| `use-voice-search` / `use-voice-filter` | Voice input via Web Speech API                             |
+| `use-simulated-activity`                | Demo data generation (prototype)                           |
 
 ### Domain Logic (`src/lib/`)
 
@@ -205,15 +205,15 @@ use-app-state  TanStack   localStorage
 
 Vite bundles the app with manual chunk splitting:
 
-| Chunk | Contents | Size |
-|-------|----------|------|
-| `react-vendor` | React, React DOM | ~672 KB |
-| `framer-motion` | Framer Motion | ~180 KB |
-| `charts` | Recharts, D3 | ~150 KB |
-| `three` | Three.js | ~140 KB |
-| `radix` | Radix UI primitives | ~120 KB |
-| `sentry` | Sentry SDK | ~257 KB |
-| `index` | App code | ~202 KB |
+| Chunk           | Contents            | Size    |
+| --------------- | ------------------- | ------- |
+| `react-vendor`  | React, React DOM    | ~672 KB |
+| `framer-motion` | Framer Motion       | ~180 KB |
+| `charts`        | Recharts, D3        | ~150 KB |
+| `three`         | Three.js            | ~140 KB |
+| `radix`         | Radix UI primitives | ~120 KB |
+| `sentry`        | Sentry SDK          | ~257 KB |
+| `index`         | App code            | ~202 KB |
 
 Total precache is approximately 4 MB. Bundle size optimization is tracked in [NEXT_PHASES.md](NEXT_PHASES.md).
 

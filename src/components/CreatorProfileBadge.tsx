@@ -1,22 +1,22 @@
-import type { CreatorTier } from '@/lib/creator-economy'
-import { CheckCircle, Star, Lightning } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
+import type { CreatorTier } from '@/lib/creator-economy';
+import { CheckCircle, Star, Lightning } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
 
 interface CreatorProfileBadgeProps {
-  tier: CreatorTier
-  size?: 'xs' | 'sm' | 'md'
-  showLabel?: boolean
-  onClick?: () => void
+  tier: CreatorTier;
+  size?: 'xs' | 'sm' | 'md';
+  showLabel?: boolean;
+  onClick?: () => void;
 }
 
 const TIER_CONFIG: Record<
   CreatorTier,
   {
-    label: string
-    bgColor: string
-    textColor: string
-    borderColor: string
-    glowColor: string
+    label: string;
+    bgColor: string;
+    textColor: string;
+    borderColor: string;
+    glowColor: string;
   }
 > = {
   rising: {
@@ -40,16 +40,16 @@ const TIER_CONFIG: Record<
     borderColor: 'border-yellow-500/30',
     glowColor: 'shadow-yellow-500/20',
   },
-}
+};
 
 function TierIcon({ tier, size }: { tier: CreatorTier; size: number }) {
   switch (tier) {
     case 'rising':
-      return <Lightning size={size} weight="fill" />
+      return <Lightning size={size} weight="fill" />;
     case 'verified':
-      return <CheckCircle size={size} weight="fill" />
+      return <CheckCircle size={size} weight="fill" />;
     case 'elite':
-      return <Star size={size} weight="fill" />
+      return <Star size={size} weight="fill" />;
   }
 }
 
@@ -59,17 +59,17 @@ export function CreatorProfileBadge({
   showLabel = true,
   onClick,
 }: CreatorProfileBadgeProps) {
-  const config = TIER_CONFIG[tier]
+  const config = TIER_CONFIG[tier];
 
   const sizeClasses = {
     xs: 'px-1.5 py-0.5 text-[10px] gap-0.5',
     sm: 'px-2 py-1 text-xs gap-1',
     md: 'px-3 py-1.5 text-sm gap-1.5',
-  }
+  };
 
-  const iconSizes = { xs: 10, sm: 12, md: 16 }
+  const iconSizes = { xs: 10, sm: 12, md: 16 };
 
-  const Component = onClick ? motion.button : motion.span
+  const Component = onClick ? motion.button : motion.span;
 
   return (
     <Component
@@ -86,5 +86,5 @@ export function CreatorProfileBadge({
       <TierIcon tier={tier} size={iconSizes[size]} />
       {showLabel && <span>{config.label}</span>}
     </Component>
-  )
+  );
 }

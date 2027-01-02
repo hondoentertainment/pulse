@@ -19,99 +19,97 @@
  * `concierge-prompts.ts`.
  */
 
-const ANTHROPIC_VERSION = '2023-06-01'
-const ENDPOINT = 'https://api.anthropic.com/v1/messages'
+const ANTHROPIC_VERSION = '2023-06-01';
+const ENDPOINT = 'https://api.anthropic.com/v1/messages';
 
 export interface AnthropicTextBlock {
-  type: 'text'
-  text: string
-  cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' }
+  type: 'text';
+  text: string;
+  cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' };
 }
 
 export interface AnthropicToolUseBlock {
-  type: 'tool_use'
-  id: string
-  name: string
-  input: Record<string, unknown>
+  type: 'tool_use';
+  id: string;
+  name: string;
+  input: Record<string, unknown>;
 }
 
 export interface AnthropicToolResultBlock {
-  type: 'tool_result'
-  tool_use_id: string
-  content: string | Array<{ type: 'text'; text: string }>
-  is_error?: boolean
+  type: 'tool_result';
+  tool_use_id: string;
+  content: string | Array<{ type: 'text'; text: string }>;
+  is_error?: boolean;
 }
 
 export type AnthropicContentBlock =
-  | AnthropicTextBlock
-  | AnthropicToolUseBlock
-  | AnthropicToolResultBlock
+  AnthropicTextBlock | AnthropicToolUseBlock | AnthropicToolResultBlock;
 
 export interface AnthropicMessage {
-  role: 'user' | 'assistant'
-  content: string | AnthropicContentBlock[]
+  role: 'user' | 'assistant';
+  content: string | AnthropicContentBlock[];
 }
 
 export interface AnthropicToolDef {
-  name: string
-  description: string
-  input_schema: Record<string, unknown>
-  cache_control?: { type: 'ephemeral' }
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+  cache_control?: { type: 'ephemeral' };
 }
 
 export interface AnthropicUsage {
-  input_tokens: number
-  output_tokens: number
-  cache_creation_input_tokens?: number
-  cache_read_input_tokens?: number
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens?: number;
+  cache_read_input_tokens?: number;
 }
 
 export interface AnthropicResponse {
-  id: string
-  type: 'message'
-  role: 'assistant'
-  model: string
-  content: AnthropicContentBlock[]
-  stop_reason: 'end_turn' | 'tool_use' | 'max_tokens' | 'stop_sequence' | string
-  usage: AnthropicUsage
+  id: string;
+  type: 'message';
+  role: 'assistant';
+  model: string;
+  content: AnthropicContentBlock[];
+  stop_reason: 'end_turn' | 'tool_use' | 'max_tokens' | 'stop_sequence' | string;
+  usage: AnthropicUsage;
 }
 
 export interface ToolCallContext {
-  name: string
-  input: Record<string, unknown>
-  toolUseId: string
+  name: string;
+  input: Record<string, unknown>;
+  toolUseId: string;
 }
 
 export interface ToolCallResult {
-  content: string
-  isError?: boolean
+  content: string;
+  isError?: boolean;
 }
 
-export type ToolHandler = (ctx: ToolCallContext) => Promise<ToolCallResult>
+export type ToolHandler = (ctx: ToolCallContext) => Promise<ToolCallResult>;
 
 export interface CallClaudeParams {
-  apiKey: string
-  model: string
-  messages: AnthropicMessage[]
-  system?: string | AnthropicTextBlock[]
-  tools?: AnthropicToolDef[]
-  maxTokens?: number
-  onToolCall?: ToolHandler
+  apiKey: string;
+  model: string;
+  messages: AnthropicMessage[];
+  system?: string | AnthropicTextBlock[];
+  tools?: AnthropicToolDef[];
+  maxTokens?: number;
+  onToolCall?: ToolHandler;
   /** Hard cap on iterations of the tool-use loop. */
-  maxIterations?: number
+  maxIterations?: number;
   /** Optional fetch override for tests. */
-  fetchImpl?: typeof fetch
+  fetchImpl?: typeof fetch;
 }
 
 export interface CallClaudeResult {
-  finalResponse: AnthropicResponse
+  finalResponse: AnthropicResponse;
   /** The whole conversation including tool results, for persistence. */
-  messages: AnthropicMessage[]
+  messages: AnthropicMessage[];
   /** Summed usage across every turn in the tool-use loop. */
-  totalUsage: AnthropicUsage
+  totalUsage: AnthropicUsage;
   /** Concatenation of every `text` block emitted across the loop. */
-  text: string
-  iterations: number
+  text: string;
+  iterations: number;
 }
 
 /** Sum usage across every call made in the tool-use loop. */
@@ -121,23 +119,22 @@ function addUsage(a: AnthropicUsage, b: AnthropicUsage): AnthropicUsage {
     output_tokens: a.output_tokens + b.output_tokens,
     cache_creation_input_tokens:
       (a.cache_creation_input_tokens ?? 0) + (b.cache_creation_input_tokens ?? 0),
-    cache_read_input_tokens:
-      (a.cache_read_input_tokens ?? 0) + (b.cache_read_input_tokens ?? 0),
-  }
+    cache_read_input_tokens: (a.cache_read_input_tokens ?? 0) + (b.cache_read_input_tokens ?? 0),
+  };
 }
 
 async function postMessage(
   params: CallClaudeParams,
-  messages: AnthropicMessage[],
+  messages: AnthropicMessage[]
 ): Promise<AnthropicResponse> {
-  const fetchImpl = params.fetchImpl ?? fetch
+  const fetchImpl = params.fetchImpl ?? fetch;
   const body: Record<string, unknown> = {
     model: params.model,
     max_tokens: params.maxTokens ?? 4096,
     messages,
-  }
-  if (params.system) body.system = params.system
-  if (params.tools && params.tools.length > 0) body.tools = params.tools
+  };
+  if (params.system) body.system = params.system;
+  if (params.tools && params.tools.length > 0) body.tools = params.tools;
 
   const response = await fetchImpl(ENDPOINT, {
     method: 'POST',
@@ -147,20 +144,20 @@ async function postMessage(
       'anthropic-version': ANTHROPIC_VERSION,
     },
     body: JSON.stringify(body),
-  })
+  });
   if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    throw new AnthropicError(`Anthropic API ${response.status}: ${text}`, response.status)
+    const text = await response.text().catch(() => '');
+    throw new AnthropicError(`Anthropic API ${response.status}: ${text}`, response.status);
   }
-  return (await response.json()) as AnthropicResponse
+  return (await response.json()) as AnthropicResponse;
 }
 
 export class AnthropicError extends Error {
-  status: number
+  status: number;
   constructor(message: string, status: number) {
-    super(message)
-    this.name = 'AnthropicError'
-    this.status = status
+    super(message);
+    this.name = 'AnthropicError';
+    this.status = status;
   }
 }
 
@@ -170,61 +167,64 @@ export class AnthropicError extends Error {
  * accumulated conversation and usage.
  */
 export async function callClaude(params: CallClaudeParams): Promise<CallClaudeResult> {
-  const maxIterations = params.maxIterations ?? 8
-  const working: AnthropicMessage[] = [...params.messages]
+  const maxIterations = params.maxIterations ?? 8;
+  const working: AnthropicMessage[] = [...params.messages];
   let totalUsage: AnthropicUsage = {
     input_tokens: 0,
     output_tokens: 0,
     cache_creation_input_tokens: 0,
     cache_read_input_tokens: 0,
-  }
-  let iterations = 0
-  let lastResponse: AnthropicResponse | null = null
+  };
+  let iterations = 0;
+  let lastResponse: AnthropicResponse | null = null;
 
   while (iterations < maxIterations) {
-    iterations += 1
-    const response = await postMessage(params, working)
-    lastResponse = response
-    totalUsage = addUsage(totalUsage, response.usage)
+    iterations += 1;
+    const response = await postMessage(params, working);
+    lastResponse = response;
+    totalUsage = addUsage(totalUsage, response.usage);
 
     // Append the assistant turn verbatim — tool_use blocks must be preserved.
-    working.push({ role: 'assistant', content: response.content })
+    working.push({ role: 'assistant', content: response.content });
 
-    if (response.stop_reason !== 'tool_use') break
+    if (response.stop_reason !== 'tool_use') break;
 
     const toolUses = response.content.filter(
-      (b): b is AnthropicToolUseBlock => b.type === 'tool_use',
-    )
-    if (toolUses.length === 0) break
+      (b): b is AnthropicToolUseBlock => b.type === 'tool_use'
+    );
+    if (toolUses.length === 0) break;
     if (!params.onToolCall) {
-      throw new AnthropicError('Model requested a tool but no onToolCall handler was provided', 500)
+      throw new AnthropicError(
+        'Model requested a tool but no onToolCall handler was provided',
+        500
+      );
     }
 
-    const toolResults: AnthropicToolResultBlock[] = []
+    const toolResults: AnthropicToolResultBlock[] = [];
     for (const toolUse of toolUses) {
       const result = await params.onToolCall({
         name: toolUse.name,
         input: toolUse.input,
         toolUseId: toolUse.id,
-      })
+      });
       toolResults.push({
         type: 'tool_result',
         tool_use_id: toolUse.id,
         content: result.content,
         is_error: result.isError,
-      })
+      });
     }
-    working.push({ role: 'user', content: toolResults })
+    working.push({ role: 'user', content: toolResults });
   }
 
   if (!lastResponse) {
-    throw new AnthropicError('callClaude exited without a response', 500)
+    throw new AnthropicError('callClaude exited without a response', 500);
   }
 
   const text = lastResponse.content
     .filter((b): b is AnthropicTextBlock => b.type === 'text')
-    .map((b) => b.text)
-    .join('')
+    .map(b => b.text)
+    .join('');
 
   return {
     finalResponse: lastResponse,
@@ -232,7 +232,7 @@ export async function callClaude(params: CallClaudeParams): Promise<CallClaudeRe
     totalUsage,
     text,
     iterations,
-  }
+  };
 }
 
 /**
@@ -243,12 +243,13 @@ export async function callClaude(params: CallClaudeParams): Promise<CallClaudeRe
 export function estimateCostCents(usage: AnthropicUsage, model: string): number {
   const rates = model.startsWith('claude-opus')
     ? { input: 500, output: 2500 } // Opus: $5 / $25 per 1M
-    : { input: 300, output: 1500 } // Sonnet: $3 / $15 per 1M (default)
-  const cacheRead = usage.cache_read_input_tokens ?? 0
-  const cacheWrite = usage.cache_creation_input_tokens ?? 0
-  const normalInput = usage.input_tokens
-  const input = normalInput * rates.input + cacheWrite * rates.input * 1.25 + cacheRead * rates.input * 0.1
-  const output = usage.output_tokens * rates.output
+    : { input: 300, output: 1500 }; // Sonnet: $3 / $15 per 1M (default)
+  const cacheRead = usage.cache_read_input_tokens ?? 0;
+  const cacheWrite = usage.cache_creation_input_tokens ?? 0;
+  const normalInput = usage.input_tokens;
+  const input =
+    normalInput * rates.input + cacheWrite * rates.input * 1.25 + cacheRead * rates.input * 0.1;
+  const output = usage.output_tokens * rates.output;
   // rates are in "cents per 1M tokens"; convert
-  return (input + output) / 1_000_000
+  return (input + output) / 1_000_000;
 }

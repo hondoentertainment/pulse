@@ -20,51 +20,48 @@
  * integer cents in the currency specified at intent creation.
  */
 
-const STRIPE_API = 'https://api.stripe.com/v1'
+const STRIPE_API = 'https://api.stripe.com/v1';
 
 type StripeInitOptions = {
-  secretKey?: string
-  apiVersion?: string
-}
+  secretKey?: string;
+  apiVersion?: string;
+};
 
 function getSecretKey(override?: string): string {
-  const key = override ?? process.env.STRIPE_SECRET_KEY
-  if (!key) throw new Error('STRIPE_SECRET_KEY is not configured')
-  return key
+  const key = override ?? process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error('STRIPE_SECRET_KEY is not configured');
+  return key;
 }
 
 /** Encode an arbitrarily-nested object into Stripe's `form-urlencoded` shape. */
-export function encodeStripeForm(
-  body: Record<string, unknown>,
-  prefix = '',
-): URLSearchParams {
-  const params = new URLSearchParams()
+export function encodeStripeForm(body: Record<string, unknown>, prefix = ''): URLSearchParams {
+  const params = new URLSearchParams();
   for (const [key, value] of Object.entries(body)) {
-    if (value === undefined || value === null) continue
-    const fullKey = prefix ? `${prefix}[${key}]` : key
+    if (value === undefined || value === null) continue;
+    const fullKey = prefix ? `${prefix}[${key}]` : key;
     if (Array.isArray(value)) {
       value.forEach((v, i) => {
         if (typeof v === 'object' && v !== null) {
-          const nested = encodeStripeForm(v as Record<string, unknown>, `${fullKey}[${i}]`)
-          nested.forEach((nv, nk) => params.append(nk, nv))
+          const nested = encodeStripeForm(v as Record<string, unknown>, `${fullKey}[${i}]`);
+          nested.forEach((nv, nk) => params.append(nk, nv));
         } else {
-          params.append(`${fullKey}[${i}]`, String(v))
+          params.append(`${fullKey}[${i}]`, String(v));
         }
-      })
+      });
     } else if (typeof value === 'object') {
-      const nested = encodeStripeForm(value as Record<string, unknown>, fullKey)
-      nested.forEach((nv, nk) => params.append(nk, nv))
+      const nested = encodeStripeForm(value as Record<string, unknown>, fullKey);
+      nested.forEach((nv, nk) => params.append(nk, nv));
     } else {
-      params.append(fullKey, String(value))
+      params.append(fullKey, String(value));
     }
   }
-  return params
+  return params;
 }
 
 async function stripeFetch<T>(
   path: string,
   init: { method: 'GET' | 'POST'; body?: URLSearchParams } = { method: 'GET' },
-  opts: StripeInitOptions = {},
+  opts: StripeInitOptions = {}
 ): Promise<T> {
   const res = await fetch(`${STRIPE_API}${path}`, {
     method: init.method,
@@ -74,18 +71,18 @@ async function stripeFetch<T>(
       'Stripe-Version': opts.apiVersion ?? '2024-06-20',
     },
     body: init.body,
-  })
-  const json = (await res.json()) as T & { error?: { message?: string; type?: string } }
+  });
+  const json = (await res.json()) as T & { error?: { message?: string; type?: string } };
   if (!res.ok) {
-    const message = json?.error?.message ?? `Stripe ${res.status}`
-    throw new Error(`Stripe request failed: ${message}`)
+    const message = json?.error?.message ?? `Stripe ${res.status}`;
+    throw new Error(`Stripe request failed: ${message}`);
   }
-  return json
+  return json;
 }
 
 export interface StripePaymentIntent {
-  id: string
-  client_secret?: string
+  id: string;
+  client_secret?: string;
   status:
     | 'requires_payment_method'
     | 'requires_confirmation'
@@ -93,93 +90,93 @@ export interface StripePaymentIntent {
     | 'processing'
     | 'requires_capture'
     | 'succeeded'
-    | 'canceled'
-  amount: number
-  currency: string
-  metadata?: Record<string, string>
+    | 'canceled';
+  amount: number;
+  currency: string;
+  metadata?: Record<string, string>;
 }
 
 export interface CreatePaymentIntentArgs {
-  amountCents: number
-  currency: string
+  amountCents: number;
+  currency: string;
   /** Platform fee in cents, taken from the charge (destination charge model). */
-  applicationFeeCents?: number
+  applicationFeeCents?: number;
   /** Connected account (acct_...) to receive the funds. */
-  onBehalfOfAccountId?: string
+  onBehalfOfAccountId?: string;
   /** Destination account id (acct_...) for transfer_data[destination]. */
-  destinationAccountId?: string
-  metadata?: Record<string, string>
+  destinationAccountId?: string;
+  metadata?: Record<string, string>;
   /** Restrict to card-only until full method support is wired. */
-  paymentMethodTypes?: string[]
-  idempotencyKey?: string
+  paymentMethodTypes?: string[];
+  idempotencyKey?: string;
 }
 
 export async function createPaymentIntent(
-  args: CreatePaymentIntentArgs,
+  args: CreatePaymentIntentArgs
 ): Promise<StripePaymentIntent> {
   const body: Record<string, unknown> = {
     amount: args.amountCents,
     currency: args.currency,
     payment_method_types: args.paymentMethodTypes ?? ['card'],
-  }
-  if (args.applicationFeeCents) body.application_fee_amount = args.applicationFeeCents
-  if (args.onBehalfOfAccountId) body.on_behalf_of = args.onBehalfOfAccountId
+  };
+  if (args.applicationFeeCents) body.application_fee_amount = args.applicationFeeCents;
+  if (args.onBehalfOfAccountId) body.on_behalf_of = args.onBehalfOfAccountId;
   if (args.destinationAccountId) {
-    body.transfer_data = { destination: args.destinationAccountId }
+    body.transfer_data = { destination: args.destinationAccountId };
   }
-  if (args.metadata) body.metadata = args.metadata
+  if (args.metadata) body.metadata = args.metadata;
 
   return stripeFetch<StripePaymentIntent>('/payment_intents', {
     method: 'POST',
     body: encodeStripeForm(body),
-  })
+  });
 }
 
 export async function retrievePaymentIntent(id: string): Promise<StripePaymentIntent> {
   return stripeFetch<StripePaymentIntent>(`/payment_intents/${encodeURIComponent(id)}`, {
     method: 'GET',
-  })
+  });
 }
 
 // ─── Checkout Sessions ───
 
 export interface StripeCheckoutSessionLineItem {
-  name: string
-  description?: string
-  amountCents: number
-  currency: string
-  quantity: number
+  name: string;
+  description?: string;
+  amountCents: number;
+  currency: string;
+  quantity: number;
 }
 
 export interface CreateCheckoutSessionArgs {
-  lineItems: StripeCheckoutSessionLineItem[]
-  successUrl: string
-  cancelUrl: string
-  clientReferenceId?: string
-  customerEmail?: string
-  metadata?: Record<string, string>
-  mode?: 'payment' | 'subscription'
+  lineItems: StripeCheckoutSessionLineItem[];
+  successUrl: string;
+  cancelUrl: string;
+  clientReferenceId?: string;
+  customerEmail?: string;
+  metadata?: Record<string, string>;
+  mode?: 'payment' | 'subscription';
   /** Platform fee in cents (destination-charge model). */
-  applicationFeeCents?: number
+  applicationFeeCents?: number;
   /** Destination connected account id. When present Stripe routes the charge. */
-  destinationAccountId?: string
-  idempotencyKey?: string
+  destinationAccountId?: string;
+  idempotencyKey?: string;
 }
 
 export interface StripeCheckoutSession {
-  id: string
-  url: string | null
-  payment_intent?: string | null
-  payment_status?: 'paid' | 'unpaid' | 'no_payment_required'
-  status?: 'open' | 'complete' | 'expired'
-  amount_total?: number | null
-  currency?: string | null
-  client_reference_id?: string | null
-  metadata?: Record<string, string>
+  id: string;
+  url: string | null;
+  payment_intent?: string | null;
+  payment_status?: 'paid' | 'unpaid' | 'no_payment_required';
+  status?: 'open' | 'complete' | 'expired';
+  amount_total?: number | null;
+  currency?: string | null;
+  client_reference_id?: string | null;
+  metadata?: Record<string, string>;
 }
 
 export async function createCheckoutSession(
-  args: CreateCheckoutSessionArgs,
+  args: CreateCheckoutSessionArgs
 ): Promise<StripeCheckoutSession> {
   const body: Record<string, unknown> = {
     mode: args.mode ?? 'payment',
@@ -196,33 +193,31 @@ export async function createCheckoutSession(
         },
       },
     })),
-  }
-  if (args.clientReferenceId) body.client_reference_id = args.clientReferenceId
-  if (args.customerEmail) body.customer_email = args.customerEmail
-  if (args.metadata) body.metadata = args.metadata
+  };
+  if (args.clientReferenceId) body.client_reference_id = args.clientReferenceId;
+  if (args.customerEmail) body.customer_email = args.customerEmail;
+  if (args.metadata) body.metadata = args.metadata;
   if (args.applicationFeeCents || args.destinationAccountId) {
-    const payment_intent_data: Record<string, unknown> = {}
-    if (args.applicationFeeCents) payment_intent_data.application_fee_amount = args.applicationFeeCents
+    const payment_intent_data: Record<string, unknown> = {};
+    if (args.applicationFeeCents)
+      payment_intent_data.application_fee_amount = args.applicationFeeCents;
     if (args.destinationAccountId) {
-      payment_intent_data.transfer_data = { destination: args.destinationAccountId }
+      payment_intent_data.transfer_data = { destination: args.destinationAccountId };
     }
-    if (args.metadata) payment_intent_data.metadata = args.metadata
-    body.payment_intent_data = payment_intent_data
+    if (args.metadata) payment_intent_data.metadata = args.metadata;
+    body.payment_intent_data = payment_intent_data;
   }
 
   return stripeFetch<StripeCheckoutSession>('/checkout/sessions', {
     method: 'POST',
     body: encodeStripeForm(body),
-  })
+  });
 }
 
-export async function retrieveCheckoutSession(
-  id: string,
-): Promise<StripeCheckoutSession> {
-  return stripeFetch<StripeCheckoutSession>(
-    `/checkout/sessions/${encodeURIComponent(id)}`,
-    { method: 'GET' },
-  )
+export async function retrieveCheckoutSession(id: string): Promise<StripeCheckoutSession> {
+  return stripeFetch<StripeCheckoutSession>(`/checkout/sessions/${encodeURIComponent(id)}`, {
+    method: 'GET',
+  });
 }
 
 /**
@@ -230,53 +225,53 @@ export async function retrieveCheckoutSession(
  * callers should invoke `verifyWebhookSignature` first.
  */
 export interface StripeWebhookEvent<T = unknown> {
-  id: string
-  type: string
-  data: { object: T }
-  created: number
+  id: string;
+  type: string;
+  data: { object: T };
+  created: number;
 }
 
 export function parseWebhookEvent<T = unknown>(rawBody: string): StripeWebhookEvent<T> | null {
   try {
-    const parsed = JSON.parse(rawBody) as StripeWebhookEvent<T>
-    if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string') return null
-    if (typeof parsed.type !== 'string') return null
-    return parsed
+    const parsed = JSON.parse(rawBody) as StripeWebhookEvent<T>;
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string') return null;
+    if (typeof parsed.type !== 'string') return null;
+    return parsed;
   } catch {
-    return null
+    return null;
   }
 }
 
 export interface StripeRefund {
-  id: string
-  status: 'pending' | 'succeeded' | 'failed' | 'canceled'
-  amount: number
-  payment_intent: string
+  id: string;
+  status: 'pending' | 'succeeded' | 'failed' | 'canceled';
+  amount: number;
+  payment_intent: string;
 }
 
 export async function createRefund(
   paymentIntentId: string,
-  amountCents?: number,
+  amountCents?: number
 ): Promise<StripeRefund> {
-  const body: Record<string, unknown> = { payment_intent: paymentIntentId }
-  if (amountCents !== undefined) body.amount = amountCents
+  const body: Record<string, unknown> = { payment_intent: paymentIntentId };
+  if (amountCents !== undefined) body.amount = amountCents;
   return stripeFetch<StripeRefund>('/refunds', {
     method: 'POST',
     body: encodeStripeForm(body),
-  })
+  });
 }
 
 export interface StripeConnectedAccount {
-  id: string
-  details_submitted: boolean
-  charges_enabled: boolean
-  payouts_enabled: boolean
-  requirements?: { disabled_reason?: string | null }
+  id: string;
+  details_submitted: boolean;
+  charges_enabled: boolean;
+  payouts_enabled: boolean;
+  requirements?: { disabled_reason?: string | null };
 }
 
 export async function createConnectedAccount(
   email: string,
-  country = 'US',
+  country = 'US'
 ): Promise<StripeConnectedAccount> {
   const body: Record<string, unknown> = {
     type: 'express',
@@ -286,41 +281,39 @@ export async function createConnectedAccount(
       card_payments: { requested: true },
       transfers: { requested: true },
     },
-  }
+  };
   return stripeFetch<StripeConnectedAccount>('/accounts', {
     method: 'POST',
     body: encodeStripeForm(body),
-  })
+  });
 }
 
-export async function retrieveConnectedAccount(
-  accountId: string,
-): Promise<StripeConnectedAccount> {
+export async function retrieveConnectedAccount(accountId: string): Promise<StripeConnectedAccount> {
   return stripeFetch<StripeConnectedAccount>(`/accounts/${encodeURIComponent(accountId)}`, {
     method: 'GET',
-  })
+  });
 }
 
 export interface StripeAccountLink {
-  url: string
-  expires_at: number
+  url: string;
+  expires_at: number;
 }
 
 export async function createAccountLink(
   accountId: string,
   refreshUrl: string,
-  returnUrl: string,
+  returnUrl: string
 ): Promise<StripeAccountLink> {
   const body: Record<string, unknown> = {
     account: accountId,
     refresh_url: refreshUrl,
     return_url: returnUrl,
     type: 'account_onboarding',
-  }
+  };
   return stripeFetch<StripeAccountLink>('/account_links', {
     method: 'POST',
     body: encodeStripeForm(body),
-  })
+  });
 }
 
 /**
@@ -333,63 +326,63 @@ export async function verifyWebhookSignature(
   rawBody: string,
   signatureHeader: string | undefined,
   secret: string,
-  toleranceSec = 300,
+  toleranceSec = 300
 ): Promise<boolean> {
-  if (!signatureHeader) return false
+  if (!signatureHeader) return false;
   const parts = Object.fromEntries(
     signatureHeader.split(',').map(p => {
-      const [k, ...rest] = p.split('=')
-      return [k.trim(), rest.join('=')]
-    }),
-  )
-  const timestamp = parts['t']
-  const v1 = parts['v1']
-  if (!timestamp || !v1) return false
+      const [k, ...rest] = p.split('=');
+      return [k.trim(), rest.join('=')];
+    })
+  );
+  const timestamp = parts['t'];
+  const v1 = parts['v1'];
+  if (!timestamp || !v1) return false;
 
-  const age = Math.abs(Date.now() / 1000 - Number(timestamp))
-  if (!Number.isFinite(age) || age > toleranceSec) return false
+  const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (!Number.isFinite(age) || age > toleranceSec) return false;
 
-  const signedPayload = `${timestamp}.${rawBody}`
-  const expected = await hmacSha256Hex(secret, signedPayload)
-  return timingSafeEqual(expected, v1)
+  const signedPayload = `${timestamp}.${rawBody}`;
+  const expected = await hmacSha256Hex(secret, signedPayload);
+  return timingSafeEqual(expected, v1);
 }
 
 async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   // Prefer Web Crypto (Edge runtime / modern Node). Fall back to node:crypto.
-  const subtle = (globalThis as unknown as { crypto?: { subtle?: SubtleCrypto } }).crypto?.subtle
+  const subtle = (globalThis as unknown as { crypto?: { subtle?: SubtleCrypto } }).crypto?.subtle;
   if (subtle) {
-    const keyData = new TextEncoder().encode(secret)
-    const msg = new TextEncoder().encode(message)
+    const keyData = new TextEncoder().encode(secret);
+    const msg = new TextEncoder().encode(message);
     const cryptoKey = await subtle.importKey(
       'raw',
       keyData,
       { name: 'HMAC', hash: 'SHA-256' },
       false,
-      ['sign'],
-    )
-    const sig = await subtle.sign('HMAC', cryptoKey, msg)
+      ['sign']
+    );
+    const sig = await subtle.sign('HMAC', cryptoKey, msg);
     return Array.from(new Uint8Array(sig))
       .map(b => b.toString(16).padStart(2, '0'))
-      .join('')
+      .join('');
   }
-  const nodeCrypto = await import('node:crypto')
-  return nodeCrypto.createHmac('sha256', secret).update(message).digest('hex')
+  const nodeCrypto = await import('node:crypto');
+  return nodeCrypto.createHmac('sha256', secret).update(message).digest('hex');
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false
-  let result = 0
+  if (a.length !== b.length) return false;
+  let result = 0;
   for (let i = 0; i < a.length; i++) {
-    result |= a.charCodeAt(i) ^ b.charCodeAt(i)
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
-  return result === 0
+  return result === 0;
 }
 
 /** HMAC-based QR secret (not reversible, not a JWT — just a fingerprint). */
 export async function generateQrSecret(
   ticketId: string,
   userId: string,
-  serverSecret: string,
+  serverSecret: string
 ): Promise<string> {
-  return hmacSha256Hex(serverSecret, `${ticketId}:${userId}`)
+  return hmacSha256Hex(serverSecret, `${ticketId}:${userId}`);
 }

@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import { getCreatorMe, type CreatorMeResponse } from '@/lib/creators-client'
-import { CurrencyDollar, Users, Clock } from '@phosphor-icons/react'
+import { useEffect, useMemo, useState } from 'react';
+import { getCreatorMe, type CreatorMeResponse } from '@/lib/creators-client';
+import { CurrencyDollar, Users, Clock } from '@phosphor-icons/react';
 
 function fmtCents(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`
+  return `$${(cents / 100).toFixed(2)}`;
 }
 
 interface Props {
-  userId: string
+  userId: string;
 }
 
 /**
@@ -16,32 +16,30 @@ interface Props {
  * is already available as a vendor chunk).
  */
 export function CreatorEarningsSummary({ userId }: Props) {
-  const [state, setState] = useState<CreatorMeResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [state, setState] = useState<CreatorMeResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
       try {
-        const data = await getCreatorMe()
-        setState(data)
+        const data = await getCreatorMe();
+        setState(data);
       } catch (e) {
-        setError((e as Error).message)
+        setError((e as Error).message);
       }
-    })()
-  }, [userId])
+    })();
+  }, [userId]);
 
-  const stats = useMemo(() => state?.stats, [state])
+  const stats = useMemo(() => state?.stats, [state]);
 
-  if (error) return <p className="text-sm text-red-400">{error}</p>
-  if (!stats) return <p className="text-sm text-muted-foreground">Loading earnings...</p>
+  if (error) return <p className="text-sm text-red-400">{error}</p>;
+  if (!stats) return <p className="text-sm text-muted-foreground">Loading earnings...</p>;
 
   return (
     <div className="grid grid-cols-2 gap-3">
       <div className="bg-card border border-border rounded-xl p-4">
         <CurrencyDollar size={18} weight="fill" className="text-green-400 mb-2" />
-        <p className="text-xl font-bold">
-          {fmtCents(stats.lifetime_earnings_cents)}
-        </p>
+        <p className="text-xl font-bold">{fmtCents(stats.lifetime_earnings_cents)}</p>
         <p className="text-xs text-muted-foreground">Lifetime earnings</p>
       </div>
       <div className="bg-card border border-border rounded-xl p-4">
@@ -60,5 +58,5 @@ export function CreatorEarningsSummary({ userId }: Props) {
         <p className="text-xs text-muted-foreground">Pending attributions</p>
       </div>
     </div>
-  )
+  );
 }
