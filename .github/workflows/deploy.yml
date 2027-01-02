@@ -33,6 +33,12 @@ jobs:
 
       - run: npm ci
 
+      - name: TypeScript (strict project build)
+        run: npx tsc -b
+
+      - name: Lint
+        run: npm run lint
+
       - name: Build
         run: npm run build
 
@@ -42,9 +48,25 @@ jobs:
       - name: Run smoke tests
         run: npm run test:smoke
 
+  unit_tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # jsdom 30 requires Node ^22.22.2 (global Iterator). Other jobs stay on Node 20.
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
   deploy_preview:
     runs-on: ubuntu-latest
-    needs: [quality_gate]
+    needs: [quality_gate, unit_tests]
     steps:
       - uses: actions/checkout@v7
 
@@ -69,6 +91,7 @@ jobs:
     if: ${{ inputs.target == 'production' }}
     runs-on: ubuntu-latest
     needs: [deploy_preview]
+    environment: production
     steps:
       - uses: actions/checkout@v7
 

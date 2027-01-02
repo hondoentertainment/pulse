@@ -7,6 +7,7 @@ This document defines the minimum checks to run before deploying Pulse from the 
 Run these locally before shipping:
 
 ```bash
+npx tsc -b
 npm run lint
 npm run test
 npm run build
@@ -14,6 +15,7 @@ npm run test:smoke
 ```
 
 Expected result:
+- Strict typecheck completes without errors
 - Lint completes without errors
 - Tests pass
 - Build succeeds
