@@ -13,7 +13,6 @@ concurrency:
 
 jobs:
   lint:
-    needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -30,7 +29,6 @@ jobs:
         run: npm run lint
 
   test:
-    needs: [lint]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -65,16 +63,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 20
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Build
-        run: npm run build
+      - name: Download build output
+        uses: actions/download-artifact@v4
+        with:
+          name: build-dist
+          path: dist
       - name: Bundle-size budget
         run: npm run bundle-size
 
   build:
-    needs: [typecheck-strict]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -89,6 +86,13 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      - name: Upload build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-dist
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
 
   # Blocking: Vercel serves api/** as Node ESM. Extensionless relative
   # imports typecheck under the bundler tsconfig and then crash the function
@@ -130,7 +134,6 @@ jobs:
         run: npx tsc -b
 
   smoke-preview-venue:
-    needs: [dependency-audit]
     # Playwright 1.58.2 cannot install Chromium on ubuntu-latest (26.04).
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -218,7 +221,6 @@ jobs:
   # a green run. When this fails on an unchanged branch, `npm audit fix`
   # (non-breaking) is the usual remedy.
   dependency-audit:
-    needs: [test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
