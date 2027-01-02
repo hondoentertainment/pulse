@@ -12,6 +12,8 @@ const MIN_SEEDS = 20
 /** Minutes at each stop, and the least worth walking over for. */
 const STAY = 75
 const MIN_STAY = 45
+/** A live report outranks the listing now, but says little about later stops. */
+export const REPORT_HOLDS = 60
 /** How far into the night the last suggested stop can reasonably start. */
 const LAST_START = 210
 const MINUTE = 60000
@@ -40,7 +42,7 @@ const minutesLeft = (row: PickRow) =>
 
 /** Whether a stop is listed as open long enough, `offset` minutes into the night. */
 function fits({ hours, info, lastCall }: PickRow, offset: number): boolean {
-  if (info.score != null) return true
+  if (info.score != null && offset < REPORT_HOLDS) return true
   if (hours.state === 'unknown') return offset + MIN_STAY <= lastCall
   if (hours.state === 'closed') return false
   return (hours.state === 'open' || hours.opensIn <= offset) && hours.closesIn >= offset + MIN_STAY
@@ -52,6 +54,7 @@ const travelSlot = (a: PickRow, b: PickRow) =>
 
 /** Could be a stop at some point tonight, either now or once it opens. */
 function isReachable(row: PickRow): boolean {
+  if (fits(row, 0)) return true
   const earliest = row.hours.state === 'later' ? Math.max(0, row.hours.opensIn) : 0
   return earliest <= LAST_START && fits(row, earliest)
 }
@@ -147,15 +150,19 @@ export function planNight(rows: readonly PickRow[], stops = 3): PickRow[] {
   return orderStops(best) ?? []
 }
 
-/** One walking route through every stop, in order. */
+/** Every leg is short enough to walk, as the arrival times assume. */
+export const isWalkable = (stops: readonly Point[]) =>
+  stops.every((stop, i) => i === 0 || milesBetween(stops[i - 1], stop) <= MAX_WALK_MILES)
+
+/** One route through every stop, in order. On foot only when every leg is walkable. */
 export function routeHref(stops: readonly Point[]): string {
   const at = (p: Point) => `${p.lat},${p.lng}`
   const params = new URLSearchParams({
     api: '1',
-    travelmode: 'walking',
     origin: at(stops[0]),
     destination: at(stops[stops.length - 1]),
   })
+  if (isWalkable(stops)) params.set('travelmode', 'walking')
   if (stops.length > 2) params.set('waypoints', stops.slice(1, -1).map(at).join('|'))
   return `https://www.google.com/maps/dir/?${params.toString()}`
 }

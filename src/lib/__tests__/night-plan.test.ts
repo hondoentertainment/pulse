@@ -93,9 +93,10 @@ describe('planNight', () => {
   it('labels legs and builds a walking route', () => {
     expect(legLabel({ lat: 47.61, lng: -122.32 }, { lat: 47.614, lng: -122.32 })).toBe('About 7 min walk')
     expect(legLabel({ lat: 47.61, lng: -122.32 }, { lat: 47.7, lng: -122.32 })).toBe('About 6.2 mi away')
-    const url = new URL(routeHref([{ lat: 1, lng: 2 }, { lat: 3, lng: 4 }, { lat: 5, lng: 6 }]))
+    expect(routeHref([{ lat: 47.61, lng: -122.32 }, { lat: 47.7, lng: -122.32 }])).not.toContain('travelmode')
+    const url = new URL(routeHref([{ lat: 1, lng: 2 }, { lat: 1.01, lng: 2 }, { lat: 1.02, lng: 2 }]))
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
-      origin: '1,2', waypoints: '3,4', destination: '5,6', travelmode: 'walking',
+      origin: '1,2', waypoints: '1.01,2', destination: '1.02,2', travelmode: 'walking',
     })
   })
 })
@@ -137,6 +138,18 @@ describe('a timed night', () => {
       venue('b', 'B', 47.74, '5:00 PM - 11:45 PM'),
     ])
     expect(orderStops(far)).toBeNull()
+  })
+
+  it('trusts a live report for the first stop only', () => {
+    const report = {
+      userId: 'u', venueId: 'live', energyRating: 'electric',
+      createdAt: new Date(+now - 60000).toISOString(),
+      expiresAt: new Date(+now + 3600000).toISOString(),
+    } as Pulse
+    const rows = rank([venue('live', 'Live', 47.61, 'Closed'), venue('bar', 'Bar', 47.611, '5:00 PM - 2:00 AM')], [report])
+    expect(orderStops(rows)?.map((r) => r.v.id)).toEqual(['live', 'bar'])
+    const shut = rank([venue('live', 'Live', 47.61, 'Closed'), venue('bar', 'Bar', 47.611, '5:00 PM - 10:00 PM')], [report])
+    expect(orderStops(shut)).toBeNull()
   })
 
   it('reorders hand-picked stops, and gives up when no order works', () => {

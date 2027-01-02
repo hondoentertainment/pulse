@@ -118,6 +118,7 @@ test('planning in the morning plans the evening', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-11T18:00:00Z')) // Friday 10 AM in Seattle
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore as a guest' }).click()
+  await page.getByRole('button', { name: 'Live', exact: true }).click()
   await page.getByRole('button', { name: 'Plan my night' }).click()
   await expect(page.locator('#night-plan').getByText('Tonight at 8 PM')).toBeVisible()
   await expect(page.getByLabel('Start time')).toHaveValue('2026-12-11T20')

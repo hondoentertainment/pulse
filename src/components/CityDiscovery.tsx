@@ -20,7 +20,15 @@ import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useCurrentTime } from '@/hooks/use-current-time'
 import { rankCity, readTaste, scenes, type Scene, type PickRow } from '@/lib/discovery'
 import { venueMapsHref } from '@/lib/venue-maps'
-import { legLabel, orderStops, planNight, routeHref, scheduleNight } from '@/lib/night-plan'
+import {
+  isWalkable,
+  legLabel,
+  orderStops,
+  planNight,
+  REPORT_HOLDS,
+  routeHref,
+  scheduleNight,
+} from '@/lib/night-plan'
 import { nightCalendar } from '@/lib/night-calendar'
 import {
   defaultAt,
@@ -215,7 +223,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
   const planned = night != null
   const rows = useMemo(() => rankFor(new Date(when), planned), [rankFor, when, planned])
   const matches = useCallback(
-    ({ v, tags, shows, info, distance, hours }: PickRow) => {
+    ({ v, tags, shows, info, distance, hours }: PickRow, view = mode) => {
       if (!compose && scene && !tags.includes(scene)) return false
       if (
         q &&
@@ -226,7 +234,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
       )
         return false
       if (compose) return true
-      switch (mode) {
+      switch (view) {
         case 'Live':
           return info.score != null
         case 'Scheduled':
@@ -239,7 +247,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           return distance != null && distance < 10
         case 'Electric':
         case 'Buzzing':
-          return info.label === mode
+          return info.label === view
         default:
           return true
       }
@@ -247,7 +255,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     [q, scene, mode, saved, compose],
   )
   const filtered = useMemo(() => {
-    const results = rows.filter(matches)
+    const results = rows.filter((row) => matches(row))
     if (!compose && mode === 'Near me') results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
     if (focus) results.sort((a, b) => Number(b.v.id === focus) - Number(a.v.id === focus))
     return results
@@ -287,7 +295,10 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
   }
   function suggest() {
     const evening = night ? null : eveningAhead(now, city.timeZone)
-    const plan = evening ? planNight(rankFor(evening.start, true).filter(matches)) : suggested
+    const view = reportModes.includes(mode) ? 'For you' : mode
+    const plan = evening
+      ? planNight(rankFor(evening.start, true).filter((row) => matches(row, view)))
+      : suggested
     if (plan.length) select(plan.map((r) => r.v.id), evening?.at)
     else toast.error('Nothing listed as open fits these filters. Try another time or scene.')
   }
@@ -316,7 +327,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
   const openCount = rows.filter((r) => r.hours.state === 'open').length
   const suggested = useMemo(() => planNight(filtered), [filtered])
   const stops = scheduleNight(choices, new Date(when), city.timeZone)
-  const isShut = (i: number) => stops[i].hours.state === 'closed' || stops[i].hours.state === 'later'
+  const isShut = (i: number) =>
+    (stops[i].hours.state === 'closed' || stops[i].hours.state === 'later') &&
+    (choices[i].info.score == null || stops[i].arrive.getTime() - when >= REPORT_HOLDS * 60000)
   const reordered = choices.some((_, i) => isShut(i)) ? orderStops(choices) : null
   const planName = (n: PlannedNight) =>
     nightLabel(n.date, now, city.timeZone, 'long') + ' at ' + hourLabel(n.hour)
@@ -501,7 +514,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                 rel="noreferrer"
               >
                 <MapPin />
-                Walking route
+                {isWalkable(choices.map((r) => r.v.location)) ? 'Walking route' : 'Route'}
               </a>
             )}
             <button className={chip} onClick={() => copy(location.href)}>
