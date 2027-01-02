@@ -102,31 +102,15 @@ export function requireAdmin(
   return { userId: authed.userId, token: authed.token }
 }
 
-// ---------------------------------------------------------------------------
-// Tiny in-memory rate limiter.  Good enough for per-creator / per-IP limits
-// within a single Edge runtime; production should back this with Redis.
-// ---------------------------------------------------------------------------
-declare global {
-  var __creatorRateLimitStore: Map<string, { count: number; resetAt: number }> | undefined
-}
+import { rateLimit as slidingRateLimit } from '../_lib/rate-limit.js'
 
 export function rateLimit(
   key: string,
   limit: number,
   windowMs: number
 ): { allowed: boolean; remaining: number } {
-  const store =
-    globalThis.__creatorRateLimitStore ??
-    (globalThis.__creatorRateLimitStore = new Map())
-  const now = Date.now()
-  const entry = store.get(key)
-  if (!entry || entry.resetAt < now) {
-    store.set(key, { count: 1, resetAt: now + windowMs })
-    return { allowed: true, remaining: limit - 1 }
-  }
-  if (entry.count >= limit) return { allowed: false, remaining: 0 }
-  entry.count += 1
-  return { allowed: true, remaining: limit - entry.count }
+  const result = slidingRateLimit(key, limit, windowMs)
+  return { allowed: result.allowed, remaining: result.remaining }
 }
 
 export function jsonError(res: ResponseLike, code: number, message: string) {

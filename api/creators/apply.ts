@@ -14,7 +14,15 @@ import {
   rateLimit,
   jsonError,
 } from './_shared.js'
-import { getStore, VerificationRequestRow } from './_store.js'
+import {
+  ensureCreatorProfile,
+  insertVerificationRequest,
+} from './_store.js'
+import {
+  createAdminClient,
+  createUserClient,
+  getConfiguredSupabaseConfig,
+} from '../_lib/supabase-server.js'
 
 type ApplyBody = {
   handle?: string
@@ -28,7 +36,7 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === 'string')
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
@@ -50,39 +58,34 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     return jsonError(res, 400, 'content_samples must be a string array')
   }
 
-  const store = getStore()
-  const now = new Date().toISOString()
+  const adminClient = createAdminClient()
+  if (!getConfiguredSupabaseConfig() || !adminClient) {
+    return jsonError(res, 503, 'Creator database is not configured')
+  }
 
-  // Create or refresh the creator profile at base tier
-  if (!store.profiles.has(authed.userId)) {
-    store.profiles.set(authed.userId, {
+  try {
+    // creator_profiles inserts are restricted to admin/service role by RLS.
+    await ensureCreatorProfile(adminClient, {
       user_id: authed.userId,
       handle: body.handle,
-      tier: 'creator',
-      verified_at: null,
       bio: body.bio ?? null,
       niche: body.niche ?? null,
-      follower_count_cache: 0,
-      total_earnings_cents: 0,
-      payout_account_id: null,
-      created_at: now,
-      updated_at: now,
     })
-  }
 
-  const id = `ver_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-  const row: VerificationRequestRow = {
-    id,
-    user_id: authed.userId,
-    submitted_social_links: body.social_links,
-    submitted_content_samples: body.content_samples,
-    review_status: 'pending',
-    reviewed_by_user_id: null,
-    review_note: null,
-    created_at: now,
-    updated_at: now,
-  }
-  store.verifications.set(id, row)
+    // creator_verification_requests allows authenticated self-insert under RLS.
+    const userClient = createUserClient(authed.token)
+    const row = await insertVerificationRequest(userClient, {
+      user_id: authed.userId,
+      submitted_social_links: body.social_links,
+      submitted_content_samples: body.content_samples,
+    })
 
-  res.status(201).json({ data: row })
+    res.status(201).json({ data: row })
+  } catch (err) {
+    jsonError(
+      res,
+      500,
+      err instanceof Error ? err.message : 'Failed to submit creator application',
+    )
+  }
 }

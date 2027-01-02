@@ -90,10 +90,9 @@ const rateLimit = (ip: string): boolean => {
 }
 
 /**
- * Fetches raw telemetry from Supabase.  If the env isn't wired (local dev or
- * preview without SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY), we read from the
- * in-memory api pulses store (tests / ephemeral previews) and return empty
- * check-ins — the estimator gracefully degrades to pulse-only sample.
+ * Fetches raw telemetry from Supabase. When Supabase credentials are absent
+ * (local dev or preview without SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY),
+ * returns an empty telemetry sample instead of reading volatile memory.
  */
 async function fetchTelemetry(venueId: string): Promise<{
   checkIns: WaitTimeInputRow[]
@@ -104,15 +103,7 @@ async function fetchTelemetry(venueId: string): Promise<{
     process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_KEY
 
   if (!supabaseUrl || !serviceKey) {
-    const store =
-      (globalThis as unknown as { __pulseApiStore?: Array<{ venueId: string; createdAt?: string; energyRating?: WaitTimePulseRow['energyRating'] }> }).__pulseApiStore ?? []
-    const pulses: WaitTimePulseRow[] = store
-      .filter((p) => p.venueId === venueId && typeof p.createdAt === 'string')
-      .map((p) => ({
-        createdAt: p.createdAt as string,
-        energyRating: p.energyRating,
-      }))
-    return { checkIns: [], pulses }
+    return { checkIns: [], pulses: [] }
   }
 
   const sinceIso = new Date(Date.now() - 60 * 60 * 1000).toISOString()

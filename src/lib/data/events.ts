@@ -72,6 +72,8 @@ export async function publishVenueEvent(input: {
   title: string
   startsAt: string
   endsAt?: string | null
+  description?: string | null
+  category?: string | null
 }): Promise<CatalogEvent> {
   const title = input.title.trim()
   const startsAt = input.startsAt.trim()
@@ -88,6 +90,8 @@ export async function publishVenueEvent(input: {
     .insert({
       venue_id: input.venueId,
       title,
+      description: input.description?.trim() || null,
+      category: input.category?.trim() || null,
       date: `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`,
       starts_at: start.toISOString(),
       ends_at: endsAt,

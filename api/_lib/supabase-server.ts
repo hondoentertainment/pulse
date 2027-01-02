@@ -31,6 +31,13 @@ const readEnv = (...keys: string[]): string | undefined => {
   return undefined
 }
 
+export const getConfiguredSupabaseConfig = (): { url: string; anonKey: string } | null => {
+  const url = readEnv('SUPABASE_URL', 'VITE_SUPABASE_URL')
+  const anonKey = readEnv('SUPABASE_ANON_KEY', 'VITE_SUPABASE_ANON_KEY')
+  if (!url || !anonKey) return null
+  return { url: url.replace(/\/+$/, ''), anonKey }
+}
+
 export const getSupabaseConfig = (): { url: string; anonKey: string } => {
   const url =
     readEnv('SUPABASE_URL', 'VITE_SUPABASE_URL') ||

@@ -109,6 +109,8 @@ jobs:
         run: npm ci
       - name: Load each api entry under Node ESM
         run: npm run check:api-node-esm
+      - name: Block in-memory API stores and placeholder Supabase URLs
+        run: npm run check:no-in-memory-api-stores
 
   # Blocking: strict `tsc -b` is at 0 errors on main. Keep it there.
   typecheck-strict:

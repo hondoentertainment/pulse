@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { updateHashtagUsage } from '@/lib/seeded-hashtags'
 import { updateVenueWithCheckIn } from '@/lib/venue-trending'
 
-import { postEventToApi } from '@/lib/server-api'
+import { publishVenueEvent } from '@/lib/data/events'
 import { togglePulseReactionInSupabase, uploadPulseToSupabase } from '@/lib/supabase-api'
 import { hasSupabaseConfig } from '@/lib/supabase'
 import { trackEvent } from '@/lib/analytics'
@@ -481,12 +481,31 @@ export function useAppHandlers() {
   const handleStoryReact = useCallback((_storyId: string, emoji: string) => { toast.success(`Reacted ${emoji}`) }, [])
 
   const handleEventsUpdate = useCallback((updatedEvents: VenueEvent[]) => {
+    const previousIds = new Set((state.events ?? []).map(event => event.id))
+    const newEvents = updatedEvents.filter(event => !previousIds.has(event.id))
     setEvents(updatedEvents)
-    Promise.allSettled(updatedEvents.map(e => postEventToApi(e))).then(results => {
-      const failures = results.filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && r.value === false)).length
-      if (failures > 0) toast.warning(`Saved locally. ${failures} event sync${failures > 1 ? 's' : ''} pending.`)
+    if (!hasSupabaseConfig || newEvents.length === 0) return
+
+    Promise.allSettled(
+      newEvents.map(event =>
+        publishVenueEvent({
+          venueId: event.venueId,
+          title: event.title,
+          startsAt: event.startTime,
+          endsAt: event.endTime,
+          description: event.description,
+          category: event.category,
+        }),
+      ),
+    ).then(results => {
+      const failures = results.filter(r => r.status === 'rejected').length
+      if (failures > 0) {
+        toast.warning(`Saved locally. ${failures} event sync${failures > 1 ? 's' : ''} pending.`)
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ['events'] })
+      }
     })
-  }, [setEvents])
+  }, [setEvents, state.events])
 
   const handleTabChange = useCallback((tab: TabId) => {
     setActiveTab(tab)

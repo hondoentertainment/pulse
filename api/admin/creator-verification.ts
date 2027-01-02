@@ -15,7 +15,15 @@ import {
   requireAdmin,
   jsonError,
 } from '../creators/_shared.js'
-import { getStore } from '../creators/_store.js'
+import {
+  getVerificationRequest,
+  updateCreatorProfile,
+  updateVerificationRequest,
+} from '../creators/_store.js'
+import {
+  createUserClient,
+  getConfiguredSupabaseConfig,
+} from '../_lib/supabase-server.js'
 
 type AdminBody = {
   request_id?: string
@@ -24,7 +32,7 @@ type AdminBody = {
   tier?: 'verified' | 'elite'
 }
 
-export default function handler(req: RequestLike, res: ResponseLike) {
+export default async function handler(req: RequestLike, res: ResponseLike) {
   setCors(res)
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return jsonError(res, 405, 'Method not allowed')
@@ -37,29 +45,42 @@ export default function handler(req: RequestLike, res: ResponseLike) {
     return jsonError(res, 400, 'request_id + action (approve|reject) required')
   }
 
-  const store = getStore()
-  const request = store.verifications.get(body.request_id)
-  if (!request) return jsonError(res, 404, 'request not found')
-  if (request.review_status !== 'pending') {
-    return jsonError(res, 409, 'request already resolved')
+  if (!getConfiguredSupabaseConfig()) {
+    return jsonError(res, 503, 'Creator database is not configured')
   }
 
-  const now = new Date().toISOString()
-  request.review_status = body.action === 'approve' ? 'approved' : 'rejected'
-  request.reviewed_by_user_id = admin.userId
-  request.review_note = body.note ?? null
-  request.updated_at = now
-  store.verifications.set(request.id, request)
-
-  if (body.action === 'approve') {
-    const profile = store.profiles.get(request.user_id)
-    if (profile) {
-      profile.tier = body.tier ?? 'verified'
-      profile.verified_at = now
-      profile.updated_at = now
-      store.profiles.set(profile.user_id, profile)
+  try {
+    // Admin JWT satisfies admin RLS policies on both creator_verification_requests
+    // and creator_profiles.
+    const adminUserClient = createUserClient(admin.token)
+    const request = await getVerificationRequest(adminUserClient, body.request_id)
+    if (!request) return jsonError(res, 404, 'request not found')
+    if (request.review_status !== 'pending') {
+      return jsonError(res, 409, 'request already resolved')
     }
-  }
 
-  res.status(200).json({ data: request })
+    const now = new Date().toISOString()
+    const updated = await updateVerificationRequest(adminUserClient, request.id, {
+      review_status: body.action === 'approve' ? 'approved' : 'rejected',
+      reviewed_by_user_id: admin.userId,
+      review_note: body.note ?? null,
+      updated_at: now,
+    })
+
+    if (body.action === 'approve') {
+      await updateCreatorProfile(adminUserClient, request.user_id, {
+        tier: body.tier ?? 'verified',
+        verified_at: now,
+        updated_at: now,
+      })
+    }
+
+    res.status(200).json({ data: updated })
+  } catch (err) {
+    jsonError(
+      res,
+      500,
+      err instanceof Error ? err.message : 'Failed to review creator verification',
+    )
+  }
 }
