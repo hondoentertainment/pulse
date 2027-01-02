@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rankCity } from '../discovery'
-import { legLabel, milesBetween, planNight, routeHref } from '../night-plan'
+import { nightCalendar } from '../night-calendar'
+import { legLabel, milesBetween, orderStops, planNight, routeHref, scheduleNight } from '../night-plan'
 import { walkableCounts } from '../walkable'
 import type { Pulse, Venue } from '../types'
 
@@ -96,5 +97,79 @@ describe('planNight', () => {
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       origin: '1,2', waypoints: '3,4', destination: '5,6', travelmode: 'walking',
     })
+  })
+})
+
+describe('a timed night', () => {
+  const clock = (d: Date) => d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' })
+
+  it('starts where it is open and reaches a late opener after its doors open', () => {
+    const plan = planNight(
+      rank([
+        venue('late', 'Late club', 47.611, '10:30 PM - 2:00 AM', 'Nightclub'),
+        venue('bar', 'Bar', 47.61, '5:00 PM - 11:30 PM'),
+      ]),
+    )
+    expect(plan.map((r) => r.v.id)).toEqual(['bar', 'late'])
+    const stops = scheduleNight(plan, now, TZ)
+    expect(stops.map((s) => clock(s.arrive))).toEqual(['9:15 PM', '10:35 PM'])
+    expect(stops.every((s) => s.hours.state === 'open')).toBe(true)
+  })
+
+  it('does not add a stop that would be shut on arrival', () => {
+    const plan = planNight(
+      rank(['a', 'b', 'c'].map((id, i) => venue(id, id, 47.61 + i / 1000, '5:00 PM - 11:45 PM'))),
+    )
+    expect(plan).toHaveLength(2)
+    expect(scheduleNight(plan, now, TZ).every((s) => s.hours.state === 'open')).toBe(true)
+  })
+
+  it('reorders hand-picked stops, and gives up when no order works', () => {
+    const early = venue('early', 'Early', 47.61, '5:00 PM - 10:30 PM')
+    const late = venue('late', 'Late', 47.611, '5:00 PM - 2:00 AM')
+    const rows = rank([late, early])
+    const byId = (id: string) => rows.find((r) => r.v.id === id)!
+    expect(scheduleNight([byId('late'), byId('early')], now, TZ)[1].hours.state).toBe('closed')
+    expect(orderStops([byId('late'), byId('early')])?.map((r) => r.v.id)).toEqual(['early', 'late'])
+    expect(orderStops([rank([venue('x', 'X', 47.6, 'Closed')])[0]])).toBeNull()
+  })
+
+  it('never suggests an adult venue, and does not lead the list with one', () => {
+    const rows = rank([
+      venue('a', 'Example Showgirls', 47.61, '5:00 PM - 2:00 AM'),
+      venue('b', 'Zebra', 47.611, '5:00 PM - 2:00 AM'),
+    ])
+    expect(rows.map((r) => r.v.id)).toEqual(['b', 'a'])
+    expect(planNight(rows).map((r) => r.v.id)).toEqual(['b'])
+  })
+
+  it('does not guess that a theatre without a show, or any place after 2 AM, is open', () => {
+    const rows = (at: Date) =>
+      rankCity(
+        [venue('t', 'Grand Theatre', 47.61, undefined, 'Music Venue'), venue('b', 'B', 47.611), venue('c', 'C', 47.612)],
+        [], [], at, TZ, noTaste, [], null, true,
+      )
+    expect(planNight(rows(now)).map((r) => r.v.id).sort()).toEqual(['b', 'c'])
+    expect(planNight(rows(new Date('2026-12-12T09:00:00Z')))).toHaveLength(1) // 1 AM
+    expect(planNight(rows(new Date('2026-12-12T10:30:00Z')))).toEqual([]) // 2:30 AM
+  })
+
+  it('ignores live reports when planning another night', () => {
+    const v = venue('a', 'A', 47.61)
+    const report = {
+      userId: 'u', venueId: 'a', energyRating: 'electric',
+      createdAt: new Date(+now - 60000).toISOString(),
+      expiresAt: new Date(+now + 3600000).toISOString(),
+    } as Pulse
+    expect(rankCity([v], [report], [], now, TZ, noTaste, [], null, true)[0].info.score).toBeNull()
+  })
+
+  it('writes one escaped calendar event per stop', () => {
+    const plan = rank([venue('a', 'Salt, Lime; Co', 47.61, '5:00 PM - 2:00 AM')])
+    const ics = nightCalendar(plan, scheduleNight(plan, now, TZ), 'https://example.com/?' + 'x'.repeat(200), now)
+    expect(ics).toContain('SUMMARY:Salt\\, Lime\\; Co\r\n')
+    expect(ics).toContain('DTSTART:20261212T051500Z\r\n')
+    expect(ics).toContain('DTEND:20261212T063000Z\r\n')
+    expect(ics.split('\r\n').every((l) => l.length <= 75)).toBe(true)
   })
 })

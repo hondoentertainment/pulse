@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -20,7 +20,18 @@ import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
 import { useCurrentTime } from '@/hooks/use-current-time'
 import { rankCity, readTaste, scenes, type Scene, type PickRow } from '@/lib/discovery'
 import { venueMapsHref } from '@/lib/venue-maps'
-import { legLabel, planNight, routeHref } from '@/lib/night-plan'
+import { legLabel, orderStops, planNight, routeHref, scheduleNight } from '@/lib/night-plan'
+import { nightCalendar } from '@/lib/night-calendar'
+import {
+  defaultAt,
+  eveningAhead,
+  hourLabel,
+  hourOptions,
+  nightLabel,
+  nightOptions,
+  readNight,
+  type PlannedNight,
+} from '@/lib/plan-time'
 import { buildAuthPath } from '@/lib/auth-return-intent'
 import { resolveSelectedCoastCity } from '@/lib/coast-cities'
 import { isFeatureEnabled } from '@/lib/feature-flags'
@@ -47,6 +58,7 @@ const chip =
   'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary'
 const primary =
   'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground'
+const reportModes: readonly string[] = ['Live', 'Buzzing', 'Electric']
 const modes = ['For you', 'Open now', 'Near me', 'Live', 'Scheduled', 'Saved', 'Buzzing', 'Electric'] as const
 
 async function copy(value: string) {
@@ -69,7 +81,18 @@ function Door({ info }: { info: PickRow['info'] }) {
   return <p className="text-xs text-muted-foreground">{facts.join(' · ')}</p>
 }
 
-function Hours({ hours }: { hours: PickRow['hours'] }) {
+function saveCalendar(content: string) {
+  const href = URL.createObjectURL(new Blob([content], { type: 'text/calendar' }))
+  const link = document.createElement('a')
+  link.href = href
+  link.download = 'my-night.ics'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(href), 10000)
+}
+
+function Hours({ hours, planned }: { hours: PickRow['hours']; planned: boolean }) {
+  if (hours.state === 'closed')
+    return <span className="text-muted-foreground">{planned ? 'Closed that night' : hours.label}</span>
   if (hours.state === 'unknown') return <span className="text-muted-foreground">Hours not listed</span>
   const closingSoon = hours.state === 'open' && hours.closesIn < 60
   return (
@@ -133,7 +156,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
       JSON.stringify(guestSaved.includes(id) ? guestSaved.filter((v) => v !== id) : [...guestSaved, id]),
     )
   }
-  const [mode, setMode] = useState<(typeof modes)[number]>('For you')
+  const [chosenMode, setMode] = useState<(typeof modes)[number]>('For you')
   const [scene, setScene] = useState<Scene | ''>('')
   const [q, setQ] = useState('')
   const [limit, setLimit] = useState(15)
@@ -151,6 +174,10 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
   const poll = params.get('poll')
   const picked = [...new Set((params.get('picks') ?? '').split(',').filter(Boolean))].slice(0, 4)
   const focus = params.get('here')
+  const requested = readNight(params.get('at'), now, city.timeZone)
+  const night = requested === 'passed' || compose ? null : requested
+  // Nobody can report from a night that has not happened.
+  const mode = night && reportModes.includes(chosenMode) ? 'For you' : chosenMode
   const { data: events = [], isError } = useQuery({
     queryKey: ['discovery-events', city.key, visibleVenues.map((v) => v.id)],
     queryFn: () => listCatalogEvents(visibleVenues.map((v) => v.id)),
@@ -163,13 +190,13 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     () => (user ? [...favoriteVenues, ...followedVenues].map((v) => v.id) : guestSaved),
     [user, guestSaved, favoriteVenues, followedVenues],
   )
-  const rows = useMemo(
-    () =>
+  const rankFor = useCallback(
+    (when: Date, planned: boolean) =>
       rankCity(
         visibleVenues,
         moderatedPulses,
         events,
-        now,
+        when,
         city.timeZone,
         {
           ...taste,
@@ -179,11 +206,16 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
         },
         saved,
         realtimeLocation,
+        planned,
       ),
-    [visibleVenues, moderatedPulses, events, now, city.timeZone, taste, currentUser, saved, realtimeLocation],
+    [visibleVenues, moderatedPulses, events, city.timeZone, taste, currentUser, saved, realtimeLocation],
   )
-  const filtered = useMemo(() => {
-    const results = rows.filter(({ v, tags, shows, info, distance, hours }) => {
+  // A number, so a planned night is not ranked again each time the clock ticks.
+  const when = (night?.start ?? now).getTime()
+  const planned = night != null
+  const rows = useMemo(() => rankFor(new Date(when), planned), [rankFor, when, planned])
+  const matches = useCallback(
+    ({ v, tags, shows, info, distance, hours }: PickRow) => {
       if (!compose && scene && !tags.includes(scene)) return false
       if (
         q &&
@@ -211,11 +243,15 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
         default:
           return true
       }
-    })
+    },
+    [q, scene, mode, saved, compose],
+  )
+  const filtered = useMemo(() => {
+    const results = rows.filter(matches)
     if (!compose && mode === 'Near me') results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
     if (focus) results.sort((a, b) => Number(b.v.id === focus) - Number(a.v.id === focus))
     return results
-  }, [q, scene, mode, rows, saved, focus, compose])
+  }, [rows, matches, mode, focus, compose])
   const liveFeed = useMemo(() => {
     const ids = new Set(filtered.map((r) => r.v.id))
     return mode === 'Live' ? getLiveNowReviews(pulsesWithUsers.filter((p) => ids.has(p.venueId))) : []
@@ -231,14 +267,29 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     setSelectedVenue(venue)
     navigate('/venue/' + id, { state: { fromDiscovery: true } })
   }
-  function select(ids: string[]) {
+  function select(ids: string[], at?: string) {
     const next = new URLSearchParams(params)
     next.delete('poll')
+    if (at) next.set('at', at)
     if (ids.length) {
       next.set('picks', ids.join(','))
       next.set('city', city.key)
     } else next.delete('picks')
     setParams(next, { replace: true })
+  }
+  function goAt(at: string | null) {
+    const next = new URLSearchParams(params)
+    if (at) {
+      next.set('at', at)
+      next.set('city', city.key)
+    } else next.delete('at')
+    setParams(next, { replace: true })
+  }
+  function suggest() {
+    const evening = night ? null : eveningAhead(now, city.timeZone)
+    const plan = evening ? planNight(rankFor(evening.start, true).filter(matches)) : suggested
+    if (plan.length) select(plan.map((r) => r.v.id), evening?.at)
+    else toast.error('Nothing listed as open fits these filters. Try another time or scene.')
   }
   async function startPoll() {
     if (!user) {
@@ -264,6 +315,11 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
   const live = rows.filter((r) => r.info.score != null)
   const openCount = rows.filter((r) => r.hours.state === 'open').length
   const suggested = useMemo(() => planNight(filtered), [filtered])
+  const stops = scheduleNight(choices, new Date(when), city.timeZone)
+  const isShut = (i: number) => stops[i].hours.state === 'closed' || stops[i].hours.state === 'later'
+  const reordered = choices.some((_, i) => isShut(i)) ? orderStops(choices) : null
+  const planName = (n: PlannedNight) =>
+    nightLabel(n.date, now, city.timeZone, 'long') + ' at ' + hourLabel(n.hour)
   const pickUrl = location.pathname + location.search
   const displayTime = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', {
@@ -280,7 +336,13 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
         <div>
           <p className="text-sm font-bold tracking-wider text-primary">PULSE</p>
           <h1 className="text-3xl font-bold tracking-tight">
-            {compose ? 'Post a pulse' : mapMode ? 'Map' : 'Tonight'}
+            {compose
+              ? 'Post a pulse'
+              : mapMode
+                ? 'Map'
+                : night
+                  ? nightLabel(night.date, now, city.timeZone, 'long')
+                  : 'Tonight'}
           </h1>
         </div>
         <div className="min-w-0 text-right">
@@ -288,7 +350,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             value={city.key}
             cities={coastCities}
             onChange={(key) => {
-              setParams(compose ? { post: '1' } : {})
+              setParams(compose ? { post: '1' } : night ? { at: night.at, city: key } : {})
               setSelectedMarketKey(key)
             }}
           />
@@ -308,8 +370,12 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
       ) : (
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm">
-            {openCount > 0 && <strong>{openCount} open now · </strong>}
-            {live.length ? <strong>{live.length} with live reports</strong> : 'No live ratings yet'}
+            {openCount > 0 && (
+              <strong>
+                {openCount} open {night ? 'at ' + hourLabel(night.hour) : 'now · '}
+              </strong>
+            )}
+            {night ? null : live.length ? <strong>{live.length} with live reports</strong> : 'No live ratings yet'}
             <br />
             <span className="text-xs text-muted-foreground">
               {catalogReady ? `${rows.length} listings · ${city.city}` : `Loading listings · ${city.city}`}
@@ -318,15 +384,55 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           <button
             className={primary}
             onClick={() =>
-              choices.length
-                ? document.getElementById('night-plan')?.scrollIntoView()
-                : select(suggested.map((r) => r.v.id))
+              choices.length ? document.getElementById('night-plan')?.scrollIntoView() : suggest()
             }
-            disabled={!suggested.length && !choices.length}
+            disabled={!rows.length && !choices.length}
           >
             <Sparkle />
             {choices.length ? 'View plan' : 'Plan my night'}
           </button>
+        </div>
+      )}
+      {!compose && (
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            <label className="flex flex-1 items-center justify-between gap-2">
+              When?
+              <select
+                className="h-11 min-w-0 flex-1 rounded-xl border bg-card px-3 text-base sm:text-sm"
+                value={night?.date ?? ''}
+                onChange={(e) =>
+                  goAt(e.target.value ? defaultAt(e.target.value, now, city.timeZone, night?.hour) : null)
+                }
+              >
+                <option value="">Right now</option>
+                {nightOptions(now, city.timeZone, night).map(({ date, label }) => (
+                  <option key={date} value={date}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {night && (
+              <select
+                aria-label="Start time"
+                className="h-11 rounded-xl border bg-card px-3 text-base sm:text-sm"
+                value={night.at}
+                onChange={(e) => goAt(e.target.value)}
+              >
+                {hourOptions(night, now, city.timeZone).map(({ at, label }) => (
+                  <option key={at} value={at}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          {requested === 'passed' && (
+            <p role="status" className="text-xs text-muted-foreground">
+              That night has passed, so this shows what is open now.
+            </p>
+          )}
         </div>
       )}
       {mode === 'Live' && liveFeed.length > 0 && !mapMode && (
@@ -341,8 +447,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
               Clear
             </button>
           </div>
+          {night && <p className="text-sm text-muted-foreground">{planName(night)}</p>}
           <ol className="divide-y divide-border">
-            {choices.map(({ v, info, hours }, i) => (
+            {choices.map(({ v, info }, i) => (
               <li key={v.id} className="flex items-start justify-between gap-3 py-2">
                 <div className="min-w-0">
                   {i > 0 && (
@@ -354,10 +461,17 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                     {i + 1}. {v.name}
                   </button>
                   <p className="text-xs">
+                    <strong>{displayTime(stops[i].arrive.toISOString())}</strong>
+                    {' · '}
                     {v.category ? v.category + ' · ' : ''}
-                    <Hours hours={hours} />
+                    <Hours hours={stops[i].hours} planned={planned} />
                     {info.score != null && ' · Live · ' + info.label}
                   </p>
+                  {isShut(i) && (
+                    <p className="text-xs font-semibold text-amber-300">
+                      Not open when you’d arrive
+                    </p>
+                  )}
                   <Door info={info} />
                 </div>
                 <button
@@ -371,9 +485,14 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             ))}
           </ol>
           <p className="text-xs text-muted-foreground">
-            Hours come from public listings. Check with the venue before heading out.
+            Times allow about 75 minutes at each stop. Hours come from public listings, so check with the venue before heading out.
           </p>
           <div className="flex flex-wrap gap-2">
+            {reordered && (
+              <button className={primary} onClick={() => select(reordered.map((r) => r.v.id))}>
+                Reorder to fit hours
+              </button>
+            )}
             {choices.length >= 2 && (
               <a
                 className={primary}
@@ -387,6 +506,12 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             )}
             <button className={chip} onClick={() => copy(location.href)}>
               Copy plan link
+            </button>
+            <button
+              className={chip}
+              onClick={() => saveCalendar(nightCalendar(choices, stops, location.href))}
+            >
+              Add to calendar
             </button>
             {choices.length >= 2 && (
               <button className={chip} disabled={saving} onClick={startPoll}>
@@ -457,9 +582,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
       {!compose && (
         <>
           <div className="flex flex-wrap gap-2 pb-1">
-            {modes.map((m) => (
+            {modes.filter((m) => !night || !reportModes.includes(m)).map((m) => (
               <button key={m} className={chip} aria-pressed={m === mode} onClick={() => setMode(m)}>
-                {m}
+                {m === 'Open now' && night ? 'Open at ' + hourLabel(night.hour) : m}
               </button>
             ))}
           </div>
@@ -496,7 +621,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                 : mode === 'Open now'
                   ? 'No matching venues with confirmed opening hours.'
                   : mode === 'Scheduled'
-                    ? 'No matching events listed for tonight.'
+                    ? `No matching events listed for ${night ? 'that night' : 'tonight'}.`
                     : 'No matches for these filters.'}
           </p>
           <button
@@ -566,7 +691,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                   </p>
                 )}
                 <p className="text-sm">
-                  <Hours hours={hours} />
+                  <Hours hours={hours} planned={planned} />
                 </p>
                 {nearby > 0 && (
                   <p className="text-xs text-muted-foreground">
@@ -582,7 +707,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                 <Door info={info} />
                 {info.score == null && (
                   <p className="text-xs text-muted-foreground">
-                    No live signal · Usually {prediction === 'Off peak' ? 'quieter' : 'busier'} at this hour
+                    {night ? '' : 'No live signal · '}Usually {prediction === 'Off peak' ? 'quieter' : 'busier'} at this hour
                     (estimate)
                   </p>
                 )}
@@ -614,9 +739,11 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                   <MapPin />
                   Directions
                 </a>
-                <button className={chip} onClick={() => handleCreatePulse(v.id)}>
-                  I’m here
-                </button>
+                {!night && (
+                  <button className={chip} onClick={() => handleCreatePulse(v.id)}>
+                    I’m here
+                  </button>
+                )}
               </div>
             </>
           )}

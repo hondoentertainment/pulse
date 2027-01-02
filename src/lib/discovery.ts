@@ -3,6 +3,7 @@ import type { CatalogEvent } from './events-tonight'
 import { eventIsTonight } from './events-tonight'
 import { calculateDistance } from './pulse-engine'
 import { openStatus } from './open-now'
+import { NIGHT_ENDS } from './plan-time'
 import { walkableCounts } from './walkable'
 
 export const scenes = {
@@ -18,6 +19,14 @@ export const scenes = {
   rooftop: ['Rooftops', /rooftop/i],
   community: ['Community', /community|meetup|market|social|museum|festival|trivia|aquarium/i],
 } as const
+/** Still listed and searchable, but not something to lead a general list with. */
+export const isAdultVenue = (v: Pick<Venue, 'name' | 'category'>) =>
+  /\b(showgirls?|strip ?club|gentlem[ae]n['’]?s club)\b/i.test(v.name + ' ' + v.category)
+/** Shut unless something is on, so without a show or listed hours it is not a stop. */
+export const needsShow = (v: Pick<Venue, 'name' | 'category'>) =>
+  /\b(theat(er|re)|arena|stadium|amphitheat(er|re)|coliseum|convention cent(er|re)|event cent(er|re)|concert hall|ballpark)\b/i.test(
+    v.name + ' ' + v.category,
+  )
 export type Scene = keyof typeof scenes
 export interface Taste {
   favoriteCategories: string[]
@@ -143,19 +152,29 @@ export function rankCity(
   taste: Taste,
   saved: string[],
   origin?: { lat: number; lng: number } | null,
+  /** `now` is a night being planned, so today's reports say nothing about it. */
+  planned = false,
 ) {
   const local = clock(now, timeZone)
-  const tonight = events.filter((e) => eventIsTonight(e, now, timeZone))
+  // After midnight a planned night still belongs to the evening it began.
+  const evening = planned ? new Date(now.getTime() - NIGHT_ENDS * 3600000) : now
+  const tonight = events.filter((e) => eventIsTonight(e, evening, timeZone))
+  // Minutes until 2 AM, the last time worth guessing that an unlisted place is open.
+  const lastCall = [2, 3].includes(local.h) ? 0 : ((26 - local.h) % 24) * 60 - now.getUTCMinutes()
   const nearbyCounts = walkableCounts(venues)
   const byVenue = new Map<string, Pulse[]>()
-  for (const p of pulses) {
+  for (const p of planned ? [] : pulses) {
     const group = byVenue.get(p.venueId) ?? []
     group.push(p)
     byVenue.set(p.venueId, group)
   }
   return venues
     .map((v) => {
-      const info = signal(v, byVenue.get(v.id) ?? [], now.getTime())
+      const info = signal(
+        planned ? { ...v, liveSummary: undefined } : v,
+        byVenue.get(v.id) ?? [],
+        now.getTime(),
+      )
       const shows = tonight.filter((e) => e.venueId === v.id)
       const tags = (Object.keys(scenes) as Scene[]).filter((k) =>
         scenes[k][1].test([v.category, v.name, ...shows.map((s) => s.title)].join(' ')),
@@ -206,14 +225,15 @@ export function rankCity(
         (/\d/.test(v.location.address) ? 2 : 0) +
         (v.website || v.phone ? 3 : 0) +
         (match ? 60 : 0) +
-        (saved.includes(v.id) ? 20 : 0) +
+        (saved.includes(v.id) ? 20 : 0) -
+        (isAdultVenue(v) ? 30 : 0) +
         (shows.length ? 12 : 0) +
         (peak ? (taste.preferredTimes.includes(local.slot) ? 16 : 6) : 0) +
         (info.score == null
           ? 0
           : (info.score >= 50 ? 22 : 8) + info.score * (info.confidence === 'Low' ? 0.08 : 0.22)) +
         (distance == null ? 0 : Math.max(0, 10 - distance * 2))
-      return { v, info, shows, tags, match, distance, prediction, hours, nearby, rank }
+      return { v, info, shows, tags, match, distance, prediction, hours, nearby, lastCall, rank }
     })
     .sort((a, b) => b.rank - a.rank || a.v.name.localeCompare(b.v.name))
 }

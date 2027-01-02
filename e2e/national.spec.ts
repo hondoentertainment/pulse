@@ -81,3 +81,44 @@ test('plans a walkable night from open places when nobody has reported', async (
   await expect(plan.getByText(/^About \d+ min walk$/)).toHaveCount(2)
   await expect(plan.getByRole('link', { name: 'Walking route' })).toHaveAttribute('href', /travelmode=walking/)
 })
+
+test('plans a later night and a shared link opens the same plan', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.clock.setFixedTime(new Date('2026-12-09T18:00:00Z')) // Wednesday 10 AM in Seattle
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore as a guest' }).click()
+  await page.getByLabel('When?').selectOption({ label: 'Fri, Dec 11' })
+  await expect(page.getByLabel('Start time')).toHaveValue('2026-12-11T20')
+  await expect(page.getByText(/^\d+ open at 8 PM$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Live', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Plan my night' }).click()
+  const plan = page.locator('#night-plan')
+  await expect(plan.getByText('Friday at 8 PM')).toBeVisible()
+  await expect(plan.getByText('8:00 PM', { exact: true })).toBeVisible()
+  await expect(plan.getByText(/^(Open until|Closing at)/)).toHaveCount(3)
+  await expect(plan.getByText('Not open when you’d arrive')).toHaveCount(0)
+  const download = page.waitForEvent('download')
+  await plan.getByRole('button', { name: 'Add to calendar' }).click()
+  expect((await download).suggestedFilename()).toBe('my-night.ics')
+  const before = await plan.getByRole('listitem').allInnerTexts()
+
+  // A friend opens it two days later, while the night is under way.
+  const link = page.url()
+  await page.clock.setFixedTime(new Date('2026-12-12T05:30:00Z'))
+  await page.goto(link)
+  await expect(plan.getByText('Tonight at 8 PM')).toBeVisible()
+  expect(await plan.getByRole('listitem').allInnerTexts()).toEqual(before)
+
+  await page.clock.setFixedTime(new Date('2026-12-13T05:30:00Z'))
+  await page.goto(link)
+  await expect(page.getByText('That night has passed, so this shows what is open now.')).toBeVisible()
+})
+
+test('planning in the morning plans the evening', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-11T18:00:00Z')) // Friday 10 AM in Seattle
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore as a guest' }).click()
+  await page.getByRole('button', { name: 'Plan my night' }).click()
+  await expect(page.locator('#night-plan').getByText('Tonight at 8 PM')).toBeVisible()
+  await expect(page.getByLabel('Start time')).toHaveValue('2026-12-11T20')
+})
