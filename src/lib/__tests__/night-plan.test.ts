@@ -124,6 +124,21 @@ describe('a timed night', () => {
     expect(scheduleNight(plan, now, TZ).every((s) => s.hours.state === 'open')).toBe(true)
   })
 
+  it('checks the arrival time it will show, for short walks and long rides', () => {
+    // A one-minute walk arrives at 10:35 PM, five minutes before this one opens.
+    const nearby = rank([
+      venue('bar', 'Bar', 47.61, '5:00 PM - 11:30 PM'),
+      venue('late', 'Late', 47.611, '10:40 PM - 2:00 AM'),
+    ])
+    expect(planNight(nearby).map((r) => r.v.id)).toEqual(['bar'])
+    // A nine-mile ride arrives about 11:15 PM, half an hour before this one shuts.
+    const far = rank([
+      venue('a', 'A', 47.61, '5:00 PM - 10:30 PM'),
+      venue('b', 'B', 47.74, '5:00 PM - 11:45 PM'),
+    ])
+    expect(orderStops(far)).toBeNull()
+  })
+
   it('reorders hand-picked stops, and gives up when no order works', () => {
     const early = venue('early', 'Early', 47.61, '5:00 PM - 10:30 PM')
     const late = venue('late', 'Late', 47.611, '5:00 PM - 2:00 AM')

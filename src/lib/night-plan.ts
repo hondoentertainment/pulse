@@ -12,8 +12,8 @@ const MIN_SEEDS = 20
 /** Minutes at each stop, and the least worth walking over for. */
 const STAY = 75
 const MIN_STAY = 45
-/** A stay plus a typical walk, used to place stops before the route is known. */
-const SLOT = STAY + 10
+/** How far into the night the last suggested stop can reasonably start. */
+const LAST_START = 210
 const MINUTE = 60000
 
 type Point = { lat: number; lng: number }
@@ -46,13 +46,24 @@ function fits({ hours, info, lastCall }: PickRow, offset: number): boolean {
   return (hours.state === 'open' || hours.opensIn <= offset) && hours.closesIn >= offset + MIN_STAY
 }
 
+/** Minutes between stops as shown in the plan, rounded up to five. */
+const travelSlot = (a: PickRow, b: PickRow) =>
+  Math.ceil(travelMinutes(a.v.location, b.v.location) / 5) * 5
+
+/** Could be a stop at some point tonight, either now or once it opens. */
+function isReachable(row: PickRow): boolean {
+  const earliest = row.hours.state === 'later' ? Math.max(0, row.hours.opensIn) : 0
+  return earliest <= LAST_START && fits(row, earliest)
+}
+
 /** An order in which every stop is open on arrival, earliest close first, or null. */
 export function orderStops(rows: readonly PickRow[]): PickRow[] | null {
-  const place = (left: PickRow[], index: number): PickRow[] | null => {
+  const place = (left: PickRow[], leaveAt: number, from?: PickRow): PickRow[] | null => {
     if (!left.length) return []
     for (const row of left) {
-      if (!fits(row, index * SLOT)) continue
-      const rest = place(left.filter((r) => r !== row), index + 1)
+      const arrive = leaveAt + (from ? travelSlot(from, row) : 0)
+      if (!fits(row, arrive)) continue
+      const rest = place(left.filter((r) => r !== row), arrive + STAY, row)
       if (rest) return [row, ...rest]
     }
     return null
@@ -72,7 +83,7 @@ export function scheduleNight(rows: readonly PickRow[], start: Date, timeZone: s
   const step = 5 * MINUTE
   let at = Math.ceil(start.getTime() / step) * step
   return rows.map((row, i) => {
-    if (i > 0) at += Math.ceil(travelMinutes(rows[i - 1].v.location, row.v.location) / 5) * step
+    if (i > 0) at += travelSlot(rows[i - 1], row) * MINUTE
     const arrive = new Date(at)
     at += STAY * MINUTE
     return { arrive, leave: new Date(at), hours: openStatus(row.v, arrive, timeZone) }
@@ -89,7 +100,7 @@ export function planNight(rows: readonly PickRow[], stops = 3): PickRow[] {
     (row) =>
       !isAdultVenue(row.v) &&
       !(row.hours.state === 'unknown' && !row.shows.length && needsShow(row.v)) &&
-      Array.from({ length: stops }, (_, i) => i * SLOT).some((at) => fits(row, at)),
+      isReachable(row),
   )
   if (!usable.length) return []
   let best: PickRow[] = []
