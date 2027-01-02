@@ -23,6 +23,7 @@ jobs:
   quality_gate:
     # Playwright 1.58.2 cannot install Chromium on ubuntu-latest (26.04).
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -44,6 +45,7 @@ jobs:
 
   deploy_preview:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [quality_gate]
     steps:
       - uses: actions/checkout@v7
@@ -68,6 +70,7 @@ jobs:
   deploy_production:
     if: ${{ inputs.target == 'production' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [deploy_preview]
     steps:
       - uses: actions/checkout@v7

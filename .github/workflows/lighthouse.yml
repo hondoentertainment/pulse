@@ -4,15 +4,14 @@ on:
   pull_request:
     branches: [main, master]
 
-# Share the CI queue so this one job is not cancelled while the other
-# hosted-runner jobs are still starting.
 concurrency:
-  group: pulse-checks-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
