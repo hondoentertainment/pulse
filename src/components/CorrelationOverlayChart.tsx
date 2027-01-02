@@ -1,35 +1,35 @@
-import { SocialPulseWindow, VenuePulseWindow } from '@/lib/types'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { motion } from 'framer-motion'
+import { SocialPulseWindow, VenuePulseWindow } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { motion } from 'framer-motion';
 
 interface CorrelationOverlayChartProps {
-  socialWindows: SocialPulseWindow[]
-  venueWindows: VenuePulseWindow[]
-  venueId?: string
+  socialWindows: SocialPulseWindow[];
+  venueWindows: VenuePulseWindow[];
+  venueId?: string;
 }
 
 export function CorrelationOverlayChart({
   socialWindows,
   venueWindows,
-  venueId
+  venueId,
 }: CorrelationOverlayChartProps) {
   const filteredSocialWindows = socialWindows
     .filter(w => w.windowSize === '5min')
     .filter(w => !venueId || w.venueId === venueId)
     .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
-    .slice(-12)
+    .slice(-12);
 
   const filteredVenueWindows = venueWindows
     .filter(w => w.windowSize === '5min')
     .filter(w => !venueId || w.venueId === venueId)
     .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
-    .slice(-12)
+    .slice(-12);
 
   const maxScore = Math.max(
     ...filteredSocialWindows.map(w => w.normalizedScore),
     ...filteredVenueWindows.map(w => w.pulseScore),
     100
-  )
+  );
 
   if (filteredSocialWindows.length === 0 && filteredVenueWindows.length === 0) {
     return (
@@ -39,28 +39,24 @@ export function CorrelationOverlayChart({
           <CardDescription>No correlation data available yet</CardDescription>
         </CardHeader>
         <CardContent className="h-64 flex items-center justify-center">
-          <p className="text-muted-foreground text-sm">
-            Waiting for data from both sources...
-          </p>
+          <p className="text-muted-foreground text-sm">Waiting for data from both sources...</p>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   const timeLabels = filteredSocialWindows.map(w =>
     new Date(w.startTime).toLocaleTimeString([], {
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     })
-  )
+  );
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Social vs Venue Pulse Overlay</CardTitle>
-        <CardDescription>
-          Comparing social media activity with venue check-ins
-        </CardDescription>
+        <CardDescription>Comparing social media activity with venue check-ins</CardDescription>
         <div className="flex gap-4 mt-3">
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 rounded-full bg-accent" />
@@ -94,11 +90,11 @@ export function CorrelationOverlayChart({
                   transition={{ duration: 1, ease: 'easeInOut' }}
                   d={(() => {
                     const points = filteredSocialWindows.map((w, i) => {
-                      const x = (i / (filteredSocialWindows.length - 1)) * 100
-                      const y = 100 - (w.normalizedScore / maxScore) * 100
-                      return `${x},${y}`
-                    })
-                    return `M ${points.join(' L ')}`
+                      const x = (i / (filteredSocialWindows.length - 1)) * 100;
+                      const y = 100 - (w.normalizedScore / maxScore) * 100;
+                      return `${x},${y}`;
+                    });
+                    return `M ${points.join(' L ')}`;
                   })()}
                   fill="none"
                   stroke="oklch(0.75 0.18 195)"
@@ -111,11 +107,11 @@ export function CorrelationOverlayChart({
                   transition={{ duration: 1, delay: 0.3 }}
                   d={(() => {
                     const points = filteredSocialWindows.map((w, i) => {
-                      const x = (i / (filteredSocialWindows.length - 1)) * 100
-                      const y = 100 - (w.normalizedScore / maxScore) * 100
-                      return `${x},${y}`
-                    })
-                    return `M ${points.join(' L ')} L 100,100 L 0,100 Z`
+                      const x = (i / (filteredSocialWindows.length - 1)) * 100;
+                      const y = 100 - (w.normalizedScore / maxScore) * 100;
+                      return `${x},${y}`;
+                    });
+                    return `M ${points.join(' L ')} L 100,100 L 0,100 Z`;
                   })()}
                   fill="url(#socialGradient)"
                 />
@@ -130,11 +126,11 @@ export function CorrelationOverlayChart({
                   transition={{ duration: 1, ease: 'easeInOut', delay: 0.2 }}
                   d={(() => {
                     const points = filteredVenueWindows.map((w, i) => {
-                      const x = (i / (filteredVenueWindows.length - 1)) * 100
-                      const y = 100 - (w.pulseScore / maxScore) * 100
-                      return `${x},${y}`
-                    })
-                    return `M ${points.join(' L ')}`
+                      const x = (i / (filteredVenueWindows.length - 1)) * 100;
+                      const y = 100 - (w.pulseScore / maxScore) * 100;
+                      return `${x},${y}`;
+                    });
+                    return `M ${points.join(' L ')}`;
                   })()}
                   fill="none"
                   stroke="oklch(0.65 0.25 300)"
@@ -147,11 +143,11 @@ export function CorrelationOverlayChart({
                   transition={{ duration: 1, delay: 0.5 }}
                   d={(() => {
                     const points = filteredVenueWindows.map((w, i) => {
-                      const x = (i / (filteredVenueWindows.length - 1)) * 100
-                      const y = 100 - (w.pulseScore / maxScore) * 100
-                      return `${x},${y}`
-                    })
-                    return `M ${points.join(' L ')} L 100,100 L 0,100 Z`
+                      const x = (i / (filteredVenueWindows.length - 1)) * 100;
+                      const y = 100 - (w.pulseScore / maxScore) * 100;
+                      return `${x},${y}`;
+                    });
+                    return `M ${points.join(' L ')} L 100,100 L 0,100 Z`;
                   })()}
                   fill="url(#venueGradient)"
                 />
@@ -173,5 +169,5 @@ export function CorrelationOverlayChart({
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

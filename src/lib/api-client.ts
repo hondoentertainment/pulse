@@ -12,36 +12,36 @@
  *     so call sites don't need try/catch boilerplate.
  */
 
-export type ApiSuccess<T> = { ok: true; data: T }
-export type ApiFailure = { ok: false; status: number; error: string }
-export type ApiResult<T> = ApiSuccess<T> | ApiFailure
+export type ApiSuccess<T> = { ok: true; data: T };
+export type ApiFailure = { ok: false; status: number; error: string };
+export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 
 export interface ApiClientOptions {
   /** Supabase access token (JWT). Forwarded as `Authorization: Bearer ...`. */
-  accessToken?: string | null
+  accessToken?: string | null;
   /** Spotify user-token (used only by `spotifyUserPlaylists`). */
-  spotifyUserToken?: string | null
+  spotifyUserToken?: string | null;
   /** Optional AbortSignal so callers can cancel in-flight requests. */
-  signal?: AbortSignal
+  signal?: AbortSignal;
   /** Override the base URL (mostly for tests). Defaults to same-origin. */
-  baseUrl?: string
+  baseUrl?: string;
 }
 
 function buildHeaders(
   opts: ApiClientOptions | undefined,
   extra?: Record<string, string>
 ): Record<string, string> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (opts?.accessToken) headers.Authorization = `Bearer ${opts.accessToken}`
-  if (opts?.spotifyUserToken) headers['X-Spotify-Token'] = opts.spotifyUserToken
-  if (extra) Object.assign(headers, extra)
-  return headers
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (opts?.accessToken) headers.Authorization = `Bearer ${opts.accessToken}`;
+  if (opts?.spotifyUserToken) headers['X-Spotify-Token'] = opts.spotifyUserToken;
+  if (extra) Object.assign(headers, extra);
+  return headers;
 }
 
 async function parse<T>(response: Response): Promise<ApiResult<T>> {
-  let payload: unknown = null
+  let payload: unknown = null;
   try {
-    payload = await response.json()
+    payload = await response.json();
   } catch {
     // body may be empty; fall through
   }
@@ -49,28 +49,28 @@ async function parse<T>(response: Response): Promise<ApiResult<T>> {
     const error =
       (payload && typeof payload === 'object' && 'error' in payload
         ? String((payload as { error: unknown }).error)
-        : null) ?? `Request failed (${response.status})`
-    return { ok: false, status: response.status, error }
+        : null) ?? `Request failed (${response.status})`;
+    return { ok: false, status: response.status, error };
   }
   const data =
     payload && typeof payload === 'object' && 'data' in payload
-      ? ((payload as { data: T }).data)
-      : (payload as T)
-  return { ok: true, data }
+      ? (payload as { data: T }).data
+      : (payload as T);
+  return { ok: true, data };
 }
 
 function endpoint(path: string, opts?: ApiClientOptions): string {
-  const base = opts?.baseUrl ?? ''
-  return `${base}${path}`
+  const base = opts?.baseUrl ?? '';
+  return `${base}${path}`;
 }
 
 // ── Venue catalog (Edge, JWT + RLS) ──────────────────────────────────────
 
 export interface VenueListApiPayload {
-  venues: unknown[]
-  limit: number
-  offset: number
-  hasMore: boolean
+  venues: unknown[];
+  limit: number;
+  offset: number;
+  hasMore: boolean;
 }
 
 /**
@@ -78,26 +78,29 @@ export interface VenueListApiPayload {
  * Returns `ApiResult<VenueListApiPayload>`; rows match Postgrest `venues` shape.
  */
 export async function fetchVenueListPage(
-  opts: ApiClientOptions & { limit?: number; offset?: number } = {},
+  opts: ApiClientOptions & { limit?: number; offset?: number } = {}
 ): Promise<ApiResult<VenueListApiPayload>> {
-  const limit = opts.limit ?? 50
-  const offset = opts.offset ?? 0
-  const url = new URL(endpoint('/api/venues/list', opts), typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
-  url.searchParams.set('limit', String(limit))
-  url.searchParams.set('offset', String(offset))
+  const limit = opts.limit ?? 50;
+  const offset = opts.offset ?? 0;
+  const url = new URL(
+    endpoint('/api/venues/list', opts),
+    typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+  );
+  url.searchParams.set('limit', String(limit));
+  url.searchParams.set('offset', String(offset));
   const res = await fetch(`${url.pathname}${url.search}`, {
     method: 'GET',
     headers: buildHeaders(opts),
     signal: opts.signal,
-  })
-  return parse<VenueListApiPayload>(res)
+  });
+  return parse<VenueListApiPayload>(res);
 }
 
 export interface PulseListApiPayload {
-  pulses: unknown[]
-  limit: number
-  offset: number
-  hasMore: boolean
+  pulses: unknown[];
+  limit: number;
+  offset: number;
+  hasMore: boolean;
 }
 
 /**
@@ -107,42 +110,45 @@ export interface PulseListApiPayload {
  */
 export async function fetchPulseListPage(
   opts: ApiClientOptions & {
-    limit?: number
-    offset?: number
-    venueId?: string
-  } = {},
+    limit?: number;
+    offset?: number;
+    venueId?: string;
+  } = {}
 ): Promise<ApiResult<PulseListApiPayload>> {
-  const limit = opts.limit ?? 50
-  const offset = opts.offset ?? 0
-  const url = new URL(endpoint('/api/pulses/list', opts), typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
-  url.searchParams.set('limit', String(limit))
-  url.searchParams.set('offset', String(offset))
-  if (opts.venueId) url.searchParams.set('venueId', opts.venueId)
+  const limit = opts.limit ?? 50;
+  const offset = opts.offset ?? 0;
+  const url = new URL(
+    endpoint('/api/pulses/list', opts),
+    typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+  );
+  url.searchParams.set('limit', String(limit));
+  url.searchParams.set('offset', String(offset));
+  if (opts.venueId) url.searchParams.set('venueId', opts.venueId);
   const res = await fetch(`${url.pathname}${url.search}`, {
     method: 'GET',
     headers: buildHeaders(opts),
     signal: opts.signal,
-  })
-  return parse<PulseListApiPayload>(res)
+  });
+  return parse<PulseListApiPayload>(res);
 }
 
 // ── Spotify ───────────────────────────────────────────────────────
 
 export interface SpotifyTrack {
-  id: string
-  name: string
-  artist: string
-  album: string | null
-  artworkUrl: string | null
-  spotifyUrl: string | null
+  id: string;
+  name: string;
+  artist: string;
+  album: string | null;
+  artworkUrl: string | null;
+  spotifyUrl: string | null;
 }
 
 export interface SpotifyPlaylist {
-  id: string
-  name: string
-  isPublic: boolean
-  trackCount: number
-  spotifyUrl: string | null
+  id: string;
+  name: string;
+  isPublic: boolean;
+  trackCount: number;
+  spotifyUrl: string | null;
 }
 
 export async function searchSpotifyTracks(
@@ -150,42 +156,42 @@ export async function searchSpotifyTracks(
   limit = 10,
   opts?: ApiClientOptions
 ): Promise<ApiResult<SpotifyTrack[]>> {
-  const url = new URL(endpoint('/api/integrations/spotify', opts), window.location.origin)
-  url.searchParams.set('op', 'search')
-  url.searchParams.set('q', query)
-  url.searchParams.set('limit', String(limit))
+  const url = new URL(endpoint('/api/integrations/spotify', opts), window.location.origin);
+  url.searchParams.set('op', 'search');
+  url.searchParams.set('q', query);
+  url.searchParams.set('limit', String(limit));
   const res = await fetch(url.pathname + url.search, {
     method: 'GET',
     headers: buildHeaders(opts),
     signal: opts?.signal,
-  })
-  return parse<SpotifyTrack[]>(res)
+  });
+  return parse<SpotifyTrack[]>(res);
 }
 
 export async function getSpotifyUserPlaylists(
   opts: ApiClientOptions
 ): Promise<ApiResult<SpotifyPlaylist[]>> {
-  const url = new URL(endpoint('/api/integrations/spotify', opts), window.location.origin)
-  url.searchParams.set('op', 'playlists')
+  const url = new URL(endpoint('/api/integrations/spotify', opts), window.location.origin);
+  url.searchParams.set('op', 'playlists');
   const res = await fetch(url.pathname + url.search, {
     method: 'GET',
     headers: buildHeaders(opts),
     signal: opts?.signal,
-  })
-  return parse<SpotifyPlaylist[]>(res)
+  });
+  return parse<SpotifyPlaylist[]>(res);
 }
 
 // ── Rideshare ─────────────────────────────────────────────────────
 
 export interface RideEstimateRequest {
-  pickup: { lat: number; lng: number }
-  dropoff: { lat: number; lng: number }
-  seatCount?: number
+  pickup: { lat: number; lng: number };
+  dropoff: { lat: number; lng: number };
+  seatCount?: number;
 }
 
 export interface UberEstimates {
-  priceEstimates: unknown
-  timeEstimates: unknown
+  priceEstimates: unknown;
+  timeEstimates: unknown;
 }
 
 export async function getUberEstimates(
@@ -197,13 +203,13 @@ export async function getUberEstimates(
     headers: buildHeaders(opts),
     body: JSON.stringify(req),
     signal: opts?.signal,
-  })
-  return parse<UberEstimates>(res)
+  });
+  return parse<UberEstimates>(res);
 }
 
 export interface LyftEstimates {
-  costEstimates: unknown
-  etaEstimates: unknown
+  costEstimates: unknown;
+  etaEstimates: unknown;
 }
 
 export async function getLyftEstimates(
@@ -215,19 +221,19 @@ export async function getLyftEstimates(
     headers: buildHeaders(opts),
     body: JSON.stringify(req),
     signal: opts?.signal,
-  })
-  return parse<LyftEstimates>(res)
+  });
+  return parse<LyftEstimates>(res);
 }
 
 // ── Reverse geocoding ─────────────────────────────────────────────
 
 export interface ReverseGeocodeResult {
-  address: string | null
-  city: string | null
-  region: string | null
-  country: string | null
-  postalCode: string | null
-  provider: 'mapbox' | 'google'
+  address: string | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  postalCode: string | null;
+  provider: 'mapbox' | 'google';
 }
 
 export async function reverseGeocode(
@@ -236,25 +242,25 @@ export async function reverseGeocode(
   provider: 'mapbox' | 'google' = 'mapbox',
   opts?: ApiClientOptions
 ): Promise<ApiResult<ReverseGeocodeResult>> {
-  const url = new URL(endpoint('/api/integrations/geocode', opts), window.location.origin)
-  url.searchParams.set('lat', String(lat))
-  url.searchParams.set('lng', String(lng))
-  url.searchParams.set('provider', provider)
+  const url = new URL(endpoint('/api/integrations/geocode', opts), window.location.origin);
+  url.searchParams.set('lat', String(lat));
+  url.searchParams.set('lng', String(lng));
+  url.searchParams.set('provider', provider);
   const res = await fetch(url.pathname + url.search, {
     method: 'GET',
     headers: buildHeaders(opts),
     signal: opts?.signal,
-  })
-  return parse<ReverseGeocodeResult>(res)
+  });
+  return parse<ReverseGeocodeResult>(res);
 }
 
 // ── Webhook signing ───────────────────────────────────────────────
 
 export interface SignedWebhookPayload {
-  event: string
-  timestamp: number
-  data: Record<string, unknown>
-  signature: string
+  event: string;
+  timestamp: number;
+  data: Record<string, unknown>;
+  signature: string;
 }
 
 export async function signWebhookPayload(
@@ -271,26 +277,26 @@ export async function signWebhookPayload(
       subscriptionId: opts.subscriptionId,
     }),
     signal: opts.signal,
-  })
-  return parse<SignedWebhookPayload>(res)
+  });
+  return parse<SignedWebhookPayload>(res);
 }
 
 // ── API key generation ────────────────────────────────────────────
 
-export type ApiKeyTier = 'free' | 'starter' | 'business' | 'enterprise'
+export type ApiKeyTier = 'free' | 'starter' | 'business' | 'enterprise';
 
 export interface GeneratedApiKey {
-  id: string
-  key: string
-  name: string
-  ownerId: string
-  tier: ApiKeyTier
-  createdAt: string
-  active: boolean
-  rateLimit: number
-  dailyRequests: number
-  dailyLimit: number
-  issuedBy: string
+  id: string;
+  key: string;
+  name: string;
+  ownerId: string;
+  tier: ApiKeyTier;
+  createdAt: string;
+  active: boolean;
+  rateLimit: number;
+  dailyRequests: number;
+  dailyLimit: number;
+  issuedBy: string;
 }
 
 export async function generateApiKey(
@@ -304,6 +310,6 @@ export async function generateApiKey(
     headers: buildHeaders(opts),
     body: JSON.stringify({ name, ownerId, tier }),
     signal: opts.signal,
-  })
-  return parse<GeneratedApiKey>(res)
+  });
+  return parse<GeneratedApiKey>(res);
 }

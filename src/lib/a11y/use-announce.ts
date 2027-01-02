@@ -13,21 +13,21 @@
  *   announce('Voice search started', 'assertive')
  */
 
-import { useCallback } from 'react'
-import { announce as imperativeAnnounce } from '@/lib/accessibility'
+import { useCallback } from 'react';
+import { announce as imperativeAnnounce } from '@/lib/accessibility';
 
 // We intentionally do NOT import AccessibilityProvider's context symbol
 // directly to avoid circular imports — fall through to the imperative
 // announcer which is always safe.
 
-type Priority = 'polite' | 'assertive'
+type Priority = 'polite' | 'assertive';
 
 export function useAnnounce(): (message: string, priority?: Priority) => void {
   return useCallback((message: string, priority: Priority = 'polite') => {
-    if (!message) return
-    imperativeAnnounce(message, priority)
-  }, [])
+    if (!message) return;
+    imperativeAnnounce(message, priority);
+  }, []);
 }
 
 // Also export as a stable identity helper so non-hook code paths can use it
-export { imperativeAnnounce as announce }
+export { imperativeAnnounce as announce };

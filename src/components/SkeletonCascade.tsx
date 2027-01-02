@@ -1,13 +1,13 @@
-import { type ReactNode } from 'react'
-import { motion, type Variants } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import { type ReactNode } from 'react';
+import { motion, type Variants } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
-type SkeletonVariant = 'venue' | 'pulse' | 'notification'
+type SkeletonVariant = 'venue' | 'pulse' | 'notification';
 
 interface SkeletonCascadeProps {
-  count?: number
-  variant?: SkeletonVariant
-  className?: string
+  count?: number;
+  variant?: SkeletonVariant;
+  className?: string;
 }
 
 const containerVariants: Variants = {
@@ -17,7 +17,7 @@ const containerVariants: Variants = {
       staggerChildren: 0.08,
     },
   },
-}
+};
 
 const itemVariants: Variants = {
   hidden: { opacity: 0, y: 12 },
@@ -30,16 +30,11 @@ const itemVariants: Variants = {
       damping: 24,
     },
   },
-}
+};
 
 function ShimmerBlock({ className }: { className?: string }) {
   return (
-    <div
-      className={cn(
-        'relative overflow-hidden rounded-md bg-muted/50',
-        className
-      )}
-    >
+    <div className={cn('relative overflow-hidden rounded-md bg-muted/50', className)}>
       <div
         className="absolute inset-0 -translate-x-full animate-[shimmer_1.8s_infinite]"
         style={{
@@ -48,7 +43,7 @@ function ShimmerBlock({ className }: { className?: string }) {
         }}
       />
     </div>
-  )
+  );
 }
 
 function VenueSkeleton() {
@@ -69,7 +64,7 @@ function VenueSkeleton() {
         <ShimmerBlock className="h-8 w-8 rounded-full" />
       </div>
     </div>
-  )
+  );
 }
 
 function PulseSkeleton() {
@@ -93,7 +88,7 @@ function PulseSkeleton() {
         <ShimmerBlock className="h-4 w-12" />
       </div>
     </div>
-  )
+  );
 }
 
 function NotificationSkeleton() {
@@ -109,21 +104,17 @@ function NotificationSkeleton() {
       {/* Timestamp */}
       <ShimmerBlock className="h-3 w-10 shrink-0" />
     </div>
-  )
+  );
 }
 
 const variantMap: Record<SkeletonVariant, () => ReactNode> = {
   venue: VenueSkeleton,
   pulse: PulseSkeleton,
   notification: NotificationSkeleton,
-}
+};
 
-export function SkeletonCascade({
-  count = 5,
-  variant = 'venue',
-  className,
-}: SkeletonCascadeProps) {
-  const SkeletonComponent = variantMap[variant]
+export function SkeletonCascade({ count = 5, variant = 'venue', className }: SkeletonCascadeProps) {
+  const SkeletonComponent = variantMap[variant];
 
   return (
     <>
@@ -148,14 +139,14 @@ export function SkeletonCascade({
         ))}
       </motion.div>
     </>
-  )
+  );
 }
 
 /** @deprecated Use SkeletonCascade instead */
 export function SkeletonList({ count = 3, type }: { count?: number; type: SkeletonVariant }) {
-  return <SkeletonCascade count={count} variant={type} />
+  return <SkeletonCascade count={count} variant={type} />;
 }
 
-export { VenueSkeleton as VenueCardSkeleton }
-export { PulseSkeleton as PulseCardSkeleton }
-export { NotificationSkeleton as NotificationCardSkeleton }
+export { VenueSkeleton as VenueCardSkeleton };
+export { PulseSkeleton as PulseCardSkeleton };
+export { NotificationSkeleton as NotificationCardSkeleton };

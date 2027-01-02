@@ -10,12 +10,12 @@
 
 ### Scale
 
-| Metric | Count |
-|--------|-------|
-| Unit / component test files | 115 passing + 2 skipped (Vitest) |
-| Total unit tests | 1246 passing + 20 skipped |
-| Venue smoke | `npm run test:smoke:venue` (primary CI path) |
-| CI/CD workflows | 4 |
+| Metric                      | Count                                        |
+| --------------------------- | -------------------------------------------- |
+| Unit / component test files | 115 passing + 2 skipped (Vitest)             |
+| Total unit tests            | 1246 passing + 20 skipped                    |
+| Venue smoke                 | `npm run test:smoke:venue` (primary CI path) |
+| CI/CD workflows             | 4                                            |
 
 ### Build Status (2026-09-01)
 
@@ -49,16 +49,16 @@ For architecture details, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Measured 2026-09-01 after this slice (`vite build` / Signal default):
 
-| Chunk | Raw | First paint? |
-|-------|-----|----------------|
-| `react-vendor` | ~193 kB | yes |
-| `index` | ~85 kB | yes |
-| `supabase` | ~174 kB | yes (auth) |
-| `observability` (`@vercel/*` only) | ~7.5 kB | yes |
-| `phosphor` | ~349 kB | **no** — loaded with Login/Signal/Venue |
-| `sentry` | ~448 kB | **no** — idle / error path |
-| `VenueApp` | ~111 kB | **yes** — the only product shell |
-| PWA precache | **~2.57 MB** (was ~4.1 MB) | under 3 MB |
+| Chunk                              | Raw                        | First paint?                            |
+| ---------------------------------- | -------------------------- | --------------------------------------- |
+| `react-vendor`                     | ~193 kB                    | yes                                     |
+| `index`                            | ~85 kB                     | yes                                     |
+| `supabase`                         | ~174 kB                    | yes (auth)                              |
+| `observability` (`@vercel/*` only) | ~7.5 kB                    | yes                                     |
+| `phosphor`                         | ~349 kB                    | **no** — loaded with Login/Signal/Venue |
+| `sentry`                           | ~448 kB                    | **no** — idle / error path              |
+| `VenueApp`                         | ~111 kB                    | **yes** — the only product shell        |
+| PWA precache                       | **~2.57 MB** (was ~4.1 MB) | under 3 MB                              |
 
 - [x] Lazy-load Sentry (idle init + separate chunk; do not bucket with Vercel analytics)
 - [x] Keep venue routes off the Signal entry graph (`VenueApp` lazy)
@@ -233,16 +233,16 @@ See [PRODUCTION_ROLLOUT.md](PRODUCTION_ROLLOUT.md) for the detailed rollout plan
 
 ## Recommended Execution Order
 
-| Priority | Phase | Status | Impact |
-|----------|-------|--------|--------|
-| 1 | Phase 1: Stabilization | **Done for gates** — tests/lint-errors/build/Signal smoke. Unused-var warnings trimmed. | Unblocks CI |
-| 2 | Phase 3.4: Dead Code / Signal bundle | **Done for Signal entry** — persist/Spark off default path; venue modules stay. | Signal startup |
-| 3 | Phase 2.1–2.2: Core Test Coverage | **Signal flows covered this cycle**; venue component tests stay parked | Prevents regressions |
-| 4 | Phase 3.1–3.3: Architecture | Later | Enables scaling |
-| 5 | Phase 4: Backend Integration | Human ops for prod migrations (#64); code already Signal-first | Moves beyond prototype |
-| 6 | Phase 5: Production Readiness | Later — do not block on Apple Health / ticketing / Stripe | Launch bar |
-| 7 | Phase 6: Feature Polish | Parked for venue map/onboarding/pulse-creation | Venue UX only |
-| 8 | Phase 2.3–2.4: E2E & CI | Signal smoke exists; do not expand venue E2E unless a Signal smoke is missing | Long-term quality |
+| Priority | Phase                                | Status                                                                                  | Impact                 |
+| -------- | ------------------------------------ | --------------------------------------------------------------------------------------- | ---------------------- |
+| 1        | Phase 1: Stabilization               | **Done for gates** — tests/lint-errors/build/Signal smoke. Unused-var warnings trimmed. | Unblocks CI            |
+| 2        | Phase 3.4: Dead Code / Signal bundle | **Done for Signal entry** — persist/Spark off default path; venue modules stay.         | Signal startup         |
+| 3        | Phase 2.1–2.2: Core Test Coverage    | **Signal flows covered this cycle**; venue component tests stay parked                  | Prevents regressions   |
+| 4        | Phase 3.1–3.3: Architecture          | Later                                                                                   | Enables scaling        |
+| 5        | Phase 4: Backend Integration         | Human ops for prod migrations (#64); code already Signal-first                          | Moves beyond prototype |
+| 6        | Phase 5: Production Readiness        | Later — do not block on Apple Health / ticketing / Stripe                               | Launch bar             |
+| 7        | Phase 6: Feature Polish              | Parked for venue map/onboarding/pulse-creation                                          | Venue UX only          |
+| 8        | Phase 2.3–2.4: E2E & CI              | Signal smoke exists; do not expand venue E2E unless a Signal smoke is missing           | Long-term quality      |
 
 ---
 

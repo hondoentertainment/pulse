@@ -1,23 +1,51 @@
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { TrendUp, TrendDown, Minus, Users, Lightning, Clock, Megaphone, ChartBar, Path, CalendarBlank } from '@phosphor-icons/react'
-import type { VenueOwnerDashboard as DashboardData, VenueAnnouncement } from '@/lib/venue-owner'
-import type { CompetitorBenchmark, CustomerFlow, TimingRecommendation } from '@/lib/venue-analytics-pro'
-import { ENERGY_CONFIG } from '@/lib/types'
-import type { EnergyRating } from '@/lib/types'
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import {
+  TrendUp,
+  TrendDown,
+  Minus,
+  Users,
+  Lightning,
+  Clock,
+  Megaphone,
+  ChartBar,
+  Path,
+  CalendarBlank,
+} from '@phosphor-icons/react';
+import type { VenueOwnerDashboard as DashboardData, VenueAnnouncement } from '@/lib/venue-owner';
+import type {
+  CompetitorBenchmark,
+  CustomerFlow,
+  TimingRecommendation,
+} from '@/lib/venue-analytics-pro';
+import { ENERGY_CONFIG } from '@/lib/types';
+import type { EnergyRating } from '@/lib/types';
 
 interface VenueOwnerDashboardProps {
-  dashboard: DashboardData
-  announcements: VenueAnnouncement[]
-  onCreateAnnouncement: () => void
-  competitorBenchmarks?: CompetitorBenchmark[]
-  customerFlow?: CustomerFlow
-  timingRecommendations?: TimingRecommendation[]
+  dashboard: DashboardData;
+  announcements: VenueAnnouncement[];
+  onCreateAnnouncement: () => void;
+  competitorBenchmarks?: CompetitorBenchmark[];
+  customerFlow?: CustomerFlow;
+  timingRecommendations?: TimingRecommendation[];
 }
 
-export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnouncement, competitorBenchmarks, customerFlow, timingRecommendations }: VenueOwnerDashboardProps) {
-  const TrendIcon = dashboard.trend === 'up' ? TrendUp : dashboard.trend === 'down' ? TrendDown : Minus
-  const trendColor = dashboard.trend === 'up' ? 'text-green-400' : dashboard.trend === 'down' ? 'text-red-400' : 'text-muted-foreground'
+export function VenueOwnerDashboard({
+  dashboard,
+  announcements,
+  onCreateAnnouncement,
+  competitorBenchmarks,
+  customerFlow,
+  timingRecommendations,
+}: VenueOwnerDashboardProps) {
+  const TrendIcon =
+    dashboard.trend === 'up' ? TrendUp : dashboard.trend === 'down' ? TrendDown : Minus;
+  const trendColor =
+    dashboard.trend === 'up'
+      ? 'text-green-400'
+      : dashboard.trend === 'down'
+        ? 'text-red-400'
+        : 'text-muted-foreground';
 
   return (
     <div className="space-y-4">
@@ -39,14 +67,19 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
           <p className="text-[10px] text-muted-foreground mt-0.5">Pulse Score</p>
           <div className={`flex items-center justify-center gap-0.5 mt-1 text-xs ${trendColor}`}>
             <TrendIcon size={12} weight="bold" />
-            <span>{dashboard.scoreDelta > 0 ? '+' : ''}{dashboard.scoreDelta}</span>
+            <span>
+              {dashboard.scoreDelta > 0 ? '+' : ''}
+              {dashboard.scoreDelta}
+            </span>
           </div>
         </Card>
 
         <Card className="p-3 bg-card/80 border-border text-center">
           <p className="text-2xl font-bold text-foreground">{dashboard.pulsesLast24h}</p>
           <p className="text-[10px] text-muted-foreground mt-0.5">Pulses (24h)</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{dashboard.pulsesLast7d} this week</p>
+          <p className="text-[10px] text-muted-foreground mt-1">
+            {dashboard.pulsesLast7d} this week
+          </p>
         </Card>
 
         <Card className="p-3 bg-card/80 border-border text-center">
@@ -69,10 +102,10 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
         </div>
         <div className="flex gap-1 h-6 rounded-full overflow-hidden">
           {(['electric', 'buzzing', 'chill', 'dead'] as EnergyRating[]).map(rating => {
-            const count = dashboard.energyDistribution[rating]
-            const total = Object.values(dashboard.energyDistribution).reduce((a, b) => a + b, 0)
-            const pct = total > 0 ? (count / total) * 100 : 0
-            if (pct === 0) return null
+            const count = dashboard.energyDistribution[rating];
+            const total = Object.values(dashboard.energyDistribution).reduce((a, b) => a + b, 0);
+            const pct = total > 0 ? (count / total) * 100 : 0;
+            if (pct === 0) return null;
             return (
               <div
                 key={rating}
@@ -83,7 +116,7 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
                 className="h-full"
                 title={`${ENERGY_CONFIG[rating].label}: ${count} (${Math.round(pct)}%)`}
               />
-            )
+            );
           })}
         </div>
         <div className="flex justify-between mt-1">
@@ -104,14 +137,17 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
           </div>
           <div className="space-y-1">
             {dashboard.peakHours.slice(0, 5).map((ph, i) => {
-              const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-              const hour = ph.hour > 12 ? `${ph.hour - 12}PM` : ph.hour === 0 ? '12AM' : `${ph.hour}AM`
+              const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+              const hour =
+                ph.hour > 12 ? `${ph.hour - 12}PM` : ph.hour === 0 ? '12AM' : `${ph.hour}AM`;
               return (
                 <div key={i} className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{days[ph.dayOfWeek]} {hour}</span>
+                  <span className="text-muted-foreground">
+                    {days[ph.dayOfWeek]} {hour}
+                  </span>
                   <span className="text-foreground font-medium">{ph.averagePulseCount} pulses</span>
                 </div>
-              )
+              );
             })}
           </div>
         </Card>
@@ -125,15 +161,20 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
             <p className="text-xs font-bold text-foreground">Competitor Benchmark</p>
           </div>
           <div className="space-y-1.5">
-            {competitorBenchmarks.slice(0, 5).map((cb) => {
-              const isOwn = cb.venueId === dashboard.venueId
+            {competitorBenchmarks.slice(0, 5).map(cb => {
+              const isOwn = cb.venueId === dashboard.venueId;
               return (
-                <div key={cb.venueId} className={`flex items-center justify-between text-xs ${isOwn ? 'font-bold text-accent' : 'text-muted-foreground'}`}>
-                  <span className="truncate flex-1">#{cb.rank} {cb.venueName}</span>
+                <div
+                  key={cb.venueId}
+                  className={`flex items-center justify-between text-xs ${isOwn ? 'font-bold text-accent' : 'text-muted-foreground'}`}
+                >
+                  <span className="truncate flex-1">
+                    #{cb.rank} {cb.venueName}
+                  </span>
                   <span className="ml-2">{cb.score} pts</span>
                   <span className="ml-2 text-[10px]">({cb.percentile}th %ile)</span>
                 </div>
-              )
+              );
             })}
           </div>
           {competitorBenchmarks.length > 0 && (
@@ -154,8 +195,11 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
           {customerFlow.before.length > 0 && (
             <div className="mb-2">
               <p className="text-[10px] text-muted-foreground mb-1">Where they come from</p>
-              {customerFlow.before.slice(0, 3).map((entry) => (
-                <div key={entry.venueId} className="flex items-center justify-between text-xs text-muted-foreground">
+              {customerFlow.before.slice(0, 3).map(entry => (
+                <div
+                  key={entry.venueId}
+                  className="flex items-center justify-between text-xs text-muted-foreground"
+                >
                   <span className="truncate flex-1">{entry.venueName || entry.venueId}</span>
                   <span className="ml-2">{entry.percentage}%</span>
                 </div>
@@ -165,8 +209,11 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
           {customerFlow.after.length > 0 && (
             <div>
               <p className="text-[10px] text-muted-foreground mb-1">Where they go after</p>
-              {customerFlow.after.slice(0, 3).map((entry) => (
-                <div key={entry.venueId} className="flex items-center justify-between text-xs text-muted-foreground">
+              {customerFlow.after.slice(0, 3).map(entry => (
+                <div
+                  key={entry.venueId}
+                  className="flex items-center justify-between text-xs text-muted-foreground"
+                >
                   <span className="truncate flex-1">{entry.venueName || entry.venueId}</span>
                   <span className="ml-2">{entry.percentage}%</span>
                 </div>
@@ -185,19 +232,22 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
           </div>
           <div className="space-y-1.5">
             {timingRecommendations.slice(0, 3).map((rec, i) => {
-              const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-              const hour = rec.hour > 12 ? `${rec.hour - 12}PM` : rec.hour === 0 ? '12AM' : `${rec.hour}AM`
+              const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+              const hour =
+                rec.hour > 12 ? `${rec.hour - 12}PM` : rec.hour === 0 ? '12AM' : `${rec.hour}AM`;
               return (
                 <div key={i} className="text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-foreground font-medium">{days[rec.dayOfWeek]} {hour}</span>
+                    <span className="text-foreground font-medium">
+                      {days[rec.dayOfWeek]} {hour}
+                    </span>
                     <Badge variant="outline" className="text-[9px] px-1.5 py-0">
                       {ENERGY_CONFIG[rec.expectedEnergy].emoji} {rec.expectedEnergy}
                     </Badge>
                   </div>
                   <p className="text-[10px] text-muted-foreground">{rec.reason}</p>
                 </div>
-              )
+              );
             })}
           </div>
         </Card>
@@ -207,15 +257,14 @@ export function VenueOwnerDashboard({ dashboard, announcements, onCreateAnnounce
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Megaphone size={14} weight="fill" className="text-accent" />
-          <p className="text-xs font-bold text-foreground">Announcements ({announcements.length})</p>
+          <p className="text-xs font-bold text-foreground">
+            Announcements ({announcements.length})
+          </p>
         </div>
-        <button
-          onClick={onCreateAnnouncement}
-          className="text-xs text-accent hover:underline"
-        >
+        <button onClick={onCreateAnnouncement} className="text-xs text-accent hover:underline">
           + New
         </button>
       </div>
     </div>
-  )
+  );
 }

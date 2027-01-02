@@ -6,16 +6,16 @@ bundle-cleanup pass. Focus areas were the `@github/spark` proxy leak, the
 
 ## Current shape (post-fix, `bun run build`)
 
-| Chunk | Size (min) | Size (gzip) | Notes |
-| --- | --- | --- | --- |
-| `mapbox-gl-*.js` | 1704.12 kB | 469.84 kB | Lazy-loaded via `use-mapbox.ts` — never ships unless the user opens the map. |
-| `react-vendor-*.js` | 216.06 kB | 69.22 kB | Was 709 kB before fixing the `manualChunks` regex (see below). |
-| `phosphor-*.js` | 296.11 kB | 68.95 kB | Its own vendor chunk; see "icons decision". |
-| `sentry-*.js` | 257.55 kB | 85.06 kB | Already deferred via `sentry-lazy` import pattern. |
-| `index-*.js` (app entry) | 244.46 kB | 75.12 kB | Main composition + routing shell. |
-| `supabase-*.js` | 172.93 kB | 45.77 kB | Loaded at first auth/query. |
-| `framer-motion-*.js` | 117.79 kB | 39.07 kB | Animations. |
-| `radix-*.js` | 104.38 kB | 32.25 kB | All Radix primitives. |
+| Chunk                    | Size (min) | Size (gzip) | Notes                                                                        |
+| ------------------------ | ---------- | ----------- | ---------------------------------------------------------------------------- |
+| `mapbox-gl-*.js`         | 1704.12 kB | 469.84 kB   | Lazy-loaded via `use-mapbox.ts` — never ships unless the user opens the map. |
+| `react-vendor-*.js`      | 216.06 kB  | 69.22 kB    | Was 709 kB before fixing the `manualChunks` regex (see below).               |
+| `phosphor-*.js`          | 296.11 kB  | 68.95 kB    | Its own vendor chunk; see "icons decision".                                  |
+| `sentry-*.js`            | 257.55 kB  | 85.06 kB    | Already deferred via `sentry-lazy` import pattern.                           |
+| `index-*.js` (app entry) | 244.46 kB  | 75.12 kB    | Main composition + routing shell.                                            |
+| `supabase-*.js`          | 172.93 kB  | 45.77 kB    | Loaded at first auth/query.                                                  |
+| `framer-motion-*.js`     | 117.79 kB  | 39.07 kB    | Animations.                                                                  |
+| `radix-*.js`             | 104.38 kB  | 32.25 kB    | All Radix primitives.                                                        |
 
 `dist/proxy.js` (1.57 MB) is **no longer emitted** — it was only useful inside
 the GitHub Spark workbench.
@@ -29,15 +29,15 @@ PWA precache: **2529.70 KiB** (was 5726.40 KiB). Well under the 3.7 MB budget.
 
 ```ts
 export default defineConfig(({ command }) => {
-  const isDev = command === 'serve'
+  const isDev = command === 'serve';
   return {
     plugins: [
       isDev ? (createIconImportProxy() as PluginOption) : null,
       isDev ? (sparkPlugin() as PluginOption) : null,
       /* ... */
-    ].filter(Boolean)
-  }
-})
+    ].filter(Boolean),
+  };
+});
 ```
 
 What that buys us:
@@ -64,10 +64,10 @@ That accidentally caught:
 
 ```ts
 // specific matches first
-if (id.includes('@phosphor-icons')) return 'phosphor'
+if (id.includes('@phosphor-icons')) return 'phosphor';
 // …all the other vendor buckets…
 // react last, and path-anchored
-if (/[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react-vendor'
+if (/[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react-vendor';
 ```
 
 Results: `react-vendor` 709 → 216 kB (-70 %), `phosphor` extracted cleanly,
@@ -82,7 +82,7 @@ The prompt gave three options for the 298 kB icons chunk: (a) fix the proxy,
 We chose **(b) + partial (c)**:
 
 1. The `vitePhosphorIconProxyPlugin` is a pure-dev convenience (it rewrites
-   imports for *non-existent* icons to `Question` so dev doesn't crash on
+   imports for _non-existent_ icons to `Question` so dev doesn't crash on
    typos). Disabling it in production is safe and already enforced above.
 2. We do **not** ship a hand-rolled barrel under `src/lib/icons.ts`.
    Rationale:
@@ -105,7 +105,7 @@ We chose **(b) + partial (c)**:
 
 We considered exploding phosphor into per-route chunks. Rollup would have to
 duplicate icons that are shared across routes (e.g. `MapPin`, `Lightning`,
-`Users` are everywhere), so the total byte count would *grow*. The current
+`Users` are everywhere), so the total byte count would _grow_. The current
 vendor-chunk strategy is the right default until we have real route-level
 usage telemetry.
 
@@ -116,7 +116,7 @@ usage telemetry.
   would pull them out of the `phosphor` vendor chunk and into the entry
   chunk, letting the vendor chunk be lazy-loaded on first nav interaction.
   Measured impact: ~8–12 kB shifted off the initial-paint critical path.
-- Alternatively, a tiny `src/lib/icons.ts` barrel that *only* exports icons
+- Alternatively, a tiny `src/lib/icons.ts` barrel that _only_ exports icons
   used on the critical path and is force-included in the entry chunk. This
   is deferred because the savings are small and every migration touches
   files the wave cannot safely modify.

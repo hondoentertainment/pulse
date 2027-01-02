@@ -20,7 +20,7 @@
  * appears in Sentry breadcrumbs once the level is raised).
  */
 
-import { logger } from './logger'
+import { logger } from './logger';
 
 // ---------------------------------------------------------------------------
 // Event Registry — add new events here and nowhere else.
@@ -31,16 +31,16 @@ import { logger } from './logger'
  * into provider-native "user properties" or "super properties".
  */
 export interface BaseEventProps {
-  userId?: string
-  sessionId?: string
-  route?: string
+  userId?: string;
+  sessionId?: string;
+  route?: string;
   /** Source surface: where the user was when the event fired. */
-  source?: string
+  source?: string;
   /** Free-form extras. Must be JSON-serialisable. */
-  extra?: Record<string, unknown>
+  extra?: Record<string, unknown>;
 }
 
-export type OnboardingStep = 'welcome' | 'permissions' | 'profile' | 'first_follow' | 'done'
+export type OnboardingStep = 'welcome' | 'permissions' | 'profile' | 'first_follow' | 'done';
 
 /**
  * Central event registry. Keyed by event name (string literal).
@@ -53,108 +53,116 @@ export type OnboardingStep = 'welcome' | 'permissions' | 'profile' | 'first_foll
 export interface EventRegistry {
   // --- Onboarding / activation -------------------------------------------
   onboarding_started: {
-    method?: 'organic' | 'invite' | 'deeplink'
-  }
+    method?: 'organic' | 'invite' | 'deeplink';
+  };
   onboarding_completed: {
-    durationMs?: number
-    stepsCompleted?: OnboardingStep[] | number
-  }
+    durationMs?: number;
+    stepsCompleted?: OnboardingStep[] | number;
+  };
 
   // --- Core loop ---------------------------------------------------------
   pulse_created: {
-    pulseId: string
-    venueId: string
-    hasPhoto?: boolean
-    hasCaption?: boolean
-    hashtagCount?: number
-    energyRating?: string
-    isFirstPulse?: boolean
-    kind?: 'pulse' | 'review'
-    locationVerified?: boolean
-  }
+    pulseId: string;
+    venueId: string;
+    hasPhoto?: boolean;
+    hasCaption?: boolean;
+    hashtagCount?: number;
+    energyRating?: string;
+    isFirstPulse?: boolean;
+    kind?: 'pulse' | 'review';
+    locationVerified?: boolean;
+  };
   pulse_viewed: {
-    pulseId: string
-    venueId?: string
-    dwellMs?: number
-    position?: number
-    feed?: 'home' | 'venue' | 'friends' | 'trending' | 'live_now' | 'inbox'
-  }
+    pulseId: string;
+    venueId?: string;
+    dwellMs?: number;
+    position?: number;
+    feed?: 'home' | 'venue' | 'friends' | 'trending' | 'live_now' | 'inbox';
+  };
   reaction_added: {
-    pulseId: string
-    reactionType: string
-  }
+    pulseId: string;
+    reactionType: string;
+  };
 
   // --- Venue ------------------------------------------------------------
   venue_viewed: {
-    venueId: string
-    source: 'map' | 'trending' | 'search' | 'notification' | 'deeplink' | 'friend_activity' | 'share' | 'im_here'
-  }
+    venueId: string;
+    source:
+      | 'map'
+      | 'trending'
+      | 'search'
+      | 'notification'
+      | 'deeplink'
+      | 'friend_activity'
+      | 'share'
+      | 'im_here';
+  };
   /** Lightweight activation funnel — console/debug or existing adapters only. */
   funnel_step: {
-    step: 'guest_map' | 'venue' | 'auth' | 'first_pulse'
-    venueId?: string
-    guest?: boolean
-  }
+    step: 'guest_map' | 'venue' | 'auth' | 'first_pulse';
+    venueId?: string;
+    guest?: boolean;
+  };
   guest_map_view: {
-    guest: boolean
-  }
+    guest: boolean;
+  };
   venue_open: {
-    venueId: string
-    guest: boolean
-    fromShare?: boolean
-  }
+    venueId: string;
+    guest: boolean;
+    fromShare?: boolean;
+  };
   auth_start: {
-    guest: boolean
-    method?: 'google' | 'otp' | 'redirect'
-  }
+    guest: boolean;
+    method?: 'google' | 'otp' | 'redirect';
+  };
   first_pulse_create: {
-    venueId: string
-    guest: false
-  }
+    venueId: string;
+    guest: false;
+  };
   auth_started: {
-    method?: 'google' | 'otp' | 'redirect'
-  }
+    method?: 'google' | 'otp' | 'redirect';
+  };
   check_in_completed: {
-    venueId: string
-    method: 'manual' | 'auto_geofence' | 'qr'
-    isFirstCheckIn?: boolean
-  }
+    venueId: string;
+    method: 'manual' | 'auto_geofence' | 'qr';
+    isFirstCheckIn?: boolean;
+  };
 
   // --- Discovery / growth -----------------------------------------------
   search_performed: {
-    query: string
-    resultCount: number
+    query: string;
+    resultCount: number;
     /** Category of the search; keep cardinality low for dashboards. */
-    kind: 'venue' | 'user' | 'hashtag' | 'global'
-  }
+    kind: 'venue' | 'user' | 'hashtag' | 'global';
+  };
   friend_added: {
-    friendUserId: string
-    method: 'qr' | 'search' | 'suggestion' | 'invite' | 'contacts'
-  }
+    friendUserId: string;
+    method: 'qr' | 'search' | 'suggestion' | 'invite' | 'contacts';
+  };
 
   // --- Engagement -------------------------------------------------------
   surge_notification_opened: {
-    venueId: string
+    venueId: string;
     /** Surge level at the moment the notification was dispatched. */
-    surgeLevel?: 'rising' | 'hot' | 'peak'
-    notificationId?: string
-  }
+    surgeLevel?: 'rising' | 'hot' | 'peak';
+    notificationId?: string;
+  };
   /** pulse created_at → local map/Surging cache flush. No new vendor. */
   pulse_reflection: {
-    latencyMs: number
-    p95Ms: number
-    sampleCount: number
-    surface: 'surging'
-  }
+    latencyMs: number;
+    p95Ms: number;
+    sampleCount: number;
+    surface: 'surging';
+  };
 }
 
-export type EventName = keyof EventRegistry
-export type EventProps<E extends EventName> = EventRegistry[E] & BaseEventProps
+export type EventName = keyof EventRegistry;
+export type EventProps<E extends EventName> = EventRegistry[E] & BaseEventProps;
 
 export interface TrackedEvent<E extends EventName = EventName> {
-  name: E
-  props: EventProps<E>
-  timestamp: number
+  name: E;
+  props: EventProps<E>;
+  timestamp: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -162,11 +170,11 @@ export interface TrackedEvent<E extends EventName = EventName> {
 // ---------------------------------------------------------------------------
 
 export interface AnalyticsAdapter {
-  name: string
-  identify?(userId: string, traits?: Record<string, unknown>): void
-  track(event: TrackedEvent): void
+  name: string;
+  identify?(userId: string, traits?: Record<string, unknown>): void;
+  track(event: TrackedEvent): void;
   /** Optional flush hook. Called on page hide / on demand. */
-  flush?(): void
+  flush?(): void;
 }
 
 // ---------------------------------------------------------------------------
@@ -178,32 +186,32 @@ export const noopAdapter: AnalyticsAdapter = {
   track() {
     /* no-op */
   },
-}
+};
 
 export const consoleAdapter: AnalyticsAdapter = {
   name: 'console',
   identify(userId, traits) {
-    console.info('[analytics] identify', { userId, traits })
+    console.info('[analytics] identify', { userId, traits });
   },
   track(event) {
-    console.info(`[analytics] ${event.name}`, event.props)
+    console.info(`[analytics] ${event.name}`, event.props);
   },
-}
+};
 
 // --- Amplitude stub ---------------------------------------------------------
 // Uses the HTTP V2 endpoint: https://api2.amplitude.com/2/httpapi
 // Gated on VITE_AMPLITUDE_API_KEY. If missing, falls back to no-op.
 export function createAmplitudeAdapter(): AnalyticsAdapter {
-  let apiKey: string | undefined
+  let apiKey: string | undefined;
   try {
-    apiKey = import.meta.env?.VITE_AMPLITUDE_API_KEY as string | undefined
+    apiKey = import.meta.env?.VITE_AMPLITUDE_API_KEY as string | undefined;
   } catch {
-    apiKey = undefined
+    apiKey = undefined;
   }
-  const endpoint = 'https://api2.amplitude.com/2/httpapi'
+  const endpoint = 'https://api2.amplitude.com/2/httpapi';
 
   const post = (body: unknown) => {
-    if (!apiKey) return
+    if (!apiKey) return;
     try {
       void fetch(endpoint, {
         method: 'POST',
@@ -212,11 +220,11 @@ export function createAmplitudeAdapter(): AnalyticsAdapter {
         keepalive: true,
       }).catch(() => {
         /* swallow */
-      })
+      });
     } catch {
       // ignore
     }
-  }
+  };
 
   return {
     name: 'amplitude',
@@ -231,7 +239,7 @@ export function createAmplitudeAdapter(): AnalyticsAdapter {
             time: Date.now(),
           },
         ],
-      })
+      });
     },
     track(event) {
       post({
@@ -245,27 +253,27 @@ export function createAmplitudeAdapter(): AnalyticsAdapter {
             time: event.timestamp,
           },
         ],
-      })
+      });
     },
-  }
+  };
 }
 
 // --- PostHog stub -----------------------------------------------------------
 // Uses the capture endpoint: https://app.posthog.com/capture/
 // Gated on VITE_POSTHOG_API_KEY. If missing, falls back to no-op.
 export function createPostHogAdapter(): AnalyticsAdapter {
-  let apiKey: string | undefined
-  let host: string | undefined
+  let apiKey: string | undefined;
+  let host: string | undefined;
   try {
-    apiKey = import.meta.env?.VITE_POSTHOG_API_KEY as string | undefined
-    host = (import.meta.env?.VITE_POSTHOG_HOST as string | undefined) ?? 'https://app.posthog.com'
+    apiKey = import.meta.env?.VITE_POSTHOG_API_KEY as string | undefined;
+    host = (import.meta.env?.VITE_POSTHOG_HOST as string | undefined) ?? 'https://app.posthog.com';
   } catch {
-    apiKey = undefined
-    host = 'https://app.posthog.com'
+    apiKey = undefined;
+    host = 'https://app.posthog.com';
   }
 
   const post = (body: unknown) => {
-    if (!apiKey) return
+    if (!apiKey) return;
     try {
       void fetch(`${host}/capture/`, {
         method: 'POST',
@@ -274,11 +282,11 @@ export function createPostHogAdapter(): AnalyticsAdapter {
         keepalive: true,
       }).catch(() => {
         /* swallow */
-      })
+      });
     } catch {
       // ignore
     }
-  }
+  };
 
   return {
     name: 'posthog',
@@ -289,7 +297,7 @@ export function createPostHogAdapter(): AnalyticsAdapter {
         distinct_id: userId,
         properties: { $set: traits ?? {} },
         timestamp: new Date().toISOString(),
-      })
+      });
     },
     track(event) {
       post({
@@ -298,9 +306,9 @@ export function createPostHogAdapter(): AnalyticsAdapter {
         distinct_id: event.props.userId ?? event.props.sessionId ?? 'anonymous',
         properties: event.props,
         timestamp: new Date(event.timestamp).toISOString(),
-      })
+      });
     },
-  }
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -308,50 +316,50 @@ export function createPostHogAdapter(): AnalyticsAdapter {
 // ---------------------------------------------------------------------------
 
 function resolveAdapter(): AnalyticsAdapter {
-  let backend: string | undefined
-  let isDev = false
+  let backend: string | undefined;
+  let isDev = false;
   try {
-    backend = import.meta.env?.VITE_ANALYTICS_BACKEND as string | undefined
-    isDev = Boolean(import.meta.env?.DEV)
+    backend = import.meta.env?.VITE_ANALYTICS_BACKEND as string | undefined;
+    isDev = Boolean(import.meta.env?.DEV);
   } catch {
     // ignore
   }
   switch (backend) {
     case 'amplitude':
-      return createAmplitudeAdapter()
+      return createAmplitudeAdapter();
     case 'posthog':
-      return createPostHogAdapter()
+      return createPostHogAdapter();
     case 'console':
-      return consoleAdapter
+      return consoleAdapter;
     case 'noop':
-      return noopAdapter
+      return noopAdapter;
     default:
-      return isDev ? consoleAdapter : noopAdapter
+      return isDev ? consoleAdapter : noopAdapter;
   }
 }
 
-let currentAdapter: AnalyticsAdapter = resolveAdapter()
+let currentAdapter: AnalyticsAdapter = resolveAdapter();
 
 /** Swap the adapter at runtime (tests, feature flags). */
 export function setAnalyticsAdapter(adapter: AnalyticsAdapter): void {
-  currentAdapter = adapter
+  currentAdapter = adapter;
 }
 export function getAnalyticsAdapter(): AnalyticsAdapter {
-  return currentAdapter
+  return currentAdapter;
 }
 
 // ---------------------------------------------------------------------------
 // Super properties (merged into every event)
 // ---------------------------------------------------------------------------
 
-const superProps: BaseEventProps = {}
+const superProps: BaseEventProps = {};
 
 export function setSuperProps(next: Partial<BaseEventProps>): void {
-  Object.assign(superProps, next)
+  Object.assign(superProps, next);
 }
 export function clearSuperProps(): void {
   for (const k of Object.keys(superProps)) {
-    delete (superProps as Record<string, unknown>)[k]
+    delete (superProps as Record<string, unknown>)[k];
   }
 }
 
@@ -365,12 +373,7 @@ export function clearSuperProps(): void {
  * @example
  * track('pulse_created', { pulseId, venueId, hasPhoto: true })
  */
-const FUNNEL_NO_PII = new Set([
-  'guest_map_view',
-  'venue_open',
-  'auth_start',
-  'first_pulse_create',
-])
+const FUNNEL_NO_PII = new Set(['guest_map_view', 'venue_open', 'auth_start', 'first_pulse_create']);
 
 const PII_PROP_KEYS = new Set([
   'userId',
@@ -380,31 +383,31 @@ const PII_PROP_KEYS = new Set([
   'displayName',
   'fullName',
   'username',
-])
+]);
 
 function omitPiiProps<T extends object>(props: T): T {
-  const next: Record<string, unknown> = {}
+  const next: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(props)) {
-    if (PII_PROP_KEYS.has(key)) continue
+    if (PII_PROP_KEYS.has(key)) continue;
     if (key === 'extra' && value && typeof value === 'object' && !Array.isArray(value)) {
-      next.extra = omitPiiProps(value)
-      continue
+      next.extra = omitPiiProps(value);
+      continue;
     }
-    next[key] = value
+    next[key] = value;
   }
-  return next as unknown as T
+  return next as unknown as T;
 }
 
 export function track<E extends EventName>(name: E, props: EventProps<E>): void {
-  const merged = { ...superProps, ...props } as EventProps<E>
-  const safe = FUNNEL_NO_PII.has(name) ? omitPiiProps(merged) : merged
+  const merged = { ...superProps, ...props } as EventProps<E>;
+  const safe = FUNNEL_NO_PII.has(name) ? omitPiiProps(merged) : merged;
   const event: TrackedEvent<E> = {
     name,
     props: safe,
     timestamp: Date.now(),
-  }
+  };
   try {
-    currentAdapter.track(event)
+    currentAdapter.track(event);
   } catch {
     // Adapter errors must never bubble.
   }
@@ -417,14 +420,14 @@ export function track<E extends EventName>(name: E, props: EventProps<E>): void 
     sessionId: safe.sessionId,
     route: safe.route,
     extra: safe as unknown as Record<string, unknown>,
-  })
+  });
 }
 
 export function identify(userId: string | null, traits?: Record<string, unknown>): void {
-  setSuperProps({ userId: userId ?? undefined })
-  if (userId === null) return
+  setSuperProps({ userId: userId ?? undefined });
+  if (userId === null) return;
   try {
-    currentAdapter.identify?.(userId, traits)
+    currentAdapter.identify?.(userId, traits);
   } catch {
     // ignore
   }
@@ -432,7 +435,7 @@ export function identify(userId: string | null, traits?: Record<string, unknown>
 
 export function flushAnalytics(): void {
   try {
-    currentAdapter.flush?.()
+    currentAdapter.flush?.();
   } catch {
     // ignore
   }
@@ -457,4 +460,4 @@ export const REGISTERED_EVENTS: EventName[] = [
   'friend_added',
   'surge_notification_opened',
   'pulse_reflection',
-]
+];

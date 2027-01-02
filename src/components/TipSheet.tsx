@@ -1,62 +1,52 @@
-import { useState } from 'react'
-import { PLATFORM_FEE_RATE } from '@/lib/creator-economy'
-import {
-  CurrencyDollar,
-  X,
-  PaperPlaneTilt,
-  Heart,
-} from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState } from 'react';
+import { PLATFORM_FEE_RATE } from '@/lib/creator-economy';
+import { CurrencyDollar, X, PaperPlaneTilt, Heart } from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface TipSheetProps {
-  open: boolean
-  onClose: () => void
-  creatorUsername: string
-  onSendTip: (amount: number, message?: string) => void
+  open: boolean;
+  onClose: () => void;
+  creatorUsername: string;
+  onSendTip: (amount: number, message?: string) => void;
 }
 
-const PRESET_AMOUNTS = [1, 3, 5, 10]
+const PRESET_AMOUNTS = [1, 3, 5, 10];
 
-export function TipSheet({
-  open,
-  onClose,
-  creatorUsername,
-  onSendTip,
-}: TipSheetProps) {
-  const [selectedAmount, setSelectedAmount] = useState<number | null>(null)
-  const [customAmount, setCustomAmount] = useState('')
-  const [message, setMessage] = useState('')
-  const [isCustom, setIsCustom] = useState(false)
-  const [confirmed, setConfirmed] = useState(false)
+export function TipSheet({ open, onClose, creatorUsername, onSendTip }: TipSheetProps) {
+  const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
+  const [customAmount, setCustomAmount] = useState('');
+  const [message, setMessage] = useState('');
+  const [isCustom, setIsCustom] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
 
-  const amount = isCustom ? parseFloat(customAmount) || 0 : selectedAmount ?? 0
-  const platformFee = Math.round(amount * PLATFORM_FEE_RATE * 100) / 100
-  const total = Math.round((amount + platformFee) * 100) / 100
-  const isValid = amount >= 1
+  const amount = isCustom ? parseFloat(customAmount) || 0 : (selectedAmount ?? 0);
+  const platformFee = Math.round(amount * PLATFORM_FEE_RATE * 100) / 100;
+  const total = Math.round((amount + platformFee) * 100) / 100;
+  const isValid = amount >= 1;
 
   const handleSend = () => {
-    if (!isValid) return
-    setConfirmed(true)
-    onSendTip(amount, message || undefined)
+    if (!isValid) return;
+    setConfirmed(true);
+    onSendTip(amount, message || undefined);
     setTimeout(() => {
-      setConfirmed(false)
-      setSelectedAmount(null)
-      setCustomAmount('')
-      setMessage('')
-      setIsCustom(false)
-      onClose()
-    }, 1500)
-  }
+      setConfirmed(false);
+      setSelectedAmount(null);
+      setCustomAmount('');
+      setMessage('');
+      setIsCustom(false);
+      onClose();
+    }, 1500);
+  };
 
   const handleSelectPreset = (amt: number) => {
-    setIsCustom(false)
-    setSelectedAmount(amt)
-  }
+    setIsCustom(false);
+    setSelectedAmount(amt);
+  };
 
   const handleCustom = () => {
-    setIsCustom(true)
-    setSelectedAmount(null)
-  }
+    setIsCustom(true);
+    setSelectedAmount(null);
+  };
 
   return (
     <AnimatePresence>
@@ -111,10 +101,7 @@ export function TipSheet({
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={onClose}
-                    className="p-2 hover:bg-muted rounded-lg"
-                  >
+                  <button onClick={onClose} className="p-2 hover:bg-muted rounded-lg">
                     <X size={20} />
                   </button>
                 </div>
@@ -220,9 +207,7 @@ export function TipSheet({
                   }`}
                 >
                   <PaperPlaneTilt size={20} weight="fill" />
-                  {isValid
-                    ? `Send $${total.toFixed(2)} Tip`
-                    : 'Select an amount'}
+                  {isValid ? `Send $${total.toFixed(2)} Tip` : 'Select an amount'}
                 </button>
               </div>
             )}
@@ -230,5 +215,5 @@ export function TipSheet({
         </>
       )}
     </AnimatePresence>
-  )
+  );
 }

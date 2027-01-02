@@ -9,7 +9,7 @@
  * Web Share API) or no-ops where native-only.
  */
 
-export * from './types'
-export { isNative, getPlatformName } from './detect'
-export { Platform } from './platform'
-export { loadNativeModule } from './dynamic-import'
+export * from './types';
+export { isNative, getPlatformName } from './detect';
+export { Platform } from './platform';
+export { loadNativeModule } from './dynamic-import';

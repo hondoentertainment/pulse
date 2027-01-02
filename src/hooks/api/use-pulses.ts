@@ -1,16 +1,16 @@
-import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query'
-import type { Pulse } from '@/lib/types'
-import { PulseData, hasSupabaseEnv, type PulsePage } from '@/lib/data'
-import { assertWriteAllowed } from '@/lib/auth/require-auth'
-import { fetchPulseListPage } from '@/lib/api-client'
-import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { venueKeys } from './use-venues'
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import type { Pulse } from '@/lib/types';
+import { PulseData, hasSupabaseEnv, type PulsePage } from '@/lib/data';
+import { assertWriteAllowed } from '@/lib/auth/require-auth';
+import { fetchPulseListPage } from '@/lib/api-client';
+import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
+import { venueKeys } from './use-venues';
 
 /** Query key factory for pulse-related queries. */
 export const pulseKeys = {
   all: ['pulses'] as const,
   byVenue: (venueId: string) => ['pulses', { venueId }] as const,
-}
+};
 
 function mapPulseToCreateInput(pulse: Pulse) {
   return {
@@ -23,7 +23,7 @@ function mapPulseToCreateInput(pulse: Pulse) {
     crewId: pulse.crewId,
     credibilityWeight: pulse.credibilityWeight,
     isPioneer: pulse.isPioneer,
-  }
+  };
 }
 
 /**
@@ -34,13 +34,13 @@ export function usePulses(venueId?: string) {
   return useQuery<Pulse[], Error>({
     queryKey: venueId ? pulseKeys.byVenue(venueId) : pulseKeys.all,
     queryFn: async () => {
-      if (!hasSupabaseEnv()) return []
+      if (!hasSupabaseEnv()) return [];
       if (venueId) {
-        return PulseData.listRecentPulsesAtVenue(venueId)
+        return PulseData.listRecentPulsesAtVenue(venueId);
       }
-      return PulseData.listLivePulses()
+      return PulseData.listLivePulses();
     },
-  })
+  });
 }
 
 /**
@@ -48,41 +48,41 @@ export function usePulses(venueId?: string) {
  * Uses `GET /api/pulses/list` when a session token exists (Wave 4); otherwise reads via `PulseData`.
  */
 export function useLivePulsesInfinite(pageSize = 50) {
-  const { session } = useSupabaseAuth()
-  const accessToken = session?.access_token ?? null
+  const { session } = useSupabaseAuth();
+  const accessToken = session?.access_token ?? null;
 
   return useInfiniteQuery<PulsePage, Error>({
     queryKey: [...pulseKeys.all, 'infinite', 'live', pageSize, accessToken ? 'api' : 'direct'],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      if (!hasSupabaseEnv()) return { items: [], nextOffset: null }
-      const offset = pageParam as number
+      if (!hasSupabaseEnv()) return { items: [], nextOffset: null };
+      const offset = pageParam as number;
       if (accessToken) {
         const result = await fetchPulseListPage({
           accessToken,
           limit: pageSize,
           offset,
-        })
+        });
         if (result.ok) {
-          const { pulses, hasMore, limit } = result.data
+          const { pulses, hasMore, limit } = result.data;
           return {
             items: pulses as Pulse[],
             nextOffset: hasMore ? offset + limit : null,
-          }
+          };
         }
       }
-      return PulseData.listLivePulsesPaged(pageSize, offset)
+      return PulseData.listLivePulsesPaged(pageSize, offset);
     },
-    getNextPageParam: (last) => last.nextOffset,
-  })
+    getNextPageParam: last => last.nextOffset,
+  });
 }
 
 /**
  * Paginated pulses for one venue.
  */
 export function useVenuePulsesInfinite(venueId: string | undefined, pageSize = 50) {
-  const { session } = useSupabaseAuth()
-  const accessToken = session?.access_token ?? null
+  const { session } = useSupabaseAuth();
+  const accessToken = session?.access_token ?? null;
 
   return useInfiniteQuery<PulsePage, Error>({
     queryKey: venueId
@@ -91,49 +91,49 @@ export function useVenuePulsesInfinite(venueId: string | undefined, pageSize = 5
     initialPageParam: 0,
     enabled: Boolean(venueId),
     queryFn: async ({ pageParam }) => {
-      if (!venueId || !hasSupabaseEnv()) return { items: [], nextOffset: null }
-      const offset = pageParam as number
+      if (!venueId || !hasSupabaseEnv()) return { items: [], nextOffset: null };
+      const offset = pageParam as number;
       if (accessToken) {
         const result = await fetchPulseListPage({
           accessToken,
           venueId,
           limit: pageSize,
           offset,
-        })
+        });
         if (result.ok) {
-          const { pulses, hasMore, limit } = result.data
+          const { pulses, hasMore, limit } = result.data;
           return {
             items: pulses as Pulse[],
             nextOffset: hasMore ? offset + limit : null,
-          }
+          };
         }
       }
-      return PulseData.listRecentPulsesAtVenuePaged(venueId, pageSize, offset)
+      return PulseData.listRecentPulsesAtVenuePaged(venueId, pageSize, offset);
     },
-    getNextPageParam: (last) => last.nextOffset,
-  })
+    getNextPageParam: last => last.nextOffset,
+  });
 }
 
 /**
  * Create a pulse via Supabase. In mock-only mode echoes the pulse back (local state owns persistence).
  */
 export function useCreatePulse() {
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   return useMutation<Pulse, Error, Pulse>({
-    mutationFn: async (pulse) => {
+    mutationFn: async pulse => {
       if (!hasSupabaseEnv()) {
-        return pulse
+        return pulse;
       }
-      await assertWriteAllowed('create a pulse')
-      return PulseData.createPulse(mapPulseToCreateInput(pulse))
+      await assertWriteAllowed('create a pulse');
+      return PulseData.createPulse(mapPulseToCreateInput(pulse));
     },
     onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: [...pulseKeys.all] })
+      void queryClient.invalidateQueries({ queryKey: [...pulseKeys.all] });
       if (variables.venueId) {
-        queryClient.invalidateQueries({ queryKey: pulseKeys.byVenue(variables.venueId) })
-        queryClient.invalidateQueries({ queryKey: venueKeys.detail(variables.venueId) })
+        queryClient.invalidateQueries({ queryKey: pulseKeys.byVenue(variables.venueId) });
+        queryClient.invalidateQueries({ queryKey: venueKeys.detail(variables.venueId) });
       }
     },
-  })
+  });
 }

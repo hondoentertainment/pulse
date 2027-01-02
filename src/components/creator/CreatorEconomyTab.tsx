@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { ApplyForCreatorSheet } from './ApplyForCreatorSheet'
-import { ReferralCodeManager } from './ReferralCodeManager'
-import { CreatorEarningsSummary } from './CreatorEarningsSummary'
-import { PayoutHistoryList } from './PayoutHistoryList'
-import { Button } from '@/components/ui/button'
+import { useState } from 'react';
+import { ApplyForCreatorSheet } from './ApplyForCreatorSheet';
+import { ReferralCodeManager } from './ReferralCodeManager';
+import { CreatorEarningsSummary } from './CreatorEarningsSummary';
+import { PayoutHistoryList } from './PayoutHistoryList';
+import { Button } from '@/components/ui/button';
 
 interface Props {
-  userId: string
+  userId: string;
 }
 
 /**
@@ -14,7 +14,7 @@ interface Props {
  * CreatorDashboard as a new "Creator" tab when VITE_CREATOR_ECONOMY_ENABLED.
  */
 export function CreatorEconomyTab({ userId }: Props) {
-  const [applyOpen, setApplyOpen] = useState(false)
+  const [applyOpen, setApplyOpen] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -38,5 +38,5 @@ export function CreatorEconomyTab({ userId }: Props) {
 
       <ApplyForCreatorSheet open={applyOpen} onOpenChange={setApplyOpen} />
     </div>
-  )
+  );
 }

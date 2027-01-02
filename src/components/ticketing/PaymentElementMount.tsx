@@ -7,18 +7,18 @@
  * the element is interactive, and cleans up on unmount.
  */
 
-import { useEffect, useRef, useState } from 'react'
-import { createElements, type CreateElementsResult } from '@/lib/stripe-client'
-import type { StripePaymentElement } from '@/lib/stripe-loader'
+import { useEffect, useRef, useState } from 'react';
+import { createElements, type CreateElementsResult } from '@/lib/stripe-client';
+import type { StripePaymentElement } from '@/lib/stripe-loader';
 
 export interface PaymentElementMountProps {
-  clientSecret: string
+  clientSecret: string;
   /** Called once the element instance exists and Elements are ready to confirm. */
-  onReady?: (ctx: CreateElementsResult) => void
+  onReady?: (ctx: CreateElementsResult) => void;
   /** Surface in-element validation errors inline. */
-  onValidationChange?: (error: string | null) => void
+  onValidationChange?: (error: string | null) => void;
   /** Fired if Stripe.js cannot be loaded (missing pk, blocked, offline). */
-  onLoadError?: (message: string) => void
+  onLoadError?: (message: string) => void;
 }
 
 export function PaymentElementMount({
@@ -27,56 +27,56 @@ export function PaymentElementMount({
   onValidationChange,
   onLoadError,
 }: PaymentElementMountProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const elementRef = useRef<StripePaymentElement | null>(null)
-  const [ready, setReady] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const elementRef = useRef<StripePaymentElement | null>(null);
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false
-    let mountedEl: StripePaymentElement | null = null
+    let cancelled = false;
+    let mountedEl: StripePaymentElement | null = null;
 
-    ;(async () => {
-      const ctx = await createElements(clientSecret)
-      if (cancelled) return
+    (async () => {
+      const ctx = await createElements(clientSecret);
+      if (cancelled) return;
       if (!ctx) {
-        const msg = 'Payments are temporarily unavailable. Please try again later.'
-        setLoadError(msg)
-        onLoadError?.(msg)
-        return
+        const msg = 'Payments are temporarily unavailable. Please try again later.';
+        setLoadError(msg);
+        onLoadError?.(msg);
+        return;
       }
-      if (!containerRef.current) return
-      const pe = ctx.elements.create('payment', { layout: 'tabs' })
-      pe.mount(containerRef.current)
-      elementRef.current = pe
-      mountedEl = pe
+      if (!containerRef.current) return;
+      const pe = ctx.elements.create('payment', { layout: 'tabs' });
+      pe.mount(containerRef.current);
+      elementRef.current = pe;
+      mountedEl = pe;
       pe.on('ready', () => {
-        if (cancelled) return
-        setReady(true)
-        onReady?.(ctx)
-      })
+        if (cancelled) return;
+        setReady(true);
+        onReady?.(ctx);
+      });
       pe.on('change', (...args: unknown[]) => {
-        if (cancelled) return
-        const event = args[0] as { error?: { message?: string } } | undefined
-        onValidationChange?.(event?.error?.message ?? null)
-      })
-    })()
+        if (cancelled) return;
+        const event = args[0] as { error?: { message?: string } } | undefined;
+        onValidationChange?.(event?.error?.message ?? null);
+      });
+    })();
 
     return () => {
-      cancelled = true
+      cancelled = true;
       try {
-        mountedEl?.unmount()
-        mountedEl?.destroy?.()
+        mountedEl?.unmount();
+        mountedEl?.destroy?.();
       } catch {
         // ignore cleanup errors
       }
-      elementRef.current = null
-    }
+      elementRef.current = null;
+    };
     // Re-create elements only when the client secret changes. `onReady` /
     // `onValidationChange` are assumed stable from the caller; we deliberately
     // avoid re-mounting on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientSecret])
+  }, [clientSecret]);
 
   return (
     <div data-testid="payment-element-mount" className="w-full">
@@ -96,5 +96,5 @@ export function PaymentElementMount({
         </p>
       )}
     </div>
-  )
+  );
 }

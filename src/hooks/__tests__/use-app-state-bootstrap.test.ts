@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import type { User, Venue } from '@/lib/types'
+import { describe, expect, it, vi } from 'vitest';
+import type { User, Venue } from '@/lib/types';
 
 vi.mock('@/lib/supabase', () => ({
   hasSupabaseConfig: false,
@@ -9,7 +9,7 @@ vi.mock('@/lib/supabase', () => ({
       invoke: vi.fn(),
     },
   },
-}))
+}));
 
 const {
   createGuestBrowseUser,
@@ -17,7 +17,7 @@ const {
   getInitialCatalogState,
   GUEST_BROWSE_USER_ID,
   resolveAppUser,
-} = await import('../use-app-state')
+} = await import('../use-app-state');
 
 describe('app state bootstrap helpers', () => {
   it('bridges the auth profile into app user state', () => {
@@ -28,14 +28,14 @@ describe('app state bootstrap helpers', () => {
       favoriteVenues: [],
       followedVenues: [],
       createdAt: '2026-04-20T00:00:00.000Z',
-    }
+    };
 
-    expect(getCurrentUserFromProfile(profile)).toEqual(profile)
-    expect(getCurrentUserFromProfile(null)).toBeUndefined()
-    expect(resolveAppUser(profile)).toEqual(profile)
-    expect(resolveAppUser(null)).toEqual(createGuestBrowseUser())
-    expect(resolveAppUser(undefined).id).toBe(GUEST_BROWSE_USER_ID)
-  })
+    expect(getCurrentUserFromProfile(profile)).toEqual(profile);
+    expect(getCurrentUserFromProfile(null)).toBeUndefined();
+    expect(resolveAppUser(profile)).toEqual(profile);
+    expect(resolveAppUser(null)).toEqual(createGuestBrowseUser());
+    expect(resolveAppUser(undefined).id).toBe(GUEST_BROWSE_USER_ID);
+  });
 
   it('keeps fallback catalog data available when Supabase is not configured', () => {
     const fallbackVenues: Venue[] = [
@@ -45,11 +45,11 @@ describe('app state bootstrap helpers', () => {
         location: { lat: 47.6, lng: -122.3, address: '123 Pike St' },
         pulseScore: 88,
       },
-    ]
+    ];
 
-    const initialState = getInitialCatalogState(fallbackVenues)
+    const initialState = getInitialCatalogState(fallbackVenues);
 
-    expect(initialState.venues).toEqual(fallbackVenues)
-    expect(initialState.pulses).toEqual([])
-  })
-})
+    expect(initialState.venues).toEqual(fallbackVenues);
+    expect(initialState.pulses).toEqual([]);
+  });
+});

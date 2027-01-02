@@ -48,19 +48,19 @@ historical migrations once they're in staging/prod.
 
 ### Migration inventory (as of this PR)
 
-| File | Purpose |
-|------|---------|
-| `20260322000000_initial_schema.sql` | profiles, venues, pulses, notifications |
-| `20260329000001_add_missing_tables_and_columns.sql` | presence, events, extra columns |
-| `20260329000002_rls_policies.sql` | initial (permissive) RLS for presence/events |
-| `20260329000003_realtime.sql` | Publication for realtime channels |
-| `20260417000001_core_tables_and_soft_delete.sql` | **new** reactions/check_ins/follows + soft-delete + updated_at |
-| `20260417000002_rls_policies_enforcement.sql` | **new** full RLS policy set + admin bypass |
-| `20260910140000_venue_claims_and_report_queue.sql` | **new** venue_claims + pulse_reports.status |
-| `20260912000000_venue_claim_verified_badge.sql` | already on prod (`venues.claim_verified` + `venue_claim_badges`) |
+| File                                                     | Purpose                                                                                             |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `20260322000000_initial_schema.sql`                      | profiles, venues, pulses, notifications                                                             |
+| `20260329000001_add_missing_tables_and_columns.sql`      | presence, events, extra columns                                                                     |
+| `20260329000002_rls_policies.sql`                        | initial (permissive) RLS for presence/events                                                        |
+| `20260329000003_realtime.sql`                            | Publication for realtime channels                                                                   |
+| `20260417000001_core_tables_and_soft_delete.sql`         | **new** reactions/check_ins/follows + soft-delete + updated_at                                      |
+| `20260417000002_rls_policies_enforcement.sql`            | **new** full RLS policy set + admin bypass                                                          |
+| `20260910140000_venue_claims_and_report_queue.sql`       | **new** venue_claims + pulse_reports.status                                                         |
+| `20260912000000_venue_claim_verified_badge.sql`          | already on prod (`venues.claim_verified` + `venue_claim_badges`)                                    |
 | `20261113170000_venue_claim_badges_security_invoker.sql` | `venue_claim_badges` `security_invoker` over `venues.claim_verified` (no new `venue_claims` policy) |
-| `20260911000000_owner_report_triage.sql` | optional owner/staff report dismiss RLS |
-| `20260912120000_venue_follows_push_claim_rate.sql` | reuse follows/push_tokens/notifications; web-push columns; domain claim; pulse rate-limit |
+| `20260911000000_owner_report_triage.sql`                 | optional owner/staff report dismiss RLS                                                             |
+| `20260912120000_venue_follows_push_claim_rate.sql`       | reuse follows/push_tokens/notifications; web-push columns; domain claim; pulse rate-limit           |
 
 ## 3. Seeding data
 
@@ -174,9 +174,9 @@ $$;
 
 ## 8. Troubleshooting
 
-| Symptom | Likely cause |
-|--------|-------------|
-| `permission denied for table X` | RLS policy missing or anon key used for a write. Sign in or add a policy. |
-| `new row violates row-level security policy` | WITH CHECK failed — the write's `user_id` doesn't match `auth.uid()`. |
-| All queries return `[]` | `deleted_at` filter on rows that were never inserted with an explicit `null`. Backfill: `update X set deleted_at = null where deleted_at is null`. |
-| Realtime subscriptions silent | Table not in `supabase_realtime` publication. See migration 20260329000003 + 20260417000001. |
+| Symptom                                      | Likely cause                                                                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `permission denied for table X`              | RLS policy missing or anon key used for a write. Sign in or add a policy.                                                                          |
+| `new row violates row-level security policy` | WITH CHECK failed — the write's `user_id` doesn't match `auth.uid()`.                                                                              |
+| All queries return `[]`                      | `deleted_at` filter on rows that were never inserted with an explicit `null`. Backfill: `update X set deleted_at = null where deleted_at is null`. |
+| Realtime subscriptions silent                | Table not in `supabase_realtime` publication. See migration 20260329000003 + 20260417000001.                                                       |

@@ -1,62 +1,60 @@
-import { useEffect, useState, useCallback } from 'react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { useEffect, useState, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
   createReferralCode,
   listReferralCodes,
   deactivateReferralCode,
-} from '@/lib/creators-client'
-import type { ReferralCode } from '@/lib/data/creators'
-import { Plus, Trash } from '@phosphor-icons/react'
+} from '@/lib/creators-client';
+import type { ReferralCode } from '@/lib/data/creators';
+import { Plus, Trash } from '@phosphor-icons/react';
 
 /**
  * Creator-side list + create/deactivate UI for referral codes.
  */
 export function ReferralCodeManager() {
-  const [codes, setCodes] = useState<ReferralCode[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [codes, setCodes] = useState<ReferralCode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+    setLoading(true);
+    setError(null);
     try {
-      const data = await listReferralCodes()
-      setCodes(data)
+      const data = await listReferralCodes();
+      setCodes(data);
     } catch (e) {
-      setError((e as Error).message)
+      setError((e as Error).message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
-    void load()
-  }, [load])
+    void load();
+  }, [load]);
 
   const handleCreate = async () => {
-    setCreating(true)
+    setCreating(true);
     try {
-      const newCode = await createReferralCode()
-      setCodes((prev) => [newCode, ...prev])
+      const newCode = await createReferralCode();
+      setCodes(prev => [newCode, ...prev]);
     } catch (e) {
-      setError((e as Error).message)
+      setError((e as Error).message);
     } finally {
-      setCreating(false)
+      setCreating(false);
     }
-  }
+  };
 
   const handleDeactivate = async (code: string) => {
     try {
-      await deactivateReferralCode(code)
-      setCodes((prev) =>
-        prev.map((c) => (c.code === code ? { ...c, is_active: false } : c))
-      )
+      await deactivateReferralCode(code);
+      setCodes(prev => prev.map(c => (c.code === code ? { ...c, is_active: false } : c)));
     } catch (e) {
-      setError((e as Error).message)
+      setError((e as Error).message);
     }
-  }
+  };
 
   return (
     <div className="space-y-3">
@@ -81,7 +79,7 @@ export function ReferralCodeManager() {
         </p>
       ) : (
         <ul className="space-y-2">
-          {codes.map((c) => (
+          {codes.map(c => (
             <li
               key={c.code}
               className="bg-card border border-border rounded-lg p-3 flex items-center justify-between"
@@ -120,5 +118,5 @@ export function ReferralCodeManager() {
         </ul>
       )}
     </div>
-  )
+  );
 }

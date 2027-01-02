@@ -15,23 +15,15 @@
  * small — it is never part of the initial chunk when the feed flag is off.
  */
 
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import { useVideoFeed } from '@/hooks/use-video-feed'
-import type { VideoFeedItem } from '@/lib/video-client'
-import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVideoFeed } from '@/hooks/use-video-feed';
+import type { VideoFeedItem } from '@/lib/video-client';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 const VideoCaptureSheet = lazy(() =>
-  import('@/components/video/VideoCaptureSheet').then((m) => ({ default: m.VideoCaptureSheet })),
-)
+  import('@/components/video/VideoCaptureSheet').then(m => ({ default: m.VideoCaptureSheet }))
+);
 
 // --- analytics shim ---------------------------------------------------
 // The in-tree analytics API (`trackEvent`) is event-typed; since we don't
@@ -40,89 +32,84 @@ const VideoCaptureSheet = lazy(() =>
 function track(event: string, props: Record<string, unknown>): void {
   try {
     const w = globalThis as unknown as {
-      va?: (action: string, props?: Record<string, unknown>) => void
+      va?: (action: string, props?: Record<string, unknown>) => void;
       // Vercel Analytics attaches to `window.va` at runtime.
-    }
-    if (typeof w.va === 'function') w.va(event, props)
+    };
+    if (typeof w.va === 'function') w.va(event, props);
   } catch {
     /* analytics is best-effort */
   }
 }
 
 // --- network quality hint ---------------------------------------------
-type EffectiveType = 'slow-2g' | '2g' | '3g' | '4g' | undefined
+type EffectiveType = 'slow-2g' | '2g' | '3g' | '4g' | undefined;
 
 function useEffectiveConnectionType(): EffectiveType {
-  const [type, setType] = useState<EffectiveType>(undefined)
+  const [type, setType] = useState<EffectiveType>(undefined);
 
   useEffect(() => {
     const nav = navigator as unknown as {
       connection?: {
-        effectiveType?: EffectiveType
-        addEventListener?: (t: string, cb: () => void) => void
-        removeEventListener?: (t: string, cb: () => void) => void
-      }
-    }
-    const c = nav.connection
-    if (!c) return
-    setType(c.effectiveType)
-    const onChange = () => setType(c.effectiveType)
-    c.addEventListener?.('change', onChange)
-    return () => c.removeEventListener?.('change', onChange)
-  }, [])
+        effectiveType?: EffectiveType;
+        addEventListener?: (t: string, cb: () => void) => void;
+        removeEventListener?: (t: string, cb: () => void) => void;
+      };
+    };
+    const c = nav.connection;
+    if (!c) return;
+    setType(c.effectiveType);
+    const onChange = () => setType(c.effectiveType);
+    c.addEventListener?.('change', onChange);
+    return () => c.removeEventListener?.('change', onChange);
+  }, []);
 
-  return type
+  return type;
 }
 
 function qualitySuffix(type: EffectiveType): string {
-  if (type === 'slow-2g' || type === '2g' || type === '3g') return '?q=low'
-  return ''
+  if (type === 'slow-2g' || type === '2g' || type === '3g') return '?q=low';
+  return '';
 }
 
 // --- component --------------------------------------------------------
 
 export interface VideoFeedProps {
-  viewer?: { lat: number; lng: number } | null
-  enabled?: boolean
-  onOpenVenue?: (venueId: string) => void
-  onReact?: (pulseId: string) => void
+  viewer?: { lat: number; lng: number } | null;
+  enabled?: boolean;
+  onOpenVenue?: (venueId: string) => void;
+  onReact?: (pulseId: string) => void;
 }
 
-export function VideoFeed({
-  viewer = null,
-  enabled = true,
-  onOpenVenue,
-  onReact,
-}: VideoFeedProps) {
-  const { items, isLoading, hasNextPage, fetchNextPage, error } = useVideoFeed({ viewer, enabled })
+export function VideoFeed({ viewer = null, enabled = true, onOpenVenue, onReact }: VideoFeedProps) {
+  const { items, isLoading, hasNextPage, fetchNextPage, error } = useVideoFeed({ viewer, enabled });
 
-  const [captureOpen, setCaptureOpen] = useState(false)
-  const effective = useEffectiveConnectionType()
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const effective = useEffectiveConnectionType();
 
   // Sound: muted by default; persist the unmuted choice per-session only.
   const [unmuted, setUnmuted] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem('video-feed-unmuted') === '1'
+      return sessionStorage.getItem('video-feed-unmuted') === '1';
     } catch {
-      return false
+      return false;
     }
-  })
+  });
   const toggleSound = useCallback(() => {
-    setUnmuted((prev) => {
-      const next = !prev
+    setUnmuted(prev => {
+      const next = !prev;
       try {
-        sessionStorage.setItem('video-feed-unmuted', next ? '1' : '0')
+        sessionStorage.setItem('video-feed-unmuted', next ? '1' : '0');
       } catch {
         /* noop */
       }
-      return next
-    })
-  }, [])
+      return next;
+    });
+  }, []);
 
-  if (!enabled) return null
+  if (!enabled) return null;
 
   if (isLoading && items.length === 0) {
-    return <VideoFeedSkeleton />
+    return <VideoFeedSkeleton />;
   }
 
   if (error && items.length === 0) {
@@ -130,7 +117,7 @@ export function VideoFeed({
       <div className="min-h-screen flex items-center justify-center text-muted-foreground">
         <p>Couldn't load the video feed. Pull to retry.</p>
       </div>
-    )
+    );
   }
 
   if (!isLoading && items.length === 0) {
@@ -140,7 +127,7 @@ export function VideoFeed({
         captureOpen={captureOpen}
         onCloseCapture={() => setCaptureOpen(false)}
       />
-    )
+    );
   }
 
   return (
@@ -158,7 +145,7 @@ export function VideoFeed({
             unmuted={unmuted}
             qualitySuffix={qualitySuffix(effective)}
             onVisible={() => {
-              track('pulse_viewed', { pulseId: item.id, feed: 'video', position: index })
+              track('pulse_viewed', { pulseId: item.id, feed: 'video', position: index });
             }}
             onSoundToggle={toggleSound}
             onOpenVenue={onOpenVenue}
@@ -185,20 +172,20 @@ export function VideoFeed({
         </Suspense>
       )}
     </div>
-  )
+  );
 }
 
 // --- slot -----------------------------------------------------------
 
 interface VideoSlotProps {
-  item: VideoFeedItem
-  index: number
-  unmuted: boolean
-  qualitySuffix: string
-  onVisible: () => void
-  onSoundToggle: () => void
-  onOpenVenue?: (venueId: string) => void
-  onReact?: (pulseId: string) => void
+  item: VideoFeedItem;
+  index: number;
+  unmuted: boolean;
+  qualitySuffix: string;
+  onVisible: () => void;
+  onSoundToggle: () => void;
+  onOpenVenue?: (venueId: string) => void;
+  onReact?: (pulseId: string) => void;
 }
 
 function VideoSlot({
@@ -211,65 +198,65 @@ function VideoSlot({
   onOpenVenue,
   onReact,
 }: VideoSlotProps) {
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const slotRef = useRef<HTMLDivElement | null>(null)
-  const firedViewRef = useRef(false)
-  const [reacted, setReacted] = useState(false)
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const slotRef = useRef<HTMLDivElement | null>(null);
+  const firedViewRef = useRef(false);
+  const [reacted, setReacted] = useState(false);
 
   useEffect(() => {
-    const slot = slotRef.current
-    const video = videoRef.current
-    if (!slot || !video) return
+    const slot = slotRef.current;
+    const video = videoRef.current;
+    if (!slot || !video) return;
 
     const observer = new IntersectionObserver(
-      (entries) => {
+      entries => {
         for (const entry of entries) {
           if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
             video.play().catch(() => {
               /* autoplay rejected (uncommon when muted) */
-            })
+            });
             if (!firedViewRef.current) {
-              firedViewRef.current = true
-              onVisible()
+              firedViewRef.current = true;
+              onVisible();
             }
           } else {
-            video.pause()
+            video.pause();
           }
         }
       },
-      { threshold: [0, 0.6, 1] },
-    )
-    observer.observe(slot)
-    return () => observer.disconnect()
-  }, [onVisible])
+      { threshold: [0, 0.6, 1] }
+    );
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [onVisible]);
 
   // Double-tap for react — collapsed tap tracking.
-  const lastTapRef = useRef(0)
+  const lastTapRef = useRef(0);
   const onTap = useCallback(() => {
-    const now = Date.now()
+    const now = Date.now();
     if (now - lastTapRef.current < 280) {
-      setReacted(true)
-      onReact?.(item.id)
+      setReacted(true);
+      onReact?.(item.id);
     } else {
-      onSoundToggle()
+      onSoundToggle();
     }
-    lastTapRef.current = now
-  }, [item.id, onReact, onSoundToggle])
+    lastTapRef.current = now;
+  }, [item.id, onReact, onSoundToggle]);
 
   const swipeLeftHandlers = useMemo(() => {
-    let startX = 0
+    let startX = 0;
     return {
       onTouchStart: (e: React.TouchEvent<HTMLDivElement>) => {
-        startX = e.touches[0]?.clientX ?? 0
+        startX = e.touches[0]?.clientX ?? 0;
       },
       onTouchEnd: (e: React.TouchEvent<HTMLDivElement>) => {
-        const endX = e.changedTouches[0]?.clientX ?? startX
-        if (startX - endX > 80) onOpenVenue?.(item.venueId)
+        const endX = e.changedTouches[0]?.clientX ?? startX;
+        if (startX - endX > 80) onOpenVenue?.(item.venueId);
       },
-    }
-  }, [item.venueId, onOpenVenue])
+    };
+  }, [item.venueId, onOpenVenue]);
 
-  const src = `${item.videoUrl}${qualitySuffix}`
+  const src = `${item.videoUrl}${qualitySuffix}`;
 
   return (
     <div
@@ -295,16 +282,14 @@ function VideoSlot({
       <div className="absolute bottom-6 left-4 right-4 flex flex-col gap-2 text-white pointer-events-none">
         {item.caption && <p className="text-sm drop-shadow-md">{item.caption}</p>}
         {item.hashtags.length > 0 && (
-          <p className="text-xs opacity-80">
-            {item.hashtags.map((h) => `#${h}`).join(' ')}
-          </p>
+          <p className="text-xs opacity-80">{item.hashtags.map(h => `#${h}`).join(' ')}</p>
         )}
       </div>
 
       <div
         className={cn(
           'absolute top-4 right-4 px-2 py-1 rounded-full text-xs font-medium',
-          unmuted ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white',
+          unmuted ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white'
         )}
         aria-live="polite"
       >
@@ -320,32 +305,26 @@ function VideoSlot({
         </div>
       )}
     </div>
-  )
+  );
 }
 
 // --- sentinel -------------------------------------------------------
 
-function InfiniteSentinel({
-  onReach,
-  hasNextPage,
-}: {
-  onReach: () => void
-  hasNextPage: boolean
-}) {
-  const ref = useRef<HTMLDivElement | null>(null)
+function InfiniteSentinel({ onReach, hasNextPage }: { onReach: () => void; hasNextPage: boolean }) {
+  const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!hasNextPage) return
-    const el = ref.current
-    if (!el) return
+    if (!hasNextPage) return;
+    const el = ref.current;
+    if (!el) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) onReach()
+        if (entry.isIntersecting) onReach();
       },
-      { threshold: 0.1 },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [onReach, hasNextPage])
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onReach, hasNextPage]);
 
   return (
     <div
@@ -355,7 +334,7 @@ function InfiniteSentinel({
     >
       {hasNextPage ? 'Loading…' : 'You\u2019re all caught up'}
     </div>
-  )
+  );
 }
 
 // --- empty / skeleton -----------------------------------------------
@@ -369,7 +348,7 @@ function VideoFeedSkeleton() {
       <Skeleton className="flex-1 w-full rounded-lg bg-muted/20" />
       <Skeleton className="flex-1 w-full rounded-lg bg-muted/20" />
     </div>
-  )
+  );
 }
 
 function EmptyState({
@@ -377,9 +356,9 @@ function EmptyState({
   captureOpen,
   onCloseCapture,
 }: {
-  onOpenCapture: () => void
-  captureOpen: boolean
-  onCloseCapture: () => void
+  onOpenCapture: () => void;
+  captureOpen: boolean;
+  onCloseCapture: () => void;
 }) {
   return (
     <div
@@ -401,7 +380,7 @@ function EmptyState({
         </Suspense>
       )}
     </div>
-  )
+  );
 }
 
-export default VideoFeed
+export default VideoFeed;

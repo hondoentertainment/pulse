@@ -1,22 +1,32 @@
-import { House, MapTrifold, Plus, UsersThree, UserCircle } from '@phosphor-icons/react'
+import { House, MapTrifold, Plus, UsersThree, UserCircle } from '@phosphor-icons/react';
 
-export type TabId = 'trending' | 'discover' | 'map' | 'notifications' | 'profile'
+export type TabId = 'trending' | 'discover' | 'map' | 'notifications' | 'profile';
 
 interface BottomNavProps {
-  activeTab: TabId
-  onTabChange: (tab: TabId) => void
-  onPost?: () => void
-  unreadNotifications?: number
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+  onPost?: () => void;
+  unreadNotifications?: number;
 }
 
-export function BottomNav({ activeTab, onTabChange, onPost, unreadNotifications = 0 }: BottomNavProps) {
+export function BottomNav({
+  activeTab,
+  onTabChange,
+  onPost,
+  unreadNotifications = 0,
+}: BottomNavProps) {
   const tabs = [
     { id: 'trending' as const, label: 'Tonight', Icon: House },
     { id: 'map' as const, label: 'Map', Icon: MapTrifold },
     { id: 'discover' as const, label: 'Pulse', Icon: Plus },
-    { id: 'notifications' as const, label: 'Friends', Icon: UsersThree, badge: unreadNotifications },
+    {
+      id: 'notifications' as const,
+      label: 'Friends',
+      Icon: UsersThree,
+      badge: unreadNotifications,
+    },
     { id: 'profile' as const, label: 'Profile', Icon: UserCircle },
-  ]
+  ];
 
   return (
     <nav
@@ -24,8 +34,8 @@ export function BottomNav({ activeTab, onTabChange, onPost, unreadNotifications 
       className="fixed bottom-0 left-0 right-0 z-50 bg-background pl-[max(20px,env(safe-area-inset-left,0px))] pr-[max(20px,env(safe-area-inset-right,0px))] pb-[max(12px,env(safe-area-inset-bottom,0px))] pt-2"
     >
       <div className="mx-auto flex h-14 max-w-lg items-center justify-center rounded-2xl border-t border-border bg-[#0f0f12]">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id && tab.id !== 'discover'
+        {tabs.map(tab => {
+          const isActive = activeTab === tab.id && tab.id !== 'discover';
 
           return (
             <button
@@ -67,9 +77,9 @@ export function BottomNav({ activeTab, onTabChange, onPost, unreadNotifications 
                 {tab.label}
               </span>
             </button>
-          )
+          );
         })}
       </div>
     </nav>
-  )
+  );
 }

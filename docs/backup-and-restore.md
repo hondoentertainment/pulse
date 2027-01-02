@@ -4,13 +4,13 @@ Pulse does not run its own backup workflow. There is no `backup.yml`, no nightly
 
 ## What exists
 
-| Asset | What actually backs it up | Owner |
-| --- | --- | --- |
-| Supabase Postgres (`xeldqwhztcnnvazmshzh`) | Supabase built-in daily backups on the project plan | Kyle |
-| Supabase Auth users | Same Postgres backup (`auth` schema) | Kyle |
-| Supabase Storage objects | Supabase Storage, not a separate Glacier lifecycle | Kyle |
-| App repo | GitHub | Kyle |
-| Migrations | Git (`supabase/migrations/`) | Kyle |
+| Asset                                      | What actually backs it up                           | Owner |
+| ------------------------------------------ | --------------------------------------------------- | ----- |
+| Supabase Postgres (`xeldqwhztcnnvazmshzh`) | Supabase built-in daily backups on the project plan | Kyle  |
+| Supabase Auth users                        | Same Postgres backup (`auth` schema)                | Kyle  |
+| Supabase Storage objects                   | Supabase Storage, not a separate Glacier lifecycle  | Kyle  |
+| App repo                                   | GitHub                                              | Kyle  |
+| Migrations                                 | Git (`supabase/migrations/`)                        | Kyle  |
 
 Point-in-time recovery (PITR) is **not** turned on. Enabling it, and any longer retention, is a Kyle decision. Do not document or script a PITR restore as if it were available.
 

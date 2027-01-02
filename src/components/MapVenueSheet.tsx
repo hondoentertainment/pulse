@@ -1,40 +1,61 @@
-import { Venue } from '@/lib/types'
-import { PulseScore } from '@/components/PulseScore'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { formatDistance } from '@/lib/units'
-import { useUnitPreference } from '@/hooks/use-unit-preference'
-import { getEnergyLabel } from '@/lib/pulse-engine'
-import { motion, AnimatePresence, PanInfo } from 'framer-motion'
-import { useState, useRef } from 'react'
+import { Venue } from '@/lib/types';
+import { PulseScore } from '@/components/PulseScore';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { formatDistance } from '@/lib/units';
+import { useUnitPreference } from '@/hooks/use-unit-preference';
+import { getEnergyLabel } from '@/lib/pulse-engine';
+import { motion, AnimatePresence, PanInfo } from 'framer-motion';
+import { useState, useRef } from 'react';
 import {
-  MapPin, Users, Lightning, Fire,
-  X, ArrowRight, Clock, CaretUp, CaretDown,
-  BeerBottle, MusicNotes, ForkKnife, Coffee, Martini, Confetti
-} from '@phosphor-icons/react'
+  MapPin,
+  Users,
+  Lightning,
+  Fire,
+  X,
+  ArrowRight,
+  Clock,
+  CaretUp,
+  CaretDown,
+  BeerBottle,
+  MusicNotes,
+  ForkKnife,
+  Coffee,
+  Martini,
+  Confetti,
+} from '@phosphor-icons/react';
 
 interface MapVenueSheetProps {
-  venue: Venue | null
-  venues: Venue[]
-  userLocation: { lat: number; lng: number } | null
-  onClose: () => void
-  onVenueClick: (venue: Venue) => void
-  onViewDetails: (venue: Venue) => void
-  calculateDistance: (lat1: number, lon1: number, lat2: number, lon2: number) => number
+  venue: Venue | null;
+  venues: Venue[];
+  userLocation: { lat: number; lng: number } | null;
+  onClose: () => void;
+  onVenueClick: (venue: Venue) => void;
+  onViewDetails: (venue: Venue) => void;
+  calculateDistance: (lat1: number, lon1: number, lat2: number, lon2: number) => number;
 }
 
 const getCategoryIcon = (category?: string) => {
   switch (category?.toLowerCase()) {
-    case 'bar': return BeerBottle
-    case 'club': case 'nightclub': return MusicNotes
-    case 'restaurant': case 'food': return ForkKnife
-    case 'cafe': return Coffee
-    case 'lounge': return Martini
-    case 'event': return Confetti
-    default: return MapPin
+    case 'bar':
+      return BeerBottle;
+    case 'club':
+    case 'nightclub':
+      return MusicNotes;
+    case 'restaurant':
+    case 'food':
+      return ForkKnife;
+    case 'cafe':
+      return Coffee;
+    case 'lounge':
+      return Martini;
+    case 'event':
+      return Confetti;
+    default:
+      return MapPin;
   }
-}
+};
 
 function VenuePreviewCard({
   venue,
@@ -42,14 +63,14 @@ function VenuePreviewCard({
   onViewDetails,
   unitSystem,
 }: {
-  venue: Venue
-  distance?: number
-  onViewDetails: () => void
-  unitSystem: 'imperial' | 'metric'
+  venue: Venue;
+  distance?: number;
+  onViewDetails: () => void;
+  unitSystem: 'imperial' | 'metric';
 }) {
-  const Icon = getCategoryIcon(venue.category)
-  const energyLabel = getEnergyLabel(venue.pulseScore)
-  const isHot = venue.pulseScore >= 70
+  const Icon = getCategoryIcon(venue.category);
+  const energyLabel = getEnergyLabel(venue.pulseScore);
+  const isHot = venue.pulseScore >= 70;
 
   return (
     <motion.div
@@ -62,24 +83,32 @@ function VenuePreviewCard({
       {/* Energy accent bar */}
       <div
         className={cn(
-          "absolute top-0 left-0 right-0 h-0.5 rounded-t-xl",
-          venue.pulseScore >= 80 ? "bg-gradient-to-r from-[#833AB4] via-[#E1306C] to-[#F77737]" :
-          venue.pulseScore >= 60 ? "bg-gradient-to-r from-[#E1306C] to-[#F77737]" :
-          venue.pulseScore >= 30 ? "bg-gradient-to-r from-[#FCAF45] to-[#F77737]" :
-          "bg-muted"
+          'absolute top-0 left-0 right-0 h-0.5 rounded-t-xl',
+          venue.pulseScore >= 80
+            ? 'bg-gradient-to-r from-[#833AB4] via-[#E1306C] to-[#F77737]'
+            : venue.pulseScore >= 60
+              ? 'bg-gradient-to-r from-[#E1306C] to-[#F77737]'
+              : venue.pulseScore >= 30
+                ? 'bg-gradient-to-r from-[#FCAF45] to-[#F77737]'
+                : 'bg-muted'
         )}
       />
 
       <div className="p-4 pt-3">
         <div className="flex items-start gap-3">
           {/* Category icon */}
-          <div className={cn(
-            "w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0",
-            venue.pulseScore >= 80 ? "bg-[#E1306C]/15 text-[#E1306C]" :
-            venue.pulseScore >= 60 ? "bg-[#F77737]/15 text-[#F77737]" :
-            venue.pulseScore >= 30 ? "bg-[#FCAF45]/15 text-[#FCAF45]" :
-            "bg-[#833AB4]/15 text-[#833AB4]"
-          )}>
+          <div
+            className={cn(
+              'w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0',
+              venue.pulseScore >= 80
+                ? 'bg-[#E1306C]/15 text-[#E1306C]'
+                : venue.pulseScore >= 60
+                  ? 'bg-[#F77737]/15 text-[#F77737]'
+                  : venue.pulseScore >= 30
+                    ? 'bg-[#FCAF45]/15 text-[#FCAF45]'
+                    : 'bg-[#833AB4]/15 text-[#833AB4]'
+            )}
+          >
             <Icon size={24} weight="fill" />
           </div>
 
@@ -91,7 +120,10 @@ function VenuePreviewCard({
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               {venue.category && (
-                <Badge variant="outline" className="h-5 px-1.5 text-[10px] uppercase font-mono border-white/10 text-muted-foreground">
+                <Badge
+                  variant="outline"
+                  className="h-5 px-1.5 text-[10px] uppercase font-mono border-white/10 text-muted-foreground"
+                >
                   {venue.category}
                 </Badge>
               )}
@@ -118,7 +150,7 @@ function VenuePreviewCard({
             </div>
           )}
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Lightning size={14} className={venue.pulseScore > 50 ? "text-yellow-500" : ""} />
+            <Lightning size={14} className={venue.pulseScore > 50 ? 'text-yellow-500' : ''} />
             <span className="font-medium">{energyLabel}</span>
           </div>
           {venue.lastPulseAt && (
@@ -140,10 +172,10 @@ function VenuePreviewCard({
         </div>
       </div>
     </motion.div>
-  )
+  );
 }
 
-type SheetSnap = 'closed' | 'peek' | 'half' | 'full'
+type SheetSnap = 'closed' | 'peek' | 'half' | 'full';
 
 export function MapVenueSheet({
   venue,
@@ -154,16 +186,16 @@ export function MapVenueSheet({
   onViewDetails,
   calculateDistance: calcDist,
 }: MapVenueSheetProps) {
-  const { unitSystem } = useUnitPreference()
-  const [snap, setSnap] = useState<SheetSnap>('peek')
-  const sheetRef = useRef<HTMLDivElement>(null)
+  const { unitSystem } = useUnitPreference();
+  const [snap, setSnap] = useState<SheetSnap>('peek');
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   // Get nearby venues sorted by distance then score
   const nearbyVenues = userLocation
     ? venues
         .map(v => ({
           venue: v,
-          distance: calcDist(userLocation.lat, userLocation.lng, v.location.lat, v.location.lng)
+          distance: calcDist(userLocation.lat, userLocation.lng, v.location.lat, v.location.lng),
         }))
         .filter(v => v.distance < 50)
         .sort((a, b) => b.venue.pulseScore - a.venue.pulseScore)
@@ -171,34 +203,35 @@ export function MapVenueSheet({
     : venues
         .sort((a, b) => b.pulseScore - a.pulseScore)
         .slice(0, 15)
-        .map(v => ({ venue: v, distance: undefined as number | undefined }))
+        .map(v => ({ venue: v, distance: undefined as number | undefined }));
 
   const snapToHeight: Record<SheetSnap, string> = {
     closed: '0px',
     peek: '180px',
     half: '50vh',
     full: '85vh',
-  }
+  };
 
   const handleDragEnd = (_: unknown, info: PanInfo) => {
-    const velocity = info.velocity.y
-    const offset = info.offset.y
+    const velocity = info.velocity.y;
+    const offset = info.offset.y;
 
     if (velocity > 500 || offset > 100) {
       // Dragging down
-      if (snap === 'full') setSnap('half')
-      else if (snap === 'half') setSnap('peek')
-      else setSnap('closed')
+      if (snap === 'full') setSnap('half');
+      else if (snap === 'half') setSnap('peek');
+      else setSnap('closed');
     } else if (velocity < -500 || offset < -100) {
       // Dragging up
-      if (snap === 'peek') setSnap('half')
-      else if (snap === 'half') setSnap('full')
+      if (snap === 'peek') setSnap('half');
+      else if (snap === 'half') setSnap('full');
     }
-  }
+  };
 
-  const selectedDistance = venue && userLocation
-    ? calcDist(userLocation.lat, userLocation.lng, venue.location.lat, venue.location.lng)
-    : undefined
+  const selectedDistance =
+    venue && userLocation
+      ? calcDist(userLocation.lat, userLocation.lng, venue.location.lat, venue.location.lng)
+      : undefined;
 
   return (
     <AnimatePresence>
@@ -227,9 +260,9 @@ export function MapVenueSheet({
           <div className="flex items-center justify-between px-4 pb-2">
             <button
               onClick={() => {
-                if (snap === 'peek') setSnap('half')
-                else if (snap === 'half') setSnap('full')
-                else setSnap('half')
+                if (snap === 'peek') setSnap('half');
+                else if (snap === 'half') setSnap('full');
+                else setSnap('half');
               }}
               aria-label={snap === 'full' ? 'Collapse venue sheet' : 'Expand venue sheet'}
               aria-expanded={snap !== 'peek'}
@@ -277,7 +310,7 @@ export function MapVenueSheet({
                   {nearbyVenues
                     .filter(v => v.venue.id !== venue?.id)
                     .map(({ venue: v, distance }, i) => {
-                      const VIcon = getCategoryIcon(v.category)
+                      const VIcon = getCategoryIcon(v.category);
                       return (
                         <motion.button
                           key={v.id}
@@ -287,13 +320,18 @@ export function MapVenueSheet({
                           onClick={() => onVenueClick(v)}
                           className="w-full flex items-center gap-3 p-3 rounded-2xl hover:bg-gradient-to-r hover:from-[#833AB4]/5 hover:via-[#E1306C]/5 hover:to-[#F77737]/5 transition-colors text-left"
                         >
-                          <div className={cn(
-                            "w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0",
-                            v.pulseScore >= 80 ? "bg-[#E1306C]/10 text-[#E1306C]" :
-                            v.pulseScore >= 60 ? "bg-[#F77737]/10 text-[#F77737]" :
-                            v.pulseScore >= 30 ? "bg-[#FCAF45]/10 text-[#FCAF45]" :
-                            "bg-[#833AB4]/10 text-[#833AB4]"
-                          )}>
+                          <div
+                            className={cn(
+                              'w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0',
+                              v.pulseScore >= 80
+                                ? 'bg-[#E1306C]/10 text-[#E1306C]'
+                                : v.pulseScore >= 60
+                                  ? 'bg-[#F77737]/10 text-[#F77737]'
+                                  : v.pulseScore >= 30
+                                    ? 'bg-[#FCAF45]/10 text-[#FCAF45]'
+                                    : 'bg-[#833AB4]/10 text-[#833AB4]'
+                            )}
+                          >
                             <VIcon size={18} weight="fill" />
                           </div>
                           <div className="flex-1 min-w-0">
@@ -313,7 +351,7 @@ export function MapVenueSheet({
                           </div>
                           <PulseScore score={v.pulseScore} size="xs" showLabel={false} />
                         </motion.button>
-                      )
+                      );
                     })}
                 </div>
               </div>
@@ -322,5 +360,5 @@ export function MapVenueSheet({
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  );
 }

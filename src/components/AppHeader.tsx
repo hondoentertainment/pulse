@@ -1,20 +1,20 @@
-import { MapPin, Clock, MagnifyingGlass } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import { toast } from 'sonner'
-import { useCurrentTime } from '@/hooks/use-current-time'
-import { CoastCitySwitcher } from '@/components/CoastCitySwitcher'
-import {coastCityByKey, type CoastCity } from '@/lib/coast-cities'
+import { MapPin, Clock, MagnifyingGlass } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { useCurrentTime } from '@/hooks/use-current-time';
+import { CoastCitySwitcher } from '@/components/CoastCitySwitcher';
+import { coastCityByKey, type CoastCity } from '@/lib/coast-cities';
 
 interface AppHeaderProps {
-  locationName: string
-  isTracking: boolean
-  hasRealtimeLocation: boolean
-  locationPermissionDenied: boolean
-  queuedPulseCount?: number
-  onSearchClick?: () => void
-  selectedMarketKey?: string
-  coastCities?: Array<Pick<CoastCity, 'key' | 'city'>>
-  onMarketChange?: (key: string) => void
+  locationName: string;
+  isTracking: boolean;
+  hasRealtimeLocation: boolean;
+  locationPermissionDenied: boolean;
+  queuedPulseCount?: number;
+  onSearchClick?: () => void;
+  selectedMarketKey?: string;
+  coastCities?: Array<Pick<CoastCity, 'key' | 'city'>>;
+  onMarketChange?: (key: string) => void;
 }
 
 export function AppHeader({
@@ -28,8 +28,8 @@ export function AppHeader({
   coastCities = [],
   onMarketChange,
 }: AppHeaderProps) {
-  const currentTime = useCurrentTime()
-  const timeZone=coastCityByKey(selectedMarketKey)?.timeZone
+  const currentTime = useCurrentTime();
+  const timeZone = coastCityByKey(selectedMarketKey)?.timeZone;
 
   return (
     <div className="sticky top-0 z-40 border-b border-border bg-background/82 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
@@ -41,9 +41,7 @@ export function AppHeader({
                 Pulse
               </span>
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Where the energy is
-            </p>
+            <p className="text-sm text-muted-foreground mt-1">Where the energy is</p>
           </div>
           {onSearchClick && (
             <button
@@ -65,10 +63,14 @@ export function AppHeader({
           )}
           {locationName && !onMarketChange && (
             <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1">
-              <MapPin size={14} weight="fill" className={cn(
-                "transition-colors",
-                isTracking ? "text-accent motion-safe:animate-pulse" : "text-muted-foreground"
-              )} />
+              <MapPin
+                size={14}
+                weight="fill"
+                className={cn(
+                  'transition-colors',
+                  isTracking ? 'text-accent motion-safe:animate-pulse' : 'text-muted-foreground'
+                )}
+              />
               <span>{locationName}</span>
               {hasRealtimeLocation && (
                 <span className="text-[10px] bg-accent/20 text-accent px-1.5 py-0.5 rounded-md uppercase font-bold">
@@ -81,8 +83,9 @@ export function AppHeader({
             <button
               onClick={() => {
                 toast.info('Enable Location', {
-                  description: 'Please enable location in your browser settings and refresh the page'
-                })
+                  description:
+                    'Please enable location in your browser settings and refresh the page',
+                });
               }}
               className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-destructive/20 text-destructive hover:bg-destructive/30 transition-colors"
             >
@@ -92,10 +95,27 @@ export function AppHeader({
           )}
           <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1">
             <Clock size={14} weight="fill" className="text-accent" />
-            <span>{currentTime.toLocaleDateString('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric' })} · {currentTime.toLocaleTimeString('en-US', { timeZone,hour: '2-digit', minute: '2-digit', timeZoneName:'short' })}</span>
+            <span>
+              {currentTime.toLocaleDateString('en-US', {
+                timeZone,
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+              })}{' '}
+              ·{' '}
+              {currentTime.toLocaleTimeString('en-US', {
+                timeZone,
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZoneName: 'short',
+              })}
+            </span>
           </div>
           {queuedPulseCount > 0 && (
-            <div className="flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent/15 px-2.5 py-1 text-accent" aria-live="polite">
+            <div
+              className="flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent/15 px-2.5 py-1 text-accent"
+              aria-live="polite"
+            >
               <span className="text-[10px] uppercase font-bold tracking-wide">Queued</span>
               <span>{queuedPulseCount}</span>
             </div>
@@ -103,5 +123,5 @@ export function AppHeader({
         </div>
       </div>
     </div>
-  )
+  );
 }

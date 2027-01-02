@@ -8,26 +8,26 @@
  * endpoints land (tracked in follow-ups).
  */
 
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { isFeatureEnabled } from '@/lib/feature-flags'
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { isFeatureEnabled } from '@/lib/feature-flags';
 
 export interface PayoutOnboardingProps {
-  venueId: string | null
+  venueId: string | null;
 }
 
 export function PayoutOnboarding({ venueId }: PayoutOnboardingProps) {
-  const ticketingOn = isFeatureEnabled('ticketing')
-  const [status, setStatus] = useState<'idle' | 'starting' | 'error'>('idle')
-  const [error, setError] = useState<string | null>(null)
+  const ticketingOn = isFeatureEnabled('ticketing');
+  const [status, setStatus] = useState<'idle' | 'starting' | 'error'>('idle');
+  const [error, setError] = useState<string | null>(null);
 
   if (!ticketingOn) {
     return (
       <div className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
-        Ticketing payouts are disabled. Enable the <code>ticketing</code> flag to
-        configure Stripe Connect.
+        Ticketing payouts are disabled. Enable the <code>ticketing</code> flag to configure Stripe
+        Connect.
       </div>
-    )
+    );
   }
 
   if (!venueId) {
@@ -35,34 +35,34 @@ export function PayoutOnboarding({ venueId }: PayoutOnboardingProps) {
       <div className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
         Select a venue to manage payouts.
       </div>
-    )
+    );
   }
 
   async function handleStart() {
-    if (!venueId) return
-    setStatus('starting')
-    setError(null)
+    if (!venueId) return;
+    setStatus('starting');
+    setError(null);
     try {
       const res = await fetch('/api/ticketing/connect', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ venueId }),
-      })
+      });
       if (!res.ok) {
-        setStatus('error')
-        setError(`HTTP ${res.status}`)
-        return
+        setStatus('error');
+        setError(`HTTP ${res.status}`);
+        return;
       }
-      const payload = (await res.json()) as { url?: string }
+      const payload = (await res.json()) as { url?: string };
       if (payload.url) {
-        window.location.assign(payload.url)
-        return
+        window.location.assign(payload.url);
+        return;
       }
-      setStatus('error')
-      setError('No onboarding URL returned.')
+      setStatus('error');
+      setError('No onboarding URL returned.');
     } catch (err) {
-      setStatus('error')
-      setError(err instanceof Error ? err.message : 'Network error')
+      setStatus('error');
+      setError(err instanceof Error ? err.message : 'Network error');
     }
   }
 
@@ -71,8 +71,7 @@ export function PayoutOnboarding({ venueId }: PayoutOnboardingProps) {
       <div>
         <h3 className="font-bold">Payouts</h3>
         <p className="text-sm text-muted-foreground">
-          Connect a Stripe account to receive event revenue. Onboarding takes
-          about 3 minutes.
+          Connect a Stripe account to receive event revenue. Onboarding takes about 3 minutes.
         </p>
       </div>
       <Button onClick={handleStart} disabled={status === 'starting'}>
@@ -84,5 +83,5 @@ export function PayoutOnboarding({ venueId }: PayoutOnboardingProps) {
         </p>
       )}
     </div>
-  )
+  );
 }

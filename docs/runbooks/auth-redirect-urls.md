@@ -22,7 +22,7 @@ Keep Pulse magic-link and Google OAuth emails pointing at the live app, not
 3. Add these **Additional Redirect URLs**:
    - `https://pulse-chi-nine.vercel.app/**` (required)
    - `http://localhost:5173/**` and `http://127.0.0.1:5173/**` (`npm run
-     dev` — Vite default port; `vite.config.ts` does not set `server.port`)
+dev` — Vite default port; `vite.config.ts` does not set `server.port`)
    - Exact preview origins only, when you need to test auth on that
      deploy (e.g. `https://pulse-<hash>-<team>.vercel.app/**`). Do **not**
      add `https://*.vercel.app/**` — that allowlists every Vercel app and

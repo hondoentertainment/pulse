@@ -22,27 +22,27 @@ Sibling PRD: [`docs/prd/ai-concierge.md`](./prd/ai-concierge.md).
 
 Key files:
 
-| Area       | Path                                               |
-|------------|----------------------------------------------------|
-| Edge fn    | `api/concierge/chat.ts`                            |
-| Anthropic  | `api/_lib/anthropic.ts`                            |
-| Prompt     | `api/_lib/concierge-prompts.ts`                    |
-| Server libs| `api/_lib/{auth,http,rate-limit,validate,supabase-server}.ts` |
-| Migration  | `supabase/migrations/20260417000005_ai_concierge.sql` |
-| Client     | `src/lib/concierge-client.ts`                      |
-| Data       | `src/lib/data/concierge.ts`                        |
-| UI         | `src/components/ai-concierge/*`                    |
-| Flag       | `VITE_AI_CONCIERGE_ENABLED` (`src/lib/feature-flags.ts`) |
+| Area        | Path                                                          |
+| ----------- | ------------------------------------------------------------- |
+| Edge fn     | `api/concierge/chat.ts`                                       |
+| Anthropic   | `api/_lib/anthropic.ts`                                       |
+| Prompt      | `api/_lib/concierge-prompts.ts`                               |
+| Server libs | `api/_lib/{auth,http,rate-limit,validate,supabase-server}.ts` |
+| Migration   | `supabase/migrations/20260417000005_ai_concierge.sql`         |
+| Client      | `src/lib/concierge-client.ts`                                 |
+| Data        | `src/lib/data/concierge.ts`                                   |
+| UI          | `src/components/ai-concierge/*`                               |
+| Flag        | `VITE_AI_CONCIERGE_ENABLED` (`src/lib/feature-flags.ts`)      |
 
 ## Tool surface
 
-| Tool                 | Status   | Proxies to                               |
-|----------------------|----------|------------------------------------------|
-| `search_venues`      | Live     | Supabase `venues` via `createUserClient` |
-| `build_plan`         | Live     | `generateNightPlan` in `src/lib/night-planner` |
-| `estimate_rideshare` | Live     | `api/integrations/{uber,lyft}` handlers  |
-| `check_surge`        | Live     | `analyzeVenuePatterns` + `predictSurge`  |
-| `check_moderation`   | Live     | `checkContent` in `api/_lib/moderation`  |
+| Tool                 | Status | Proxies to                                     |
+| -------------------- | ------ | ---------------------------------------------- |
+| `search_venues`      | Live   | Supabase `venues` via `createUserClient`       |
+| `build_plan`         | Live   | `generateNightPlan` in `src/lib/night-planner` |
+| `estimate_rideshare` | Live   | `api/integrations/{uber,lyft}` handlers        |
+| `check_surge`        | Live   | `analyzeVenuePatterns` + `predictSurge`        |
+| `check_moderation`   | Live   | `checkContent` in `api/_lib/moderation`        |
 
 Dispatch lives in `api/_lib/concierge-tools.ts` — `executeToolCall(name,
 input, ctx)`. The chat handler wraps it in a `try` so any thrown error
@@ -58,7 +58,7 @@ Each tool is a single in-process call, with the following characteristics:
   Top 10 rows. Typical latency p50 ≈ 80ms, p99 ≈ 250ms. Failure modes:
   RLS denial, missing `deleted_at` column in older envs, or Supabase
   timeouts — all surface as `{ error: { code: 'db_error', ... } }`.
-  *Follow-up:* migrate to a SQL-side `venues_ranked` RPC once the
+  _Follow-up:_ migrate to a SQL-side `venues_ranked` RPC once the
   backend team adds `price_tier` / `vibes` columns; current price-tier
   filter approximates via `cover_charge_cents`.
 - **`build_plan`** — Fetches up to 200 venues + 500 recent pulses, then
@@ -72,8 +72,8 @@ Each tool is a single in-process call, with the following characteristics:
   outputs into a shared `{ lowEstimate, highEstimate, eta, currency? }`
   shape. Each provider is independent; one provider returning an error
   object does not fail the whole call. Latency is upstream-bound (Uber
-  + Lyft in parallel, typical p50 ≈ 400ms). *Follow-up:* stream the
-  first-back provider to the client while the other is still in flight.
+  - Lyft in parallel, typical p50 ≈ 400ms). _Follow-up:_ stream the
+    first-back provider to the client while the other is still in flight.
 - **`check_surge`** — Queries pulses `WHERE venue_id = ?` (up to 300
   rows) then runs `analyzeVenuePatterns` + `predictSurge`. Returns
   `{ predictedEnergy, confidence, predictedPeakTime, sampleSize, ... }`.
@@ -101,7 +101,7 @@ We cache two blobs with `cache_control: { type: 'ephemeral' }`:
 
 Nothing volatile (timestamps, session id, user id) is interpolated into
 either. Dynamic context (user location, current time of day) is injected
-as the first *user* message, after the cached prefix.
+as the first _user_ message, after the cached prefix.
 
 ### Hit-rate assumptions
 
@@ -110,9 +110,9 @@ tools render at ~1,800 tokens — we pad with explicit examples to get
 above the floor (tracked as a follow-up). Expected behaviour:
 
 | Turn | `cache_creation_input_tokens` | `cache_read_input_tokens` |
-|------|------------------------------:|--------------------------:|
-| 1    | ~2,000                        | 0                         |
-| 2+   | ~0                            | ~2,000                    |
+| ---- | ----------------------------: | ------------------------: |
+| 1    |                        ~2,000 |                         0 |
+| 2+   |                            ~0 |                    ~2,000 |
 
 Target: **≥ 85% read hit-rate across turns 2-8** of a session. Monitor
 via the `usage` field persisted to `concierge_sessions` (rollup) and
@@ -153,14 +153,14 @@ ticket). Must hold:
 
 ## Env vars
 
-| Var                           | Required | Default              | Notes |
-|-------------------------------|----------|----------------------|-------|
-| `ANTHROPIC_API_KEY`           | Yes      | —                    | Server-only |
-| `CONCIERGE_MODEL`             | No       | `claude-sonnet-4-6`  | Opus 4.7 upgrade path |
-| `CONCIERGE_SESSION_CENTS_CAP` | No       | `20`                 | Per-session cost cap |
-| `SUPABASE_URL`                | Yes      | —                    | Server Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY`   | Yes      | —                    | Server Supabase |
-| `VITE_AI_CONCIERGE_ENABLED`   | No       | `false`              | Client feature flag |
+| Var                           | Required | Default             | Notes                 |
+| ----------------------------- | -------- | ------------------- | --------------------- |
+| `ANTHROPIC_API_KEY`           | Yes      | —                   | Server-only           |
+| `CONCIERGE_MODEL`             | No       | `claude-sonnet-4-6` | Opus 4.7 upgrade path |
+| `CONCIERGE_SESSION_CENTS_CAP` | No       | `20`                | Per-session cost cap  |
+| `SUPABASE_URL`                | Yes      | —                   | Server Supabase       |
+| `SUPABASE_SERVICE_ROLE_KEY`   | Yes      | —                   | Server Supabase       |
+| `VITE_AI_CONCIERGE_ENABLED`   | No       | `false`             | Client feature flag   |
 
 ## Follow-up tickets
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 // Polyfill ResizeObserver for jsdom (needed by cmdk, input-otp, Slider, etc.)
 beforeAll(() => {
@@ -10,7 +10,7 @@ beforeAll(() => {
       observe() {}
       unobserve() {}
       disconnect() {}
-    } as unknown as typeof globalThis.ResizeObserver
+    } as unknown as typeof globalThis.ResizeObserver;
   }
   // Polyfill matchMedia for jsdom (needed by embla-carousel)
   if (typeof window.matchMedia === 'undefined') {
@@ -26,31 +26,33 @@ beforeAll(() => {
         removeEventListener: () => {},
         dispatchEvent: () => false,
       }),
-    })
+    });
   }
   // Polyfill IntersectionObserver for jsdom (needed by embla-carousel)
   if (typeof globalThis.IntersectionObserver === 'undefined') {
     globalThis.IntersectionObserver = class IntersectionObserver {
-      readonly root = null
-      readonly rootMargin = '0px'
-      readonly thresholds: ReadonlyArray<number> = [0]
+      readonly root = null;
+      readonly rootMargin = '0px';
+      readonly thresholds: ReadonlyArray<number> = [0];
       observe() {}
       unobserve() {}
       disconnect() {}
-      takeRecords(): IntersectionObserverEntry[] { return [] }
-    } as unknown as typeof globalThis.IntersectionObserver
+      takeRecords(): IntersectionObserverEntry[] {
+        return [];
+      }
+    } as unknown as typeof globalThis.IntersectionObserver;
   }
   // Polyfill Element.scrollIntoView for jsdom (needed by cmdk)
   if (typeof Element.prototype.scrollIntoView === 'undefined') {
-    Element.prototype.scrollIntoView = () => {}
+    Element.prototype.scrollIntoView = () => {};
   }
-})
+});
 
 // Simple components
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
-import { AspectRatio } from '@/components/ui/aspect-ratio'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { AspectRatio } from '@/components/ui/aspect-ratio';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -58,9 +60,9 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
-import { Button } from '@/components/ui/button'
-import { Calendar } from '@/components/ui/calendar'
+} from '@/components/ui/breadcrumb';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
 import {
   Card,
   CardHeader,
@@ -69,13 +71,9 @@ import {
   CardContent,
   CardFooter,
   CardAction,
-} from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-} from '@/components/ui/collapsible'
+} from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import {
   Command,
   CommandInput,
@@ -84,10 +82,15 @@ import {
   CommandGroup,
   CommandItem,
   CommandSeparator,
-} from '@/components/ui/command'
-import { Input } from '@/components/ui/input'
-import { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator } from '@/components/ui/input-otp'
-import { Label } from '@/components/ui/label'
+} from '@/components/ui/command';
+import { Input } from '@/components/ui/input';
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+  InputOTPSeparator,
+} from '@/components/ui/input-otp';
+import { Label } from '@/components/ui/label';
 import {
   Pagination,
   PaginationContent,
@@ -96,19 +99,15 @@ import {
   PaginationPrevious,
   PaginationNext,
   PaginationEllipsis,
-} from '@/components/ui/pagination'
-import { Progress } from '@/components/ui/progress'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import {
-  ResizablePanelGroup,
-  ResizablePanel,
-  ResizableHandle,
-} from '@/components/ui/resizable'
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Slider } from '@/components/ui/slider'
-import { Switch } from '@/components/ui/switch'
+} from '@/components/ui/pagination';
+import { Progress } from '@/components/ui/progress';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
 import {
   Table,
   TableHeader,
@@ -118,17 +117,12 @@ import {
   TableHead,
   TableCell,
   TableCaption,
-} from '@/components/ui/table'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { Textarea } from '@/components/ui/textarea'
-import { Toggle } from '@/components/ui/toggle'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-} from '@/components/ui/tooltip'
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { Toggle } from '@/components/ui/toggle';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 
 // Compound overlay components
 import {
@@ -136,7 +130,7 @@ import {
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
-} from '@/components/ui/accordion'
+} from '@/components/ui/accordion';
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -147,20 +141,20 @@ import {
   AlertDialogFooter,
   AlertDialogAction,
   AlertDialogCancel,
-} from '@/components/ui/alert-dialog'
+} from '@/components/ui/alert-dialog';
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
   CarouselPrevious,
   CarouselNext,
-} from '@/components/ui/carousel'
+} from '@/components/ui/carousel';
 import {
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
   ContextMenuItem,
-} from '@/components/ui/context-menu'
+} from '@/components/ui/context-menu';
 import {
   Dialog,
   DialogTrigger,
@@ -170,7 +164,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogClose,
-} from '@/components/ui/dialog'
+} from '@/components/ui/dialog';
 import {
   Drawer,
   DrawerTrigger,
@@ -180,36 +174,28 @@ import {
   DrawerDescription,
   DrawerFooter,
   DrawerClose,
-} from '@/components/ui/drawer'
+} from '@/components/ui/drawer';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from '@/components/ui/dropdown-menu'
-import {
-  HoverCard,
-  HoverCardTrigger,
-  HoverCardContent,
-} from '@/components/ui/hover-card'
+} from '@/components/ui/dropdown-menu';
+import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/components/ui/hover-card';
 import {
   Menubar,
   MenubarMenu,
   MenubarTrigger,
   MenubarContent,
   MenubarItem,
-} from '@/components/ui/menubar'
+} from '@/components/ui/menubar';
 import {
   NavigationMenu,
   NavigationMenuList,
   NavigationMenuItem,
   NavigationMenuLink,
-} from '@/components/ui/navigation-menu'
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from '@/components/ui/popover'
+} from '@/components/ui/navigation-menu';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import {
   Select,
   SelectTrigger,
@@ -217,7 +203,7 @@ import {
   SelectContent,
   SelectItem,
   SelectGroup,
-} from '@/components/ui/select'
+} from '@/components/ui/select';
 import {
   Sheet,
   SheetTrigger,
@@ -227,7 +213,7 @@ import {
   SheetDescription,
   SheetFooter,
   SheetClose,
-} from '@/components/ui/sheet'
+} from '@/components/ui/sheet';
 
 // --- Simple components ---
 
@@ -238,11 +224,11 @@ describe('Alert', () => {
         <AlertTitle>Heads up!</AlertTitle>
         <AlertDescription>This is an alert.</AlertDescription>
       </Alert>
-    )
-    expect(screen.getByText('Heads up!')).toBeTruthy()
-    expect(screen.getByText('This is an alert.')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Heads up!')).toBeTruthy();
+    expect(screen.getByText('This is an alert.')).toBeTruthy();
+  });
+});
 
 describe('AspectRatio', () => {
   it('renders with children', () => {
@@ -250,10 +236,10 @@ describe('AspectRatio', () => {
       <AspectRatio ratio={16 / 9}>
         <span>Content</span>
       </AspectRatio>
-    )
-    expect(screen.getByText('Content')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Content')).toBeTruthy();
+  });
+});
 
 describe('Avatar', () => {
   it('renders with fallback', () => {
@@ -262,32 +248,32 @@ describe('Avatar', () => {
         <AvatarImage src="" alt="avatar" />
         <AvatarFallback>AB</AvatarFallback>
       </Avatar>
-    )
-    expect(screen.getByText('AB')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('AB')).toBeTruthy();
+  });
+});
 
 describe('Badge', () => {
   it('renders with children', () => {
-    render(<Badge>New</Badge>)
-    expect(screen.getByText('New')).toBeTruthy()
-  })
+    render(<Badge>New</Badge>);
+    expect(screen.getByText('New')).toBeTruthy();
+  });
 
   it('renders with variant', () => {
-    render(<Badge variant="secondary">Secondary</Badge>)
-    expect(screen.getByText('Secondary')).toBeTruthy()
-  })
+    render(<Badge variant="secondary">Secondary</Badge>);
+    expect(screen.getByText('Secondary')).toBeTruthy();
+  });
 
   it('renders with destructive variant', () => {
-    render(<Badge variant="destructive">Error</Badge>)
-    expect(screen.getByText('Error')).toBeTruthy()
-  })
+    render(<Badge variant="destructive">Error</Badge>);
+    expect(screen.getByText('Error')).toBeTruthy();
+  });
 
   it('renders with outline variant', () => {
-    render(<Badge variant="outline">Outline</Badge>)
-    expect(screen.getByText('Outline')).toBeTruthy()
-  })
-})
+    render(<Badge variant="outline">Outline</Badge>);
+    expect(screen.getByText('Outline')).toBeTruthy();
+  });
+});
 
 describe('Breadcrumb', () => {
   it('renders breadcrumb navigation', () => {
@@ -303,40 +289,40 @@ describe('Breadcrumb', () => {
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-    )
-    expect(screen.getByText('Home')).toBeTruthy()
-    expect(screen.getByText('Current')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Home')).toBeTruthy();
+    expect(screen.getByText('Current')).toBeTruthy();
+  });
+});
 
 describe('Button', () => {
   it('renders with children', () => {
-    render(<Button>Click me</Button>)
-    expect(screen.getByText('Click me')).toBeTruthy()
-  })
+    render(<Button>Click me</Button>);
+    expect(screen.getByText('Click me')).toBeTruthy();
+  });
 
   it('renders with variant', () => {
-    render(<Button variant="outline">Outline</Button>)
-    expect(screen.getByText('Outline')).toBeTruthy()
-  })
+    render(<Button variant="outline">Outline</Button>);
+    expect(screen.getByText('Outline')).toBeTruthy();
+  });
 
   it('renders with size', () => {
-    render(<Button size="sm">Small</Button>)
-    expect(screen.getByText('Small')).toBeTruthy()
-  })
+    render(<Button size="sm">Small</Button>);
+    expect(screen.getByText('Small')).toBeTruthy();
+  });
 
   it('renders with destructive variant', () => {
-    render(<Button variant="destructive">Delete</Button>)
-    expect(screen.getByText('Delete')).toBeTruthy()
-  })
-})
+    render(<Button variant="destructive">Delete</Button>);
+    expect(screen.getByText('Delete')).toBeTruthy();
+  });
+});
 
 describe('Calendar', () => {
   it('renders without crashing', () => {
-    const { container } = render(<Calendar />)
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    const { container } = render(<Calendar />);
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('Card', () => {
   it('renders full card structure', () => {
@@ -352,21 +338,21 @@ describe('Card', () => {
         <CardContent>Body</CardContent>
         <CardFooter>Footer</CardFooter>
       </Card>
-    )
-    expect(screen.getByText('Title')).toBeTruthy()
-    expect(screen.getByText('Description')).toBeTruthy()
-    expect(screen.getByText('Body')).toBeTruthy()
-    expect(screen.getByText('Footer')).toBeTruthy()
-    expect(screen.getByText('Action')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Title')).toBeTruthy();
+    expect(screen.getByText('Description')).toBeTruthy();
+    expect(screen.getByText('Body')).toBeTruthy();
+    expect(screen.getByText('Footer')).toBeTruthy();
+    expect(screen.getByText('Action')).toBeTruthy();
+  });
+});
 
 describe('Checkbox', () => {
   it('renders without crashing', () => {
-    const { container } = render(<Checkbox />)
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    const { container } = render(<Checkbox />);
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('Collapsible', () => {
   it('renders trigger', () => {
@@ -375,10 +361,10 @@ describe('Collapsible', () => {
         <CollapsibleTrigger>Toggle</CollapsibleTrigger>
         <CollapsibleContent>Hidden content</CollapsibleContent>
       </Collapsible>
-    )
-    expect(screen.getByText('Toggle')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Toggle')).toBeTruthy();
+  });
+});
 
 describe('Command', () => {
   it('renders command palette structure', () => {
@@ -394,19 +380,19 @@ describe('Command', () => {
           </CommandGroup>
         </CommandList>
       </Command>
-    )
-    expect(screen.getByPlaceholderText('Search...')).toBeTruthy()
-    expect(screen.getByText('Item 1')).toBeTruthy()
-    expect(screen.getByText('Item 2')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByPlaceholderText('Search...')).toBeTruthy();
+    expect(screen.getByText('Item 1')).toBeTruthy();
+    expect(screen.getByText('Item 2')).toBeTruthy();
+  });
+});
 
 describe('Input', () => {
   it('renders with placeholder', () => {
-    render(<Input placeholder="Enter text" />)
-    expect(screen.getByPlaceholderText('Enter text')).toBeTruthy()
-  })
-})
+    render(<Input placeholder="Enter text" />);
+    expect(screen.getByPlaceholderText('Enter text')).toBeTruthy();
+  });
+});
 
 describe('InputOTP', () => {
   it('renders OTP input structure', () => {
@@ -424,17 +410,17 @@ describe('InputOTP', () => {
           <InputOTPSlot index={5} />
         </InputOTPGroup>
       </InputOTP>
-    )
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    );
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('Label', () => {
   it('renders with text', () => {
-    render(<Label>Username</Label>)
-    expect(screen.getByText('Username')).toBeTruthy()
-  })
-})
+    render(<Label>Username</Label>);
+    expect(screen.getByText('Username')).toBeTruthy();
+  });
+});
 
 describe('Pagination', () => {
   it('renders pagination structure', () => {
@@ -455,17 +441,17 @@ describe('Pagination', () => {
           </PaginationItem>
         </PaginationContent>
       </Pagination>
-    )
-    expect(screen.getByText('1')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('1')).toBeTruthy();
+  });
+});
 
 describe('Progress', () => {
   it('renders with value', () => {
-    const { container } = render(<Progress value={50} />)
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    const { container } = render(<Progress value={50} />);
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('RadioGroup', () => {
   it('renders radio group with items', () => {
@@ -476,11 +462,11 @@ describe('RadioGroup', () => {
         <RadioGroupItem value="b" id="b" />
         <Label htmlFor="b">Option B</Label>
       </RadioGroup>
-    )
-    expect(screen.getByText('Option A')).toBeTruthy()
-    expect(screen.getByText('Option B')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Option A')).toBeTruthy();
+    expect(screen.getByText('Option B')).toBeTruthy();
+  });
+});
 
 describe('ResizablePanelGroup', () => {
   it('renders resizable panels', () => {
@@ -494,11 +480,11 @@ describe('ResizablePanelGroup', () => {
           <span>Panel 2</span>
         </ResizablePanel>
       </ResizablePanelGroup>
-    )
-    expect(screen.getByText('Panel 1')).toBeTruthy()
-    expect(screen.getByText('Panel 2')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Panel 1')).toBeTruthy();
+    expect(screen.getByText('Panel 2')).toBeTruthy();
+  });
+});
 
 describe('ScrollArea', () => {
   it('renders with children', () => {
@@ -507,38 +493,38 @@ describe('ScrollArea', () => {
         <span>Scrollable content</span>
         <ScrollBar orientation="vertical" />
       </ScrollArea>
-    )
-    expect(screen.getByText('Scrollable content')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Scrollable content')).toBeTruthy();
+  });
+});
 
 describe('Separator', () => {
   it('renders without crashing', () => {
-    const { container } = render(<Separator />)
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    const { container } = render(<Separator />);
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('Skeleton', () => {
   it('renders without crashing', () => {
-    const { container } = render(<Skeleton />)
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    const { container } = render(<Skeleton />);
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('Slider', () => {
   it('renders with default value', () => {
-    const { container } = render(<Slider defaultValue={[50]} />)
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    const { container } = render(<Slider defaultValue={[50]} />);
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('Switch', () => {
   it('renders without crashing', () => {
-    const { container } = render(<Switch />)
-    expect(container.firstChild).toBeTruthy()
-  })
-})
+    const { container } = render(<Switch />);
+    expect(container.firstChild).toBeTruthy();
+  });
+});
 
 describe('Table', () => {
   it('renders full table structure', () => {
@@ -564,13 +550,13 @@ describe('Table', () => {
           </TableRow>
         </TableFooter>
       </Table>
-    )
-    expect(screen.getByText('A table caption')).toBeTruthy()
-    expect(screen.getByText('Name')).toBeTruthy()
-    expect(screen.getByText('Row 1')).toBeTruthy()
-    expect(screen.getByText('Total')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('A table caption')).toBeTruthy();
+    expect(screen.getByText('Name')).toBeTruthy();
+    expect(screen.getByText('Row 1')).toBeTruthy();
+    expect(screen.getByText('Total')).toBeTruthy();
+  });
+});
 
 describe('Tabs', () => {
   it('renders tabs with content', () => {
@@ -583,26 +569,26 @@ describe('Tabs', () => {
         <TabsContent value="tab1">Content 1</TabsContent>
         <TabsContent value="tab2">Content 2</TabsContent>
       </Tabs>
-    )
-    expect(screen.getByText('Tab 1')).toBeTruthy()
-    expect(screen.getByText('Tab 2')).toBeTruthy()
-    expect(screen.getByText('Content 1')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Tab 1')).toBeTruthy();
+    expect(screen.getByText('Tab 2')).toBeTruthy();
+    expect(screen.getByText('Content 1')).toBeTruthy();
+  });
+});
 
 describe('Textarea', () => {
   it('renders with placeholder', () => {
-    render(<Textarea placeholder="Write here" />)
-    expect(screen.getByPlaceholderText('Write here')).toBeTruthy()
-  })
-})
+    render(<Textarea placeholder="Write here" />);
+    expect(screen.getByPlaceholderText('Write here')).toBeTruthy();
+  });
+});
 
 describe('Toggle', () => {
   it('renders with children', () => {
-    render(<Toggle>Bold</Toggle>)
-    expect(screen.getByText('Bold')).toBeTruthy()
-  })
-})
+    render(<Toggle>Bold</Toggle>);
+    expect(screen.getByText('Bold')).toBeTruthy();
+  });
+});
 
 describe('ToggleGroup', () => {
   it('renders toggle group with items', () => {
@@ -612,12 +598,12 @@ describe('ToggleGroup', () => {
         <ToggleGroupItem value="b">B</ToggleGroupItem>
         <ToggleGroupItem value="c">C</ToggleGroupItem>
       </ToggleGroup>
-    )
-    expect(screen.getByText('A')).toBeTruthy()
-    expect(screen.getByText('B')).toBeTruthy()
-    expect(screen.getByText('C')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('A')).toBeTruthy();
+    expect(screen.getByText('B')).toBeTruthy();
+    expect(screen.getByText('C')).toBeTruthy();
+  });
+});
 
 // --- Compound overlay components ---
 
@@ -630,10 +616,10 @@ describe('Accordion', () => {
           <AccordionContent>Content 1</AccordionContent>
         </AccordionItem>
       </Accordion>
-    )
-    expect(screen.getByText('Section 1')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Section 1')).toBeTruthy();
+  });
+});
 
 describe('AlertDialog', () => {
   it('renders trigger', () => {
@@ -651,10 +637,10 @@ describe('AlertDialog', () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    )
-    expect(screen.getByText('Delete')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Delete')).toBeTruthy();
+  });
+});
 
 describe('Carousel', () => {
   it('renders carousel with items', () => {
@@ -667,11 +653,11 @@ describe('Carousel', () => {
         <CarouselPrevious />
         <CarouselNext />
       </Carousel>
-    )
-    expect(screen.getByText('Slide 1')).toBeTruthy()
-    expect(screen.getByText('Slide 2')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Slide 1')).toBeTruthy();
+    expect(screen.getByText('Slide 2')).toBeTruthy();
+  });
+});
 
 describe('ContextMenu', () => {
   it('renders trigger', () => {
@@ -683,10 +669,10 @@ describe('ContextMenu', () => {
           <ContextMenuItem>Paste</ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-    )
-    expect(screen.getByText('Right-click me')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Right-click me')).toBeTruthy();
+  });
+});
 
 describe('Dialog', () => {
   it('renders trigger', () => {
@@ -703,10 +689,10 @@ describe('Dialog', () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    )
-    expect(screen.getByText('Open')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Open')).toBeTruthy();
+  });
+});
 
 describe('Drawer', () => {
   it('renders trigger', () => {
@@ -723,10 +709,10 @@ describe('Drawer', () => {
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
-    )
-    expect(screen.getByText('Open Drawer')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Open Drawer')).toBeTruthy();
+  });
+});
 
 describe('DropdownMenu', () => {
   it('renders trigger', () => {
@@ -738,10 +724,10 @@ describe('DropdownMenu', () => {
           <DropdownMenuItem>Item 2</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    )
-    expect(screen.getByText('Menu')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Menu')).toBeTruthy();
+  });
+});
 
 describe('HoverCard', () => {
   it('renders trigger', () => {
@@ -750,10 +736,10 @@ describe('HoverCard', () => {
         <HoverCardTrigger>Hover me</HoverCardTrigger>
         <HoverCardContent>Card content</HoverCardContent>
       </HoverCard>
-    )
-    expect(screen.getByText('Hover me')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Hover me')).toBeTruthy();
+  });
+});
 
 describe('Menubar', () => {
   it('renders menubar with menus', () => {
@@ -767,10 +753,10 @@ describe('Menubar', () => {
           </MenubarContent>
         </MenubarMenu>
       </Menubar>
-    )
-    expect(screen.getByText('File')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('File')).toBeTruthy();
+  });
+});
 
 describe('NavigationMenu', () => {
   it('renders navigation menu', () => {
@@ -782,10 +768,10 @@ describe('NavigationMenu', () => {
           </NavigationMenuItem>
         </NavigationMenuList>
       </NavigationMenu>
-    )
-    expect(screen.getByText('Link 1')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Link 1')).toBeTruthy();
+  });
+});
 
 describe('Popover', () => {
   it('renders trigger', () => {
@@ -794,10 +780,10 @@ describe('Popover', () => {
         <PopoverTrigger>Open popover</PopoverTrigger>
         <PopoverContent>Popover content</PopoverContent>
       </Popover>
-    )
-    expect(screen.getByText('Open popover')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Open popover')).toBeTruthy();
+  });
+});
 
 describe('Select', () => {
   it('renders trigger', () => {
@@ -813,10 +799,10 @@ describe('Select', () => {
           </SelectGroup>
         </SelectContent>
       </Select>
-    )
-    expect(screen.getByText('Pick one')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Pick one')).toBeTruthy();
+  });
+});
 
 describe('Sheet', () => {
   it('renders trigger', () => {
@@ -833,10 +819,10 @@ describe('Sheet', () => {
           </SheetFooter>
         </SheetContent>
       </Sheet>
-    )
-    expect(screen.getByText('Open Sheet')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Open Sheet')).toBeTruthy();
+  });
+});
 
 describe('Tooltip', () => {
   it('renders trigger', () => {
@@ -847,10 +833,10 @@ describe('Tooltip', () => {
           <TooltipContent>Tooltip text</TooltipContent>
         </Tooltip>
       </TooltipProvider>
-    )
-    expect(screen.getByText('Hover')).toBeTruthy()
-  })
-})
+    );
+    expect(screen.getByText('Hover')).toBeTruthy();
+  });
+});
 
 // --- Skipped components ---
 // Form: Requires react-hook-form provider setup (useForm, FormProvider)

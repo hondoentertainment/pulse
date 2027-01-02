@@ -1,16 +1,16 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { generateBlurhash, type ImageLoadState } from '@/lib/performance-engine'
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { generateBlurhash, type ImageLoadState } from '@/lib/performance-engine';
 
 interface ProgressiveImageProps {
-  src: string
-  thumbnailSrc?: string
-  alt: string
-  className?: string
+  src: string;
+  thumbnailSrc?: string;
+  alt: string;
+  className?: string;
   /** Base color for the gradient placeholder. Defaults to a dark neutral. */
-  placeholderColor?: string
-  width?: number
-  height?: number
+  placeholderColor?: string;
+  width?: number;
+  height?: number;
 }
 
 /**
@@ -31,67 +31,67 @@ export function ProgressiveImage({
   width = 400,
   height = 300,
 }: ProgressiveImageProps) {
-  const [stage, setStage] = useState<ImageLoadState>('placeholder')
-  const [isInView, setIsInView] = useState(false)
-  const [hasError, setHasError] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const [stage, setStage] = useState<ImageLoadState>('placeholder');
+  const [isInView, setIsInView] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // Observe intersection
   useEffect(() => {
-    const node = containerRef.current
-    if (!node) return
+    const node = containerRef.current;
+    if (!node) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setIsInView(true)
-          observer.disconnect()
+          setIsInView(true);
+          observer.disconnect();
         }
       },
       { rootMargin: '200px' }
-    )
+    );
 
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   // Load thumbnail when in view
   useEffect(() => {
-    if (!isInView || !thumbnailSrc) return
+    if (!isInView || !thumbnailSrc) return;
 
-    const img = new Image()
-    img.src = thumbnailSrc
+    const img = new Image();
+    img.src = thumbnailSrc;
     img.onload = () => {
-      if (!hasError) setStage('thumbnail')
-    }
+      if (!hasError) setStage('thumbnail');
+    };
     img.onerror = () => {
       // Skip thumbnail stage, try full image directly
-    }
-  }, [isInView, thumbnailSrc, hasError])
+    };
+  }, [isInView, thumbnailSrc, hasError]);
 
   // Load full image when in view (or after thumbnail)
   useEffect(() => {
-    if (!isInView) return
+    if (!isInView) return;
 
-    const img = new Image()
-    img.src = src
+    const img = new Image();
+    img.src = src;
     img.onload = () => {
-      setHasError(false)
-      setStage('full')
-    }
+      setHasError(false);
+      setStage('full');
+    };
     img.onerror = () => {
-      setHasError(true)
-    }
-  }, [isInView, src])
+      setHasError(true);
+    };
+  }, [isInView, src]);
 
   const placeholder = placeholderColor
     ? `linear-gradient(135deg, ${placeholderColor} 0%, ${placeholderColor}88 100%)`
-    : generateBlurhash(width, height)
+    : generateBlurhash(width, height);
 
   const handleRetry = useCallback(() => {
-    setHasError(false)
-    setStage('placeholder')
-  }, [])
+    setHasError(false);
+    setStage('placeholder');
+  }, []);
 
   return (
     <div
@@ -102,11 +102,7 @@ export function ProgressiveImage({
       aria-label={alt}
     >
       {/* Stage 1: Gradient placeholder (always rendered as base layer) */}
-      <div
-        className="absolute inset-0"
-        style={{ background: placeholder }}
-        aria-hidden="true"
-      />
+      <div className="absolute inset-0" style={{ background: placeholder }} aria-hidden="true" />
 
       <AnimatePresence>
         {/* Stage 2: Thumbnail (blurred) */}
@@ -154,5 +150,5 @@ export function ProgressiveImage({
         </button>
       )}
     </div>
-  )
+  );
 }

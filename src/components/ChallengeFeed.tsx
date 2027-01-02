@@ -1,12 +1,12 @@
-import { useState, useMemo } from 'react'
-import { Venue } from '@/lib/types'
+import { useState, useMemo } from 'react';
+import { Venue } from '@/lib/types';
 import {
   VenueChallenge,
   getActiveChallenges,
   getUserActiveChallenges,
   getChallengeTimeRemaining,
-} from '@/lib/venue-challenges'
-import { Separator } from '@/components/ui/separator'
+} from '@/lib/venue-challenges';
+import { Separator } from '@/components/ui/separator';
 import {
   CaretLeft,
   Trophy,
@@ -19,17 +19,17 @@ import {
   FunnelSimple,
   CurrencyDollar,
   Star,
-} from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
+} from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
 
-type FilterType = 'all' | 'highest-reward' | 'ending-soon'
+type FilterType = 'all' | 'highest-reward' | 'ending-soon';
 
 interface ChallengeFeedProps {
-  challenges: VenueChallenge[]
-  venues: Venue[]
-  currentUserId: string
-  onBack: () => void
-  onJoinChallenge: (challengeId: string) => void
+  challenges: VenueChallenge[];
+  venues: Venue[];
+  currentUserId: string;
+  onBack: () => void;
+  onJoinChallenge: (challengeId: string) => void;
 }
 
 export function ChallengeFeed({
@@ -39,42 +39,41 @@ export function ChallengeFeed({
   onBack,
   onJoinChallenge,
 }: ChallengeFeedProps) {
-  const [filter, setFilter] = useState<FilterType>('all')
+  const [filter, setFilter] = useState<FilterType>('all');
 
   const userChallenges = useMemo(
     () => getUserActiveChallenges(challenges, currentUserId),
     [challenges, currentUserId]
-  )
+  );
 
   const activeChallenges = useMemo(() => {
-    const active = getActiveChallenges(challenges)
+    const active = getActiveChallenges(challenges);
 
     switch (filter) {
       case 'highest-reward':
-        return [...active].sort((a, b) => b.reward.value - a.reward.value)
+        return [...active].sort((a, b) => b.reward.value - a.reward.value);
       case 'ending-soon':
         return [...active].sort(
-          (a, b) =>
-            new Date(a.endDate).getTime() - new Date(b.endDate).getTime()
-        )
+          (a, b) => new Date(a.endDate).getTime() - new Date(b.endDate).getTime()
+        );
       default:
-        return active
+        return active;
     }
-  }, [challenges, filter])
+  }, [challenges, filter]);
 
   const rewardTypeIcon: Record<string, React.ReactNode> = {
     cash: <CurrencyDollar size={14} weight="fill" className="text-green-400" />,
     'vip-access': <Star size={14} weight="fill" className="text-purple-400" />,
     'free-drinks': <Lightning size={14} weight="fill" className="text-blue-400" />,
     merch: <Trophy size={14} weight="fill" className="text-yellow-400" />,
-  }
+  };
 
   const challengeTypeLabel: Record<string, string> = {
     'post-from-venue': 'Post & Share',
     'best-vibe-shot': 'Photo Contest',
     'bring-your-crew': 'Group Challenge',
     'weekly-regular': 'Weekly Regular',
-  }
+  };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -98,11 +97,9 @@ export function ChallengeFeed({
             <div className="space-y-3">
               <h2 className="text-lg font-bold">Your Active Challenges</h2>
               {userChallenges.map(challenge => {
-                const venue = venues.find(v => v.id === challenge.venueId)
-                const timeLeft = getChallengeTimeRemaining(challenge)
-                const hasSubmitted = challenge.entries.some(
-                  e => e.userId === currentUserId
-                )
+                const venue = venues.find(v => v.id === challenge.venueId);
+                const timeLeft = getChallengeTimeRemaining(challenge);
+                const hasSubmitted = challenge.entries.some(e => e.userId === currentUserId);
 
                 return (
                   <motion.div
@@ -132,9 +129,7 @@ export function ChallengeFeed({
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Clock size={12} />
-                        {timeLeft.expired
-                          ? 'Expired'
-                          : `${timeLeft.days}d ${timeLeft.hours}h left`}
+                        {timeLeft.expired ? 'Expired' : `${timeLeft.days}d ${timeLeft.hours}h left`}
                       </span>
                       <span className="flex items-center gap-1">
                         {rewardTypeIcon[challenge.reward.type]}
@@ -142,7 +137,7 @@ export function ChallengeFeed({
                       </span>
                     </div>
                   </motion.div>
-                )
+                );
               })}
             </div>
             <Separator />
@@ -162,11 +157,7 @@ export function ChallengeFeed({
                   : 'bg-muted text-muted-foreground hover:bg-muted/80'
               }`}
             >
-              {f === 'all'
-                ? 'All'
-                : f === 'highest-reward'
-                  ? 'Top Rewards'
-                  : 'Ending Soon'}
+              {f === 'all' ? 'All' : f === 'highest-reward' ? 'Top Rewards' : 'Ending Soon'}
             </button>
           ))}
         </div>
@@ -183,11 +174,10 @@ export function ChallengeFeed({
           ) : (
             <div className="space-y-3">
               {activeChallenges.map((challenge, i) => {
-                const venue = venues.find(v => v.id === challenge.venueId)
-                const timeLeft = getChallengeTimeRemaining(challenge)
-                const alreadyJoined = challenge.participants.includes(currentUserId)
-                const isFull =
-                  challenge.participants.length >= challenge.maxParticipants
+                const venue = venues.find(v => v.id === challenge.venueId);
+                const timeLeft = getChallengeTimeRemaining(challenge);
+                const alreadyJoined = challenge.participants.includes(currentUserId);
+                const isFull = challenge.participants.length >= challenge.maxParticipants;
 
                 return (
                   <motion.div
@@ -214,9 +204,7 @@ export function ChallengeFeed({
                     </div>
 
                     {/* Description */}
-                    <p className="text-sm text-muted-foreground">
-                      {challenge.description}
-                    </p>
+                    <p className="text-sm text-muted-foreground">{challenge.description}</p>
 
                     {/* Requirements */}
                     <div className="flex flex-wrap gap-2">
@@ -284,27 +272,21 @@ export function ChallengeFeed({
                       </div>
                     </div>
                   </motion.div>
-                )
+                );
               })}
             </div>
           )}
         </AnimatePresence>
       </div>
     </div>
-  )
+  );
 }
 
-function RequirementTag({
-  icon,
-  label,
-}: {
-  icon: React.ReactNode
-  label: string
-}) {
+function RequirementTag({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
     <span className="inline-flex items-center gap-1 text-[11px] bg-muted text-muted-foreground px-2 py-1 rounded-full">
       {icon}
       {label}
     </span>
-  )
+  );
 }

@@ -32,6 +32,7 @@ The most important security gaps in the current prototype, ordered by risk:
 There is not yet a production-grade auth and session boundary for user, admin, venue-owner, or developer surfaces. Supabase Auth is integrated (`src/hooks/use-supabase-auth.tsx`) but not enforced across all routes and actions.
 
 **What needs to happen:**
+
 - Enforce auth on all write operations (pulse creation, reactions, follows, moderation)
 - Implement role-based access control (user, venue owner, admin)
 - Add session expiry and refresh token rotation
@@ -42,6 +43,7 @@ There is not yet a production-grade auth and session boundary for user, admin, v
 API key creation and webhook signing logic exist as library code today (`src/lib/public-api.ts`) and must move behind trusted server routes before launch.
 
 **What needs to happen:**
+
 - Move all API key generation to server-side Supabase Edge Functions
 - Implement webhook HMAC signing on the server
 - Ensure no secrets are bundled into the client build
@@ -52,6 +54,7 @@ API key creation and webhook signing logic exist as library code today (`src/lib
 External services such as reverse geocoding (OpenStreetMap Nominatim) are called directly from the browser, exposing usage patterns and bypassing rate controls.
 
 **What needs to happen:**
+
 - Proxy geocoding through a server endpoint with caching
 - Move Spotify, Uber, and Lyft integrations behind server routes
 - Apply server-side rate limiting to all proxied external calls
@@ -61,6 +64,7 @@ External services such as reverse geocoding (OpenStreetMap Nominatim) are called
 User-generated content (pulse captions, hashtags, search queries) flows through the UI. Content moderation exists (`src/lib/content-moderation.ts`) but runs client-side.
 
 **What needs to happen:**
+
 - Server-side content validation before persistence
 - Sanitize all user input to prevent XSS
 - Validate media uploads (file type, size, dimensions) on the server
@@ -71,6 +75,7 @@ User-generated content (pulse captions, hashtags, search queries) flows through 
 Some app state is stored in client-managed layers (Spark KV, localStorage) and needs a clearer split between secure server state, local preferences, and offline cache.
 
 **What needs to happen:**
+
 - Server-authoritative state for venues, pulses, users, and notifications
 - Client-side cache only for offline support and UI preferences
 - Clear cache invalidation on auth state changes (logout, session expiry)
@@ -80,10 +85,12 @@ Some app state is stored in client-managed layers (Spark KV, localStorage) and n
 Dependencies should be audited regularly, and known vulnerabilities should be triaged before each release candidate.
 
 **Current tooling:**
+
 - `npm audit --audit-level=high` runs as part of `npm run release-check`
 - CI pipeline includes dependency audit step
 
 **What needs to happen:**
+
 - Enable Dependabot or Renovate for automated dependency updates
 - Review and pin critical dependency versions
 - Audit transitive dependencies for supply-chain risk
@@ -104,12 +111,12 @@ Before a production launch, this repository should have:
 
 ## Security-Relevant Files
 
-| File | Description |
-|------|-------------|
-| `src/hooks/use-supabase-auth.tsx` | Authentication flow |
-| `src/lib/public-api.ts` | API key and webhook prototype (needs server migration) |
-| `src/lib/content-moderation.ts` | Content moderation logic |
-| `src/lib/rate-limiter.ts` | Client-side rate limiting |
-| `src/lib/payment-processing.ts` | Payment processing prototype (needs PCI review) |
-| `supabase/` | Supabase configuration |
-| `public/privacy.html` | Privacy policy |
+| File                              | Description                                            |
+| --------------------------------- | ------------------------------------------------------ |
+| `src/hooks/use-supabase-auth.tsx` | Authentication flow                                    |
+| `src/lib/public-api.ts`           | API key and webhook prototype (needs server migration) |
+| `src/lib/content-moderation.ts`   | Content moderation logic                               |
+| `src/lib/rate-limiter.ts`         | Client-side rate limiting                              |
+| `src/lib/payment-processing.ts`   | Payment processing prototype (needs PCI review)        |
+| `supabase/`                       | Supabase configuration                                 |
+| `public/privacy.html`             | Privacy policy                                         |

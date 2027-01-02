@@ -8,36 +8,36 @@
  */
 
 export type RequestLike = {
-  method?: string
-  body?: unknown
-  query?: Record<string, string | string[] | undefined>
-  headers?: Record<string, string | string[] | undefined>
-}
+  method?: string;
+  body?: unknown;
+  query?: Record<string, string | string[] | undefined>;
+  headers?: Record<string, string | string[] | undefined>;
+};
 
 export type ResponseLike = {
-  status: (code: number) => ResponseLike
-  setHeader: (name: string, value: string) => void
-  json: (payload: unknown) => void
-  end: () => void
-}
+  status: (code: number) => ResponseLike;
+  setHeader: (name: string, value: string) => void;
+  json: (payload: unknown) => void;
+  end: () => void;
+};
 
 export function setCors(res: ResponseLike) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
 }
 
 export function readBearerToken(req: RequestLike): string | null {
-  const header = req.headers?.authorization || req.headers?.Authorization
-  if (!header || typeof header !== 'string') return null
-  const match = /^Bearer\s+(.+)$/i.exec(header)
-  return match?.[1] ?? null
+  const header = req.headers?.authorization || req.headers?.Authorization;
+  if (!header || typeof header !== 'string') return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  return match?.[1] ?? null;
 }
 
 type JwtShape = {
-  sub?: string
-  app_metadata?: { role?: string }
-}
+  sub?: string;
+  app_metadata?: { role?: string };
+};
 
 /**
  * Minimal JWT decoder (no signature verification — Supabase validates).
@@ -46,60 +46,58 @@ type JwtShape = {
  */
 export function decodeJwt(token: string): JwtShape | null {
   try {
-    const parts = token.split('.')
-    if (parts.length < 2) return null
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
     const payload = parts[1]
       .replace(/-/g, '+')
       .replace(/_/g, '/')
-      .padEnd(Math.ceil(parts[1].length / 4) * 4, '=')
+      .padEnd(Math.ceil(parts[1].length / 4) * 4, '=');
     const json =
-      typeof atob === 'function'
-        ? atob(payload)
-        : Buffer.from(payload, 'base64').toString('utf8')
-    return JSON.parse(json) as JwtShape
+      typeof atob === 'function' ? atob(payload) : Buffer.from(payload, 'base64').toString('utf8');
+    return JSON.parse(json) as JwtShape;
   } catch {
-    return null
+    return null;
   }
 }
 
 export function getAuthedUser(req: RequestLike): {
-  userId: string | null
-  role: string | null
-  token: string | null
+  userId: string | null;
+  role: string | null;
+  token: string | null;
 } {
-  const token = readBearerToken(req)
-  if (!token) return { userId: null, role: null, token: null }
-  const jwt = decodeJwt(token)
+  const token = readBearerToken(req);
+  if (!token) return { userId: null, role: null, token: null };
+  const jwt = decodeJwt(token);
   return {
     userId: jwt?.sub ?? null,
     role: jwt?.app_metadata?.role ?? null,
     token,
-  }
+  };
 }
 
 export function requireAuth(
   req: RequestLike,
   res: ResponseLike
 ): { userId: string; role: string | null; token: string } | null {
-  const { userId, role, token } = getAuthedUser(req)
+  const { userId, role, token } = getAuthedUser(req);
   if (!userId || !token) {
-    res.status(401).json({ error: 'Unauthorized' })
-    return null
+    res.status(401).json({ error: 'Unauthorized' });
+    return null;
   }
-  return { userId, role, token }
+  return { userId, role, token };
 }
 
 export function requireAdmin(
   req: RequestLike,
   res: ResponseLike
 ): { userId: string; token: string } | null {
-  const authed = requireAuth(req, res)
-  if (!authed) return null
+  const authed = requireAuth(req, res);
+  if (!authed) return null;
   if (authed.role !== 'admin') {
-    res.status(403).json({ error: 'Forbidden' })
-    return null
+    res.status(403).json({ error: 'Forbidden' });
+    return null;
   }
-  return { userId: authed.userId, token: authed.token }
+  return { userId: authed.userId, token: authed.token };
 }
 
 // ---------------------------------------------------------------------------
@@ -107,7 +105,7 @@ export function requireAdmin(
 // within a single Edge runtime; production should back this with Redis.
 // ---------------------------------------------------------------------------
 declare global {
-  var __creatorRateLimitStore: Map<string, { count: number; resetAt: number }> | undefined
+  var __creatorRateLimitStore: Map<string, { count: number; resetAt: number }> | undefined;
 }
 
 export function rateLimit(
@@ -116,19 +114,18 @@ export function rateLimit(
   windowMs: number
 ): { allowed: boolean; remaining: number } {
   const store =
-    globalThis.__creatorRateLimitStore ??
-    (globalThis.__creatorRateLimitStore = new Map())
-  const now = Date.now()
-  const entry = store.get(key)
+    globalThis.__creatorRateLimitStore ?? (globalThis.__creatorRateLimitStore = new Map());
+  const now = Date.now();
+  const entry = store.get(key);
   if (!entry || entry.resetAt < now) {
-    store.set(key, { count: 1, resetAt: now + windowMs })
-    return { allowed: true, remaining: limit - 1 }
+    store.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, remaining: limit - 1 };
   }
-  if (entry.count >= limit) return { allowed: false, remaining: 0 }
-  entry.count += 1
-  return { allowed: true, remaining: limit - entry.count }
+  if (entry.count >= limit) return { allowed: false, remaining: 0 };
+  entry.count += 1;
+  return { allowed: true, remaining: limit - entry.count };
 }
 
 export function jsonError(res: ResponseLike, code: number, message: string) {
-  res.status(code).json({ error: message })
+  res.status(code).json({ error: message });
 }

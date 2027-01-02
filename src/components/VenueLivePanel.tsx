@@ -1,19 +1,29 @@
-import { useState, type ReactNode } from 'react'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { useState, type ReactNode } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
-  Clock, Users, MusicNotes, Ticket, TShirt, ChartBar,
-  ArrowsClockwise, PencilSimple
-} from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import { formatTimeAgo } from '@/lib/pulse-engine'
-import type { VenueLiveData, ConfidenceLevel, SignalConfidenceDetail } from '@/lib/live-intelligence'
+  Clock,
+  Users,
+  MusicNotes,
+  Ticket,
+  TShirt,
+  ChartBar,
+  ArrowsClockwise,
+  PencilSimple,
+} from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { formatTimeAgo } from '@/lib/pulse-engine';
+import type {
+  VenueLiveData,
+  ConfidenceLevel,
+  SignalConfidenceDetail,
+} from '@/lib/live-intelligence';
 
 interface VenueLivePanelProps {
-  liveData: VenueLiveData
-  onReport: () => void
-  onRefresh?: () => void
+  liveData: VenueLiveData;
+  onReport: () => void;
+  onRefresh?: () => void;
 }
 
 function ConfidenceBadge({ level }: { level: ConfidenceLevel }) {
@@ -21,23 +31,25 @@ function ConfidenceBadge({ level }: { level: ConfidenceLevel }) {
     low: { label: 'Low', className: 'bg-muted text-muted-foreground border-border' },
     medium: { label: 'Med', className: 'bg-accent/10 text-accent border-accent/20' },
     high: { label: 'High', className: 'bg-green-500/10 text-green-400 border-green-500/20' },
-  }
-  const c = config[level]
+  };
+  const c = config[level];
   return (
-    <span className={cn('text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-md border', c.className)}>
+    <span
+      className={cn('text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-md border', c.className)}
+    >
       {c.label}
     </span>
-  )
+  );
 }
 
 function CrowdBar({ percentFull }: { percentFull: number }) {
   const getColor = (pct: number) => {
-    if (pct >= 90) return 'bg-red-500'
-    if (pct >= 70) return 'bg-orange-500'
-    if (pct >= 50) return 'bg-yellow-500'
-    if (pct >= 30) return 'bg-green-500'
-    return 'bg-blue-500'
-  }
+    if (pct >= 90) return 'bg-red-500';
+    if (pct >= 70) return 'bg-orange-500';
+    if (pct >= 50) return 'bg-yellow-500';
+    if (pct >= 30) return 'bg-green-500';
+    return 'bg-blue-500';
+  };
 
   return (
     <div className="w-full">
@@ -54,27 +66,28 @@ function CrowdBar({ percentFull }: { percentFull: number }) {
         <span className="text-[10px] text-muted-foreground">Packed</span>
       </div>
     </div>
-  )
+  );
 }
 
 export function VenueLivePanel({ liveData, onReport, onRefresh }: VenueLivePanelProps) {
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const signalDetails = Object.values(liveData.confidenceDetails)
-  const ownerConfirmedCount = signalDetails.filter(detail => detail.operatorVerified).length
-  const guestReportCount = signalDetails.filter(detail => detail.reportCount > 0).length
-  const trustSummary = ownerConfirmedCount > 0
-    ? `${ownerConfirmedCount} owner-confirmed update${ownerConfirmedCount === 1 ? '' : 's'} live now`
-    : guestReportCount > 0
-      ? `${guestReportCount} guest-reported signal${guestReportCount === 1 ? '' : 's'} in the last 30 min`
-      : 'Early live intel - add a report to strengthen trust'
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const signalDetails = Object.values(liveData.confidenceDetails);
+  const ownerConfirmedCount = signalDetails.filter(detail => detail.operatorVerified).length;
+  const guestReportCount = signalDetails.filter(detail => detail.reportCount > 0).length;
+  const trustSummary =
+    ownerConfirmedCount > 0
+      ? `${ownerConfirmedCount} owner-confirmed update${ownerConfirmedCount === 1 ? '' : 's'} live now`
+      : guestReportCount > 0
+        ? `${guestReportCount} guest-reported signal${guestReportCount === 1 ? '' : 's'} in the last 30 min`
+        : 'Early live intel - add a report to strengthen trust';
 
   const handleRefresh = () => {
     if (onRefresh) {
-      setIsRefreshing(true)
-      onRefresh()
-      setTimeout(() => setIsRefreshing(false), 1000)
+      setIsRefreshing(true);
+      onRefresh();
+      setTimeout(() => setIsRefreshing(false), 1000);
     }
-  }
+  };
 
   const hasAnyData =
     liveData.waitTime !== null ||
@@ -82,7 +95,7 @@ export function VenueLivePanel({ liveData, onReport, onRefresh }: VenueLivePanel
     liveData.nowPlaying !== null ||
     liveData.crowdLevel > 0 ||
     liveData.dressCode !== null ||
-    liveData.ageRange !== null
+    liveData.ageRange !== null;
 
   if (!hasAnyData) {
     return (
@@ -95,7 +108,7 @@ export function VenueLivePanel({ liveData, onReport, onRefresh }: VenueLivePanel
           </Button>
         </div>
       </Card>
-    )
+    );
   }
 
   return (
@@ -186,9 +199,11 @@ export function VenueLivePanel({ liveData, onReport, onRefresh }: VenueLivePanel
           <SignalRow
             icon={<Ticket size={16} weight="fill" className="text-green-400" />}
             label="Cover"
-            value={liveData.coverCharge === null
-              ? liveData.coverChargeNote || 'Free'
-              : `$${liveData.coverCharge}`}
+            value={
+              liveData.coverCharge === null
+                ? liveData.coverChargeNote || 'Free'
+                : `$${liveData.coverCharge}`
+            }
             level={liveData.confidence.coverCharge}
             detail={liveData.confidenceDetails.coverCharge}
           />
@@ -197,14 +212,14 @@ export function VenueLivePanel({ liveData, onReport, onRefresh }: VenueLivePanel
         {/* Now Playing */}
         {liveData.nowPlaying && (
           <SignalRow
-            icon={(
+            icon={
               <motion.div
                 animate={{ scale: [1, 1.2, 1] }}
                 transition={{ repeat: Infinity, duration: 1.5 }}
               >
                 <MusicNotes size={16} weight="fill" className="text-purple-400" />
               </motion.div>
-            )}
+            }
             label="Playing"
             value={`${liveData.nowPlaying.track} - ${liveData.nowPlaying.artist}`}
             level={liveData.confidence.nowPlaying}
@@ -272,7 +287,7 @@ export function VenueLivePanel({ liveData, onReport, onRefresh }: VenueLivePanel
         </Button>
       </div>
     </Card>
-  )
+  );
 }
 
 function SourceBadge({ detail }: { detail: SignalConfidenceDetail }) {
@@ -281,7 +296,7 @@ function SourceBadge({ detail }: { detail: SignalConfidenceDetail }) {
       <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-mono uppercase text-emerald-300">
         Venue Verified
       </span>
-    )
+    );
   }
 
   if (detail.reportCount > 0) {
@@ -289,14 +304,14 @@ function SourceBadge({ detail }: { detail: SignalConfidenceDetail }) {
       <span className="rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[9px] font-mono uppercase text-primary">
         Guest Reports
       </span>
-    )
+    );
   }
 
   return (
     <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[9px] font-mono uppercase text-muted-foreground">
       Unverified
     </span>
-  )
+  );
 }
 
 function SignalRow({
@@ -307,12 +322,12 @@ function SignalRow({
   detail,
   capitalizeValue,
 }: {
-  icon: ReactNode
-  label: string
-  value: string
-  level: ConfidenceLevel
-  detail: SignalConfidenceDetail
-  capitalizeValue?: boolean
+  icon: ReactNode;
+  label: string;
+  value: string;
+  level: ConfidenceLevel;
+  detail: SignalConfidenceDetail;
+  capitalizeValue?: boolean;
 }) {
   return (
     <div className="space-y-1">
@@ -322,7 +337,12 @@ function SignalRow({
           <span className="text-sm">{label}</span>
         </div>
         <div className="flex items-center gap-2 min-w-0">
-          <span className={cn('text-sm font-bold truncate max-w-[180px]', capitalizeValue && 'capitalize')}>
+          <span
+            className={cn(
+              'text-sm font-bold truncate max-w-[180px]',
+              capitalizeValue && 'capitalize'
+            )}
+          >
             {value}
           </span>
           <SourceBadge detail={detail} />
@@ -331,5 +351,5 @@ function SignalRow({
       </div>
       <p className="text-[11px] text-muted-foreground">{detail.summary}</p>
     </div>
-  )
+  );
 }

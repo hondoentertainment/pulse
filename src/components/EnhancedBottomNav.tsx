@@ -1,22 +1,22 @@
-import { useCallback } from 'react'
-import { TrendUp, MapTrifold, User, Bell, Compass } from '@phosphor-icons/react'
-import { motion, useAnimation, type Variants } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+import { useCallback } from 'react';
+import { TrendUp, MapTrifold, User, Bell, Compass } from '@phosphor-icons/react';
+import { motion, useAnimation, type Variants } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 
-export type TabId = 'trending' | 'discover' | 'map' | 'notifications' | 'profile'
+export type TabId = 'trending' | 'discover' | 'map' | 'notifications' | 'profile';
 
 interface EnhancedBottomNavProps {
-  activeTab: TabId
-  onTabChange: (tab: TabId) => void
-  unreadNotifications?: number
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+  unreadNotifications?: number;
 }
 
 interface TabConfig {
-  id: TabId
-  icon: PhosphorIcon
-  label: string
-  badge?: number
+  id: TabId;
+  icon: PhosphorIcon;
+  label: string;
+  badge?: number;
 }
 
 const iconBounceVariants: Variants = {
@@ -33,7 +33,7 @@ const iconBounceVariants: Variants = {
   idle: {
     scale: 1,
   },
-}
+};
 
 const glowDotVariants: Variants = {
   initial: { scale: 0, opacity: 0 },
@@ -51,26 +51,23 @@ const glowDotVariants: Variants = {
     opacity: 0,
     transition: { duration: 0.15 },
   },
-}
+};
 
 const badgePulseVariants: Variants = {
   animate: {
-    boxShadow: [
-      '0 0 0 0 rgba(239, 68, 68, 0.7)',
-      '0 0 0 6px rgba(239, 68, 68, 0)',
-    ],
+    boxShadow: ['0 0 0 0 rgba(239, 68, 68, 0.7)', '0 0 0 6px rgba(239, 68, 68, 0)'],
     transition: {
       duration: 1.5,
       repeat: Infinity,
       ease: 'easeOut',
     },
   },
-}
+};
 
 function triggerHaptic() {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
     try {
-      navigator.vibrate(10)
+      navigator.vibrate(10);
     } catch {
       // Silently ignore if vibration fails
     }
@@ -82,19 +79,19 @@ function TabButton({
   isActive,
   onPress,
 }: {
-  tab: TabConfig
-  isActive: boolean
-  onPress: () => void
+  tab: TabConfig;
+  isActive: boolean;
+  onPress: () => void;
 }) {
-  const controls = useAnimation()
-  const Icon = tab.icon
-  const isMap = tab.id === 'map'
+  const controls = useAnimation();
+  const Icon = tab.icon;
+  const isMap = tab.id === 'map';
 
   const handlePress = useCallback(() => {
-    triggerHaptic()
-    controls.start('tap').then(() => controls.start('idle'))
-    onPress()
-  }, [controls, onPress])
+    triggerHaptic();
+    controls.start('tap').then(() => controls.start('idle'));
+    onPress();
+  }, [controls, onPress]);
 
   return (
     <button
@@ -175,7 +172,7 @@ function TabButton({
         )}
       </div>
     </button>
-  )
+  );
 }
 
 export function EnhancedBottomNav({
@@ -194,7 +191,7 @@ export function EnhancedBottomNav({
       badge: unreadNotifications,
     },
     { id: 'profile', icon: User, label: 'Profile' },
-  ]
+  ];
 
   return (
     <nav
@@ -206,7 +203,7 @@ export function EnhancedBottomNav({
       )}
     >
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
-        {tabs.map((tab) => (
+        {tabs.map(tab => (
           <TabButton
             key={tab.id}
             tab={tab}
@@ -216,5 +213,5 @@ export function EnhancedBottomNav({
         ))}
       </div>
     </nav>
-  )
+  );
 }

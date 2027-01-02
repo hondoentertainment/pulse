@@ -1,10 +1,16 @@
-import { useState, useMemo, useCallback } from 'react'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
-import { VenueEvent } from '@/lib/events'
-import { User } from '@/lib/types'
+import { useState, useMemo, useCallback } from 'react';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { VenueEvent } from '@/lib/events';
+import { User } from '@/lib/types';
 import {
   TicketType,
   Ticket,
@@ -12,19 +18,26 @@ import {
   calculateDynamicPrice,
   getDefaultTicketTiers,
   GroupOrder,
-} from '@/lib/ticketing'
-import { formatPrice } from '@/lib/payment-processing'
-import { purchaseTicket } from '@/lib/ticketing-client'
-import { Ticket as TicketIcon, Users, Minus, Plus, Lightning, CaretRight } from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
+} from '@/lib/ticketing';
+import { formatPrice } from '@/lib/payment-processing';
+import { purchaseTicket } from '@/lib/ticketing-client';
+import {
+  Ticket as TicketIcon,
+  Users,
+  Minus,
+  Plus,
+  Lightning,
+  CaretRight,
+} from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface TicketPurchaseSheetProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  event: VenueEvent | null
-  currentUser: User
-  allUsers: User[]
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  event: VenueEvent | null;
+  currentUser: User;
+  allUsers: User[];
   /**
    * Legacy callback — retained for parents that wanted to append tickets to
    * client-side KV state. With Stripe Checkout we redirect away before
@@ -32,7 +45,7 @@ interface TicketPurchaseSheetProps {
    * successful redirect. Server-issued ticket rows appear via
    * `ticketing-client.listTickets()` on return.
    */
-  onPurchase: (tickets: Ticket[], groupOrder?: GroupOrder) => void
+  onPurchase: (tickets: Ticket[], groupOrder?: GroupOrder) => void;
 }
 
 export function TicketPurchaseSheet({
@@ -43,63 +56,61 @@ export function TicketPurchaseSheet({
   allUsers,
   onPurchase,
 }: TicketPurchaseSheetProps) {
-  const [selectedType, setSelectedType] = useState<TicketType>('general_admission')
-  const [quantity, setQuantity] = useState(1)
-  const [splitWithCrew, setSplitWithCrew] = useState(false)
-  const [selectedCrewMembers, setSelectedCrewMembers] = useState<string[]>([])
-  const [purchasing, setPurchasing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [selectedType, setSelectedType] = useState<TicketType>('general_admission');
+  const [quantity, setQuantity] = useState(1);
+  const [splitWithCrew, setSplitWithCrew] = useState(false);
+  const [selectedCrewMembers, setSelectedCrewMembers] = useState<string[]>([]);
+  const [purchasing, setPurchasing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const tiers = useMemo(() => {
-    if (!event) return []
-    return getDefaultTicketTiers(event.coverCharge)
-  }, [event])
+    if (!event) return [];
+    return getDefaultTicketTiers(event.coverCharge);
+  }, [event]);
 
-  const selectedTier = tiers.find(t => t.type === selectedType)
+  const selectedTier = tiers.find(t => t.type === selectedType);
 
   const dynamicPricing = useMemo(() => {
-    if (!selectedTier || !event) return null
-    const rsvpCount = Object.keys(event.rsvps).length
-    const demandScore = Math.min(rsvpCount * 5, 100)
-    const timeUntilEvent = new Date(event.startTime).getTime() - Date.now()
+    if (!selectedTier || !event) return null;
+    const rsvpCount = Object.keys(event.rsvps).length;
+    const demandScore = Math.min(rsvpCount * 5, 100);
+    const timeUntilEvent = new Date(event.startTime).getTime() - Date.now();
     return calculateDynamicPrice(
       selectedTier.basePrice,
       demandScore,
       timeUntilEvent,
       selectedTier.available,
       selectedTier.total
-    )
-  }, [selectedTier, event])
+    );
+  }, [selectedTier, event]);
 
-  const unitPrice = dynamicPricing?.price ?? selectedTier?.basePrice ?? 0
-  const totalPrice = unitPrice * quantity
+  const unitPrice = dynamicPricing?.price ?? selectedTier?.basePrice ?? 0;
+  const totalPrice = unitPrice * quantity;
 
   const crewFriends = useMemo(() => {
-    return allUsers.filter(u => currentUser.friends.includes(u.id))
-  }, [allUsers, currentUser.friends])
+    return allUsers.filter(u => currentUser.friends.includes(u.id));
+  }, [allUsers, currentUser.friends]);
 
-  const perPersonPrice = splitWithCrew && selectedCrewMembers.length > 0
-    ? Math.round((totalPrice / (selectedCrewMembers.length + 1)) * 100) / 100
-    : totalPrice
+  const perPersonPrice =
+    splitWithCrew && selectedCrewMembers.length > 0
+      ? Math.round((totalPrice / (selectedCrewMembers.length + 1)) * 100) / 100
+      : totalPrice;
 
   const handleToggleCrewMember = (userId: string) => {
     setSelectedCrewMembers(prev =>
-      prev.includes(userId)
-        ? prev.filter(id => id !== userId)
-        : [...prev, userId]
-    )
-  }
+      prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
+    );
+  };
 
   const handlePurchase = useCallback(async () => {
-    if (!event) return
-    setPurchasing(true)
-    setError(null)
+    if (!event) return;
+    setPurchasing(true);
+    setError(null);
 
-    const buyQuantity = splitWithCrew && selectedCrewMembers.length > 0
-      ? selectedCrewMembers.length + 1
-      : quantity
+    const buyQuantity =
+      splitWithCrew && selectedCrewMembers.length > 0 ? selectedCrewMembers.length + 1 : quantity;
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
     const result = await purchaseTicket({
       eventId: event.id,
@@ -107,38 +118,39 @@ export function TicketPurchaseSheet({
       ticketType: selectedType,
       successUrl: origin ? `${origin}/my-tickets?session_id={CHECKOUT_SESSION_ID}` : undefined,
       cancelUrl: origin ? `${origin}/venues/${event.venueId}?ticket_cancelled=1` : undefined,
-    })
+    });
 
     if (!result.ok) {
-      setError(result.error)
-      setPurchasing(false)
-      return
+      setError(result.error);
+      setPurchasing(false);
+      return;
     }
 
     // Server created pending tickets + Stripe session. Tell the parent that
     // a purchase was initiated so it can clear UI state, then redirect to
     // Stripe Checkout. The ticket rows materialize as `paid` via webhook.
-    onPurchase([])
+    onPurchase([]);
 
     if (typeof window !== 'undefined' && result.data.checkoutUrl) {
-      window.location.assign(result.data.checkoutUrl)
+      window.location.assign(result.data.checkoutUrl);
     }
-  }, [event, splitWithCrew, selectedCrewMembers, quantity, selectedType, onPurchase])
+  }, [event, splitWithCrew, selectedCrewMembers, quantity, selectedType, onPurchase]);
 
-  if (!event) return null
+  if (!event) return null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-3xl border-t-primary/20 bg-card p-0 max-h-[85vh] overflow-y-auto">
+      <SheetContent
+        side="bottom"
+        className="rounded-t-3xl border-t-primary/20 bg-card p-0 max-h-[85vh] overflow-y-auto"
+      >
         <SheetHeader className="p-6 pb-0">
           <div className="mx-auto w-12 h-1.5 rounded-full bg-muted/30 mb-4" />
           <SheetTitle className="text-2xl font-bold flex items-center gap-2">
             <TicketIcon size={28} className="text-primary" />
             Get Tickets
           </SheetTitle>
-          <SheetDescription className="text-sm">
-            {event.title}
-          </SheetDescription>
+          <SheetDescription className="text-sm">{event.title}</SheetDescription>
         </SheetHeader>
 
         <div className="p-6 space-y-6">
@@ -148,12 +160,12 @@ export function TicketPurchaseSheet({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               className={cn(
-                "flex items-center gap-2 p-3 rounded-xl border",
+                'flex items-center gap-2 p-3 rounded-xl border',
                 dynamicPricing.demandLevel === 'surge'
-                  ? "bg-red-500/10 border-red-500/30 text-red-400"
+                  ? 'bg-red-500/10 border-red-500/30 text-red-400'
                   : dynamicPricing.demandLevel === 'high'
-                  ? "bg-orange-500/10 border-orange-500/30 text-orange-400"
-                  : "bg-yellow-500/10 border-yellow-500/30 text-yellow-400"
+                    ? 'bg-orange-500/10 border-orange-500/30 text-orange-400'
+                    : 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400'
               )}
             >
               <Lightning size={20} weight="fill" />
@@ -161,8 +173,8 @@ export function TicketPurchaseSheet({
                 {dynamicPricing.demandLevel === 'surge'
                   ? 'Surge pricing — selling fast!'
                   : dynamicPricing.demandLevel === 'high'
-                  ? 'High demand — pricing may increase'
-                  : 'Moderate demand'}
+                    ? 'High demand — pricing may increase'
+                    : 'Moderate demand'}
               </span>
               {dynamicPricing.multiplier > 1.05 && (
                 <Badge variant="outline" className="ml-auto text-xs">
@@ -178,8 +190,8 @@ export function TicketPurchaseSheet({
               Select Ticket Type
             </h3>
             <div className="space-y-2">
-              {tiers.map((tier) => {
-                const isSelected = selectedType === tier.type
+              {tiers.map(tier => {
+                const isSelected = selectedType === tier.type;
                 const pricing = event
                   ? calculateDynamicPrice(
                       tier.basePrice,
@@ -188,22 +200,22 @@ export function TicketPurchaseSheet({
                       tier.available,
                       tier.total
                     )
-                  : null
-                const config = TICKET_TYPE_CONFIG[tier.type]
+                  : null;
+                const config = TICKET_TYPE_CONFIG[tier.type];
 
                 return (
                   <motion.button
                     key={tier.type}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => {
-                      setSelectedType(tier.type)
-                      setQuantity(1)
+                      setSelectedType(tier.type);
+                      setQuantity(1);
                     }}
                     className={cn(
-                      "w-full text-left p-4 rounded-xl border transition-all",
+                      'w-full text-left p-4 rounded-xl border transition-all',
                       isSelected
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-card hover:border-primary/30"
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border bg-card hover:border-primary/30'
                     )}
                   >
                     <div className="flex items-start justify-between">
@@ -225,19 +237,19 @@ export function TicketPurchaseSheet({
                         </div>
                       </div>
                       <div className="text-right shrink-0 ml-3">
-                        <p className="font-bold text-lg">{formatPrice(pricing?.price ?? tier.basePrice)}</p>
+                        <p className="font-bold text-lg">
+                          {formatPrice(pricing?.price ?? tier.basePrice)}
+                        </p>
                         {pricing && pricing.multiplier > 1.05 && (
                           <p className="text-xs text-muted-foreground line-through">
                             {formatPrice(tier.basePrice)}
                           </p>
                         )}
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {tier.available} left
-                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">{tier.available} left</p>
                       </div>
                     </div>
                   </motion.button>
-                )
+                );
               })}
             </div>
           </div>
@@ -285,8 +297,8 @@ export function TicketPurchaseSheet({
               <CaretRight
                 size={16}
                 className={cn(
-                  "text-muted-foreground transition-transform",
-                  splitWithCrew && "rotate-90"
+                  'text-muted-foreground transition-transform',
+                  splitWithCrew && 'rotate-90'
                 )}
               />
             </button>
@@ -304,21 +316,27 @@ export function TicketPurchaseSheet({
                       <p className="text-sm text-muted-foreground">No friends to split with</p>
                     ) : (
                       crewFriends.map(friend => {
-                        const isSelected = selectedCrewMembers.includes(friend.id)
+                        const isSelected = selectedCrewMembers.includes(friend.id);
                         return (
                           <button
                             key={friend.id}
                             onClick={() => handleToggleCrewMember(friend.id)}
                             className={cn(
-                              "w-full flex items-center gap-3 p-3 rounded-xl border transition-all",
+                              'w-full flex items-center gap-3 p-3 rounded-xl border transition-all',
                               isSelected
-                                ? "border-primary bg-primary/10"
-                                : "border-border hover:border-primary/30"
+                                ? 'border-primary bg-primary/10'
+                                : 'border-border hover:border-primary/30'
                             )}
                           >
                             <div className="w-8 h-8 rounded-full bg-secondary overflow-hidden">
                               {friend.profilePhoto ? (
-                                <img src={friend.profilePhoto} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                                <img
+                                  src={friend.profilePhoto}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="w-full h-full object-cover"
+                                />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-xs font-bold">
                                   {friend.username[0].toUpperCase()}
@@ -330,14 +348,15 @@ export function TicketPurchaseSheet({
                               <Badge className="ml-auto text-xs bg-primary">Selected</Badge>
                             )}
                           </button>
-                        )
+                        );
                       })
                     )}
 
                     {selectedCrewMembers.length > 0 && (
                       <div className="bg-secondary/50 rounded-xl p-3 mt-2">
                         <p className="text-xs text-muted-foreground">
-                          Splitting {formatPrice(totalPrice)} among {selectedCrewMembers.length + 1} people
+                          Splitting {formatPrice(totalPrice)} among {selectedCrewMembers.length + 1}{' '}
+                          people
                         </p>
                         <p className="font-bold text-primary">
                           {formatPrice(perPersonPrice)} per person
@@ -385,22 +404,27 @@ export function TicketPurchaseSheet({
                 />
               ) : (
                 <>
-                  Purchase {splitWithCrew && selectedCrewMembers.length > 0
+                  Purchase{' '}
+                  {splitWithCrew && selectedCrewMembers.length > 0
                     ? `${selectedCrewMembers.length + 1} Tickets`
                     : quantity > 1
-                    ? `${quantity} Tickets`
-                    : 'Ticket'
-                  } &middot; {formatPrice(splitWithCrew && selectedCrewMembers.length > 0 ? perPersonPrice : totalPrice)}
+                      ? `${quantity} Tickets`
+                      : 'Ticket'}{' '}
+                  &middot;{' '}
+                  {formatPrice(
+                    splitWithCrew && selectedCrewMembers.length > 0 ? perPersonPrice : totalPrice
+                  )}
                 </>
               )}
             </Button>
 
             <p className="text-[10px] text-center text-muted-foreground">
-              By purchasing you agree to the refund policy: 100% if &gt;48h, 50% if &gt;24h, 0% if &lt;24h before event
+              By purchasing you agree to the refund policy: 100% if &gt;48h, 50% if &gt;24h, 0% if
+              &lt;24h before event
             </p>
           </div>
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

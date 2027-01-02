@@ -6,13 +6,13 @@ This runbook covers operational procedures for managing the Pulse application. T
 
 ## Quick Reference
 
-| Scenario | Action |
-|----------|--------|
-| App not loading | Check Vercel deployment status and Supabase connection |
-| Database migration failure | Restore from Supabase PITR backup |
-| Content takedown needed | Use moderation queue or manual SQL deletion |
-| Error spike in production | Check Sentry dashboard for error details |
-| Performance degradation | Run Lighthouse CI, check Supabase query performance |
+| Scenario                   | Action                                                 |
+| -------------------------- | ------------------------------------------------------ |
+| App not loading            | Check Vercel deployment status and Supabase connection |
+| Database migration failure | Restore from Supabase PITR backup                      |
+| Content takedown needed    | Use moderation queue or manual SQL deletion            |
+| Error spike in production  | Check Sentry dashboard for error details               |
+| Performance degradation    | Run Lighthouse CI, check Supabase query performance    |
 
 ## 1. Architecture and Scaling
 
@@ -125,13 +125,13 @@ DELETE FROM pulses WHERE id = 'pulse_id_here';
 
 ### Health Checks
 
-| What | How to Check |
-|------|-------------|
-| App availability | Load the production URL |
+| What                | How to Check                                            |
+| ------------------- | ------------------------------------------------------- |
+| App availability    | Load the production URL                                 |
 | Supabase connection | Check Supabase Dashboard → Database → Connection Pooler |
-| Deployment status | Vercel Dashboard → project deployments |
-| Error rate | Sentry Dashboard → Issues |
-| Performance | Lighthouse CI results in GitHub Actions |
+| Deployment status   | Vercel Dashboard → project deployments                  |
+| Error rate          | Sentry Dashboard → Issues                               |
+| Performance         | Lighthouse CI results in GitHub Actions                 |
 
 ## 6. Incident Response
 
@@ -151,11 +151,11 @@ DELETE FROM pulses WHERE id = 'pulse_id_here';
 
 ## 7. Common Issues
 
-| Symptom | Likely Cause | Resolution |
-|---------|-------------|------------|
-| Blank screen on load | Build error or missing chunk | Check Vercel build logs, redeploy |
-| Venues not loading | Supabase connection or mock data issue | Check Supabase status, verify seed data |
-| Pulse creation fails | Auth issue or rate limit | Check Sentry for specific error |
-| Map not rendering | Missing API key or CORS issue | Verify environment variables |
-| Offline queue not syncing | Service worker error | Clear SW cache, check offline-queue.ts logs |
-| Slow venue discovery | Large payload or missing index | Enable pagination, run EXPLAIN ANALYZE |
+| Symptom                   | Likely Cause                           | Resolution                                  |
+| ------------------------- | -------------------------------------- | ------------------------------------------- |
+| Blank screen on load      | Build error or missing chunk           | Check Vercel build logs, redeploy           |
+| Venues not loading        | Supabase connection or mock data issue | Check Supabase status, verify seed data     |
+| Pulse creation fails      | Auth issue or rate limit               | Check Sentry for specific error             |
+| Map not rendering         | Missing API key or CORS issue          | Verify environment variables                |
+| Offline queue not syncing | Service worker error                   | Clear SW cache, check offline-queue.ts logs |
+| Slow venue discovery      | Large payload or missing index         | Enable pagination, run EXPLAIN ANALYZE      |

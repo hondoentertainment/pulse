@@ -6,13 +6,13 @@ How Pulse works as a Progressive Web App — installability, service worker, and
 
 ## PWA features
 
-| Feature | Implementation |
-|---------|----------------|
-| Installable | `public/manifest.json` + `beforeinstallprompt` handler |
-| App shell caching | Service worker (`public/sw.js`) |
-| Offline writes | `src/lib/offline-queue.ts` |
+| Feature            | Implementation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Installable        | `public/manifest.json` + `beforeinstallprompt` handler                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| App shell caching  | Service worker (`public/sw.js`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Offline writes     | `src/lib/offline-queue.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Push notifications | Native + PWA both persist on `push_tokens` (web = `platform='web'`, `token` = endpoint). Client: `src/lib/web-push-client.ts` + `use-push-registration`. Fan-out: `api/_lib/web-push-live.ts` (Electric `venue_surge`) and `api/_lib/web-push-im-here.ts` (`im_here`). Service worker honors `kind` / `tag`. Glasses setup: [Meta glasses companion](runbooks/meta-glasses-companion.md). Requires `VITE_VAPID_PUBLIC_KEY` + server `VAPID_*`. Missing keys = honest no-op. Do not add `web_push_subscriptions`. |
-| Native wrapper | Capacitor (iOS/Android) — see [Native Setup](native/setup.md) |
+| Native wrapper     | Capacitor (iOS/Android) — see [Native Setup](native/setup.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 Vite PWA plugin configured in `vite.config.ts` (`vite-plugin-pwa`).
 
@@ -23,10 +23,11 @@ Vite PWA plugin configured in `vite.config.ts` (`vite-plugin-pwa`).
 Registered from `src/lib/pwa.ts`:
 
 ```typescript
-await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+await navigator.serviceWorker.register('/sw.js', { scope: '/' });
 ```
 
 The service worker precaches:
+
 - App shell (HTML, JS, CSS chunks)
 - Static assets from `public/`
 - PWA manifest and icons
@@ -42,11 +43,11 @@ The service worker precaches:
 
 The map tab also shows `InstallAffordance` (`src/lib/install-affordance.ts`) so guests can add Pulse to the home screen without opening Settings. Eligible browsers get the native prompt; iOS gets Share → Add to Home Screen; other guests get a non-blocking browser-menu path. `OfflineBanner` stays independent.
 
-| Platform | Behavior |
-|----------|----------|
-| Android Chrome | Native install banner or custom prompt |
-| Desktop Chrome | Install icon in address bar |
-| iOS Safari | Manual "Add to Home Screen" (no `beforeinstallprompt`) |
+| Platform       | Behavior                                               |
+| -------------- | ------------------------------------------------------ |
+| Android Chrome | Native install banner or custom prompt                 |
+| Desktop Chrome | Install icon in address bar                            |
+| iOS Safari     | Manual "Add to Home Screen" (no `beforeinstallprompt`) |
 
 `getInstallPromptState()` returns `canInstall`, `isInstalled`, `platform`.
 
@@ -98,6 +99,7 @@ Video pulses use a separate queue: `src/lib/video-offline-queue.ts`.
 ## Offline detection
 
 `use-offline-mode.ts`:
+
 - Listens to `online` / `offline` events
 - Triggers queue processing on reconnect
 - Exposes `isOffline` to components
@@ -113,6 +115,7 @@ Service worker push requires VAPID keys and user permission. Both native and Web
 ### Native (Capacitor)
 
 `use-push-registration.ts`:
+
 1. Request permission via `@capacitor/push-notifications`
 2. Register token with `POST /api/push/register`
 3. Store in `push_tokens` table
@@ -160,12 +163,12 @@ E2E does not currently test offline queue — manual verification required.
 
 ## Production considerations
 
-| Gap | Target |
-|-----|--------|
-| localStorage queue | IndexedDB with size limits |
-| Client-only sync | Background Sync API where supported |
-| No conflict resolution | Server wins on duplicate IDs |
-| SW update UX | Prompt user to refresh on new version |
+| Gap                    | Target                                |
+| ---------------------- | ------------------------------------- |
+| localStorage queue     | IndexedDB with size limits            |
+| Client-only sync       | Background Sync API where supported   |
+| No conflict resolution | Server wins on duplicate IDs          |
+| SW update UX           | Prompt user to refresh on new version |
 
 ---
 

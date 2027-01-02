@@ -1,32 +1,46 @@
-import { useMemo } from 'react'
-import { User, Pulse, Venue } from '@/lib/types'
-import type { Crew } from '@/lib/crew-mode'
-import { calculateAchievementProgress, getUnlockedAchievements, ACHIEVEMENTS, calculateCheckInStreak } from '@/lib/achievements'
-import { AchievementBadge } from '@/components/AchievementBadge'
-import { StreakBadge } from '@/components/StreakBadge'
-import { CaretLeft, Trophy, Fire } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
+import { useMemo } from 'react';
+import { User, Pulse, Venue } from '@/lib/types';
+import type { Crew } from '@/lib/crew-mode';
+import {
+  calculateAchievementProgress,
+  getUnlockedAchievements,
+  ACHIEVEMENTS,
+  calculateCheckInStreak,
+} from '@/lib/achievements';
+import { AchievementBadge } from '@/components/AchievementBadge';
+import { StreakBadge } from '@/components/StreakBadge';
+import { CaretLeft, Trophy, Fire } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
 
 interface AchievementsPageProps {
-  currentUser: User
-  pulses: Pulse[]
-  venues: Venue[]
-  crews?: Crew[]
-  onBack: () => void
+  currentUser: User;
+  pulses: Pulse[];
+  venues: Venue[];
+  crews?: Crew[];
+  onBack: () => void;
 }
 
-export function AchievementsPage({ currentUser, pulses, venues: _venues, crews = [], onBack }: AchievementsPageProps) {
-  const crewsCreatedByUser = crews.filter(crew => crew.createdBy === currentUser.id).length
+export function AchievementsPage({
+  currentUser,
+  pulses,
+  venues: _venues,
+  crews = [],
+  onBack,
+}: AchievementsPageProps) {
+  const crewsCreatedByUser = crews.filter(crew => crew.createdBy === currentUser.id).length;
   const progress = useMemo(
     () => calculateAchievementProgress(currentUser, pulses, pulses, crewsCreatedByUser),
     [currentUser, pulses, crewsCreatedByUser]
-  )
+  );
 
-  const unlocked = useMemo(() => getUnlockedAchievements(progress), [progress])
-  const userPulses = useMemo(() => pulses.filter(p => p.userId === currentUser.id), [pulses, currentUser.id])
-  const streak = useMemo(() => calculateCheckInStreak(userPulses), [userPulses])
+  const unlocked = useMemo(() => getUnlockedAchievements(progress), [progress]);
+  const userPulses = useMemo(
+    () => pulses.filter(p => p.userId === currentUser.id),
+    [pulses, currentUser.id]
+  );
+  const streak = useMemo(() => calculateCheckInStreak(userPulses), [userPulses]);
 
-  const locked = progress.filter(p => !p.unlockedAt)
+  const locked = progress.filter(p => !p.unlockedAt);
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -104,5 +118,5 @@ export function AchievementsPage({ currentUser, pulses, venues: _venues, crews =
         )}
       </div>
     </div>
-  )
+  );
 }

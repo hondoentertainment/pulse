@@ -10,32 +10,29 @@ const IMAGE_KEYS = [
   'photo_url',
   'coverUrl',
   'cover_url',
-] as const
+] as const;
 
 function looksLikeHttpUrl(value: string): boolean {
   try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:'
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:';
   } catch {
-    return false
+    return false;
   }
 }
 
 export function venueCoverUrl(row: unknown): string | null {
-  if (!row || typeof row !== 'object') return null
-  const record = row as Record<string, unknown>
+  if (!row || typeof row !== 'object') return null;
+  const record = row as Record<string, unknown>;
   for (const key of IMAGE_KEYS) {
-    const value = record[key]
+    const value = record[key];
     if (typeof value === 'string' && looksLikeHttpUrl(value.trim())) {
-      return value.trim()
+      return value.trim();
     }
   }
-  return null
+  return null;
 }
 
-export function venueCoverOgImage(
-  row: unknown,
-  fallbackOg?: string | null,
-): string {
-  return venueCoverUrl(row) ?? fallbackOg ?? ''
+export function venueCoverOgImage(row: unknown, fallbackOg?: string | null): string {
+  return venueCoverUrl(row) ?? fallbackOg ?? '';
 }

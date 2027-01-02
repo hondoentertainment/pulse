@@ -15,7 +15,7 @@
  * }
  */
 
-import { authenticate } from '../_lib/auth.js'
+import { authenticate } from '../_lib/auth.js';
 import {
   badRequest,
   handlePreflight,
@@ -25,55 +25,61 @@ import {
   unauthorized,
   type RequestLike,
   type ResponseLike,
-} from '../_lib/http.js'
-import { calculatePlatformFeeCents } from '../_lib/fees.js'
-import { assertWriteRateLimit } from '../_lib/rate-limit.js'
-import { createPaymentIntent } from '../_lib/stripe.js'
-import { getServiceSupabase } from '../_lib/supabase-server.js'
-import { isIsoDate, isNonNegativeInt, isPositiveInt, isUuid, requireFields } from '../_lib/validate.js'
+} from '../_lib/http.js';
+import { calculatePlatformFeeCents } from '../_lib/fees.js';
+import { assertWriteRateLimit } from '../_lib/rate-limit.js';
+import { createPaymentIntent } from '../_lib/stripe.js';
+import { getServiceSupabase } from '../_lib/supabase-server.js';
+import {
+  isIsoDate,
+  isNonNegativeInt,
+  isPositiveInt,
+  isUuid,
+  requireFields,
+} from '../_lib/validate.js';
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
-  if (handlePreflight(req, res)) return
-  if (req.method !== 'POST') return methodNotAllowed(res)
+  if (handlePreflight(req, res)) return;
+  if (req.method !== 'POST') return methodNotAllowed(res);
 
-  const auth = await authenticate(req)
-  if (!auth) return unauthorized(res)
+  const auth = await authenticate(req);
+  if (!auth) return unauthorized(res);
 
-  const rl = await assertWriteRateLimit(auth.token, 'reservation_request', 30, 60_000)
+  const rl = await assertWriteRateLimit(auth.token, 'reservation_request', 30, 60_000);
   if (!rl.ok) {
-    res.status(429).json({ error: 'Rate limit exceeded', resetAt: rl.resetAt })
-    return
+    res.status(429).json({ error: 'Rate limit exceeded', resetAt: rl.resetAt });
+    return;
   }
 
   const errors = requireFields(req.body, {
     venue_id: isUuid,
     party_size: isPositiveInt,
     starts_at: isIsoDate,
-  })
-  if (errors.length) return badRequest(res, 'validation_failed', errors)
+  });
+  if (errors.length) return badRequest(res, 'validation_failed', errors);
 
   const body = req.body as {
-    venue_id: string
-    party_size: number
-    starts_at: string
-    ends_at?: string
-    notes?: string
-    deposit_cents?: number
-  }
+    venue_id: string;
+    party_size: number;
+    starts_at: string;
+    ends_at?: string;
+    notes?: string;
+    deposit_cents?: number;
+  };
 
-  const deposit = body.deposit_cents ?? 0
-  if (!isNonNegativeInt(deposit)) return badRequest(res, 'invalid_deposit')
+  const deposit = body.deposit_cents ?? 0;
+  if (!isNonNegativeInt(deposit)) return badRequest(res, 'invalid_deposit');
 
-  const supabase = getServiceSupabase()
-  if (!supabase) return serverError(res, new Error('Supabase not configured'))
+  const supabase = getServiceSupabase();
+  if (!supabase) return serverError(res, new Error('Supabase not configured'));
 
   try {
     const { data: venue } = await supabase
       .from('venues')
       .select('id')
       .eq('id', body.venue_id)
-      .maybeSingle()
-    if (!venue) return notFound(res, 'venue_not_found')
+      .maybeSingle();
+    if (!venue) return notFound(res, 'venue_not_found');
 
     const { data: reservation, error: insertErr } = await supabase
       .from('reservations')
@@ -88,23 +94,25 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         status: 'requested',
       })
       .select('id')
-      .single()
-    if (insertErr || !reservation) return serverError(res, insertErr ?? new Error('insert_failed'))
+      .single();
+    if (insertErr || !reservation) return serverError(res, insertErr ?? new Error('insert_failed'));
 
-    let clientSecret: string | undefined
-    let paymentIntentId: string | undefined
+    let clientSecret: string | undefined;
+    let paymentIntentId: string | undefined;
 
     if (deposit > 0) {
       const { data: payout } = await supabase
         .from('venue_payout_accounts')
         .select('stripe_account_id')
         .eq('venue_id', body.venue_id)
-        .maybeSingle()
+        .maybeSingle();
 
       const intent = await createPaymentIntent({
         amountCents: deposit,
         currency: 'usd',
-        applicationFeeCents: payout?.stripe_account_id ? calculatePlatformFeeCents(deposit) : undefined,
+        applicationFeeCents: payout?.stripe_account_id
+          ? calculatePlatformFeeCents(deposit)
+          : undefined,
         destinationAccountId: payout?.stripe_account_id ?? undefined,
         metadata: {
           reservation_id: reservation.id,
@@ -113,15 +121,15 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
           kind: 'reservation_deposit',
         },
         idempotencyKey: `reservation:${reservation.id}`,
-      })
+      });
 
-      clientSecret = intent.client_secret
-      paymentIntentId = intent.id
+      clientSecret = intent.client_secret;
+      paymentIntentId = intent.id;
 
       await supabase
         .from('reservations')
         .update({ deposit_payment_intent: intent.id })
-        .eq('id', reservation.id)
+        .eq('id', reservation.id);
     }
 
     res.status(200).json({
@@ -132,8 +140,8 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
         payment_intent_id: paymentIntentId,
         deposit_cents: deposit,
       },
-    })
+    });
   } catch (err) {
-    serverError(res, err)
+    serverError(res, err);
   }
 }

@@ -1,20 +1,39 @@
-import { useState } from 'react'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { ChartBar, Plus, Trophy, TrendUp, TrendDown, X, Lightning, Users, Fire } from '@phosphor-icons/react'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
-import { motion, AnimatePresence } from 'framer-motion'
-import type { Venue, Pulse } from '@/lib/types'
-import { getCompetitorBenchmark, type CompetitorBenchmarkResult } from '@/lib/venue-platform'
+import { useState } from 'react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import {
+  ChartBar,
+  Plus,
+  Trophy,
+  TrendUp,
+  TrendDown,
+  X,
+  Lightning,
+  Users,
+  Fire,
+} from '@phosphor-icons/react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts';
+import { motion, AnimatePresence } from 'framer-motion';
+import type { Venue, Pulse } from '@/lib/types';
+import { getCompetitorBenchmark, type CompetitorBenchmarkResult } from '@/lib/venue-platform';
 
 interface CompetitorBenchmarkProps {
-  venue: Venue
-  venues: Venue[]
-  pulses: Pulse[]
-  competitorIds: string[]
-  onAddCompetitor: (venueId: string) => void
-  onRemoveCompetitor: (venueId: string) => void
+  venue: Venue;
+  venues: Venue[];
+  pulses: Pulse[];
+  competitorIds: string[];
+  onAddCompetitor: (venueId: string) => void;
+  onRemoveCompetitor: (venueId: string) => void;
 }
 
 export function CompetitorBenchmark({
@@ -25,18 +44,22 @@ export function CompetitorBenchmark({
   onAddCompetitor,
   onRemoveCompetitor,
 }: CompetitorBenchmarkProps) {
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const benchmark = getCompetitorBenchmark(venue.id, competitorIds, venues, pulses)
-  const allResults = [benchmark.yourVenue, ...benchmark.competitors]
+  const benchmark = getCompetitorBenchmark(venue.id, competitorIds, venues, pulses);
+  const allResults = [benchmark.yourVenue, ...benchmark.competitors];
 
-  const searchResults = searchQuery.length >= 2
-    ? venues.filter(v =>
-      v.id !== venue.id &&
-      !competitorIds.includes(v.id) &&
-      v.name.toLowerCase().includes(searchQuery.toLowerCase())
-    ).slice(0, 5)
-    : []
+  const searchResults =
+    searchQuery.length >= 2
+      ? venues
+          .filter(
+            v =>
+              v.id !== venue.id &&
+              !competitorIds.includes(v.id) &&
+              v.name.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+          .slice(0, 5)
+      : [];
 
   const chartData = allResults.map(r => ({
     name: r.venueName.length > 12 ? r.venueName.slice(0, 12) + '...' : r.venueName,
@@ -44,13 +67,13 @@ export function CompetitorBenchmark({
     Visitors: r.visitorCount,
     'Avg Energy': Math.round(r.avgEnergy * 33.3),
     isYours: r.venueId === venue.id,
-  }))
+  }));
 
   const trendData = allResults.map(r => ({
     name: r.venueName.length > 12 ? r.venueName.slice(0, 12) + '...' : r.venueName,
     'Trending Days': r.trendingFrequency,
     'Peak Hour': r.peakHour,
-  }))
+  }));
 
   return (
     <div className="space-y-4">
@@ -67,13 +90,9 @@ export function CompetitorBenchmark({
         {/* Current competitors */}
         <div className="flex flex-wrap gap-2 mb-3">
           {competitorIds.map(cId => {
-            const v = venues.find(v => v.id === cId)
+            const v = venues.find(v => v.id === cId);
             return (
-              <Badge
-                key={cId}
-                variant="secondary"
-                className="flex items-center gap-1 pr-1"
-              >
+              <Badge key={cId} variant="secondary" className="flex items-center gap-1 pr-1">
                 <span className="text-xs">{v?.name ?? cId}</span>
                 <button
                   onClick={() => onRemoveCompetitor(cId)}
@@ -82,7 +101,7 @@ export function CompetitorBenchmark({
                   <X size={12} />
                 </button>
               </Badge>
-            )
+            );
           })}
         </div>
 
@@ -92,7 +111,7 @@ export function CompetitorBenchmark({
             <Input
               placeholder="Search venues to compare..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={e => setSearchQuery(e.target.value)}
               className="h-8 text-xs bg-background"
             />
             <AnimatePresence>
@@ -107,8 +126,8 @@ export function CompetitorBenchmark({
                     <button
                       key={v.id}
                       onClick={() => {
-                        onAddCompetitor(v.id)
-                        setSearchQuery('')
+                        onAddCompetitor(v.id);
+                        setSearchQuery('');
                       }}
                       className="w-full px-3 py-2 text-left text-xs hover:bg-muted/50 flex items-center justify-between transition-colors"
                     >
@@ -132,7 +151,10 @@ export function CompetitorBenchmark({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 5, right: 5, bottom: 5, left: -15 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                  />
                   <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
                   <Tooltip
                     contentStyle={{
@@ -158,7 +180,10 @@ export function CompetitorBenchmark({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trendData} margin={{ top: 5, right: 5, bottom: 5, left: -15 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                  />
                   <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} />
                   <Tooltip
                     contentStyle={{
@@ -190,16 +215,20 @@ export function CompetitorBenchmark({
               </div>
               <div className="space-y-2">
                 {benchmark.insights.slice(0, 6).map((insight, i) => {
-                  const isWinning = insight.includes("You're beating")
+                  const isWinning = insight.includes("You're beating");
                   return (
                     <div
                       key={i}
                       className={`flex items-start gap-2 text-xs ${isWinning ? 'text-green-400' : 'text-amber-400'}`}
                     >
-                      {isWinning ? <TrendUp size={14} className="shrink-0 mt-0.5" /> : <TrendDown size={14} className="shrink-0 mt-0.5" />}
+                      {isWinning ? (
+                        <TrendUp size={14} className="shrink-0 mt-0.5" />
+                      ) : (
+                        <TrendDown size={14} className="shrink-0 mt-0.5" />
+                      )}
                       <span>{insight}</span>
                     </div>
-                  )
+                  );
                 })}
               </div>
             </Card>
@@ -210,20 +239,28 @@ export function CompetitorBenchmark({
       {competitorIds.length === 0 && (
         <Card className="p-6 bg-card/80 border-border text-center">
           <ChartBar size={32} weight="thin" className="text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">Add up to 3 competitor venues to compare metrics</p>
+          <p className="text-sm text-muted-foreground">
+            Add up to 3 competitor venues to compare metrics
+          </p>
         </Card>
       )}
     </div>
-  )
+  );
 }
 
 function MetricRow({ result, isYours }: { result: CompetitorBenchmarkResult; isYours: boolean }) {
   return (
-    <Card className={`p-3 border-border ${isYours ? 'bg-primary/10 border-primary/30' : 'bg-card/80'}`}>
+    <Card
+      className={`p-3 border-border ${isYours ? 'bg-primary/10 border-primary/30' : 'bg-card/80'}`}
+    >
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-bold text-foreground truncate flex-1">
           {result.venueName}
-          {isYours && <Badge variant="outline" className="ml-2 text-[9px] text-accent border-accent/50">You</Badge>}
+          {isYours && (
+            <Badge variant="outline" className="ml-2 text-[9px] text-accent border-accent/50">
+              You
+            </Badge>
+          )}
         </span>
       </div>
       <div className="grid grid-cols-4 gap-2 text-center">
@@ -249,5 +286,5 @@ function MetricRow({ result, isYours }: { result: CompetitorBenchmarkResult; isY
         </div>
       </div>
     </Card>
-  )
+  );
 }

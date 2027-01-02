@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
-import { Clock, MapPin, Users, WarningCircle } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { Clock, MapPin, Users, WarningCircle } from '@phosphor-icons/react';
 
 import {
   Sheet,
@@ -8,55 +8,61 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
-import type { SafetyContactSnapshot, StartArgs } from './safety-types'
+import type { SafetyContactSnapshot, StartArgs } from './safety-types';
 
 export interface StartSafeWalkSheetProps {
-  open: boolean
-  onClose: () => void
-  contacts: SafetyContactSnapshot[]
-  userLocation: { lat: number; lng: number } | null
-  onStartSession?: (input: StartArgs) => Promise<{ ok: boolean; error?: string }>
+  open: boolean;
+  onClose: () => void;
+  contacts: SafetyContactSnapshot[];
+  userLocation: { lat: number; lng: number } | null;
+  onStartSession?: (input: StartArgs) => Promise<{ ok: boolean; error?: string }>;
 }
 
-const DURATION_PRESETS = [10, 20, 30, 45, 60] as const
+const DURATION_PRESETS = [10, 20, 30, 45, 60] as const;
 
 export function StartSafeWalkSheet(props: StartSafeWalkSheetProps) {
-  const [destinationLabel, setDestinationLabel] = useState('')
-  const [duration, setDuration] = useState<number>(20)
+  const [destinationLabel, setDestinationLabel] = useState('');
+  const [duration, setDuration] = useState<number>(20);
   const [selectedContactIds, setSelectedContactIds] = useState<Set<string>>(
-    () => new Set(props.contacts.filter(c => c.verified_at).slice(0, 3).map(c => c.id)),
-  )
-  const [isSubmitting, setIsSubmitting] = useState(false)
+    () =>
+      new Set(
+        props.contacts
+          .filter(c => c.verified_at)
+          .slice(0, 3)
+          .map(c => c.id)
+      )
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const verifiedContacts = useMemo(
     () => props.contacts.filter(c => c.verified_at),
-    [props.contacts],
-  )
+    [props.contacts]
+  );
 
   const toggleContact = (id: string) => {
     setSelectedContactIds(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const handleStart = async () => {
-    if (!props.onStartSession) return
-    const contacts = verifiedContacts.filter(c => selectedContactIds.has(c.id))
+    if (!props.onStartSession) return;
+    const contacts = verifiedContacts.filter(c => selectedContactIds.has(c.id));
     if (contacts.length === 0) {
-      toast.error('Pick at least one verified contact to notify.')
-      return
+      toast.error('Pick at least one verified contact to notify.');
+      return;
     }
-    setIsSubmitting(true)
+    setIsSubmitting(true);
     const result = await props.onStartSession({
       kind: 'safe_walk',
       expectedDurationMinutes: duration,
@@ -66,15 +72,15 @@ export function StartSafeWalkSheet(props: StartSafeWalkSheetProps) {
           ? { lat: props.userLocation.lat, lng: props.userLocation.lng }
           : undefined,
       contacts,
-    })
-    setIsSubmitting(false)
+    });
+    setIsSubmitting(false);
     if (result.ok) {
-      toast.success('Safe Walk started. Stay safe out there.')
-      props.onClose()
+      toast.success('Safe Walk started. Stay safe out there.');
+      props.onClose();
     } else {
-      toast.error(result.error ?? 'Could not start Safe Walk')
+      toast.error(result.error ?? 'Could not start Safe Walk');
     }
-  }
+  };
 
   return (
     <Sheet open={props.open} onOpenChange={o => !o && props.onClose()}>
@@ -117,7 +123,7 @@ export function StartSafeWalkSheet(props: StartSafeWalkSheetProps) {
                     'h-12 rounded-md text-sm font-medium transition-all',
                     duration === preset
                       ? 'bg-primary text-primary-foreground'
-                      : 'bg-secondary text-muted-foreground hover:text-foreground',
+                      : 'bg-secondary text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {preset}m
@@ -142,7 +148,7 @@ export function StartSafeWalkSheet(props: StartSafeWalkSheetProps) {
             ) : (
               <div className="space-y-2">
                 {verifiedContacts.map(contact => {
-                  const selected = selectedContactIds.has(contact.id)
+                  const selected = selectedContactIds.has(contact.id);
                   return (
                     <button
                       key={contact.id}
@@ -152,7 +158,7 @@ export function StartSafeWalkSheet(props: StartSafeWalkSheetProps) {
                         'w-full p-3 rounded-md text-left transition-all flex items-center justify-between',
                         selected
                           ? 'bg-primary/10 border border-primary/40'
-                          : 'bg-secondary/50 border border-transparent',
+                          : 'bg-secondary/50 border border-transparent'
                       )}
                     >
                       <div>
@@ -163,7 +169,7 @@ export function StartSafeWalkSheet(props: StartSafeWalkSheetProps) {
                         {selected ? 'Notifying' : 'Tap to include'}
                       </span>
                     </button>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -178,11 +184,11 @@ export function StartSafeWalkSheet(props: StartSafeWalkSheetProps) {
           </Button>
 
           <p className="text-[10px] text-muted-foreground text-center px-4">
-            By starting, you allow Pulse to send an SMS to your chosen contacts if
-            you don't check in by the ETA. Standard carrier rates apply.
+            By starting, you allow Pulse to send an SMS to your chosen contacts if you don't check
+            in by the ETA. Standard carrier rates apply.
           </p>
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

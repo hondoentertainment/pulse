@@ -11,16 +11,16 @@ Ship the eight Figma frames on [Uber UX Targets](https://www.figma.com/design/ws
 
 ## Mapping
 
-| # | Figma frame | In-app surface | Acceptance |
-|---|-------------|----------------|------------|
-| 1 | Map · Trust at a glance | Map cards + Surging rail via `TrustGlanceRow` / `buildTrustGlance` | Freshness · GPS ✓ / Unverified · Why surging / Soft signal |
-| 2 | Create · One-thumb | `CreatePulseDialog` opened from a map pin | ≤3 taps (pin → energy → Post · 1 tap); draft in `pulse-draft`; photo optional |
-| 3 | Map · Live presence | `MapLiveReviewToast` + pin bloom + `SurgingNearbyList` | “just went Electric” toast; bloom on arrival; rail updates without refresh |
-| 4 | Home · For tonight | `TonightHomeHeader` on map tab | `Tonight · {neighborhood}` + time + saves; Start here / Also heating up |
-| 5 | Share · Deep link | `/venue/:id?from=share` + `/api/share/venue` + `/api/share/og` | I’m here · open map; OG image matches the card |
-| 6 | Venue · Owner inbox v2 | `/venue/:id/inbox` | Tonight’s queue; Reviews + Reports; Reply / Dismiss report for verified claims |
-| 7 | Reliability · Empty + offline | `OfflineBanner` + `MapHomeSkeleton` + queued draft | Offline copy, Keep browsing, skeleton matches map, draft never lost |
-| 8 | First session · Cold start | Onboarding + `ColdStartTip` | Launch 33 first; All Seattle tip; Start Exploring; map skeleton under 2s path |
+| #   | Figma frame                   | In-app surface                                                     | Acceptance                                                                     |
+| --- | ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| 1   | Map · Trust at a glance       | Map cards + Surging rail via `TrustGlanceRow` / `buildTrustGlance` | Freshness · GPS ✓ / Unverified · Why surging / Soft signal                     |
+| 2   | Create · One-thumb            | `CreatePulseDialog` opened from a map pin                          | ≤3 taps (pin → energy → Post · 1 tap); draft in `pulse-draft`; photo optional  |
+| 3   | Map · Live presence           | `MapLiveReviewToast` + pin bloom + `SurgingNearbyList`             | “just went Electric” toast; bloom on arrival; rail updates without refresh     |
+| 4   | Home · For tonight            | `TonightHomeHeader` on map tab                                     | `Tonight · {neighborhood}` + time + saves; Start here / Also heating up        |
+| 5   | Share · Deep link             | `/venue/:id?from=share` + `/api/share/venue` + `/api/share/og`     | I’m here · open map; OG image matches the card                                 |
+| 6   | Venue · Owner inbox v2        | `/venue/:id/inbox`                                                 | Tonight’s queue; Reviews + Reports; Reply / Dismiss report for verified claims |
+| 7   | Reliability · Empty + offline | `OfflineBanner` + `MapHomeSkeleton` + queued draft                 | Offline copy, Keep browsing, skeleton matches map, draft never lost            |
+| 8   | First session · Cold start    | Onboarding + `ColdStartTip`                                        | Launch 33 first; All Seattle tip; Start Exploring; map skeleton under 2s path  |
 
 ### Location-denied map camera (#87)
 

@@ -1,130 +1,130 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 interface SpeechRecognitionEvent extends Event {
-  results: SpeechRecognitionResultList
-  resultIndex: number
+  results: SpeechRecognitionResultList;
+  resultIndex: number;
 }
 
 interface SpeechRecognitionErrorEvent extends Event {
-  error: string
-  message: string
+  error: string;
+  message: string;
 }
 
 interface SpeechRecognition extends EventTarget {
-  continuous: boolean
-  interimResults: boolean
-  lang: string
-  start: () => void
-  stop: () => void
-  abort: () => void
-  onresult: ((event: SpeechRecognitionEvent) => void) | null
-  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
-  onend: (() => void) | null
-  onstart: (() => void) | null
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  onstart: (() => void) | null;
 }
 
 declare global {
   interface Window {
     SpeechRecognition: {
-      new (): SpeechRecognition
-    }
+      new (): SpeechRecognition;
+    };
     webkitSpeechRecognition: {
-      new (): SpeechRecognition
-    }
+      new (): SpeechRecognition;
+    };
   }
 }
 
 export function useVoiceSearch() {
-  const [isListening, setIsListening] = useState(false)
-  const [transcript, setTranscript] = useState('')
-  const [isSupported, setIsSupported] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const recognitionRef = useRef<SpeechRecognition | null>(null)
+  const [isListening, setIsListening] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const [isSupported, setIsSupported] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
     if (SpeechRecognition) {
-      setIsSupported(true)
-      const recognition = new SpeechRecognition()
-      recognition.continuous = false
-      recognition.interimResults = true
-      recognition.lang = 'en-US'
+      setIsSupported(true);
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
 
       recognition.onstart = () => {
-        setIsListening(true)
-        setError(null)
-      }
+        setIsListening(true);
+        setError(null);
+      };
 
       recognition.onresult = (event: SpeechRecognitionEvent) => {
-        let interimTranscript = ''
-        let finalTranscript = ''
+        let interimTranscript = '';
+        let finalTranscript = '';
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript
+          const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += transcript + ' '
+            finalTranscript += transcript + ' ';
           } else {
-            interimTranscript += transcript
+            interimTranscript += transcript;
           }
         }
 
-        setTranscript(finalTranscript || interimTranscript)
-      }
+        setTranscript(finalTranscript || interimTranscript);
+      };
 
       recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-        setIsListening(false)
-        
+        setIsListening(false);
+
         if (event.error === 'no-speech') {
-          setError('No speech detected. Please try again.')
+          setError('No speech detected. Please try again.');
         } else if (event.error === 'audio-capture') {
-          setError('Microphone not available')
+          setError('Microphone not available');
         } else if (event.error === 'not-allowed') {
-          setError('Microphone permission denied')
+          setError('Microphone permission denied');
         } else {
-          setError('Voice recognition error. Please try again.')
+          setError('Voice recognition error. Please try again.');
         }
-      }
+      };
 
       recognition.onend = () => {
-        setIsListening(false)
-      }
+        setIsListening(false);
+      };
 
-      recognitionRef.current = recognition
+      recognitionRef.current = recognition;
     } else {
-      setIsSupported(false)
+      setIsSupported(false);
     }
 
     return () => {
       if (recognitionRef.current) {
-        recognitionRef.current.abort()
+        recognitionRef.current.abort();
       }
-    }
-  }, [])
+    };
+  }, []);
 
   const startListening = useCallback(() => {
     if (recognitionRef.current && !isListening) {
-      setTranscript('')
-      setError(null)
+      setTranscript('');
+      setError(null);
       try {
-        recognitionRef.current.start()
+        recognitionRef.current.start();
       } catch {
-        setError('Could not start voice recognition')
-        setIsListening(false)
+        setError('Could not start voice recognition');
+        setIsListening(false);
       }
     }
-  }, [isListening])
+  }, [isListening]);
 
   const stopListening = useCallback(() => {
     if (recognitionRef.current && isListening) {
-      recognitionRef.current.stop()
+      recognitionRef.current.stop();
     }
-  }, [isListening])
+  }, [isListening]);
 
   const resetTranscript = useCallback(() => {
-    setTranscript('')
-    setError(null)
-  }, [])
+    setTranscript('');
+    setError(null);
+  }, []);
 
   return {
     isListening,
@@ -133,6 +133,6 @@ export function useVoiceSearch() {
     error,
     startListening,
     stopListening,
-    resetTranscript
-  }
+    resetTranscript,
+  };
 }

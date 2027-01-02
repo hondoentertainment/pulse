@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import type { ArrivalCorrection, ArrivalWatch } from '@/lib/arrival-prompt'
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import type { ArrivalCorrection, ArrivalWatch } from '@/lib/arrival-prompt';
 
 const CORRECTIONS: { id: ArrivalCorrection; label: string }[] = [
   { id: 'quieter', label: 'Quieter' },
@@ -9,16 +9,16 @@ const CORRECTIONS: { id: ArrivalCorrection; label: string }[] = [
   { id: 'shorter_line', label: 'Shorter line' },
   { id: 'closed', label: 'Closed' },
   { id: 'other', label: 'Other' },
-]
+];
 
 interface ArrivalPromptProps {
-  watch: ArrivalWatch
-  onConfirm: () => void
-  onMismatch: (correction: ArrivalCorrection) => void
+  watch: ArrivalWatch;
+  onConfirm: () => void;
+  onMismatch: (correction: ArrivalCorrection) => void;
 }
 
 export function ArrivalPrompt({ watch, onConfirm, onMismatch }: ArrivalPromptProps) {
-  const [correcting, setCorrecting] = useState(false)
+  const [correcting, setCorrecting] = useState(false);
 
   return (
     <section
@@ -28,7 +28,9 @@ export function ArrivalPrompt({ watch, onConfirm, onMismatch }: ArrivalPromptPro
       className="rounded-2xl border border-accent/30 bg-card p-4 shadow-lg"
       data-testid="arrival-prompt"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">Did you arrive?</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+        Did you arrive?
+      </p>
       <h2 id="arrival-prompt-title" className="mt-1 text-lg font-bold">
         How does {watch.venueName} match the Pulse?
       </h2>
@@ -47,7 +49,7 @@ export function ArrivalPrompt({ watch, onConfirm, onMismatch }: ArrivalPromptPro
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="What was off">
-          {CORRECTIONS.map((correction) => (
+          {CORRECTIONS.map(correction => (
             <Button
               key={correction.id}
               variant="outline"
@@ -60,5 +62,5 @@ export function ArrivalPrompt({ watch, onConfirm, onMismatch }: ArrivalPromptPro
         </div>
       )}
     </section>
-  )
+  );
 }

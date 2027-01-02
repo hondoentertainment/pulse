@@ -1,68 +1,72 @@
-import { useEffect, useRef, useState } from 'react'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import type { PickRow } from '@/lib/discovery'
-import { markMapInteractive } from '@/lib/cold-start'
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import type { PickRow } from '@/lib/discovery';
+import { markMapInteractive } from '@/lib/cold-start';
 
 export default function StreetMap({
   rows,
   open,
   focus,
 }: {
-  rows: PickRow[]
-  focus?: string | null
-  open: (id: string) => void
+  rows: PickRow[];
+  focus?: string | null;
+  open: (id: string) => void;
 }) {
-  const host = useRef<HTMLDivElement>(null)
-  const [failed, setFailed] = useState(false)
-  const map = useRef<L.Map | null>(null)
-  const [heat, setHeat] = useState(false)
-  const [zoom, setZoom] = useState(4)
-  const onOpen = useRef(open)
+  const host = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const map = useRef<L.Map | null>(null);
+  const [heat, setHeat] = useState(false);
+  const [zoom, setZoom] = useState(4);
+  const onOpen = useRef(open);
   useEffect(() => {
-    onOpen.current = open
-  }, [open])
-  const fitted = useRef('')
+    onOpen.current = open;
+  }, [open]);
+  const fitted = useRef('');
   useEffect(() => {
-    if (!host.current) return
-    const m = L.map(host.current, { scrollWheelZoom: false }).setView([39, -98], 4)
-    map.current = m
-    m.on('zoomend', () => setZoom(m.getZoom()))
-    let errors = 0
-    L.tileLayer(import.meta.env.VITE_STREET_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-    })
+    if (!host.current) return;
+    const m = L.map(host.current, { scrollWheelZoom: false }).setView([39, -98], 4);
+    map.current = m;
+    m.on('zoomend', () => setZoom(m.getZoom()));
+    let errors = 0;
+    L.tileLayer(
+      import.meta.env.VITE_STREET_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+      }
+    )
       .on('tileerror', () => {
-        if (++errors >= 3) setFailed(true)
+        if (++errors >= 3) setFailed(true);
       })
       .on('tileload', () => {
-        errors = 0
-        setFailed(false)
-        markMapInteractive()
+        errors = 0;
+        setFailed(false);
+        markMapInteractive();
       })
-      .addTo(m)
-    const observer = new ResizeObserver(() => m.invalidateSize())
-    observer.observe(host.current)
+      .addTo(m);
+    const observer = new ResizeObserver(() => m.invalidateSize());
+    observer.observe(host.current);
     return () => {
-      observer.disconnect()
-      m.remove()
-      map.current = null
-      fitted.current = ''
-    }
-  }, [])
+      observer.disconnect();
+      m.remove();
+      map.current = null;
+      fitted.current = '';
+    };
+  }, []);
   useEffect(() => {
-    const m = map.current
-    if (!m) return
-    const layer = L.layerGroup().addTo(m)
-    const bounds = L.latLngBounds([])
+    const m = map.current;
+    if (!m) return;
+    const layer = L.layerGroup().addTo(m);
+    const bounds = L.latLngBounds([]);
     // At city scale one tap zooms into each group. Individual pins stay accessible via the list.
-    const clusters: { point: L.Point; rows: PickRow[] }[] = []
+    const clusters: { point: L.Point; rows: PickRow[] }[] = [];
     for (const row of rows) {
-      const { v, info } = row
-      const p = L.latLng(v.location.lat, v.location.lng)
-      bounds.extend(p)
-      const live = info.score !== null
+      const { v, info } = row;
+      const p = L.latLng(v.location.lat, v.location.lng);
+      bounds.extend(p);
+      const live = info.score !== null;
       if (heat && live)
         L.circle(p, {
           radius: 160 + (info.score ?? 0) * 3,
@@ -70,34 +74,38 @@ export default function StreetMap({
           fillColor: '#f46716',
           fillOpacity: 0.26,
           interactive: false,
-        }).addTo(layer)
-      const px = m.project(p, zoom)
+        }).addTo(layer);
+      const px = m.project(p, zoom);
       // Merge across cell edges as well. Keep focused venues separate for shared links.
-      let point = px
-      const members = [row]
+      let point = px;
+      const members = [row];
       if (zoom < 18 && v.id !== focus) {
-        let match
+        let match;
         while (
-          (match = clusters.findIndex((c) => c.rows[0].v.id !== focus && c.point.distanceTo(point) < 41)) >= 0
+          (match = clusters.findIndex(
+            c => c.rows[0].v.id !== focus && c.point.distanceTo(point) < 41
+          )) >= 0
         ) {
-          members.push(...clusters.splice(match, 1)[0].rows)
+          members.push(...clusters.splice(match, 1)[0].rows);
           const area = L.latLngBounds(
-            members.map((member) => L.latLng(member.v.location.lat, member.v.location.lng)),
-          )
-          point = m.project(area.getCenter(), zoom)
+            members.map(member => L.latLng(member.v.location.lat, member.v.location.lng))
+          );
+          point = m.project(area.getCenter(), zoom);
         }
       }
-      clusters.push({ point, rows: members })
+      clusters.push({ point, rows: members });
     }
     for (const { rows: group } of clusters) {
-      const { v, info } = group[0]
-      const grouped = group.length > 1
-      const area = L.latLngBounds(group.map((row) => L.latLng(row.v.location.lat, row.v.location.lng)))
-      const p = area.getCenter()
-      const live = group.some((row) => row.info.score !== null)
-      const label = grouped ? 'Zoom into ' + group.length + ' venues' : v.name + ' · ' + info.label
-      const text = document.createElement('span')
-      text.textContent = label
+      const { v, info } = group[0];
+      const grouped = group.length > 1;
+      const area = L.latLngBounds(
+        group.map(row => L.latLng(row.v.location.lat, row.v.location.lng))
+      );
+      const p = area.getCenter();
+      const live = group.some(row => row.info.score !== null);
+      const label = grouped ? 'Zoom into ' + group.length + ' venues' : v.name + ' · ' + info.label;
+      const text = document.createElement('span');
+      text.textContent = label;
       const icon = L.divIcon({
         className: '',
         iconSize: [32, 32],
@@ -107,42 +115,45 @@ export default function StreetMap({
           '">' +
           (grouped ? group.length + '×' : (info.score ?? '?')) +
           '</span>',
-      })
+      });
       L.marker(p, { icon, title: label, alt: label, keyboard: true })
         .bindTooltip(text)
         .on('click', () => {
-          if (!grouped) onOpen.current(v.id)
+          if (!grouped) onOpen.current(v.id);
           else
             m.setView(
               p,
-              Math.min(18, Math.max(m.getZoom() + 1, m.getBoundsZoom(area, false, L.point(60, 60)))),
-            )
+              Math.min(18, Math.max(m.getZoom() + 1, m.getBoundsZoom(area, false, L.point(60, 60))))
+            );
         })
-        .addTo(layer)
+        .addTo(layer);
     }
     const ids =
       (focus ?? '') +
       ':' +
       rows
-        .map((r) => r.v.id)
+        .map(r => r.v.id)
         .sort()
-        .join()
+        .join();
     if (bounds.isValid() && ids !== fitted.current) {
-      const selected = rows.find((r) => r.v.id === focus)?.v
+      const selected = rows.find(r => r.v.id === focus)?.v;
       if (selected)
         m.setView([selected.location.lat, selected.location.lng], 16, {
           animate: false,
-        })
-      else m.fitBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false })
+        });
+      else m.fitBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false });
     }
-    fitted.current = ids
+    fitted.current = ids;
     return () => {
-      layer.remove()
-    }
-  }, [rows, zoom, heat, focus])
+      layer.remove();
+    };
+  }, [rows, zoom, heat, focus]);
   return (
     <section aria-label="Street map">
-      <div className="relative isolate z-0 h-[45dvh] min-h-72 overflow-hidden rounded-2xl" ref={host} />
+      <div
+        className="relative isolate z-0 h-[45dvh] min-h-72 overflow-hidden rounded-2xl"
+        ref={host}
+      />
       <div className="mt-2 flex items-center justify-between gap-2 text-xs">
         <span>× Venues · ? Unknown · 0–100 Live</span>
         <button
@@ -155,5 +166,5 @@ export default function StreetMap({
       </div>
       {failed && <p role="status">Street tiles aren’t available. Browse the venue list below.</p>}
     </section>
-  )
+  );
 }

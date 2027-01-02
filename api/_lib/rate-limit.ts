@@ -11,44 +11,45 @@
  *      Each instance shares the same counters.
  */
 
-import { createUserClient } from './supabase-server.js'
+import { createUserClient } from './supabase-server.js';
 
 // ─── Sliding-window limiter (used by integration endpoints) ───
 
 type SlidingBucket = {
-  timestamps: number[]
-}
+  timestamps: number[];
+};
 
-const slidingBuckets = new Map<string, SlidingBucket>()
+const slidingBuckets = new Map<string, SlidingBucket>();
 
 export interface SlidingRateLimitResult {
-  allowed: boolean
-  ok: boolean
-  remaining: number
-  limit: number
-  resetMs: number
-  resetAt: number
-  retryAfterSeconds?: number
+  allowed: boolean;
+  ok: boolean;
+  remaining: number;
+  limit: number;
+  resetMs: number;
+  resetAt: number;
+  retryAfterSeconds?: number;
 }
 
 export function rateLimit(
   key: string,
   limitOrUser: number | string,
   limitOrWindowMs: number,
-  maybeWindowMs?: number,
+  maybeWindowMs?: number
 ): SlidingRateLimitResult {
-  const compositeKey = typeof limitOrUser === 'string' ? `${key}:${limitOrUser}` : key
-  const limit = typeof limitOrUser === 'number' ? limitOrUser : limitOrWindowMs
-  const windowMs = typeof limitOrUser === 'number' ? limitOrWindowMs : (maybeWindowMs ?? limitOrWindowMs)
-  const now = Date.now()
-  const cutoff = now - windowMs
-  const bucket = slidingBuckets.get(compositeKey) ?? { timestamps: [] }
-  bucket.timestamps = bucket.timestamps.filter(ts => ts > cutoff)
+  const compositeKey = typeof limitOrUser === 'string' ? `${key}:${limitOrUser}` : key;
+  const limit = typeof limitOrUser === 'number' ? limitOrUser : limitOrWindowMs;
+  const windowMs =
+    typeof limitOrUser === 'number' ? limitOrWindowMs : (maybeWindowMs ?? limitOrWindowMs);
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const bucket = slidingBuckets.get(compositeKey) ?? { timestamps: [] };
+  bucket.timestamps = bucket.timestamps.filter(ts => ts > cutoff);
 
   if (bucket.timestamps.length >= limit) {
-    slidingBuckets.set(compositeKey, bucket)
-    const oldest = bucket.timestamps[0] ?? now
-    const retryAfterMs = Math.max(0, oldest + windowMs - now)
+    slidingBuckets.set(compositeKey, bucket);
+    const oldest = bucket.timestamps[0] ?? now;
+    const retryAfterMs = Math.max(0, oldest + windowMs - now);
     return {
       allowed: false,
       ok: false,
@@ -57,11 +58,11 @@ export function rateLimit(
       resetMs: retryAfterMs,
       resetAt: now + retryAfterMs,
       retryAfterSeconds: Math.ceil(retryAfterMs / 1000),
-    }
+    };
   }
 
-  bucket.timestamps.push(now)
-  slidingBuckets.set(compositeKey, bucket)
+  bucket.timestamps.push(now);
+  slidingBuckets.set(compositeKey, bucket);
   return {
     allowed: true,
     ok: true,
@@ -69,60 +70,60 @@ export function rateLimit(
     limit,
     resetMs: windowMs,
     resetAt: now + windowMs,
-  }
+  };
 }
 
 export type LegacyRateLimitConfig = {
-  maxTokens: number
-  refillRatePerSec: number
-}
+  maxTokens: number;
+  refillRatePerSec: number;
+};
 
 export function checkRateLimit(
   key: string,
-  config: LegacyRateLimitConfig,
+  config: LegacyRateLimitConfig
 ): { allowed: boolean; remaining: number; retryAfterSeconds?: number } {
   const windowMs = Math.max(
     1_000,
-    Math.ceil((config.maxTokens / Math.max(config.refillRatePerSec, 0.000001)) * 1000),
-  )
-  const result = rateLimit(key, config.maxTokens, windowMs)
+    Math.ceil((config.maxTokens / Math.max(config.refillRatePerSec, 0.000001)) * 1000)
+  );
+  const result = rateLimit(key, config.maxTokens, windowMs);
   return {
     allowed: result.allowed,
     remaining: result.remaining,
     retryAfterSeconds: result.retryAfterSeconds,
-  }
+  };
 }
 
 export function clientKey(
   req: { headers?: Record<string, string | string[] | undefined> },
   scope: string
 ): string {
-  const headers = req.headers ?? {}
+  const headers = req.headers ?? {};
   const forwarded =
     (headers['x-forwarded-for'] as string | undefined) ??
     (headers['X-Forwarded-For'] as string | undefined) ??
-    ''
-  const ip = forwarded.split(',')[0]?.trim() || 'unknown'
-  return `${scope}:${ip}`
+    '';
+  const ip = forwarded.split(',')[0]?.trim() || 'unknown';
+  return `${scope}:${ip}`;
 }
 
 // ─── Token-bucket limiter (used by write endpoints) ───
 
 export type RateLimitConfig = {
   /** Burst capacity (max tokens). */
-  maxTokens: number
+  maxTokens: number;
   /** Tokens added per second while idle. */
-  refillRate: number
+  refillRate: number;
   /** Window size — used only for diagnostic labelling. */
-  windowMs: number
-}
+  windowMs: number;
+};
 
 export type TokenBucketResult = {
-  allowed: boolean
-  remaining: number
-  retryAfterMs: number
-  limit: number
-}
+  allowed: boolean;
+  remaining: number;
+  retryAfterMs: number;
+  limit: number;
+};
 
 /**
  * Named rate-limit buckets.
@@ -141,12 +142,12 @@ export const RATE_LIMITS = {
   venue_claim: { maxTokens: 5, refillRate: 5 / 3600, windowMs: 3_600_000 },
   // Generic write default — used when an endpoint forgets to pick a bucket.
   default_write: { maxTokens: 30, refillRate: 0.5, windowMs: 60_000 },
-} as const satisfies Record<string, RateLimitConfig>
+} as const satisfies Record<string, RateLimitConfig>;
 
-export type RateLimitName = keyof typeof RATE_LIMITS
+export type RateLimitName = keyof typeof RATE_LIMITS;
 
 const deniedWrite = (limit: number, windowMs: number): SlidingRateLimitResult => {
-  const now = Date.now()
+  const now = Date.now();
   return {
     allowed: false,
     ok: false,
@@ -155,8 +156,8 @@ const deniedWrite = (limit: number, windowMs: number): SlidingRateLimitResult =>
     resetMs: windowMs,
     resetAt: now + windowMs,
     retryAfterSeconds: Math.max(1, Math.ceil(windowMs / 1000)),
-  }
-}
+  };
+};
 
 /**
  * Fixed-window limiter backed by `assert_api_rate_limit`.
@@ -169,16 +170,16 @@ export async function assertWriteRateLimit(
   token: string,
   bucket: string,
   limit: number,
-  windowMs: number,
+  windowMs: number
 ): Promise<SlidingRateLimitResult> {
-  if (!token) return deniedWrite(limit, windowMs)
+  if (!token) return deniedWrite(limit, windowMs);
   try {
-    const client = createUserClient(token)
+    const client = createUserClient(token);
     const { data, error } = await client.rpc('assert_api_rate_limit', {
       p_bucket: bucket,
-    })
-    if (error || typeof data !== 'number') return deniedWrite(limit, windowMs)
-    const now = Date.now()
+    });
+    if (error || typeof data !== 'number') return deniedWrite(limit, windowMs);
+    const now = Date.now();
     return {
       allowed: true,
       ok: true,
@@ -186,25 +187,22 @@ export async function assertWriteRateLimit(
       limit,
       resetMs: windowMs,
       resetAt: now + windowMs,
-    }
+    };
   } catch {
-    return deniedWrite(limit, windowMs)
+    return deniedWrite(limit, windowMs);
   }
 }
 
 /**
  * Consume one hit of a named write bucket for the bearer token's user.
  */
-export async function consume(
-  token: string,
-  name: RateLimitName,
-): Promise<TokenBucketResult> {
-  const config = RATE_LIMITS[name]
-  const result = await assertWriteRateLimit(token, name, config.maxTokens, config.windowMs)
+export async function consume(token: string, name: RateLimitName): Promise<TokenBucketResult> {
+  const config = RATE_LIMITS[name];
+  const result = await assertWriteRateLimit(token, name, config.maxTokens, config.windowMs);
   return {
     allowed: result.allowed,
     remaining: result.remaining,
     retryAfterMs: result.allowed ? 0 : result.resetMs,
     limit: result.limit,
-  }
+  };
 }

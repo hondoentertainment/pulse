@@ -1,35 +1,45 @@
-import { useMemo } from 'react'
-import { Venue, Pulse } from '@/lib/types'
-import { analyzeVenuePatterns, getVenuesThatWillSurge, generateSmartNotification, VenuePattern } from '@/lib/predictive-surge'
-import { Lightning, Clock, TrendUp } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import type { VenueEvent } from '@/lib/events'
+import { useMemo } from 'react';
+import { Venue, Pulse } from '@/lib/types';
+import {
+  analyzeVenuePatterns,
+  getVenuesThatWillSurge,
+  generateSmartNotification,
+  VenuePattern,
+} from '@/lib/predictive-surge';
+import { Lightning, Clock, TrendUp } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import type { VenueEvent } from '@/lib/events';
 
 interface PredictiveSurgePanelProps {
-  venues: Venue[]
-  pulses: Pulse[]
-  events?: VenueEvent[]
-  onVenueClick: (venue: Venue) => void
+  venues: Venue[];
+  pulses: Pulse[];
+  events?: VenueEvent[];
+  onVenueClick: (venue: Venue) => void;
 }
 
-export function PredictiveSurgePanel({ venues, pulses, events = [], onVenueClick }: PredictiveSurgePanelProps) {
-  const now = useMemo(() => new Date(), [])
-  const currentHour = now.getHours()
-  const dayOfWeek = now.getDay()
+export function PredictiveSurgePanel({
+  venues,
+  pulses,
+  events = [],
+  onVenueClick,
+}: PredictiveSurgePanelProps) {
+  const now = useMemo(() => new Date(), []);
+  const currentHour = now.getHours();
+  const dayOfWeek = now.getDay();
 
   const patterns = useMemo(() => {
-    const allPatterns: VenuePattern[] = []
+    const allPatterns: VenuePattern[] = [];
     for (const v of venues) {
-      allPatterns.push(...analyzeVenuePatterns(v.id, pulses))
+      allPatterns.push(...analyzeVenuePatterns(v.id, pulses));
     }
-    return allPatterns
-  }, [venues, pulses])
+    return allPatterns;
+  }, [venues, pulses]);
 
   const surgeVenues = useMemo(() => {
-    return getVenuesThatWillSurge(venues, patterns, currentHour, dayOfWeek, 3, events, now)
-  }, [venues, patterns, currentHour, dayOfWeek, events, now])
+    return getVenuesThatWillSurge(venues, patterns, currentHour, dayOfWeek, 3, events, now);
+  }, [venues, patterns, currentHour, dayOfWeek, events, now]);
 
-  if (surgeVenues.length === 0) return null
+  if (surgeVenues.length === 0) return null;
 
   return (
     <div className="space-y-3">
@@ -39,9 +49,9 @@ export function PredictiveSurgePanel({ venues, pulses, events = [], onVenueClick
       </div>
       <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scrollbar-hide">
         {surgeVenues.map((prediction, i) => {
-          const venue = venues.find(v => v.id === prediction.venueId)
-          if (!venue) return null
-          const notification = generateSmartNotification(venue.name, prediction)
+          const venue = venues.find(v => v.id === prediction.venueId);
+          if (!venue) return null;
+          const notification = generateSmartNotification(venue.name, prediction);
           return (
             <motion.button
               key={prediction.venueId}
@@ -79,9 +89,9 @@ export function PredictiveSurgePanel({ venues, pulses, events = [], onVenueClick
                 </span>
               </div>
             </motion.button>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

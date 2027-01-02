@@ -1,18 +1,18 @@
-import { Lightning } from '@phosphor-icons/react'
-import { formatTimeAgo } from '@/lib/pulse-engine'
-import type { PulseWithUser } from '@/lib/types'
+import { Lightning } from '@phosphor-icons/react';
+import { formatTimeAgo } from '@/lib/pulse-engine';
+import type { PulseWithUser } from '@/lib/types';
 
 interface VenueActivityStreamProps {
-  venueId: string
-  venueName: string
-  pulses?: PulseWithUser[]
+  venueId: string;
+  venueName: string;
+  pulses?: PulseWithUser[];
 }
 
 export function VenueActivityStream({ venueId, pulses = [] }: VenueActivityStreamProps) {
   const recent = pulses
-    .filter((pulse) => pulse.venueId === venueId && !pulse.hiddenAt && !pulse.isPending)
+    .filter(pulse => pulse.venueId === venueId && !pulse.hiddenAt && !pulse.isPending)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 4)
+    .slice(0, 4);
 
   if (recent.length === 0) {
     return (
@@ -22,7 +22,7 @@ export function VenueActivityStream({ venueId, pulses = [] }: VenueActivityStrea
         </p>
         <p className="text-xs text-muted-foreground">No pulses at this venue yet.</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -31,9 +31,9 @@ export function VenueActivityStream({ venueId, pulses = [] }: VenueActivityStrea
         Recent pulses
       </p>
       <div className="space-y-0.5">
-        {recent.map((pulse) => {
-          const name = pulse.user?.username?.trim() || 'Someone'
-          const rating = pulse.energyRating ? ` rated it ${pulse.energyRating}` : ' posted a pulse'
+        {recent.map(pulse => {
+          const name = pulse.user?.username?.trim() || 'Someone';
+          const rating = pulse.energyRating ? ` rated it ${pulse.energyRating}` : ' posted a pulse';
           return (
             <div key={pulse.id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
               <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-muted">
@@ -47,9 +47,9 @@ export function VenueActivityStream({ venueId, pulses = [] }: VenueActivityStrea
                 {formatTimeAgo(pulse.createdAt)}
               </span>
             </div>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

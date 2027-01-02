@@ -5,11 +5,11 @@
  * Create Pulse, live reviews, inbox, and claims — not discovery.
  */
 
-import { AUTH_PATH as AUTH_RETURN_PATH, buildAuthPath } from './auth-return-intent.js'
+import { AUTH_PATH as AUTH_RETURN_PATH, buildAuthPath } from './auth-return-intent.js';
 
-export const AUTH_PATH = AUTH_RETURN_PATH
+export const AUTH_PATH = AUTH_RETURN_PATH;
 
-export const DISCOVERY_AUTH_GATE_COPY = "Sign in to discover what's buzzing near you"
+export const DISCOVERY_AUTH_GATE_COPY = "Sign in to discover what's buzzing near you";
 
 /**
  * Share and venue deep links skip first-run onboarding.
@@ -17,20 +17,20 @@ export const DISCOVERY_AUTH_GATE_COPY = "Sign in to discover what's buzzing near
  * Direct /venue/:id loads can paint before the full catalog. Inbox stays on the normal shell.
  */
 export function isVenueDeepLinkPath(pathname: string | null | undefined): boolean {
-  const path = (pathname ?? '').split('?')[0].replace(/\/$/, '')
-  return /^\/venue\/[^/]+$/.test(path)
+  const path = (pathname ?? '').split('?')[0].replace(/\/$/, '');
+  return /^\/venue\/[^/]+$/.test(path);
 }
 
 export function shouldBypassFirstRunOnboarding(input: {
-  pathname?: string | null
-  search?: string | null
+  pathname?: string | null;
+  search?: string | null;
 }): boolean {
-  const pathname = (input.pathname ?? '').split('?')[0]
-  if (/^\/venue\/[^/]+\/?$/.test(pathname)) return true
-  const raw = input.search ?? ''
-  const query = raw.startsWith('?') ? raw.slice(1) : raw
-  const from = new URLSearchParams(query).get('from')
-  return from === 'share' || from === 'invite'
+  const pathname = (input.pathname ?? '').split('?')[0];
+  if (/^\/venue\/[^/]+\/?$/.test(pathname)) return true;
+  const raw = input.search ?? '';
+  const query = raw.startsWith('?') ? raw.slice(1) : raw;
+  const from = new URLSearchParams(query).get('from');
+  return from === 'share' || from === 'invite';
 }
 
 /**
@@ -38,12 +38,12 @@ export function shouldBypassFirstRunOnboarding(input: {
  * Always false: guests must reach map + venues after Start Exploring.
  */
 export function shouldBlockDiscoveryForAuth(_input?: {
-  isPlaceholder?: boolean
-  hasSession?: boolean
-  authLoading?: boolean
-  hasCompletedOnboarding?: boolean
+  isPlaceholder?: boolean;
+  hasSession?: boolean;
+  authLoading?: boolean;
+  hasCompletedOnboarding?: boolean;
 }): boolean {
-  return false
+  return false;
 }
 
 /**
@@ -51,12 +51,12 @@ export function shouldBlockDiscoveryForAuth(_input?: {
  * Supabase is configured. Placeholder/demo mode stays usable without auth.
  */
 export function getCreatePulseAuthRedirect(input: {
-  isPlaceholder: boolean
-  hasSession: boolean
-  next?: string | null
+  isPlaceholder: boolean;
+  hasSession: boolean;
+  next?: string | null;
 }): string | null {
-  if (input.isPlaceholder || input.hasSession) return null
-  return buildAuthPath(input.next)
+  if (input.isPlaceholder || input.hasSession) return null;
+  return buildAuthPath(input.next);
 }
 
 /**
@@ -64,11 +64,11 @@ export function getCreatePulseAuthRedirect(input: {
  * (not toast-only). Same gate as Create Pulse.
  */
 export function getWriteAuthRedirect(input: {
-  isPlaceholder: boolean
-  hasSession: boolean
-  next?: string | null
+  isPlaceholder: boolean;
+  hasSession: boolean;
+  next?: string | null;
 }): string | null {
-  return getCreatePulseAuthRedirect(input)
+  return getCreatePulseAuthRedirect(input);
 }
 
 export const AUTH_GATE_COPY = {
@@ -77,23 +77,30 @@ export const AUTH_GATE_COPY = {
   emailPlaceholder: 'you@email.com',
   magicLink: 'Send magic link',
   browse: 'Keep browsing the map',
-  unconfigured: 'Sign-in is unavailable in this build. You can keep browsing listings without an account.',
-} as const
+  unconfigured:
+    'Sign-in is unavailable in this build. You can keep browsing listings without an account.',
+} as const;
 
 export const WRITE_AUTH_COPY = {
   checkIn: { title: 'Sign in required', description: 'Sign in to check in.' },
   review: { title: 'Sign in required', description: 'Sign in to post a live review.' },
   intel: { title: 'Sign in required', description: 'Sign in to report live intel.' },
-  create: { title: 'Sign in to Pulse', description: 'Post a pulse or follow a room — about 10 seconds.' },
-  follow: { title: 'Sign in to follow', description: 'Follow a venue to see its latest live pulses tonight.' },
+  create: {
+    title: 'Sign in to Pulse',
+    description: 'Post a pulse or follow a room — about 10 seconds.',
+  },
+  follow: {
+    title: 'Sign in to follow',
+    description: 'Follow a venue to see its latest live pulses tonight.',
+  },
   claim: { title: 'Sign in required', description: 'Sign in to claim this venue.' },
-} as const
+} as const;
 
 /** Close the composer whenever a write action redirects to /auth. */
 export function closeComposerForAuthRedirect(setters: {
-  setCreateDialogOpen?: (open: boolean) => void
-  setVenueForPulse?: (venue: null) => void
+  setCreateDialogOpen?: (open: boolean) => void;
+  setVenueForPulse?: (venue: null) => void;
 }): void {
-  setters.setCreateDialogOpen?.(false)
-  setters.setVenueForPulse?.(null)
+  setters.setCreateDialogOpen?.(false);
+  setters.setVenueForPulse?.(null);
 }

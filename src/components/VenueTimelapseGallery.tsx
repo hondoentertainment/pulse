@@ -1,12 +1,12 @@
-import { useRef } from 'react'
-import { motion } from 'framer-motion'
-import { Users, User as UserIcon } from '@phosphor-icons/react'
-import { Badge } from '@/components/ui/badge'
-import type { VenueTimelapse, CrowdLevel } from '@/lib/venue-storytelling'
+import { useRef } from 'react';
+import { motion } from 'framer-motion';
+import { Users, User as UserIcon } from '@phosphor-icons/react';
+import { Badge } from '@/components/ui/badge';
+import type { VenueTimelapse, CrowdLevel } from '@/lib/venue-storytelling';
 
 interface VenueTimelapseGalleryProps {
-  timelapse: VenueTimelapse[]
-  currentTimeOfDay?: string
+  timelapse: VenueTimelapse[];
+  currentTimeOfDay?: string;
 }
 
 const CROWD_DOT_COUNTS: Record<CrowdLevel, number> = {
@@ -14,11 +14,11 @@ const CROWD_DOT_COUNTS: Record<CrowdLevel, number> = {
   sparse: 4,
   moderate: 9,
   packed: 16,
-}
+};
 
 function CrowdGrid({ crowdLevel, color }: { crowdLevel: CrowdLevel; color: string }) {
-  const total = 16
-  const filled = CROWD_DOT_COUNTS[crowdLevel]
+  const total = 16;
+  const filled = CROWD_DOT_COUNTS[crowdLevel];
 
   return (
     <div className="grid grid-cols-4 gap-1 w-10 h-10">
@@ -37,7 +37,7 @@ function CrowdGrid({ crowdLevel, color }: { crowdLevel: CrowdLevel; color: strin
         />
       ))}
     </div>
-  )
+  );
 }
 
 function CrowdLabel({ crowdLevel }: { crowdLevel: CrowdLevel }) {
@@ -46,21 +46,18 @@ function CrowdLabel({ crowdLevel }: { crowdLevel: CrowdLevel }) {
     sparse: 'Sparse',
     moderate: 'Moderate',
     packed: 'Packed',
-  }
-  const Icon = crowdLevel === 'packed' ? Users : UserIcon
+  };
+  const Icon = crowdLevel === 'packed' ? Users : UserIcon;
   return (
     <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
       <Icon size={10} weight="fill" />
       {labels[crowdLevel]}
     </span>
-  )
+  );
 }
 
-export function VenueTimelapseGallery({
-  timelapse,
-  currentTimeOfDay,
-}: VenueTimelapseGalleryProps) {
-  const scrollRef = useRef<HTMLDivElement>(null)
+export function VenueTimelapseGallery({ timelapse, currentTimeOfDay }: VenueTimelapseGalleryProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="relative">
@@ -73,7 +70,7 @@ export function VenueTimelapseGallery({
         {timelapse.map((slot, index) => {
           const isCurrent = currentTimeOfDay
             ? slot.timeOfDay.toLowerCase() === currentTimeOfDay.toLowerCase()
-            : false
+            : false;
 
           return (
             <motion.div
@@ -110,9 +107,7 @@ export function VenueTimelapseGallery({
 
                 {/* Time + Energy badge row */}
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-foreground">
-                    {slot.timeOfDay}
-                  </span>
+                  <span className="text-xs font-semibold text-foreground">{slot.timeOfDay}</span>
                   <Badge
                     variant="outline"
                     className="text-[9px] border-0 font-bold px-1.5 py-0"
@@ -137,7 +132,7 @@ export function VenueTimelapseGallery({
                 </p>
               </div>
             </motion.div>
-          )
+          );
         })}
       </div>
 
@@ -145,5 +140,5 @@ export function VenueTimelapseGallery({
       <div className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-background to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-background to-transparent" />
     </div>
-  )
+  );
 }

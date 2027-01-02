@@ -1,4 +1,4 @@
-import type { Venue } from './types.js'
+import type { Venue } from './types.js';
 
 export const SEATTLE_LAUNCH_NEIGHBORHOODS = [
   'Capitol Hill',
@@ -6,22 +6,22 @@ export const SEATTLE_LAUNCH_NEIGHBORHOODS = [
   'Fremont',
   'Ballard',
   'Downtown',
-] as const
+] as const;
 
-export type SeattleLaunchNeighborhood = (typeof SEATTLE_LAUNCH_NEIGHBORHOODS)[number]
+export type SeattleLaunchNeighborhood = (typeof SEATTLE_LAUNCH_NEIGHBORHOODS)[number];
 
-export const SEATTLE_LAUNCH_INVENTORY_SOURCE = 'curated-seed' as const
-export const SEATTLE_OSM_INVENTORY_SOURCE = 'osm' as const
-export const SEATTLE_LAUNCH_MIN_VENUES = 25
-export const SEATTLE_LAUNCH_MAX_VENUES = 40
-export const SEATTLE_OSM_TARGET_VENUES = 500
+export const SEATTLE_LAUNCH_INVENTORY_SOURCE = 'curated-seed' as const;
+export const SEATTLE_OSM_INVENTORY_SOURCE = 'osm' as const;
+export const SEATTLE_LAUNCH_MIN_VENUES = 25;
+export const SEATTLE_LAUNCH_MAX_VENUES = 40;
+export const SEATTLE_OSM_TARGET_VENUES = 500;
 
 export interface SeattleLaunchVenue extends Venue {
-  city: 'Seattle'
-  state: 'WA'
-  neighborhood: SeattleLaunchNeighborhood
-  seeded: true
-  inventorySource: typeof SEATTLE_LAUNCH_INVENTORY_SOURCE
+  city: 'Seattle';
+  state: 'WA';
+  neighborhood: SeattleLaunchNeighborhood;
+  seeded: true;
+  inventorySource: typeof SEATTLE_LAUNCH_INVENTORY_SOURCE;
 }
 
 /**
@@ -134,7 +134,7 @@ export const SEATTLE_LAUNCH_VENUES: SeattleLaunchVenue[] = [
   {
     id: 'sea-ch-lindas',
     name: "Linda's Tavern",
-    location: { lat: 47.6140, lng: -122.3209, address: '707 E Pine St, Seattle, WA' },
+    location: { lat: 47.614, lng: -122.3209, address: '707 E Pine St, Seattle, WA' },
     city: 'Seattle',
     state: 'WA',
     neighborhood: 'Capitol Hill',
@@ -492,7 +492,7 @@ export const SEATTLE_LAUNCH_VENUES: SeattleLaunchVenue[] = [
     seeded: true,
     inventorySource: SEATTLE_LAUNCH_INVENTORY_SOURCE,
   },
-]
+];
 
 /**
  * Deterministic Supabase UUIDs for the curated Seattle catalog.
@@ -532,50 +532,57 @@ export const SEATTLE_LAUNCH_VENUE_UUIDS: Record<string, string> = {
   'venue-21': 'c0000000-0000-4000-8000-000000000029',
   'venue-8': 'c0000000-0000-4000-8000-000000000030',
   'venue-25': 'c0000000-0000-4000-8000-000000000031',
-}
+};
 
 export function assertSeattleLaunchInventory(venues: SeattleLaunchVenue[] = SEATTLE_LAUNCH_VENUES) {
-  const count = venues.length
+  const count = venues.length;
   if (count < SEATTLE_LAUNCH_MIN_VENUES || count > SEATTLE_LAUNCH_MAX_VENUES) {
     throw new Error(
-      `Seattle launch inventory must contain ${SEATTLE_LAUNCH_MIN_VENUES}-${SEATTLE_LAUNCH_MAX_VENUES} venues, got ${count}`,
-    )
+      `Seattle launch inventory must contain ${SEATTLE_LAUNCH_MIN_VENUES}-${SEATTLE_LAUNCH_MAX_VENUES} venues, got ${count}`
+    );
   }
 
   const missingNeighborhoods = SEATTLE_LAUNCH_NEIGHBORHOODS.filter(
-    (neighborhood) => !venues.some((venue) => venue.neighborhood === neighborhood),
-  )
+    neighborhood => !venues.some(venue => venue.neighborhood === neighborhood)
+  );
   if (missingNeighborhoods.length > 0) {
-    throw new Error(`Seattle launch inventory is missing neighborhoods: ${missingNeighborhoods.join(', ')}`)
+    throw new Error(
+      `Seattle launch inventory is missing neighborhoods: ${missingNeighborhoods.join(', ')}`
+    );
   }
 
-  const unseeded = venues.filter((venue) => !venue.seeded || venue.inventorySource !== SEATTLE_LAUNCH_INVENTORY_SOURCE)
+  const unseeded = venues.filter(
+    venue => !venue.seeded || venue.inventorySource !== SEATTLE_LAUNCH_INVENTORY_SOURCE
+  );
   if (unseeded.length > 0) {
-    throw new Error('Every Seattle launch venue must be marked curated-seed')
+    throw new Error('Every Seattle launch venue must be marked curated-seed');
   }
 }
 
 const LAUNCH_UUID_TO_LOCAL_ID: Record<string, string> = Object.fromEntries(
-  Object.entries(SEATTLE_LAUNCH_VENUE_UUIDS).map(([localId, uuid]) => [uuid, localId]),
-)
+  Object.entries(SEATTLE_LAUNCH_VENUE_UUIDS).map(([localId, uuid]) => [uuid, localId])
+);
 
 /** Map a production share UUID (Barboza, Neumos, …) back to the local catalog id. */
 export function localLaunchVenueIdForShareId(shareId: string | null | undefined): string | null {
-  const id = (shareId ?? '').trim()
-  if (!id) return null
-  return LAUNCH_UUID_TO_LOCAL_ID[id] ?? null
+  const id = (shareId ?? '').trim();
+  if (!id) return null;
+  return LAUNCH_UUID_TO_LOCAL_ID[id] ?? null;
 }
 
 export function getSeattleLaunchVenues(): SeattleLaunchVenue[] {
-  assertSeattleLaunchInventory()
-  return SEATTLE_LAUNCH_VENUES
+  assertSeattleLaunchInventory();
+  return SEATTLE_LAUNCH_VENUES;
 }
 
 export function getSeattleLaunchNeighborhoodCoverage(
-  venues: SeattleLaunchVenue[] = SEATTLE_LAUNCH_VENUES,
+  venues: SeattleLaunchVenue[] = SEATTLE_LAUNCH_VENUES
 ): Record<SeattleLaunchNeighborhood, number> {
-  return SEATTLE_LAUNCH_NEIGHBORHOODS.reduce((acc, neighborhood) => {
-    acc[neighborhood] = venues.filter((venue) => venue.neighborhood === neighborhood).length
-    return acc
-  }, {} as Record<SeattleLaunchNeighborhood, number>)
+  return SEATTLE_LAUNCH_NEIGHBORHOODS.reduce(
+    (acc, neighborhood) => {
+      acc[neighborhood] = venues.filter(venue => venue.neighborhood === neighborhood).length;
+      return acc;
+    },
+    {} as Record<SeattleLaunchNeighborhood, number>
+  );
 }

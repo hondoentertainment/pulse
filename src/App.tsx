@@ -1,5 +1,5 @@
-import { MotionConfig } from 'framer-motion'
-import VenueApp from '@/VenueApp'
+import { MotionConfig } from 'framer-motion';
+import VenueApp from '@/VenueApp';
 
 /**
  * Root app entry — Pulse is the nightlife venue + map PWA.
@@ -10,5 +10,5 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <VenueApp />
     </MotionConfig>
-  )
+  );
 }

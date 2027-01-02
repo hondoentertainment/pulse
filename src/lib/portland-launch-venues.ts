@@ -1,5 +1,5 @@
-import { indexedLaunchUuid, PORTLAND_LAUNCH_UUID_PREFIX } from './coast-venue-ids.js'
-import type { Venue } from './types.js'
+import { indexedLaunchUuid, PORTLAND_LAUNCH_UUID_PREFIX } from './coast-venue-ids.js';
+import type { Venue } from './types.js';
 
 export const PORTLAND_LAUNCH_NEIGHBORHOODS = [
   'Pearl District',
@@ -12,29 +12,29 @@ export const PORTLAND_LAUNCH_NEIGHBORHOODS = [
   'Eliot',
   'Brooklyn',
   'Division',
-] as const
+] as const;
 
-export type PortlandLaunchNeighborhood = (typeof PORTLAND_LAUNCH_NEIGHBORHOODS)[number]
+export type PortlandLaunchNeighborhood = (typeof PORTLAND_LAUNCH_NEIGHBORHOODS)[number];
 
-export const PORTLAND_LAUNCH_INVENTORY_SOURCE = 'curated-seed' as const
-export const PORTLAND_LAUNCH_MIN_VENUES = 25
-export const PORTLAND_LAUNCH_MAX_VENUES = 40
+export const PORTLAND_LAUNCH_INVENTORY_SOURCE = 'curated-seed' as const;
+export const PORTLAND_LAUNCH_MIN_VENUES = 25;
+export const PORTLAND_LAUNCH_MAX_VENUES = 40;
 
 export interface PortlandLaunchVenue extends Venue {
-  city: 'Portland'
-  state: 'OR'
-  neighborhood: PortlandLaunchNeighborhood
-  seeded: true
-  inventorySource: typeof PORTLAND_LAUNCH_INVENTORY_SOURCE
+  city: 'Portland';
+  state: 'OR';
+  neighborhood: PortlandLaunchNeighborhood;
+  seeded: true;
+  inventorySource: typeof PORTLAND_LAUNCH_INVENTORY_SOURCE;
 }
 
 function room(
   input: Pick<PortlandLaunchVenue, 'id' | 'name' | 'neighborhood' | 'category'> & {
-    lat: number
-    lng: number
-    address: string
-    website?: string
-  },
+    lat: number;
+    lng: number;
+    address: string;
+    website?: string;
+  }
 ): PortlandLaunchVenue {
   return {
     id: input.id,
@@ -48,7 +48,7 @@ function room(
     seeded: true,
     inventorySource: PORTLAND_LAUNCH_INVENTORY_SOURCE,
     website: input.website,
-  }
+  };
 }
 
 /**
@@ -391,39 +391,44 @@ export const PORTLAND_LAUNCH_VENUES: PortlandLaunchVenue[] = [
     address: '3652 SE Division St, Portland, OR',
     website: 'https://www.theautomaticbarpdx.com',
   }),
-]
+];
 
-export function assertPortlandLaunchInventory(venues: PortlandLaunchVenue[] = PORTLAND_LAUNCH_VENUES) {
-  const count = venues.length
+export function assertPortlandLaunchInventory(
+  venues: PortlandLaunchVenue[] = PORTLAND_LAUNCH_VENUES
+) {
+  const count = venues.length;
   if (count < PORTLAND_LAUNCH_MIN_VENUES || count > PORTLAND_LAUNCH_MAX_VENUES) {
     throw new Error(
-      `Portland launch inventory must contain ${PORTLAND_LAUNCH_MIN_VENUES}-${PORTLAND_LAUNCH_MAX_VENUES} venues, got ${count}`,
-    )
+      `Portland launch inventory must contain ${PORTLAND_LAUNCH_MIN_VENUES}-${PORTLAND_LAUNCH_MAX_VENUES} venues, got ${count}`
+    );
   }
   const missing = PORTLAND_LAUNCH_NEIGHBORHOODS.filter(
-    (neighborhood) => !venues.some((venue) => venue.neighborhood === neighborhood),
-  )
+    neighborhood => !venues.some(venue => venue.neighborhood === neighborhood)
+  );
   if (missing.length > 0) {
-    throw new Error(`Portland launch inventory is missing neighborhoods: ${missing.join(', ')}`)
+    throw new Error(`Portland launch inventory is missing neighborhoods: ${missing.join(', ')}`);
   }
-  const bad = venues.filter((venue) => (
-    !venue.seeded
-    || venue.inventorySource !== PORTLAND_LAUNCH_INVENTORY_SOURCE
-    || venue.pulseScore !== 0
-    || venue.imageUrl
-    || venue.city !== 'Portland'
-    || venue.state !== 'OR'
-  ))
+  const bad = venues.filter(
+    venue =>
+      !venue.seeded ||
+      venue.inventorySource !== PORTLAND_LAUNCH_INVENTORY_SOURCE ||
+      venue.pulseScore !== 0 ||
+      venue.imageUrl ||
+      venue.city !== 'Portland' ||
+      venue.state !== 'OR'
+  );
   if (bad.length > 0) {
-    throw new Error('Every Portland launch venue must be a curated seed with pulseScore 0 and no photo')
+    throw new Error(
+      'Every Portland launch venue must be a curated seed with pulseScore 0 and no photo'
+    );
   }
 }
 
 export function getPortlandLaunchVenues(): PortlandLaunchVenue[] {
-  assertPortlandLaunchInventory()
+  assertPortlandLaunchInventory();
   return PORTLAND_LAUNCH_VENUES.map((venue, index) => ({
     ...venue,
     id: indexedLaunchUuid(PORTLAND_LAUNCH_UUID_PREFIX, index),
     catalogSlug: venue.id,
-  }))
+  }));
 }

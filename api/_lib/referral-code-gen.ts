@@ -7,18 +7,20 @@
  */
 
 // 32 unambiguous characters: A-Z minus I,O + 2-9
-export const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function secureRandomInt(max: number): number {
   // Prefer WebCrypto when available (Edge Functions, browsers), fall back to
   // Math.random only in non-security-critical dev paths.
-  const globalCrypto = (globalThis as { crypto?: { getRandomValues?: (buf: Uint32Array) => Uint32Array } }).crypto
+  const globalCrypto = (
+    globalThis as { crypto?: { getRandomValues?: (buf: Uint32Array) => Uint32Array } }
+  ).crypto;
   if (globalCrypto && typeof globalCrypto.getRandomValues === 'function') {
-    const buf = new Uint32Array(1)
-    globalCrypto.getRandomValues(buf)
-    return buf[0] % max
+    const buf = new Uint32Array(1);
+    globalCrypto.getRandomValues(buf);
+    return buf[0] % max;
   }
-  return Math.floor(Math.random() * max)
+  return Math.floor(Math.random() * max);
 }
 
 /**
@@ -26,13 +28,13 @@ function secureRandomInt(max: number): number {
  */
 export function generateCode(length: number = 6): string {
   if (length < 6 || length > 8) {
-    throw new Error(`code length must be 6-8, got ${length}`)
+    throw new Error(`code length must be 6-8, got ${length}`);
   }
-  let out = ''
+  let out = '';
   for (let i = 0; i < length; i++) {
-    out += ALPHABET[secureRandomInt(ALPHABET.length)]
+    out += ALPHABET[secureRandomInt(ALPHABET.length)];
   }
-  return out
+  return out;
 }
 
 /**
@@ -42,18 +44,15 @@ export function generateCode(length: number = 6): string {
  */
 export async function generateUniqueCode(
   exists: (code: string) => Promise<boolean>,
-  {
-    startLength = 6,
-    maxAttempts = 8,
-  }: { startLength?: number; maxAttempts?: number } = {}
+  { startLength = 6, maxAttempts = 8 }: { startLength?: number; maxAttempts?: number } = {}
 ): Promise<string> {
-  let length = startLength
+  let length = startLength;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const code = generateCode(length)
+    const code = generateCode(length);
     // eslint-disable-next-line no-await-in-loop
-    if (!(await exists(code))) return code
+    if (!(await exists(code))) return code;
     // after 3 collisions at a given length, widen
-    if (attempt >= 3 && length < 8) length += 1
+    if (attempt >= 3 && length < 8) length += 1;
   }
-  throw new Error('Could not generate a collision-free referral code')
+  throw new Error('Could not generate a collision-free referral code');
 }

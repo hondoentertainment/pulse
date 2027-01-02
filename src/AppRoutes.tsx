@@ -1,66 +1,69 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { Toaster } from 'sonner'
-import { AnimatePresence } from 'framer-motion'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { AnimatePresence } from 'framer-motion';
 
-import { useAppState } from '@/hooks/use-app-state'
+import { useAppState } from '@/hooks/use-app-state';
 import {
   useRouteNavigation,
   deriveActiveTab,
   deriveSubPage,
   isTabPath,
-} from '@/hooks/use-route-navigation'
-import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { useAppHandlers } from '@/hooks/use-app-handlers'
-import { useCurrentTime } from '@/hooks/use-current-time'
-import { useIosNativeRuntime } from '@/hooks/use-ios-native-runtime'
-import { Platform } from '@/lib/platform'
-import { coastCityByKey } from '@/lib/coast-cities'
-import { BottomNav } from '@/components/BottomNav'
-import { AppHeader } from '@/components/AppHeader'
-import { MainTabRouter } from '@/components/MainTabRouter'
-import { SubPageRouter } from '@/components/SubPageRouter'
-import { VenueRoute } from '@/components/VenueRoute'
-import { VenueInboxRoute } from '@/components/VenueInboxRoute'
-import { PageSkeleton } from '@/components/PageSkeleton'
-import { MapHomeSkeleton } from '@/components/MapHomeSkeleton'
-import { OwnerWorkspace } from '@/components/OwnerWorkspace'
-import { OfflineBanner } from '@/components/OfflineBanner'
-import { ProtectedRoute } from '@/components/ProtectedRoute'
-import type { OnboardingPreferences } from '@/components/OnboardingFlow'
-import { AUTH_PATH, isVenueDeepLinkPath, shouldBlockDiscoveryForAuth, shouldBypassFirstRunOnboarding } from '@/lib/guest-discovery'
-import { coastCityKeyForVenueId } from '@/lib/city-catalog'
-import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-intent'
+} from '@/hooks/use-route-navigation';
+import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
+import { useAppHandlers } from '@/hooks/use-app-handlers';
+import { useCurrentTime } from '@/hooks/use-current-time';
+import { useIosNativeRuntime } from '@/hooks/use-ios-native-runtime';
+import { Platform } from '@/lib/platform';
+import { coastCityByKey } from '@/lib/coast-cities';
+import { BottomNav } from '@/components/BottomNav';
+import { AppHeader } from '@/components/AppHeader';
+import { MainTabRouter } from '@/components/MainTabRouter';
+import { SubPageRouter } from '@/components/SubPageRouter';
+import { VenueRoute } from '@/components/VenueRoute';
+import { VenueInboxRoute } from '@/components/VenueInboxRoute';
+import { PageSkeleton } from '@/components/PageSkeleton';
+import { MapHomeSkeleton } from '@/components/MapHomeSkeleton';
+import { OwnerWorkspace } from '@/components/OwnerWorkspace';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
+import type { OnboardingPreferences } from '@/components/OnboardingFlow';
+import {
+  AUTH_PATH,
+  isVenueDeepLinkPath,
+  shouldBlockDiscoveryForAuth,
+  shouldBypassFirstRunOnboarding,
+} from '@/lib/guest-discovery';
+import { coastCityKeyForVenueId } from '@/lib/city-catalog';
+import { consumeAuthReturnPath, readPersistedAuthNext } from '@/lib/auth-return-intent';
 
 // ── Lazy page imports ────────────────────────
 // Each of these is a heavy, rarely-used surface; React.lazy() emits a separate
 // chunk so the initial bundle stays small.
 const OnboardingFlow = lazy(() =>
-  import('@/components/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })),
-)
-const AuthGate = lazy(() =>
-  import('@/components/AuthGate').then((m) => ({ default: m.AuthGate })),
-)
+  import('@/components/OnboardingFlow').then(m => ({ default: m.OnboardingFlow }))
+);
+const AuthGate = lazy(() => import('@/components/AuthGate').then(m => ({ default: m.AuthGate })));
 const StoryViewer = lazy(() =>
-  import('@/components/StoryViewer').then((m) => ({ default: m.StoryViewer })),
-)
+  import('@/components/StoryViewer').then(m => ({ default: m.StoryViewer }))
+);
 const SocialPulseDashboard = lazy(() =>
-  import('@/components/SocialPulseDashboard').then((m) => ({ default: m.SocialPulseDashboard })),
-)
+  import('@/components/SocialPulseDashboard').then(m => ({ default: m.SocialPulseDashboard }))
+);
 const CreatePulseDialog = lazy(() =>
-  import('@/components/CreatePulseDialog').then((m) => ({ default: m.CreatePulseDialog })),
-)
+  import('@/components/CreatePulseDialog').then(m => ({ default: m.CreatePulseDialog }))
+);
 const VenueMetadataRoute = lazy(() =>
-  import('@/components/venue-admin/VenueMetadataRoute').then((m) => ({
+  import('@/components/venue-admin/VenueMetadataRoute').then(m => ({
     default: m.VenueMetadataRoute,
-  })),
-)
+  }))
+);
 const OpsQueuePage = lazy(() =>
-  import('@/components/OpsQueuePage').then((m) => ({ default: m.OpsQueuePage })),
-)
+  import('@/components/OpsQueuePage').then(m => ({ default: m.OpsQueuePage }))
+);
 const NeighborhoodPage = lazy(() =>
-  import('@/components/NeighborhoodPage').then((m) => ({ default: m.NeighborhoodPage })),
-)
+  import('@/components/NeighborhoodPage').then(m => ({ default: m.NeighborhoodPage }))
+);
 
 /**
  * AppRoutes — the tab / sub-page / modal switcher.
@@ -82,100 +85,115 @@ const NeighborhoodPage = lazy(() =>
  * right surface instead of the default tab or a blank `SubPageRouter`.
  */
 export function AppRoutes() {
-  const state = useAppState()
-  const { activeTab, navigateToTab, location, navigate } = useRouteNavigation()
-  const { session, isLoading: authLoading, isPlaceholder } = useSupabaseAuth()
-  const currentTime = useCurrentTime()
+  const state = useAppState();
+  const { activeTab, navigateToTab, location, navigate } = useRouteNavigation();
+  const { session, isLoading: authLoading, isPlaceholder } = useSupabaseAuth();
+  const currentTime = useCurrentTime();
 
   const {
-    hasCompletedOnboarding, setHasCompletedOnboarding,
-    venues, pulses, currentUser,
-    showAdminDashboard, setShowAdminDashboard,
+    hasCompletedOnboarding,
+    setHasCompletedOnboarding,
+    venues,
+    pulses,
+    currentUser,
+    showAdminDashboard,
+    setShowAdminDashboard,
     socialDashboardEnabled,
-    createDialogOpen, setCreateDialogOpen,
+    createDialogOpen,
+    setCreateDialogOpen,
     venueForPulse,
-    locationName, isTracking, realtimeLocation,
-    locationPermissionDenied, queuedPulseCount,
-    selectedMarketKey, setSelectedMarketKey,
+    locationName,
+    isTracking,
+    realtimeLocation,
+    locationPermissionDenied,
+    queuedPulseCount,
+    selectedMarketKey,
+    setSelectedMarketKey,
     coastCities = [],
     unreadNotificationCount,
     setCurrentUser,
-    storyViewerOpen, storyViewerStories,
+    storyViewerOpen,
+    storyViewerStories,
     setStoryViewerOpen,
-    setActiveTab, setSubPage,
-  } = state
-  const [pulseDialogReady, setPulseDialogReady] = useState(false)
+    setActiveTab,
+    setSubPage,
+  } = state;
+  const [pulseDialogReady, setPulseDialogReady] = useState(false);
   useEffect(() => {
-    if (createDialogOpen) setPulseDialogReady(true)
-  }, [createDialogOpen])
+    if (createDialogOpen) setPulseDialogReady(true);
+  }, [createDialogOpen]);
 
   // URL → app-state sync. MainTabRouter/SubPageRouter render from useAppState,
   // so without this a direct load / refresh of /discover, /events, etc. would
   // show the default tab or a blank sub-page.
-  const pathname = location.pathname
+  const pathname = location.pathname;
   useEffect(() => {
-    if (/^\/venue\//.test(pathname)) return
-    const requested = new URLSearchParams(location.search).get('city')
-    if (requested && requested !== selectedMarketKey && coastCities.some(c=>c.key===requested)) {
-      setSelectedMarketKey(requested)
+    if (/^\/venue\//.test(pathname)) return;
+    const requested = new URLSearchParams(location.search).get('city');
+    if (
+      requested &&
+      requested !== selectedMarketKey &&
+      coastCities.some(c => c.key === requested)
+    ) {
+      setSelectedMarketKey(requested);
     }
-  }, [location.search, pathname, coastCities, selectedMarketKey, setSelectedMarketKey])
+  }, [location.search, pathname, coastCities, selectedMarketKey, setSelectedMarketKey]);
   useEffect(() => {
-    const venueMatch = pathname.match(/^\/venue\/([^/]+)/)
-    if (!venueMatch) return
-    const key = coastCityKeyForVenueId(venueMatch[1])
-    if (key && key !== selectedMarketKey) setSelectedMarketKey(key)
-  }, [pathname, selectedMarketKey, setSelectedMarketKey])
+    const venueMatch = pathname.match(/^\/venue\/([^/]+)/);
+    if (!venueMatch) return;
+    const key = coastCityKeyForVenueId(venueMatch[1]);
+    if (key && key !== selectedMarketKey) setSelectedMarketKey(key);
+  }, [pathname, selectedMarketKey, setSelectedMarketKey]);
   useEffect(() => {
     if (isTabPath(pathname)) {
-      setActiveTab(deriveActiveTab(pathname))
-      setSubPage(null)
-      return
+      setActiveTab(deriveActiveTab(pathname));
+      setSubPage(null);
+      return;
     }
-    const sub = deriveSubPage(pathname)
-    if (sub) setSubPage(sub)
-  }, [pathname, setActiveTab, setSubPage])
+    const sub = deriveSubPage(pathname);
+    if (sub) setSubPage(sub);
+  }, [pathname, setActiveTab, setSubPage]);
 
   // Magic-link / Google land on Site URL (origin `/`), not /auth.
   // Consume persisted next= only when a session newly hydrates.
-  const hadSessionRef = useRef(false)
+  const hadSessionRef = useRef(false);
   useEffect(() => {
-    if (authLoading) return
-    const justSignedIn = Boolean(session) && !hadSessionRef.current
-    hadSessionRef.current = Boolean(session)
-    if (!justSignedIn || pathname === AUTH_PATH) return
-    if (!readPersistedAuthNext()) return
-    const next = consumeAuthReturnPath({ search: location.search })
-    const current = `${pathname}${location.search}`
-    if (next && next !== current) navigate(next, { replace: true })
-  }, [authLoading, location.search, navigate, pathname, session])
+    if (authLoading) return;
+    const justSignedIn = Boolean(session) && !hadSessionRef.current;
+    hadSessionRef.current = Boolean(session);
+    if (!justSignedIn || pathname === AUTH_PATH) return;
+    if (!readPersistedAuthNext()) return;
+    const next = consumeAuthReturnPath({ search: location.search });
+    const current = `${pathname}${location.search}`;
+    if (next && next !== current) navigate(next, { replace: true });
+  }, [authLoading, location.search, navigate, pathname, session]);
 
-  const handlers = useAppHandlers()
-  const { handleSubmitPulse, handleStoryReact } = handlers
+  const handlers = useAppHandlers();
+  const { handleSubmitPulse, handleStoryReact } = handlers;
 
-  const activeCityName = coastCityByKey(selectedMarketKey)?.city ?? 'Seattle'
+  const activeCityName = coastCityByKey(selectedMarketKey)?.city ?? 'Seattle';
   useIosNativeRuntime({
-    userId: isPlaceholder ? null : session?.user?.id ?? null,
+    userId: isPlaceholder ? null : (session?.user?.id ?? null),
     city: activeCityName,
     venues: state.visibleVenues ?? venues,
     pulses,
-  })
+  });
 
   const handleTabChange = (tab: Parameters<typeof navigateToTab>[0]) => {
-    navigateToTab(tab)
-    void Platform.haptics('selection')
-  }
+    navigateToTab(tab);
+    void Platform.haptics('selection');
+  };
 
   // Share /venue/:id deep links skip first-run onboarding. Plain `/` does not.
   const bypassFirstRun = shouldBypassFirstRunOnboarding({
     pathname,
     search: location.search,
-  })
+  });
   useEffect(() => {
     if (bypassFirstRun && hasCompletedOnboarding === false) {
-      setHasCompletedOnboarding(true)
+      setHasCompletedOnboarding(true);
     }
-  }, [bypassFirstRun, hasCompletedOnboarding, setHasCompletedOnboarding])
+  }, [bypassFirstRun, hasCompletedOnboarding, setHasCompletedOnboarding]);
 
   // ── Onboarding gate ──────────────────────
   if (hasCompletedOnboarding === false && !bypassFirstRun) {
@@ -184,61 +202,71 @@ export function AppRoutes() {
         <OnboardingFlow
           onComplete={(prefs: OnboardingPreferences) => {
             try {
-              localStorage.setItem('pulse.taste', JSON.stringify({favoriteCategories:prefs.favoriteCategories,preferredTimes:prefs.preferredTimes}))
-            } catch { /* Optional local preferences */ }
-            if (prefs.favoriteCategories.length > 0) {
-              setCurrentUser((prev) =>
-                prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!,
-              )
+              localStorage.setItem(
+                'pulse.taste',
+                JSON.stringify({
+                  favoriteCategories: prefs.favoriteCategories,
+                  preferredTimes: prefs.preferredTimes,
+                })
+              );
+            } catch {
+              /* Optional local preferences */
             }
-            setHasCompletedOnboarding(true)
+            if (prefs.favoriteCategories.length > 0) {
+              setCurrentUser(prev =>
+                prev ? { ...prev, favoriteCategories: prefs.favoriteCategories } : prev!
+              );
+            }
+            setHasCompletedOnboarding(true);
           }}
         />
       </Suspense>
-    )
+    );
   }
 
   // Sign-in is opt-in for write actions. Do not replace map + venues.
   if (pathname === AUTH_PATH) {
     if (authLoading) {
-      return <PageSkeleton />
+      return <PageSkeleton />;
     }
     // Real sessions can leave /auth. Guests — including local placeholder
     // mode — must stay here when Follow / write sends them to sign in.
     if (session) {
-      const next = consumeAuthReturnPath({ search: location.search })
-      return <Navigate to={next} replace />
+      const next = consumeAuthReturnPath({ search: location.search });
+      return <Navigate to={next} replace />;
     }
     return (
       <Suspense fallback={<PageSkeleton />}>
         <AuthGate />
       </Suspense>
-    )
+    );
   }
 
-  if (shouldBlockDiscoveryForAuth({
-    isPlaceholder,
-    hasSession: Boolean(session),
-    authLoading,
-    hasCompletedOnboarding: Boolean(hasCompletedOnboarding),
-  })) {
+  if (
+    shouldBlockDiscoveryForAuth({
+      isPlaceholder,
+      hasSession: Boolean(session),
+      authLoading,
+      hasCompletedOnboarding: Boolean(hasCompletedOnboarding),
+    })
+  ) {
     return (
       <Suspense fallback={<PageSkeleton />}>
         <AuthGate />
       </Suspense>
-    )
+    );
   }
 
   // ── Loading gate ─────────────────────────
   // A shared /venue/:id should paint that room's energy without waiting
   // for the full Seattle catalog. Other routes still wait.
-  const venueDeepLink = isVenueDeepLinkPath(pathname)
+  const venueDeepLink = isVenueDeepLinkPath(pathname);
   if ((!venues || !currentUser || !pulses) && !venueDeepLink) {
-    const onMap = pathname === '/' || pathname === '/map'
-    return onMap ? <MapHomeSkeleton /> : <PageSkeleton />
+    const onMap = pathname === '/' || pathname === '/map';
+    return onMap ? <MapHomeSkeleton /> : <PageSkeleton />;
   }
   if (!currentUser) {
-    return <PageSkeleton />
+    return <PageSkeleton />;
   }
 
   // ── Admin dashboard ──────────────────────
@@ -251,7 +279,7 @@ export function AppRoutes() {
           onBack={() => setShowAdminDashboard(false)}
         />
       </Suspense>
-    )
+    );
   }
 
   // The AppHeader is repeated on every main tab route; extract to keep JSX
@@ -266,7 +294,7 @@ export function AppRoutes() {
     selectedMarketKey,
     coastCities,
     onMarketChange: setSelectedMarketKey,
-  }
+  };
 
   // MainTabRouter / SubPageRouter read activeTab / subPage from app state.
   const wrapTab = () => (
@@ -274,7 +302,7 @@ export function AppRoutes() {
       {activeTab !== 'map' && activeTab !== 'trending' && <AppHeader {...headerProps} />}
       <MainTabRouter />
     </>
-  )
+  );
 
   // ── Main shell with routes ───────────────────────
   return (
@@ -286,22 +314,22 @@ export function AppRoutes() {
         {/* Neighborhood pages — guest-safe, no GPS */}
         <Route
           path="/n/:slug"
-          element={(
+          element={
             <Suspense fallback={<PageSkeleton />}>
               <NeighborhoodPage />
             </Suspense>
-          )}
+          }
         />
 
         {/* Venue detail page */}
         <Route path="/venue/:venueId" element={<VenueRoute />} />
         <Route
           path="/venue/:venueId/inbox"
-          element={(
+          element={
             <ProtectedRoute>
               <VenueInboxRoute />
             </ProtectedRoute>
-          )}
+          }
         />
 
         {/* Admin-only: structured venue metadata editor. Non-admins get a 403
@@ -316,13 +344,13 @@ export function AppRoutes() {
         />
         <Route
           path="/ops"
-          element={(
+          element={
             <ProtectedRoute>
               <Suspense fallback={<PageSkeleton />}>
                 <OpsQueuePage />
               </Suspense>
             </ProtectedRoute>
-          )}
+          }
         />
 
         {/* Sub-pages */}
@@ -339,14 +367,30 @@ export function AppRoutes() {
         <Route path="/my-tickets" element={<SubPageRouter />} />
         <Route path="/night-planner" element={<SubPageRouter />} />
 
-        <Route path="/owner" element={<ProtectedRoute><OwnerWorkspace /></ProtectedRoute>} />
+        <Route
+          path="/owner"
+          element={
+            <ProtectedRoute>
+              <OwnerWorkspace />
+            </ProtectedRoute>
+          }
+        />
         {/* Keep old invite links working, while defaulting to Tonight. */}
         <Route path="/discover" element={wrapTab()} />
         <Route path="/map" element={wrapTab()} />
         <Route path="/trending" element={wrapTab()} />
         <Route path="/notifications" element={wrapTab()} />
         <Route path="/profile" element={wrapTab()} />
-        <Route path="/" element={new URLSearchParams(location.search).has('here') ? <Navigate replace to={'/map'+location.search}/> : wrapTab()} />
+        <Route
+          path="/"
+          element={
+            new URLSearchParams(location.search).has('here') ? (
+              <Navigate replace to={'/map' + location.search} />
+            ) : (
+              wrapTab()
+            )
+          }
+        />
 
         {/* Catch-all: redirect to home */}
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -368,7 +412,11 @@ export function AppRoutes() {
       <BottomNav
         activeTab={activeTab}
         onTabChange={handleTabChange}
-        onPost={()=>state.sortedVenues.length===1 ? handlers.handleCreatePulse(state.sortedVenues[0].id) : navigate('/trending?post=1')}
+        onPost={() =>
+          state.sortedVenues.length === 1
+            ? handlers.handleCreatePulse(state.sortedVenues[0].id)
+            : navigate('/trending?post=1')
+        }
         unreadNotifications={unreadNotificationCount}
       />
 
@@ -383,7 +431,6 @@ export function AppRoutes() {
           />
         </Suspense>
       )}
-
     </main>
-  )
+  );
 }

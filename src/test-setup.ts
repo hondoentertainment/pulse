@@ -1,34 +1,35 @@
 // Browser API polyfills for jsdom test environment
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import '@testing-library/jest-dom/vitest'
-import { vi } from 'vitest'
+import '@testing-library/jest-dom/vitest';
+import { vi } from 'vitest';
 
 // Global Phosphor icon mock — every named export renders a lightweight span so
 // component tests don't need per-file icon lists that drift as imports change.
-vi.mock('@phosphor-icons/react', async (importOriginal) => {
-  const React = await import('react')
-  const actual = await importOriginal<Record<string, React.ComponentType<Record<string, unknown>>>>()
-  const mocked: Record<string, unknown> = {}
+vi.mock('@phosphor-icons/react', async importOriginal => {
+  const React = await import('react');
+  const actual =
+    await importOriginal<Record<string, React.ComponentType<Record<string, unknown>>>>();
+  const mocked: Record<string, unknown> = {};
   for (const [name, Icon] of Object.entries(actual)) {
     if (name === 'default' || name === 'Icon') {
-      mocked[name] = Icon
-      continue
+      mocked[name] = Icon;
+      continue;
     }
     if (typeof Icon === 'function' || (typeof Icon === 'object' && Icon !== null)) {
       mocked[name] = (props: Record<string, unknown>) =>
-        React.createElement('span', { 'data-testid': `icon-${name}`, ...props })
+        React.createElement('span', { 'data-testid': `icon-${name}`, ...props });
     } else {
-      mocked[name] = Icon
+      mocked[name] = Icon;
     }
   }
-  return mocked
-})
+  return mocked;
+});
 
 if (typeof globalThis.IntersectionObserver === 'undefined') {
   globalThis.IntersectionObserver = class IntersectionObserver {
-    readonly root: Element | null = null
-    readonly rootMargin: string = '0px'
-    readonly thresholds: ReadonlyArray<number> = [0]
+    readonly root: Element | null = null;
+    readonly rootMargin: string = '0px';
+    readonly thresholds: ReadonlyArray<number> = [0];
     constructor(
       private callback: IntersectionObserverCallback,
       _options?: IntersectionObserverInit
@@ -36,14 +37,26 @@ if (typeof globalThis.IntersectionObserver === 'undefined') {
     observe(_target: Element) {
       // Immediately trigger with isIntersecting: true
       this.callback(
-        [{ isIntersecting: true, intersectionRatio: 1, target: _target, boundingClientRect: {} as DOMRectReadOnly, intersectionRect: {} as DOMRectReadOnly, rootBounds: null, time: Date.now() }] as IntersectionObserverEntry[],
+        [
+          {
+            isIntersecting: true,
+            intersectionRatio: 1,
+            target: _target,
+            boundingClientRect: {} as DOMRectReadOnly,
+            intersectionRect: {} as DOMRectReadOnly,
+            rootBounds: null,
+            time: Date.now(),
+          },
+        ] as IntersectionObserverEntry[],
         this as any
-      )
+      );
     }
     unobserve() {}
     disconnect() {}
-    takeRecords(): IntersectionObserverEntry[] { return [] }
-  } as any
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  } as any;
 }
 
 // ResizeObserver
@@ -53,7 +66,7 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     observe() {}
     unobserve() {}
     disconnect() {}
-  } as any
+  } as any;
 }
 
 // matchMedia — always override to guarantee a consistent mock in jsdom
@@ -67,7 +80,7 @@ if (typeof window !== 'undefined') {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
-  }))
+  }));
 }
 
 // navigator.vibrate
@@ -76,7 +89,7 @@ if (typeof navigator !== 'undefined' && !navigator.vibrate) {
     value: vi.fn().mockReturnValue(true),
     writable: true,
     configurable: true,
-  })
+  });
 }
 
 // navigator.geolocation
@@ -89,29 +102,29 @@ if (typeof navigator !== 'undefined' && !navigator.geolocation) {
     },
     writable: true,
     configurable: true,
-  })
+  });
 }
 
 // SpeechRecognition
 if (typeof globalThis.SpeechRecognition === 'undefined') {
-  ;(globalThis as any).SpeechRecognition = class SpeechRecognition {
-    continuous = false
-    interimResults = false
-    lang = 'en-US'
-    onresult: any = null
-    onerror: any = null
-    onend: any = null
-    onstart: any = null
+  (globalThis as any).SpeechRecognition = class SpeechRecognition {
+    continuous = false;
+    interimResults = false;
+    lang = 'en-US';
+    onresult: any = null;
+    onerror: any = null;
+    onend: any = null;
+    onstart: any = null;
     start() {}
     stop() {}
     abort() {}
-  }
-  ;(globalThis as any).webkitSpeechRecognition = (globalThis as any).SpeechRecognition
+  };
+  (globalThis as any).webkitSpeechRecognition = (globalThis as any).SpeechRecognition;
 }
 
 // canvas getContext
 if (typeof HTMLCanvasElement !== 'undefined') {
-  const originalGetContext = HTMLCanvasElement.prototype.getContext
+  const originalGetContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (contextId: string, ...args: any[]) {
     if (contextId === '2d') {
       return {
@@ -150,28 +163,28 @@ if (typeof HTMLCanvasElement !== 'undefined') {
         textBaseline: 'alphabetic',
         globalAlpha: 1,
         globalCompositeOperation: 'source-over',
-      } as any
+      } as any;
     }
-    return originalGetContext?.call(this, contextId, ...args) ?? null
-  } as any
+    return originalGetContext?.call(this, contextId, ...args) ?? null;
+  } as any;
 }
 
 // window.scrollTo
 if (typeof window !== 'undefined') {
-  window.scrollTo = vi.fn() as any
+  window.scrollTo = vi.fn() as any;
 }
 
 // Element.scrollIntoView
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
-  Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.scrollIntoView = vi.fn();
 }
 
 // HTMLDialogElement.showModal / close
 if (typeof HTMLDialogElement !== 'undefined') {
   if (!HTMLDialogElement.prototype.showModal) {
-    HTMLDialogElement.prototype.showModal = vi.fn()
+    HTMLDialogElement.prototype.showModal = vi.fn();
   }
   if (!HTMLDialogElement.prototype.close) {
-    HTMLDialogElement.prototype.close = vi.fn()
+    HTMLDialogElement.prototype.close = vi.fn();
   }
 }

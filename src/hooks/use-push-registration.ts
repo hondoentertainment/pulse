@@ -9,74 +9,74 @@
  * Web is a no-op. All `@capacitor/*` imports are dynamic via the Platform facade,
  * so the web bundle stays clean.
  */
-import { useEffect, useRef, useState } from 'react'
-import { supabase } from '@/lib/supabase'
-import { Platform, isNative } from '@/lib/platform'
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { Platform, isNative } from '@/lib/platform';
 
 interface UsePushRegistrationOptions {
   /** If falsy, the hook is a no-op. Typically the Supabase user id. */
-  userId: string | null | undefined
+  userId: string | null | undefined;
   /** App version string to associate with the token (defaults to build-time env). */
-  appVersion?: string
+  appVersion?: string;
   /** If true, skips registration (e.g. tests). Default false. */
-  disabled?: boolean
+  disabled?: boolean;
 }
 
 interface UsePushRegistrationResult {
-  status: 'idle' | 'registering' | 'registered' | 'denied' | 'unavailable' | 'error'
-  token: string | null
-  error: string | null
+  status: 'idle' | 'registering' | 'registered' | 'denied' | 'unavailable' | 'error';
+  token: string | null;
+  error: string | null;
 }
 
 const DEFAULT_APP_VERSION =
   (typeof import.meta !== 'undefined' &&
     (import.meta as unknown as { env?: { VITE_APP_VERSION?: string } }).env?.VITE_APP_VERSION) ||
-  '0.0.0'
+  '0.0.0';
 
 export function usePushRegistration(opts: UsePushRegistrationOptions): UsePushRegistrationResult {
-  const { userId, appVersion = DEFAULT_APP_VERSION, disabled } = opts
-  const [status, setStatus] = useState<UsePushRegistrationResult['status']>('idle')
-  const [token, setToken] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const lastRegisteredKey = useRef<string | null>(null)
+  const { userId, appVersion = DEFAULT_APP_VERSION, disabled } = opts;
+  const [status, setStatus] = useState<UsePushRegistrationResult['status']>('idle');
+  const [token, setToken] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const lastRegisteredKey = useRef<string | null>(null);
 
   useEffect(() => {
-    if (disabled) return
-    if (!userId) return
+    if (disabled) return;
+    if (!userId) return;
     if (!isNative()) {
-      setStatus('unavailable')
-      return
+      setStatus('unavailable');
+      return;
     }
 
     // Avoid double registration for the same userId in the same session
-    const key = `${userId}:${appVersion}`
-    if (lastRegisteredKey.current === key) return
+    const key = `${userId}:${appVersion}`;
+    if (lastRegisteredKey.current === key) return;
 
-    let cancelled = false
+    let cancelled = false;
 
-    ;(async () => {
-      setStatus('registering')
-      setError(null)
+    (async () => {
+      setStatus('registering');
+      setError(null);
       try {
-        const result = await Platform.push.register()
-        if (cancelled) return
+        const result = await Platform.push.register();
+        if (cancelled) return;
         if (!result.granted || !result.token) {
-          setStatus('denied')
-          return
+          setStatus('denied');
+          return;
         }
 
-        setToken(result.token)
+        setToken(result.token);
 
         // Resolve the auth session for bearer header.
-        let bearer: string | null = null
+        let bearer: string | null = null;
         try {
-          const { data } = await supabase.auth.getSession()
-          bearer = data.session?.access_token ?? null
+          const { data } = await supabase.auth.getSession();
+          bearer = data.session?.access_token ?? null;
         } catch {
           /* ok — fall back to body userId */
         }
 
-        const deviceId = getDeviceId()
+        const deviceId = getDeviceId();
         const res = await fetch('/api/push/register', {
           method: 'POST',
           headers: {
@@ -91,43 +91,44 @@ export function usePushRegistration(opts: UsePushRegistrationOptions): UsePushRe
             // dev fallback
             userId,
           }),
-        })
+        });
 
-        if (cancelled) return
+        if (cancelled) return;
         if (!res.ok) {
-          setStatus('error')
-          setError(`Server ${res.status}`)
-          return
+          setStatus('error');
+          setError(`Server ${res.status}`);
+          return;
         }
 
-        lastRegisteredKey.current = key
-        setStatus('registered')
+        lastRegisteredKey.current = key;
+        setStatus('registered');
       } catch (err) {
-        if (cancelled) return
-        setStatus('error')
-        setError(err instanceof Error ? err.message : 'Unknown error')
+        if (cancelled) return;
+        setStatus('error');
+        setError(err instanceof Error ? err.message : 'Unknown error');
       }
-    })()
+    })();
 
     return () => {
-      cancelled = true
-    }
-  }, [userId, appVersion, disabled])
+      cancelled = true;
+    };
+  }, [userId, appVersion, disabled]);
 
-  return { status, token, error }
+  return { status, token, error };
 }
 
 function getDeviceId(): string {
   try {
-    const existing = typeof localStorage !== 'undefined' ? localStorage.getItem('pulse:device_id') : null
-    if (existing) return existing
+    const existing =
+      typeof localStorage !== 'undefined' ? localStorage.getItem('pulse:device_id') : null;
+    if (existing) return existing;
     const id =
       typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
-        : `dev_${Math.random().toString(36).slice(2)}_${Date.now()}`
-    if (typeof localStorage !== 'undefined') localStorage.setItem('pulse:device_id', id)
-    return id
+        : `dev_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+    if (typeof localStorage !== 'undefined') localStorage.setItem('pulse:device_id', id);
+    return id;
   } catch {
-    return `dev_${Date.now()}`
+    return `dev_${Date.now()}`;
   }
 }

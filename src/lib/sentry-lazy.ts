@@ -34,7 +34,7 @@ import {
   setMeasurement,
   type Breadcrumb,
   type SeverityLevel,
-} from '@sentry/react'
+} from '@sentry/react';
 
 // ---------------------------------------------------------------------------
 // Buffered call queue
@@ -44,26 +44,26 @@ type QueuedCall =
   | { kind: 'breadcrumb'; crumb: Breadcrumb }
   | { kind: 'exception'; error: Error; context?: string }
   | { kind: 'message'; message: string; level?: SeverityLevel; context?: string }
-  | { kind: 'measurement'; name: string; value: number; unit?: string }
+  | { kind: 'measurement'; name: string; value: number; unit?: string };
 
-const MAX_QUEUED = 200
+const MAX_QUEUED = 200;
 
-let initialised = false
-const queue: QueuedCall[] = []
+let initialised = false;
+const queue: QueuedCall[] = [];
 
 function push(call: QueuedCall): void {
   if (queue.length >= MAX_QUEUED) {
     // Drop oldest — a long-lived tab without Sentry shouldn't grow unbounded.
-    queue.shift()
+    queue.shift();
   }
-  queue.push(call)
+  queue.push(call);
 }
 
 function drain(): void {
   while (queue.length > 0) {
-    const call = queue.shift()!
+    const call = queue.shift()!;
     try {
-      dispatch(call)
+      dispatch(call);
     } catch {
       // Swallow — Sentry forwarding must never take the app down.
     }
@@ -73,23 +73,23 @@ function drain(): void {
 function dispatch(call: QueuedCall): void {
   switch (call.kind) {
     case 'breadcrumb':
-      addBreadcrumb(call.crumb)
-      return
+      addBreadcrumb(call.crumb);
+      return;
     case 'exception':
-      captureException(call.error, { extra: { context: call.context } })
-      return
+      captureException(call.error, { extra: { context: call.context } });
+      return;
     case 'message':
       captureMessage(call.message, {
         level: call.level,
         extra: { context: call.context },
-      })
-      return
+      });
+      return;
     case 'measurement':
       // setMeasurement's unit param is non-optional in `@sentry/react` typings
       // even though passing `undefined` works at runtime; default to 'none'
       // to keep us type-safe.
-      setMeasurement(call.name, call.value, call.unit ?? 'none')
-      return
+      setMeasurement(call.name, call.value, call.unit ?? 'none');
+      return;
   }
 }
 
@@ -98,77 +98,73 @@ function dispatch(call: QueuedCall): void {
 // ---------------------------------------------------------------------------
 
 export function initSentry(dsn: string): void {
-  if (initialised) return
+  if (initialised) return;
   init({
     dsn,
     integrations: [browserTracingIntegration(), replayIntegration()],
     tracesSampleRate: 1.0,
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1.0,
-  })
-  initialised = true
-  drain()
+  });
+  initialised = true;
+  drain();
 }
 
 /** Whether `initSentry()` has been called in this runtime. */
 export function isSentryInitialised(): boolean {
-  return initialised
+  return initialised;
 }
 
 export function reportException(error: Error, context?: string): void {
   if (!initialised) {
-    push({ kind: 'exception', error, context })
-    return
+    push({ kind: 'exception', error, context });
+    return;
   }
-  captureException(error, { extra: { context } })
+  captureException(error, { extra: { context } });
 }
 
 export function reportMessage(message: string, context?: string): void {
   if (!initialised) {
-    push({ kind: 'message', message, context })
-    return
+    push({ kind: 'message', message, context });
+    return;
   }
-  captureMessage(message, { extra: { context } })
+  captureMessage(message, { extra: { context } });
 }
 
 /** Breadcrumb variant that queues pre-init. */
 export function queueBreadcrumb(crumb: Breadcrumb): void {
   if (!initialised) {
-    push({ kind: 'breadcrumb', crumb })
-    return
+    push({ kind: 'breadcrumb', crumb });
+    return;
   }
-  addBreadcrumb(crumb)
+  addBreadcrumb(crumb);
 }
 
 /** Capture an exception. Queues pre-init and flushes on `initSentry()`. */
 export function queueException(error: Error, context?: string): void {
-  reportException(error, context)
+  reportException(error, context);
 }
 
 /** Capture a message at the given severity. Queues pre-init. */
-export function queueMessage(
-  message: string,
-  level?: SeverityLevel,
-  context?: string,
-): void {
+export function queueMessage(message: string, level?: SeverityLevel, context?: string): void {
   if (!initialised) {
-    push({ kind: 'message', message, level, context })
-    return
+    push({ kind: 'message', message, level, context });
+    return;
   }
-  captureMessage(message, { level, extra: { context } })
+  captureMessage(message, { level, extra: { context } });
 }
 
 /** Attach a measurement (e.g. a web vital). Queues pre-init. */
 export function queueMeasurement(name: string, value: number, unit?: string): void {
   if (!initialised) {
-    push({ kind: 'measurement', name, value, unit })
-    return
+    push({ kind: 'measurement', name, value, unit });
+    return;
   }
-  setMeasurement(name, value, unit ?? 'none')
+  setMeasurement(name, value, unit ?? 'none');
 }
 
 /** Test-only: wipe the queue + init flag so multiple specs can exercise init. */
 export function __resetSentryLazyForTest(): void {
-  initialised = false
-  queue.length = 0
+  initialised = false;
+  queue.length = 0;
 }

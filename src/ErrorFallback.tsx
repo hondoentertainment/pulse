@@ -1,21 +1,21 @@
-import { useEffect } from 'react'
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import { trackError } from '@/lib/analytics'
-import { WarningCircle, ArrowClockwise } from '@phosphor-icons/react'
+import { useEffect } from 'react';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { trackError } from '@/lib/analytics';
+import { WarningCircle, ArrowClockwise } from '@phosphor-icons/react';
 
 interface ErrorFallbackProps {
-  error: Error
-  resetErrorBoundary: () => void
+  error: Error;
+  resetErrorBoundary: () => void;
 }
 
 export function ErrorFallback({ error, resetErrorBoundary }: ErrorFallbackProps) {
   // In development, rethrow so the overlay / console stays primary for debugging.
-  if (import.meta.env.DEV) throw error
+  if (import.meta.env.DEV) throw error;
 
   useEffect(() => {
-    trackError(error, 'ErrorBoundary')
-  }, [error])
+    trackError(error, 'ErrorBoundary');
+  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -24,7 +24,8 @@ export function ErrorFallback({ error, resetErrorBoundary }: ErrorFallbackProps)
           <WarningCircle size={16} weight="fill" />
           <AlertTitle>Pulse hit a problem</AlertTitle>
           <AlertDescription>
-            Something went wrong while loading the app. You can try again. If this keeps happening, refresh the page or come back later.
+            Something went wrong while loading the app. You can try again. If this keeps happening,
+            refresh the page or come back later.
           </AlertDescription>
         </Alert>
 
@@ -41,5 +42,5 @@ export function ErrorFallback({ error, resetErrorBoundary }: ErrorFallbackProps)
         </Button>
       </div>
     </div>
-  )
+  );
 }

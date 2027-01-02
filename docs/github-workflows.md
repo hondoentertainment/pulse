@@ -6,12 +6,12 @@ CI/CD pipelines in `.github/workflows/`. All workflows use Node.js 20 unless not
 
 ## Overview
 
-| Workflow | File | Trigger | Purpose |
-|----------|------|---------|---------|
-| **CI** | `ci.yml` | Push/PR to `main` | Lint, test, build, smoke, audit |
-| **Deploy** | `deploy.yml` | Manual dispatch | Vercel preview + optional production |
-| **Lighthouse CI** | `lighthouse.yml` | PR to `main` | Performance, a11y, bundle budget |
-| **Native Sync** | `native-sync.yml` | Tag `native-*` / manual | Capacitor sync artifact |
+| Workflow          | File              | Trigger                 | Purpose                              |
+| ----------------- | ----------------- | ----------------------- | ------------------------------------ |
+| **CI**            | `ci.yml`          | Push/PR to `main`       | Lint, test, build, smoke, audit      |
+| **Deploy**        | `deploy.yml`      | Manual dispatch         | Vercel preview + optional production |
+| **Lighthouse CI** | `lighthouse.yml`  | PR to `main`            | Performance, a11y, bundle budget     |
+| **Native Sync**   | `native-sync.yml` | Tag `native-*` / manual | Capacitor sync artifact              |
 
 ---
 
@@ -21,16 +21,16 @@ Runs on every push and pull request to `main`/`master`.
 
 ### Jobs
 
-| Job | Timeout | Steps | Notes |
-|-----|---------|-------|-------|
-| `lint` | 10 min | `npm ci` → `npm run lint` | ESLint, max warnings equals the current count |
-| `db-migrations` | 20 min | local Postgres → `scripts/ci-db.sh` | Applies migrations and `supabase/verify/security_indexes_and_write_rate_limit.sql`. Does not touch hosted Supabase. |
-| `test` | 10 min | `npm ci` → `npm run test` | Vitest unit suite |
-| `build` | 15 min | `npm ci` → `npm run build` | TypeScript + Vite production build |
-| `typecheck-strict` | 15 min | `npx tsc -b` | Strict TS (continue-on-error) |
-| `smoke-preview-venue` | 20 min | Playwright venue smoke | Required shipping check |
-| `smoke-preview` | 5 min | Alias — needs `smoke-preview-venue` | Satisfies stale branch protection |
-| `dependency-audit` | 10 min | `npm audit --audit-level=high` | Uploads JSON report artifact |
+| Job                   | Timeout | Steps                               | Notes                                                                                                               |
+| --------------------- | ------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `lint`                | 10 min  | `npm ci` → `npm run lint`           | ESLint, max warnings equals the current count                                                                       |
+| `db-migrations`       | 20 min  | local Postgres → `scripts/ci-db.sh` | Applies migrations and `supabase/verify/security_indexes_and_write_rate_limit.sql`. Does not touch hosted Supabase. |
+| `test`                | 10 min  | `npm ci` → `npm run test`           | Vitest unit suite                                                                                                   |
+| `build`               | 15 min  | `npm ci` → `npm run build`          | TypeScript + Vite production build                                                                                  |
+| `typecheck-strict`    | 15 min  | `npx tsc -b`                        | Strict TS (continue-on-error)                                                                                       |
+| `smoke-preview-venue` | 20 min  | Playwright venue smoke              | Required shipping check                                                                                             |
+| `smoke-preview`       | 5 min   | Alias — needs `smoke-preview-venue` | Satisfies stale branch protection                                                                                   |
+| `dependency-audit`    | 10 min  | `npm audit --audit-level=high`      | Uploads JSON report artifact                                                                                        |
 
 ### Concurrency
 
@@ -43,10 +43,10 @@ In-flight CI on the same branch is cancelled when a new push arrives.
 
 ### Artifacts
 
-| Name | Contents |
-|------|----------|
+| Name                | Contents                   |
+| ------------------- | -------------------------- |
 | `playwright-report` | HTML report + test-results |
-| `npm-audit-report` | `audit-report.json` |
+| `npm-audit-report`  | `audit-report.json`        |
 
 Details: [CI Gates](ci-gates.md).
 
@@ -58,8 +58,8 @@ Manual workflow — GitHub Actions → Deploy → Run workflow.
 
 ### Inputs
 
-| Input | Options | Default |
-|-------|---------|---------|
+| Input    | Options                 | Default   |
+| -------- | ----------------------- | --------- |
 | `target` | `preview`, `production` | `preview` |
 
 ### Jobs
@@ -84,11 +84,11 @@ deploy_production (if target=production)
 
 ### Required secrets
 
-| Secret | Purpose |
-|--------|---------|
-| `VERCEL_TOKEN` | Vercel API token |
-| `VERCEL_ORG_ID` | Vercel team/org ID |
-| `VERCEL_PROJECT_ID` | Linked project ID |
+| Secret              | Purpose            |
+| ------------------- | ------------------ |
+| `VERCEL_TOKEN`      | Vercel API token   |
+| `VERCEL_ORG_ID`     | Vercel team/org ID |
+| `VERCEL_PROJECT_ID` | Linked project ID  |
 
 ### Concurrency
 
@@ -135,8 +135,7 @@ Verifies `cap sync` succeeds after a web build. Does **not** compile native apps
 2. `bun run build`
 3. `bunx cap sync` (continue-on-error if native projects not committed)
 
-Bun 1.1 cannot parse text `bun.lock` (`lockfileVersion` 1). The workflow pins Bun 1.4.4, which is the Bun that writes this lockfile. After any `package.json` change, regenerate with Bun 1.4.4 (`bun install --lockfile-only`). CI runs `node scripts/check-bun-lock.mjs` on `typecheck-strict` and fails when the ranges or overrides in `bun.lock` differ from `package.json`. Dependabot's npm updates do not refresh `bun.lock`.
-4. Upload artifact: `dist/`, `ios/`, `android/`, `capacitor.config.ts`
+Bun 1.1 cannot parse text `bun.lock` (`lockfileVersion` 1). The workflow pins Bun 1.4.4, which is the Bun that writes this lockfile. After any `package.json` change, regenerate with Bun 1.4.4 (`bun install --lockfile-only`). CI runs `node scripts/check-bun-lock.mjs` on `typecheck-strict` and fails when the ranges or overrides in `bun.lock` differ from `package.json`. Dependabot's npm updates do not refresh `bun.lock`. 4. Upload artifact: `dist/`, `ios/`, `android/`, `capacitor.config.ts`
 
 Retention: 14 days.
 
@@ -146,13 +145,14 @@ Retention: 14 days.
 
 Recommended for `main`:
 
-| Required check | Source job |
-|----------------|------------|
-| Lint | `ci.yml` → `lint` |
-| Test | `ci.yml` → `test` |
-| Build | `ci.yml` → `build` |
+| Required check | Source job         |
+| -------------- | ------------------ |
+| Lint           | `ci.yml` → `lint`  |
+| Test           | `ci.yml` → `test`  |
+| Build          | `ci.yml` → `build` |
 
 Optional but recommended:
+
 - `smoke-preview`
 - Lighthouse CI on PRs
 

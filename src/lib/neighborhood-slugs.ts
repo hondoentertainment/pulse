@@ -33,7 +33,7 @@ export const SEATTLE_TAGGED_NEIGHBORHOODS = [
   'International District',
   'Ravenna',
   'Wallingford',
-] as const
+] as const;
 
 export const PORTLAND_TAGGED_NEIGHBORHOODS = [
   'Pearl District',
@@ -46,7 +46,7 @@ export const PORTLAND_TAGGED_NEIGHBORHOODS = [
   'Eliot',
   'Brooklyn',
   'Division',
-] as const
+] as const;
 
 export const SAN_FRANCISCO_TAGGED_NEIGHBORHOODS = [
   'Mission',
@@ -58,50 +58,48 @@ export const SAN_FRANCISCO_TAGGED_NEIGHBORHOODS = [
   'Hayes Valley',
   'Tenderloin',
   'Western Addition',
-] as const
+] as const;
 
 export interface TaggedNeighborhoodPage {
-  slug: string
-  name: string
-  city: string
+  slug: string;
+  name: string;
+  city: string;
 }
 
 export function neighborhoodSlug(name: string | null | undefined): string | null {
-  const trimmed = (name ?? '').trim()
-  if (!trimmed) return null
+  const trimmed = (name ?? '').trim();
+  if (!trimmed) return null;
   const slug = trimmed
     .toLowerCase()
     .replace(/&/g, 'and')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return slug || null
+    .replace(/^-+|-+$/g, '');
+  return slug || null;
 }
 
 export function listTaggedNeighborhoodPages(): TaggedNeighborhoodPage[] {
   const rows: Array<{ name: string; city: string }> = [
-    ...SEATTLE_TAGGED_NEIGHBORHOODS.map((name) => ({ name, city: 'Seattle' })),
-    ...PORTLAND_TAGGED_NEIGHBORHOODS.map((name) => ({ name, city: 'Portland' })),
-    ...SAN_FRANCISCO_TAGGED_NEIGHBORHOODS.map((name) => ({ name, city: 'San Francisco' })),
-  ]
-  const bySlug = new Map<string, { name: string; city: string }>()
+    ...SEATTLE_TAGGED_NEIGHBORHOODS.map(name => ({ name, city: 'Seattle' })),
+    ...PORTLAND_TAGGED_NEIGHBORHOODS.map(name => ({ name, city: 'Portland' })),
+    ...SAN_FRANCISCO_TAGGED_NEIGHBORHOODS.map(name => ({ name, city: 'San Francisco' })),
+  ];
+  const bySlug = new Map<string, { name: string; city: string }>();
   for (const row of rows) {
-    const slug = neighborhoodSlug(row.name)
-    if (slug && !bySlug.has(slug)) bySlug.set(slug, row)
+    const slug = neighborhoodSlug(row.name);
+    if (slug && !bySlug.has(slug)) bySlug.set(slug, row);
   }
-  return [...bySlug.entries()].map(([slug, row]) => ({ slug, name: row.name, city: row.city }))
+  return [...bySlug.entries()].map(([slug, row]) => ({ slug, name: row.name, city: row.city }));
 }
 
 /** Tagged hoods on the coast index. Same slugs as /n/:slug. No second domain. */
 export function resolveTaggedNeighborhoodPage(slug: string): TaggedNeighborhoodPage | null {
-  const needle = (slug ?? '').trim().toLowerCase()
-  if (!needle) return null
-  return listTaggedNeighborhoodPages().find((page) => page.slug === needle) ?? null
+  const needle = (slug ?? '').trim().toLowerCase();
+  if (!needle) return null;
+  return listTaggedNeighborhoodPages().find(page => page.slug === needle) ?? null;
 }
 
-export function parseNeighborhoodShareSlug(
-  raw: string | null | undefined,
-): string | null {
-  const slug = neighborhoodSlug(raw)
-  if (!slug) return null
-  return resolveTaggedNeighborhoodPage(slug)?.slug ?? null
+export function parseNeighborhoodShareSlug(raw: string | null | undefined): string | null {
+  const slug = neighborhoodSlug(raw);
+  if (!slug) return null;
+  return resolveTaggedNeighborhoodPage(slug)?.slug ?? null;
 }

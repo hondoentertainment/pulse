@@ -1,49 +1,49 @@
-import { useEffect } from 'react'
-import { motion, useSpring, useTransform } from 'framer-motion'
-import { MusicNote, Users, CurrencyDollar, UsersFour } from '@phosphor-icons/react'
-import type { VibeMatch } from '@/lib/venue-storytelling'
+import { useEffect } from 'react';
+import { motion, useSpring, useTransform } from 'framer-motion';
+import { MusicNote, Users, CurrencyDollar, UsersFour } from '@phosphor-icons/react';
+import type { VibeMatch } from '@/lib/venue-storytelling';
 
 interface VibeMatchMeterProps {
-  match: VibeMatch
+  match: VibeMatch;
 }
 
 /** Interpolate from red (0) → yellow (50) → green (100) using oklch */
 function scoreToColor(score: number): string {
   if (score <= 50) {
     // red → yellow
-    const t = score / 50
-    const l = 0.55 + t * 0.15
-    const c = 0.2 + t * 0.02
-    const h = 25 + t * 60 // 25 (red) → 85 (yellow)
-    return `oklch(${l.toFixed(2)} ${c.toFixed(2)} ${h.toFixed(0)})`
+    const t = score / 50;
+    const l = 0.55 + t * 0.15;
+    const c = 0.2 + t * 0.02;
+    const h = 25 + t * 60; // 25 (red) → 85 (yellow)
+    return `oklch(${l.toFixed(2)} ${c.toFixed(2)} ${h.toFixed(0)})`;
   }
   // yellow → green
-  const t = (score - 50) / 50
-  const l = 0.7 - t * 0.1
-  const c = 0.22 - t * 0.04
-  const h = 85 + t * 65 // 85 (yellow) → 150 (green)
-  return `oklch(${l.toFixed(2)} ${c.toFixed(2)} ${h.toFixed(0)})`
+  const t = (score - 50) / 50;
+  const l = 0.7 - t * 0.1;
+  const c = 0.22 - t * 0.04;
+  const h = 85 + t * 65; // 85 (yellow) → 150 (green)
+  return `oklch(${l.toFixed(2)} ${c.toFixed(2)} ${h.toFixed(0)})`;
 }
 
 function CircularProgress({ score }: { score: number }) {
-  const radius = 52
-  const strokeWidth = 6
-  const circumference = 2 * Math.PI * radius
-  const color = scoreToColor(score)
+  const radius = 52;
+  const strokeWidth = 6;
+  const circumference = 2 * Math.PI * radius;
+  const color = scoreToColor(score);
 
-  const springProgress = useSpring(0, { stiffness: 60, damping: 20 })
+  const springProgress = useSpring(0, { stiffness: 60, damping: 20 });
   const strokeDashoffset = useTransform(
     springProgress,
-    (v) => circumference - (v / 100) * circumference
-  )
+    v => circumference - (v / 100) * circumference
+  );
 
-  const springScore = useSpring(0, { stiffness: 80, damping: 25 })
-  const displayScore = useTransform(springScore, (v) => Math.round(v))
+  const springScore = useSpring(0, { stiffness: 80, damping: 25 });
+  const displayScore = useTransform(springScore, v => Math.round(v));
 
   useEffect(() => {
-    springProgress.set(score)
-    springScore.set(score)
-  }, [score, springProgress, springScore])
+    springProgress.set(score);
+    springScore.set(score);
+  }, [score, springProgress, springScore]);
 
   return (
     <div className="relative flex items-center justify-center w-32 h-32">
@@ -81,10 +81,7 @@ function CircularProgress({ score }: { score: number }) {
 
       {/* Center score */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <motion.span
-          className="text-3xl font-bold tabular-nums"
-          style={{ color }}
-        >
+        <motion.span className="text-3xl font-bold tabular-nums" style={{ color }}>
           <motion.span>{displayScore}</motion.span>
           <span className="text-base font-normal text-muted-foreground">%</span>
         </motion.span>
@@ -93,24 +90,22 @@ function CircularProgress({ score }: { score: number }) {
         </span>
       </div>
     </div>
-  )
+  );
 }
 
 interface BreakdownBarProps {
-  label: string
-  value: number
-  icon: React.ReactNode
-  delay?: number
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  delay?: number;
 }
 
 function BreakdownBar({ label, value, icon, delay = 0 }: BreakdownBarProps) {
-  const color = scoreToColor(value)
+  const color = scoreToColor(value);
 
   return (
     <div className="flex items-center gap-2">
-      <div className="w-4 h-4 flex items-center justify-center text-muted-foreground">
-        {icon}
-      </div>
+      <div className="w-4 h-4 flex items-center justify-center text-muted-foreground">{icon}</div>
       <span className="text-[11px] text-muted-foreground w-14 shrink-0">{label}</span>
       <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
         <motion.div
@@ -121,15 +116,13 @@ function BreakdownBar({ label, value, icon, delay = 0 }: BreakdownBarProps) {
           transition={{ delay: 0.3 + delay, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         />
       </div>
-      <span className="text-[10px] tabular-nums text-muted-foreground w-7 text-right">
-        {value}
-      </span>
+      <span className="text-[10px] tabular-nums text-muted-foreground w-7 text-right">{value}</span>
     </div>
-  )
+  );
 }
 
 export function VibeMatchMeter({ match }: VibeMatchMeterProps) {
-  const { overall, breakdown, verdict } = match
+  const { overall, breakdown, verdict } = match;
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -174,5 +167,5 @@ export function VibeMatchMeter({ match }: VibeMatchMeterProps) {
         {verdict}
       </motion.p>
     </div>
-  )
+  );
 }

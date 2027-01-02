@@ -23,20 +23,20 @@
  *   the SDK are buffered inside `sentry-lazy.ts` and flushed on init.
  */
 
-import * as sentryBridge from '@/lib/sentry-bridge'
+import * as sentryBridge from '@/lib/sentry-bridge';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 const LEVEL_RANK: Record<LogLevel, number> = {
   debug: 10,
   info: 20,
   warn: 30,
   error: 40,
-}
+};
 
 /**
  * Canonical, typed fields every log line may carry.
@@ -44,35 +44,35 @@ const LEVEL_RANK: Record<LogLevel, number> = {
  */
 export interface LogFields {
   /** Authenticated user id, if known. */
-  userId?: string
+  userId?: string;
   /** Anonymous session id (generated once per tab). */
-  sessionId?: string
+  sessionId?: string;
   /** Current client route / pathname. */
-  route?: string
+  route?: string;
   /** Semantic action tag, e.g. `pulse.create`. */
-  action?: string
+  action?: string;
   /** Correlation id to stitch related events across sinks. */
-  correlationId?: string
+  correlationId?: string;
   /** Request id (outbound fetch). */
-  requestId?: string
+  requestId?: string;
   /** Component / module emitting the log. */
-  component?: string
+  component?: string;
   /** Free-form extras. Must be JSON-serialisable. */
-  extra?: Record<string, unknown>
+  extra?: Record<string, unknown>;
 }
 
 export interface LogEntry extends LogFields {
-  level: LogLevel
-  message: string
+  level: LogLevel;
+  message: string;
   /** Epoch ms. */
-  timestamp: number
+  timestamp: number;
   /** Optional attached error. */
-  error?: { name: string; message: string; stack?: string }
+  error?: { name: string; message: string; stack?: string };
 }
 
 export interface LogSink {
-  name: string
-  write(entry: LogEntry): void
+  name: string;
+  write(entry: LogEntry): void;
 }
 
 // ---------------------------------------------------------------------------
@@ -81,67 +81,67 @@ export interface LogSink {
 
 const isDev = (() => {
   try {
-    return Boolean(import.meta.env?.DEV)
+    return Boolean(import.meta.env?.DEV);
   } catch {
-    return false
+    return false;
   }
-})()
+})();
 
 const minLevel: LogLevel = ((): LogLevel => {
   try {
-    const v = import.meta.env?.VITE_LOG_LEVEL as LogLevel | undefined
-    if (v && v in LEVEL_RANK) return v
+    const v = import.meta.env?.VITE_LOG_LEVEL as LogLevel | undefined;
+    if (v && v in LEVEL_RANK) return v;
   } catch {
     // ignore
   }
-  return isDev ? 'debug' : 'info'
-})()
+  return isDev ? 'debug' : 'info';
+})();
 
 function shouldLog(level: LogLevel): boolean {
-  return LEVEL_RANK[level] >= LEVEL_RANK[minLevel]
+  return LEVEL_RANK[level] >= LEVEL_RANK[minLevel];
 }
 
 // ---------------------------------------------------------------------------
 // Correlation / session ids
 // ---------------------------------------------------------------------------
 
-const SESSION_KEY = 'pulse.obs.sessionId'
+const SESSION_KEY = 'pulse.obs.sessionId';
 
 function genId(): string {
   // Prefer crypto.randomUUID when available; fallback for older runtimes.
   const g =
     typeof globalThis !== 'undefined'
       ? (globalThis as unknown as { crypto?: Crypto }).crypto
-      : undefined
-  if (g && typeof g.randomUUID === 'function') return g.randomUUID()
-  return `id_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
+      : undefined;
+  if (g && typeof g.randomUUID === 'function') return g.randomUUID();
+  return `id_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 }
 
-let cachedSessionId: string | null = null
+let cachedSessionId: string | null = null;
 export function getSessionId(): string {
-  if (cachedSessionId) return cachedSessionId
+  if (cachedSessionId) return cachedSessionId;
   try {
     if (typeof sessionStorage !== 'undefined') {
-      const existing = sessionStorage.getItem(SESSION_KEY)
+      const existing = sessionStorage.getItem(SESSION_KEY);
       if (existing) {
-        cachedSessionId = existing
-        return existing
+        cachedSessionId = existing;
+        return existing;
       }
-      const fresh = genId()
-      sessionStorage.setItem(SESSION_KEY, fresh)
-      cachedSessionId = fresh
-      return fresh
+      const fresh = genId();
+      sessionStorage.setItem(SESSION_KEY, fresh);
+      cachedSessionId = fresh;
+      return fresh;
     }
   } catch {
     // storage disabled; fall through
   }
-  cachedSessionId = genId()
-  return cachedSessionId
+  cachedSessionId = genId();
+  return cachedSessionId;
 }
 
 /** Create a new correlation id. Callers stash this in `LogFields.correlationId`. */
 export function newCorrelationId(): string {
-  return genId()
+  return genId();
 }
 
 // ---------------------------------------------------------------------------
@@ -151,14 +151,14 @@ export function newCorrelationId(): string {
 const consoleSink: LogSink = {
   name: 'console',
   write(entry) {
-    const { level, message, timestamp, ...rest } = entry
-    const payload = { timestamp: new Date(timestamp).toISOString(), ...rest }
+    const { level, message, timestamp, ...rest } = entry;
+    const payload = { timestamp: new Date(timestamp).toISOString(), ...rest };
     const method: 'debug' | 'info' | 'warn' | 'error' =
-      level === 'debug' ? 'debug' : level === 'info' ? 'info' : level === 'warn' ? 'warn' : 'error'
+      level === 'debug' ? 'debug' : level === 'info' ? 'info' : level === 'warn' ? 'warn' : 'error';
     // Use structured console output so devtools render the object tree.
-    console[method](`[${level}] ${message}`, payload)
+    console[method](`[${level}] ${message}`, payload);
   },
-}
+};
 
 /**
  * Sentry sink:
@@ -172,7 +172,7 @@ const consoleSink: LogSink = {
 const sentrySink: LogSink = {
   name: 'sentry',
   write(entry) {
-    if (LEVEL_RANK[entry.level] < LEVEL_RANK.warn) return
+    if (LEVEL_RANK[entry.level] < LEVEL_RANK.warn) return;
     try {
       sentryBridge.breadcrumb({
         level: entry.level === 'warn' ? 'warning' : entry.level,
@@ -188,21 +188,21 @@ const sentrySink: LogSink = {
           requestId: entry.requestId,
           ...entry.extra,
         },
-      })
+      });
       if (entry.level === 'error') {
         if (entry.error) {
-          const err = new Error(entry.error.message)
-          err.stack = entry.error.stack
-          sentryBridge.exception(err, entry.action ?? entry.component)
+          const err = new Error(entry.error.message);
+          err.stack = entry.error.stack;
+          sentryBridge.exception(err, entry.action ?? entry.component);
         } else {
-          sentryBridge.message(entry.message, 'error', entry.action ?? entry.component)
+          sentryBridge.message(entry.message, 'error', entry.action ?? entry.component);
         }
       }
     } catch {
       // Never let the sink throw.
     }
   },
-}
+};
 
 /**
  * HTTP backend sink: ships logs to an arbitrary collector (Datadog,
@@ -213,22 +213,22 @@ const sentrySink: LogSink = {
 const httpSink: LogSink = {
   name: 'http',
   write(entry) {
-    let url: string | undefined
+    let url: string | undefined;
     try {
-      url = import.meta.env?.VITE_LOG_SINK_URL as string | undefined
+      url = import.meta.env?.VITE_LOG_SINK_URL as string | undefined;
     } catch {
       // ignore
     }
-    if (!url) return
+    if (!url) return;
     try {
-      const body = JSON.stringify(entry)
+      const body = JSON.stringify(entry);
       if (
         typeof navigator !== 'undefined' &&
         'sendBeacon' in navigator &&
         document.visibilityState === 'hidden'
       ) {
-        ;(navigator as Navigator).sendBeacon(url, body)
-        return
+        (navigator as Navigator).sendBeacon(url, body);
+        return;
       }
       void fetch(url, {
         method: 'POST',
@@ -237,22 +237,22 @@ const httpSink: LogSink = {
         keepalive: true,
       }).catch(() => {
         // Swallow — logger must never raise.
-      })
+      });
     } catch {
       // ignore
     }
   },
-}
+};
 
 // Sink registry (mutable so tests / adapters can swap it).
-const sinks: LogSink[] = isDev ? [consoleSink, sentrySink] : [sentrySink, httpSink]
+const sinks: LogSink[] = isDev ? [consoleSink, sentrySink] : [sentrySink, httpSink];
 
 export function registerSink(sink: LogSink): void {
-  sinks.push(sink)
+  sinks.push(sink);
 }
 
 export function clearSinks(): void {
-  sinks.length = 0
+  sinks.length = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -260,16 +260,16 @@ export function clearSinks(): void {
 // ---------------------------------------------------------------------------
 
 function normaliseError(err: unknown): LogEntry['error'] | undefined {
-  if (!err) return undefined
+  if (!err) return undefined;
   if (err instanceof Error) {
-    return { name: err.name, message: err.message, stack: err.stack }
+    return { name: err.name, message: err.message, stack: err.stack };
   }
-  return { name: 'NonError', message: String(err) }
+  return { name: 'NonError', message: String(err) };
 }
 
 function emit(level: LogLevel, message: string, fields: LogFields & { err?: unknown } = {}): void {
-  if (!shouldLog(level)) return
-  const { err, ...rest } = fields
+  if (!shouldLog(level)) return;
+  const { err, ...rest } = fields;
   const entry: LogEntry = {
     level,
     message,
@@ -277,10 +277,10 @@ function emit(level: LogLevel, message: string, fields: LogFields & { err?: unkn
     sessionId: rest.sessionId ?? getSessionId(),
     ...rest,
     error: normaliseError(err),
-  }
+  };
   for (const sink of sinks) {
     try {
-      sink.write(entry)
+      sink.write(entry);
     } catch {
       // sink errors must never escape
     }
@@ -288,12 +288,12 @@ function emit(level: LogLevel, message: string, fields: LogFields & { err?: unkn
 }
 
 export interface Logger {
-  debug: (message: string, fields?: LogFields) => void
-  info: (message: string, fields?: LogFields) => void
-  warn: (message: string, fields?: LogFields & { err?: unknown }) => void
-  error: (message: string, fields?: LogFields & { err?: unknown }) => void
+  debug: (message: string, fields?: LogFields) => void;
+  info: (message: string, fields?: LogFields) => void;
+  warn: (message: string, fields?: LogFields & { err?: unknown }) => void;
+  error: (message: string, fields?: LogFields & { err?: unknown }) => void;
   /** Returns a new logger with `bound` fields merged into every call. */
-  child: (bound: LogFields) => Logger
+  child: (bound: LogFields) => Logger;
 }
 
 function create(bound: LogFields = {}): Logger {
@@ -301,18 +301,18 @@ function create(bound: LogFields = {}): Logger {
     ...bound,
     ...f,
     extra: { ...(bound.extra ?? {}), ...(f?.extra ?? {}) },
-  })
+  });
   return {
     debug: (m, f) => emit('debug', m, merge(f)),
     info: (m, f) => emit('info', m, merge(f)),
     warn: (m, f) => emit('warn', m, merge(f)),
     error: (m, f) => emit('error', m, merge(f)),
-    child: (extra) => create({ ...bound, ...extra }),
-  }
+    child: extra => create({ ...bound, ...extra }),
+  };
 }
 
 /** Root logger. Use `logger.child({ component: 'x' })` in modules. */
-export const logger: Logger = create()
+export const logger: Logger = create();
 
 /** Convenience: time a block and log the duration at `info`. */
 export async function withTiming<T>(
@@ -320,17 +320,17 @@ export async function withTiming<T>(
   fn: () => Promise<T> | T,
   fields: LogFields = {}
 ): Promise<T> {
-  const started = Date.now()
-  const correlationId = fields.correlationId ?? newCorrelationId()
+  const started = Date.now();
+  const correlationId = fields.correlationId ?? newCorrelationId();
   try {
-    const result = await fn()
+    const result = await fn();
     logger.info(`${action} ok`, {
       ...fields,
       action,
       correlationId,
       extra: { ...(fields.extra ?? {}), durationMs: Date.now() - started },
-    })
-    return result
+    });
+    return result;
   } catch (err) {
     logger.error(`${action} failed`, {
       ...fields,
@@ -338,7 +338,7 @@ export async function withTiming<T>(
       correlationId,
       err,
       extra: { ...(fields.extra ?? {}), durationMs: Date.now() - started },
-    })
-    throw err
+    });
+    throw err;
   }
 }

@@ -17,16 +17,16 @@ Figma pages:
 
 ## Style tokens
 
-| Token | Value | Role |
-|-------|--------|------|
-| `--background` | `#000000` | Pure black chrome (X) |
-| `--card` | `#0a0a0a` | Near-black surfaces |
-| `--border` | `#2f3336` | Hairline separators |
-| `--foreground` | `#E7E9EA` | Primary text |
-| `--muted-foreground` | `#71767B` | Meta (@handle, time) |
-| `--primary` | `#FF2D78` | Pulse energy accent (not Twitter blue) |
-| Selected pills / venue CTA | inverted white / black | Figma 7 Launch 33 + I’m here · Pulse |
-| Energy Dead / Chill / Buzzing / Electric | existing | Outline chips on timeline; inverted when selected |
+| Token                                    | Value                  | Role                                              |
+| ---------------------------------------- | ---------------------- | ------------------------------------------------- |
+| `--background`                           | `#000000`              | Pure black chrome (X)                             |
+| `--card`                                 | `#0a0a0a`              | Near-black surfaces                               |
+| `--border`                               | `#2f3336`              | Hairline separators                               |
+| `--foreground`                           | `#E7E9EA`              | Primary text                                      |
+| `--muted-foreground`                     | `#71767B`              | Meta (@handle, time)                              |
+| `--primary`                              | `#FF2D78`              | Pulse energy accent (not Twitter blue)            |
+| Selected pills / venue CTA               | inverted white / black | Figma 7 Launch 33 + I’m here · Pulse              |
+| Energy Dead / Chill / Buzzing / Electric | existing               | Outline chips on timeline; inverted when selected |
 
 Shared class groups live in `src/lib/ux-chrome.ts`. Prefer those over one-off hex.
 
@@ -34,34 +34,34 @@ Shared class groups live in `src/lib/ux-chrome.ts`. Prefer those over one-off he
 
 ### A) Uber × X (Figma 7:2) — pixel-intent
 
-| # | Frame | Pixel-intent | Route / file |
-|---|-------|--------------|--------------|
-| 1 | Map · Uber×X (`7:5`) | Start-aligned Tonight / Live / Map; **Launch 33 / All Seattle / Surging** inverted pills; full-bleed `#14171c` map (~320px); **Surging nearby** pulse rows (avatar · name · @handle · time · body · vibe chips · ⚡/💬/share); Uber FAB kept. Location denied still renders Seattle pins via `resolveMapCamera` / `MapEmptyOverlay`. | `/` Map — `TonightHomeHeader`, `MapInventoryPills`, `InteractiveMap`, `SurgingNearbyList` |
-| 2 | Tonight · For you (`7:76`) | For you / Following / Near underline; **Start here** kicker; same X pulse rows; Following honest-empty; Near geo or Launch 33 | `/` Tonight — `TonightHomeHeader`, `TonightEmptyState`, `LiveReviewFeedCard` |
-| 3 | Venue · Live timeline (`7:155`) | 28px name; `{hood} · Open now · Verified`; 40px pink score; inverted **I’m here · Pulse**; muted Live now + timeline | `/venue/:id` — `VenuePage`, `LiveNowStrip` |
-| 4 | Compose · one-thumb (`7:212`) | **Cancel** + pink **Post**; hairline; avatar + `Name · near venue ✓` chip; 20px muted placeholder; vibe pills (selected inverted) | Create Pulse — `CreatePulseDialog`, `ComposerVenueChip`, `EnergyPills` |
+| #   | Frame                           | Pixel-intent                                                                                                                                                                                                                                                                                                                         | Route / file                                                                              |
+| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 1   | Map · Uber×X (`7:5`)            | Start-aligned Tonight / Live / Map; **Launch 33 / All Seattle / Surging** inverted pills; full-bleed `#14171c` map (~320px); **Surging nearby** pulse rows (avatar · name · @handle · time · body · vibe chips · ⚡/💬/share); Uber FAB kept. Location denied still renders Seattle pins via `resolveMapCamera` / `MapEmptyOverlay`. | `/` Map — `TonightHomeHeader`, `MapInventoryPills`, `InteractiveMap`, `SurgingNearbyList` |
+| 2   | Tonight · For you (`7:76`)      | For you / Following / Near underline; **Start here** kicker; same X pulse rows; Following honest-empty; Near geo or Launch 33                                                                                                                                                                                                        | `/` Tonight — `TonightHomeHeader`, `TonightEmptyState`, `LiveReviewFeedCard`              |
+| 3   | Venue · Live timeline (`7:155`) | 28px name; `{hood} · Open now · Verified`; 40px pink score; inverted **I’m here · Pulse**; muted Live now + timeline                                                                                                                                                                                                                 | `/venue/:id` — `VenuePage`, `LiveNowStrip`                                                |
+| 4   | Compose · one-thumb (`7:212`)   | **Cancel** + pink **Post**; hairline; avatar + `Name · near venue ✓` chip; 20px muted placeholder; vibe pills (selected inverted)                                                                                                                                                                                                    | Create Pulse — `CreatePulseDialog`, `ComposerVenueChip`, `EnergyPills`                    |
 
 ### B) Uber UX Targets (Figma 6:2) — same chrome, same behavior
 
-| # | Frame | Route / surface | File |
-|---|-------|-----------------|------|
-| 5 | Trust at a glance (#89) | Map hover + Surging rows | `TrustPinChips`, `TrustGlanceRow`, `SurgingNearbyList` |
-| 6 | One-thumb create | Pin / FAB / I’m here · Pulse | `CreatePulseDialog` |
-| 7 | Live presence | `/` **Live** + map toast | `LivePulseTimeline`, `MapLiveReviewToast` |
-| 8 | For tonight (personal) | `/` **Tonight** | `TonightHomeHeader` + `buildTonightHome` |
-| 9 | Share that converts | `/venue/:id?from=share` | `ShareArrivalCard`, `/api/share/venue`, `/api/share/og` |
-| 10 | Owner inbox v2 | `/venue/:id/inbox` | `VenueInboxPage`, `VenueInboxRoute` |
-| 11 | Offline / reliability | App shell | `OfflineBanner`, `MapHomeSkeleton`, `pulse-draft` |
-| 12 | First-session cold start | Onboarding + map tip | `OnboardingFlow`, `ColdStartTip` |
+| #   | Frame                    | Route / surface              | File                                                    |
+| --- | ------------------------ | ---------------------------- | ------------------------------------------------------- |
+| 5   | Trust at a glance (#89)  | Map hover + Surging rows     | `TrustPinChips`, `TrustGlanceRow`, `SurgingNearbyList`  |
+| 6   | One-thumb create         | Pin / FAB / I’m here · Pulse | `CreatePulseDialog`                                     |
+| 7   | Live presence            | `/` **Live** + map toast     | `LivePulseTimeline`, `MapLiveReviewToast`               |
+| 8   | For tonight (personal)   | `/` **Tonight**              | `TonightHomeHeader` + `buildTonightHome`                |
+| 9   | Share that converts      | `/venue/:id?from=share`      | `ShareArrivalCard`, `/api/share/venue`, `/api/share/og` |
+| 10  | Owner inbox v2           | `/venue/:id/inbox`           | `VenueInboxPage`, `VenueInboxRoute`                     |
+| 11  | Offline / reliability    | App shell                    | `OfflineBanner`, `MapHomeSkeleton`, `pulse-draft`       |
+| 12  | First-session cold start | Onboarding + map tip         | `OnboardingFlow`, `ColdStartTip`                        |
 
 ### C) Wired app routes
 
-| Surface | Route | File |
-|---------|-------|------|
-| Auth gate / magic-link | `/auth` (guest writes) | `AuthGate` (hairline write-gate + Keep browsing), `getWriteAuthRedirect` |
-| Ops moderation | `/ops` | `OpsQueuePage` |
-| Install / PWA (#90) | Map home card | `InstallAffordance` |
-| Empty states (map → venue → pulse) | Tonight / Live / venue / generic | `TonightEmptyState`, `LivePulseTimeline`, `EmptyState` |
+| Surface                            | Route                            | File                                                                     |
+| ---------------------------------- | -------------------------------- | ------------------------------------------------------------------------ |
+| Auth gate / magic-link             | `/auth` (guest writes)           | `AuthGate` (hairline write-gate + Keep browsing), `getWriteAuthRedirect` |
+| Ops moderation                     | `/ops`                           | `OpsQueuePage`                                                           |
+| Install / PWA (#90)                | Map home card                    | `InstallAffordance`                                                      |
+| Empty states (map → venue → pulse) | Tonight / Live / venue / generic | `TonightEmptyState`, `LivePulseTimeline`, `EmptyState`                   |
 
 ## Interaction rules
 

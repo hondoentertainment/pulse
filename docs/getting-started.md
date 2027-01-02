@@ -4,13 +4,13 @@ This guide walks you from a fresh clone to a running **Pulse** (venue + map) dev
 
 ## Prerequisites
 
-| Tool | Version | Notes |
-|------|---------|-------|
-| Node.js | 20+ | Required for Vite, Vitest, Playwright |
-| npm | 9+ | Bundled with Node; repo uses npm scripts |
-| Git | any recent | Clone and branch for contributions |
-| Docker | optional | Only needed for local Supabase (`supabase start`) |
-| Supabase CLI | optional | `brew install supabase/tap/supabase` for local DB |
+| Tool         | Version    | Notes                                             |
+| ------------ | ---------- | ------------------------------------------------- |
+| Node.js      | 20+        | Required for Vite, Vitest, Playwright             |
+| npm          | 9+         | Bundled with Node; repo uses npm scripts          |
+| Git          | any recent | Clone and branch for contributions                |
+| Docker       | optional   | Only needed for local Supabase (`supabase start`) |
+| Supabase CLI | optional   | `brew install supabase/tap/supabase` for local DB |
 
 ## 1. Clone and install
 
@@ -80,13 +80,13 @@ Server routes under `api/` read secrets without the `VITE_` prefix. These are **
 
 Common server vars:
 
-| Variable | Used by |
-|----------|---------|
-| `SUPABASE_SERVICE_ROLE_KEY` | Admin routes, webhooks, migrations |
-| `ANTHROPIC_API_KEY` | AI Concierge |
-| `STRIPE_SECRET_KEY` | Ticketing |
-| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Spotify proxy |
-| `MAPBOX_SERVER_TOKEN` | Server-side geocoding |
+| Variable                                      | Used by                            |
+| --------------------------------------------- | ---------------------------------- |
+| `SUPABASE_SERVICE_ROLE_KEY`                   | Admin routes, webhooks, migrations |
+| `ANTHROPIC_API_KEY`                           | AI Concierge                       |
+| `STRIPE_SECRET_KEY`                           | Ticketing                          |
+| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Spotify proxy                      |
+| `MAPBOX_SERVER_TOKEN`                         | Server-side geocoding              |
 
 > **Never** prefix secrets with `VITE_` — Vite inlines those into the client bundle.
 
@@ -149,34 +149,34 @@ CI sets `VITE_E2E_AUTH_BYPASS=true` and clears Supabase env so smoke tests run w
 
 ## 6. Common scripts
 
-| Command | Purpose |
-|---------|---------|
-| `npm run dev` | Vite dev server with HMR |
-| `npm run build` | TypeScript check + production bundle |
-| `npm run preview` | Serve `dist/` locally |
-| `npm run test` | Vitest unit suite (once) |
-| `npm run test:watch` | Vitest watch mode |
-| `npm run test:coverage` | Coverage report |
-| `npm run test:smoke` | Playwright E2E |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript only |
-| `npm run bundle-size` | Check chunk budgets |
-| `npm run release-check` | lint + test + build + audit |
-| `npm run cap:sync` | Sync web build to Capacitor |
-| `npm run cap:open:ios` | Open Xcode project |
-| `npm run cap:open:android` | Open Android Studio |
+| Command                    | Purpose                              |
+| -------------------------- | ------------------------------------ |
+| `npm run dev`              | Vite dev server with HMR             |
+| `npm run build`            | TypeScript check + production bundle |
+| `npm run preview`          | Serve `dist/` locally                |
+| `npm run test`             | Vitest unit suite (once)             |
+| `npm run test:watch`       | Vitest watch mode                    |
+| `npm run test:coverage`    | Coverage report                      |
+| `npm run test:smoke`       | Playwright E2E                       |
+| `npm run lint`             | ESLint                               |
+| `npm run typecheck`        | TypeScript only                      |
+| `npm run bundle-size`      | Check chunk budgets                  |
+| `npm run release-check`    | lint + test + build + audit          |
+| `npm run cap:sync`         | Sync web build to Capacitor          |
+| `npm run cap:open:ios`     | Open Xcode project                   |
+| `npm run cap:open:android` | Open Android Studio                  |
 
 ## 7. Project orientation
 
-| Path | What lives here |
-|------|-----------------|
-| `src/components/` | React UI — pages, features, Shadcn primitives |
-| `src/hooks/` | Custom hooks bridging state and domain logic |
-| `src/lib/` | Pure TypeScript — scoring, recommendations, data layer |
-| `api/` | Vercel serverless handlers (`/api/*`) |
-| `supabase/migrations/` | Ordered SQL migrations |
-| `e2e/` | Playwright smoke specs |
-| `docs/` | Documentation (you are here) |
+| Path                   | What lives here                                        |
+| ---------------------- | ------------------------------------------------------ |
+| `src/components/`      | React UI — pages, features, Shadcn primitives          |
+| `src/hooks/`           | Custom hooks bridging state and domain logic           |
+| `src/lib/`             | Pure TypeScript — scoring, recommendations, data layer |
+| `api/`                 | Vercel serverless handlers (`/api/*`)                  |
+| `supabase/migrations/` | Ordered SQL migrations                                 |
+| `e2e/`                 | Playwright smoke specs                                 |
+| `docs/`                | Documentation (you are here)                           |
 
 Read [ARCHITECTURE.md](../ARCHITECTURE.md) for data flow, scoring algorithm, and state management. Read [CONTRIBUTING.md](../CONTRIBUTING.md) for branch strategy, code style, and PR expectations.
 

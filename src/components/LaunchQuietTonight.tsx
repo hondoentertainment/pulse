@@ -1,14 +1,14 @@
-import type { LaunchQuietEmpty } from '@/lib/launch-city-quiet'
-import { TonightEmptyState } from '@/components/TonightEmptyState'
+import type { LaunchQuietEmpty } from '@/lib/launch-city-quiet';
+import { TonightEmptyState } from '@/components/TonightEmptyState';
 
 export function LaunchQuietTonight({
   empty,
   onPost,
   onImHere,
 }: {
-  empty: LaunchQuietEmpty
-  onPost?: (venueId: string) => void
-  onImHere?: (venueId: string) => void
+  empty: LaunchQuietEmpty;
+  onPost?: (venueId: string) => void;
+  onImHere?: (venueId: string) => void;
 }) {
   return (
     <div data-testid="launch-quiet-tonight">
@@ -61,5 +61,5 @@ export function LaunchQuietTonight({
         </article>
       </section>
     </div>
-  )
+  );
 }

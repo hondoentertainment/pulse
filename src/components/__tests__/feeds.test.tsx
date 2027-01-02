@@ -1,34 +1,59 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
 // Standard mocks
 // ---------------------------------------------------------------------------
 
 vi.mock('framer-motion', () => ({
-  motion: new Proxy({}, {
-    get: (_target, _prop) => {
-      return ({ children, ...props }: any) => {
-        const filteredProps: Record<string, unknown> = {}
-        for (const [key, value] of Object.entries(props)) {
-          if (!['initial','animate','exit','transition','whileHover','whileTap','whileInView','whileDrag','drag','dragConstraints','dragElastic','layout','layoutId','variants','custom','onAnimationComplete','style','dragSnapToOrigin','onDragEnd'].includes(key)) {
-            if (typeof value !== 'function' || key.startsWith('on')) {
-              filteredProps[key] = value
+  motion: new Proxy(
+    {},
+    {
+      get: (_target, _prop) => {
+        return ({ children, ...props }: any) => {
+          const filteredProps: Record<string, unknown> = {};
+          for (const [key, value] of Object.entries(props)) {
+            if (
+              ![
+                'initial',
+                'animate',
+                'exit',
+                'transition',
+                'whileHover',
+                'whileTap',
+                'whileInView',
+                'whileDrag',
+                'drag',
+                'dragConstraints',
+                'dragElastic',
+                'layout',
+                'layoutId',
+                'variants',
+                'custom',
+                'onAnimationComplete',
+                'style',
+                'dragSnapToOrigin',
+                'onDragEnd',
+              ].includes(key)
+            ) {
+              if (typeof value !== 'function' || key.startsWith('on')) {
+                filteredProps[key] = value;
+              }
             }
           }
-        }
-        return <div {...filteredProps}>{children}</div>
-      }
+          return <div {...filteredProps}>{children}</div>;
+        };
+      },
     }
-  }),
+  ),
   AnimatePresence: ({ children }: any) => <>{children}</>,
   useSpring: (v: number) => ({ get: () => v, set: () => {} }),
   useTransform: (_: any, fn: any) => ({ get: () => (fn ? fn(0) : 0) }),
   useMotionValue: (v: number) => ({ get: () => v, set: () => {} }),
   useInView: () => true,
-}))
+}));
 
 // Vitest resolves named exports via Object.keys() at mock-load time, so a
 // Proxy alone is insufficient — we must enumerate every icon the components
@@ -36,35 +61,161 @@ vi.mock('framer-motion', () => ({
 // factories are hoisted and cannot reference top-level variables.
 vi.mock('@phosphor-icons/react', () => {
   const icons = [
-    'ArrowClockwise','ArrowCounterClockwise','ArrowDown','ArrowLeft','ArrowRight','ArrowSquareOut','ArrowUp','ArrowsClockwise',
-    'ArrowsLeftRight','BeerBottle','Bell','BellSimple','BookmarkSimple','Buildings','Calendar','CalendarBlank',
-    'CalendarCheck','Camera','Car','CarProfile','CaretDown','CaretLeft','CaretRight','CaretUp',
-    'ChartBar','ChartLine','ChatCircle','ChatText','Check','CheckCircle','CircleNotch','Clock',
-    'ClockAfternoon','CloudRain','Coffee','Compass','Confetti','Copy','Crown','CurrencyDollar',
-    'CursorClick','Diamond','DownloadSimple','Envelope','EnvelopeSimple','Export','Eye','EyeSlash',
-    'Eyeglasses','Faders','Fire','Flag','Flame','Footprints','ForkKnife','FunnelSimple',
-    'Gear','GearSix','Globe','Handshake','Hash','HashStraight','Heart','HeartStraight',
-    'House','Info','InstagramLogo','Lightbulb','Lightning','Link','LinkSimple','ListChecks',
-    'Lock','LockSimple','MagnifyingGlass','MapPin','MapPinArea','MapTrifold','Martini','Medal',
-    'Megaphone','Microphone','MicrophoneSlash','Minus','Moon','MusicNote','MusicNotes','NavigationArrow',
-    'NotePencil','PaintBrush','Palette','PaperPlaneRight','PaperPlaneTilt','Path','Pause','PencilSimple',
-    'PersonSimpleWalk','Phone','Play','Plus','Pulse','QrCode','Question','Quotes',
-    'Ruler','Scales','Share','ShareNetwork','Shield','ShieldCheck','ShieldWarning','Skull',
-    'SlidersHorizontal','Snowflake','Sparkle','SpeakerSimpleHigh','SpeakerSimpleLow','SpeakerSimpleNone','Star','Storefront',
-    'Sun','TShirt','Tag','ThermometerHot','Ticket','Timer','Translate','Trash',
-    'TrendDown','TrendUp','Trophy','User','UserCircle','UserPlus','Users','UsersFour',
-    'UsersThree','VideoCamera','Warning','WarningCircle','WifiHigh','WifiSlash','Wrench','X',
-  ]
-  const exports: Record<string, any> = {}
+    'ArrowClockwise',
+    'ArrowCounterClockwise',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowSquareOut',
+    'ArrowUp',
+    'ArrowsClockwise',
+    'ArrowsLeftRight',
+    'BeerBottle',
+    'Bell',
+    'BellSimple',
+    'BookmarkSimple',
+    'Buildings',
+    'Calendar',
+    'CalendarBlank',
+    'CalendarCheck',
+    'Camera',
+    'Car',
+    'CarProfile',
+    'CaretDown',
+    'CaretLeft',
+    'CaretRight',
+    'CaretUp',
+    'ChartBar',
+    'ChartLine',
+    'ChatCircle',
+    'ChatText',
+    'Check',
+    'CheckCircle',
+    'CircleNotch',
+    'Clock',
+    'ClockAfternoon',
+    'CloudRain',
+    'Coffee',
+    'Compass',
+    'Confetti',
+    'Copy',
+    'Crown',
+    'CurrencyDollar',
+    'CursorClick',
+    'Diamond',
+    'DownloadSimple',
+    'Envelope',
+    'EnvelopeSimple',
+    'Export',
+    'Eye',
+    'EyeSlash',
+    'Eyeglasses',
+    'Faders',
+    'Fire',
+    'Flag',
+    'Flame',
+    'Footprints',
+    'ForkKnife',
+    'FunnelSimple',
+    'Gear',
+    'GearSix',
+    'Globe',
+    'Handshake',
+    'Hash',
+    'HashStraight',
+    'Heart',
+    'HeartStraight',
+    'House',
+    'Info',
+    'InstagramLogo',
+    'Lightbulb',
+    'Lightning',
+    'Link',
+    'LinkSimple',
+    'ListChecks',
+    'Lock',
+    'LockSimple',
+    'MagnifyingGlass',
+    'MapPin',
+    'MapPinArea',
+    'MapTrifold',
+    'Martini',
+    'Medal',
+    'Megaphone',
+    'Microphone',
+    'MicrophoneSlash',
+    'Minus',
+    'Moon',
+    'MusicNote',
+    'MusicNotes',
+    'NavigationArrow',
+    'NotePencil',
+    'PaintBrush',
+    'Palette',
+    'PaperPlaneRight',
+    'PaperPlaneTilt',
+    'Path',
+    'Pause',
+    'PencilSimple',
+    'PersonSimpleWalk',
+    'Phone',
+    'Play',
+    'Plus',
+    'Pulse',
+    'QrCode',
+    'Question',
+    'Quotes',
+    'Ruler',
+    'Scales',
+    'Share',
+    'ShareNetwork',
+    'Shield',
+    'ShieldCheck',
+    'ShieldWarning',
+    'Skull',
+    'SlidersHorizontal',
+    'Snowflake',
+    'Sparkle',
+    'SpeakerSimpleHigh',
+    'SpeakerSimpleLow',
+    'SpeakerSimpleNone',
+    'Star',
+    'Storefront',
+    'Sun',
+    'TShirt',
+    'Tag',
+    'ThermometerHot',
+    'Ticket',
+    'Timer',
+    'Translate',
+    'Trash',
+    'TrendDown',
+    'TrendUp',
+    'Trophy',
+    'User',
+    'UserCircle',
+    'UserPlus',
+    'Users',
+    'UsersFour',
+    'UsersThree',
+    'VideoCamera',
+    'Warning',
+    'WarningCircle',
+    'WifiHigh',
+    'WifiSlash',
+    'Wrench',
+    'X',
+  ];
+  const exports: Record<string, any> = {};
   for (const name of icons) {
-    exports[name] = (props: any) => <span data-testid={`icon-${name}`} {...props} />
+    exports[name] = (props: any) => <span data-testid={`icon-${name}`} {...props} />;
   }
-  return exports
-})
+  return exports;
+});
 
 vi.mock('@github/spark/hooks', () => ({
   useKV: (_key: string, defaultValue: any) => [defaultValue, vi.fn()],
-}))
+}));
 
 vi.mock('@/hooks/use-supabase-auth', () => ({
   useSupabaseAuth: () => ({
@@ -80,7 +231,7 @@ vi.mock('@/hooks/use-supabase-auth', () => ({
     signOut: vi.fn(),
     updateProfile: vi.fn(),
   }),
-}))
+}));
 
 vi.mock('@/hooks/api/use-pulses', () => ({
   useLivePulsesInfinite: vi.fn(() => ({
@@ -90,7 +241,7 @@ vi.mock('@/hooks/api/use-pulses', () => ({
     hasNextPage: false,
     isFetchingNextPage: false,
   })),
-}))
+}));
 
 // ---------------------------------------------------------------------------
 // Component mocks (only for child components used by parents under test)
@@ -98,97 +249,97 @@ vi.mock('@/hooks/api/use-pulses', () => ({
 
 vi.mock('@/components/VenueCard', () => ({
   VenueCard: ({ venue, onClick }: any) => (
-    <div data-testid="venue-card" onClick={onClick}>{venue.name}</div>
+    <div data-testid="venue-card" onClick={onClick}>
+      {venue.name}
+    </div>
   ),
-}))
+}));
 
 vi.mock('@/components/PulseCard', () => ({
-  PulseCard: ({ pulse }: any) => (
-    <div data-testid="pulse-card">{pulse.id}</div>
-  ),
-}))
+  PulseCard: ({ pulse }: any) => <div data-testid="pulse-card">{pulse.id}</div>,
+}));
 
 vi.mock('@/components/PulseScore', () => ({
-  PulseScore: ({ score }: any) => (
-    <div data-testid="pulse-score">{score}</div>
-  ),
-}))
+  PulseScore: ({ score }: any) => <div data-testid="pulse-score">{score}</div>,
+}));
 
 vi.mock('@/components/NotificationCard', () => ({
   NotificationCard: ({ notification, onClick }: any) => (
-    <div data-testid="notification-card" onClick={onClick}>{notification.id}</div>
+    <div data-testid="notification-card" onClick={onClick}>
+      {notification.id}
+    </div>
   ),
-}))
+}));
 
 vi.mock('@/components/RecommendationCard', () => ({
   RecommendationCard: ({ recommendation, onClick }: any) => (
-    <div data-testid="recommendation-card" onClick={onClick}>{recommendation.venue.name}</div>
+    <div data-testid="recommendation-card" onClick={onClick}>
+      {recommendation.venue.name}
+    </div>
   ),
-}))
+}));
 
 // ---------------------------------------------------------------------------
 // Lib mocks (use vi.fn() so they can be overridden per test)
 // ---------------------------------------------------------------------------
 
-const mockGetTrendingSections = vi.fn().mockReturnValue([])
+const mockGetTrendingSections = vi.fn().mockReturnValue([]);
 vi.mock('@/lib/venue-trending', () => ({
   getTrendingSections: (...args: any[]) => mockGetTrendingSections(...args),
   calculateScoreVelocity: () => 0,
-}))
+}));
 
-const mockGetRecommendations = vi.fn().mockReturnValue([])
+const mockGetRecommendations = vi.fn().mockReturnValue([]);
 vi.mock('@/lib/venue-recommendations', () => ({
   getRecommendations: (...args: any[]) => mockGetRecommendations(...args),
-}))
+}));
 
 vi.mock('@/lib/promoted-discoveries', () => ({
   isPromotionActive: () => false,
   sortWithPromotions: (venues: any[]) => venues,
-}))
+}));
 
 vi.mock('@/lib/time-contextual-scoring', () => ({
   getDayType: () => 'weekday',
   getPeakCategories: () => [],
   getTimeOfDay: () => 'evening',
-}))
+}));
 
 vi.mock('@/lib/contextual-intelligence', () => ({
   getSmartVenueSort: (venues: any[]) => venues,
-}))
+}));
 
-const mockGetPersonalizedVenues = vi.fn().mockReturnValue([])
+const mockGetPersonalizedVenues = vi.fn().mockReturnValue([]);
 vi.mock('@/lib/personalization-engine', () => ({
   getPersonalizedVenues: (...args: any[]) => mockGetPersonalizedVenues(...args),
   getVenueRecommendationReason: () => 'Great vibe match',
-}))
+}));
 
-const mockGroupNotifications = vi.fn().mockReturnValue([])
+const mockGroupNotifications = vi.fn().mockReturnValue([]);
 vi.mock('@/lib/notification-grouping', () => ({
   groupNotifications: (...args: any[]) => mockGroupNotifications(...args),
-}))
+}));
 
-const mockGenerateActivityDigest = vi.fn().mockReturnValue({ entries: [] })
+const mockGenerateActivityDigest = vi.fn().mockReturnValue({ entries: [] });
 vi.mock('@/lib/social-graph', () => ({
   generateActivityDigest: (...args: any[]) => mockGenerateActivityDigest(...args),
   formatSuggestionReason: (reason: any) =>
-    reason.type === 'mutual_friends'
-      ? `${reason.count} mutual friends`
-      : 'Seen at same venues',
-}))
+    reason.type === 'mutual_friends' ? `${reason.count} mutual friends` : 'Seen at same venues',
+}));
 
 vi.mock('@/lib/venue-challenges', () => ({
   getActiveChallenges: (c: any[]) => c,
   getUserActiveChallenges: () => [],
   getChallengeTimeRemaining: () => ({ days: 1, hours: 5, expired: false }),
-}))
+}));
 
 vi.mock('@/lib/units', () => ({
   formatDistance: (d: number) => `${d.toFixed(1)} mi`,
-}))
+}));
 
 vi.mock('@/lib/performance-engine', () => ({
   calculateVisibleRange: () => ({ startIndex: 0, endIndex: 5 }),
-}))
+}));
 
 vi.mock('@/lib/stories', () => ({
   getStoryRings: (stories: any[], currentUserId: string) =>
@@ -200,43 +351,43 @@ vi.mock('@/lib/stories', () => ({
       stories: [s],
     })),
   STORY_REACTIONS: ['🔥', '⚡', '😍'],
-}))
+}));
 
 vi.mock('@/lib/pulse-engine', () => ({
   getEnergyLabel: () => 'Buzzing',
   formatTimeAgo: () => '5m ago',
-}))
+}));
 
-vi.mock('@/lib/content-moderation', () => ({}))
+vi.mock('@/lib/content-moderation', () => ({}));
 
 vi.mock('@/hooks/use-notification-settings', () => ({
   useNotificationSettings: () => ({
     settings: { groupReactions: true, groupFriendPulses: false, groupTrendingVenues: false },
     updateSettings: vi.fn(),
   }),
-}))
+}));
 
-vi.mock('@/lib/social-coordination', () => ({}))
+vi.mock('@/lib/social-coordination', () => ({}));
 
 // ---------------------------------------------------------------------------
 // Static imports (after mocks)
 // ---------------------------------------------------------------------------
 
-import { TrendingSections } from '@/components/TrendingSections'
-import { NotificationFeed } from '@/components/NotificationFeed'
-import { MySpotsFeed } from '@/components/MySpotsFeed'
-import { LiveActivityFeed } from '@/components/LiveActivityFeed'
-import { FriendActivityTimeline } from '@/components/FriendActivityTimeline'
-import { ChallengeFeed } from '@/components/ChallengeFeed'
-import { RecommendationsSection } from '@/components/RecommendationsSection'
-import { Favorites } from '@/components/Favorites'
-import { StoryRing } from '@/components/StoryRing'
-import { StoryViewer } from '@/components/StoryViewer'
-import { VirtualizedList } from '@/components/VirtualizedList'
-import { PullToRefresh } from '@/components/PullToRefresh'
-import { FriendSuggestions } from '@/components/FriendSuggestions'
-import ForYouFeed from '@/components/ForYouFeed'
-import { TrendingTab } from '@/components/TrendingTab'
+import { TrendingSections } from '@/components/TrendingSections';
+import { NotificationFeed } from '@/components/NotificationFeed';
+import { MySpotsFeed } from '@/components/MySpotsFeed';
+import { LiveActivityFeed } from '@/components/LiveActivityFeed';
+import { FriendActivityTimeline } from '@/components/FriendActivityTimeline';
+import { ChallengeFeed } from '@/components/ChallengeFeed';
+import { RecommendationsSection } from '@/components/RecommendationsSection';
+import { Favorites } from '@/components/Favorites';
+import { StoryRing } from '@/components/StoryRing';
+import { StoryViewer } from '@/components/StoryViewer';
+import { VirtualizedList } from '@/components/VirtualizedList';
+import { PullToRefresh } from '@/components/PullToRefresh';
+import { FriendSuggestions } from '@/components/FriendSuggestions';
+import ForYouFeed from '@/components/ForYouFeed';
+import { TrendingTab } from '@/components/TrendingTab';
 
 // ---------------------------------------------------------------------------
 // Helper factories
@@ -253,7 +404,7 @@ function makeVenue(overrides: any = {}) {
     category: 'Bar',
     lastPulseAt: new Date().toISOString(),
     ...overrides,
-  }
+  };
 }
 
 function makeUser(overrides: any = {}) {
@@ -263,7 +414,7 @@ function makeUser(overrides: any = {}) {
     friends: ['friend-1'],
     createdAt: new Date().toISOString(),
     ...overrides,
-  }
+  };
 }
 
 function makePulse(overrides: any = {}) {
@@ -278,7 +429,7 @@ function makePulse(overrides: any = {}) {
     reactions: { fire: [], eyes: [], skull: [], lightning: [] },
     views: 10,
     ...overrides,
-  }
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -287,11 +438,20 @@ function makePulse(overrides: any = {}) {
 
 describe('TrendingSections', () => {
   it('renders section titles', async () => {
-
     const sections = [
-      { title: 'Trending Now', venues: [makeVenue()], description: 'Hot spots', updatedAt: new Date().toISOString() },
-      { title: 'Just Popped Off', venues: [makeVenue({ id: 'v2', name: 'Club X' })], description: 'New energy', updatedAt: new Date().toISOString() },
-    ]
+      {
+        title: 'Trending Now',
+        venues: [makeVenue()],
+        description: 'Hot spots',
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        title: 'Just Popped Off',
+        venues: [makeVenue({ id: 'v2', name: 'Club X' })],
+        description: 'New energy',
+        updatedAt: new Date().toISOString(),
+      },
+    ];
 
     render(
       <TrendingSections
@@ -301,12 +461,12 @@ describe('TrendingSections', () => {
         isFavorite={() => false}
         onToggleFavorite={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByRole('heading', { name: 'Trending Now' })).toBeDefined()
-    expect(screen.getByRole('heading', { name: 'Just Popped Off' })).toBeDefined()
-  })
-})
+    expect(screen.getByRole('heading', { name: 'Trending Now' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Just Popped Off' })).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 2. TrendingTab
@@ -339,15 +499,15 @@ describe('TrendingTab', () => {
         isFavorite={() => false}
         isFollowed={() => false}
       />
-    )
+    );
 
-    expect(screen.getByRole('heading', { name: 'Tonight' })).toBeDefined()
-    expect(screen.getByRole('tab', { name: 'Tonight' })).toBeDefined()
-    expect(screen.getByRole('tab', { name: 'My Spots' })).toBeDefined()
-  })
+    expect(screen.getByRole('heading', { name: 'Tonight' })).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'Tonight' })).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'My Spots' })).toBeDefined();
+  });
 
   it('moves between Tonight views with arrow keys', () => {
-    const onSubTabChange = vi.fn()
+    const onSubTabChange = vi.fn();
     render(
       <TrendingTab
         venues={[]}
@@ -368,12 +528,14 @@ describe('TrendingTab', () => {
         isFavorite={() => false}
         isFollowed={() => false}
       />
-    )
+    );
 
-    fireEvent.keyDown(screen.getByRole('tablist', { name: 'Tonight views' }), { key: 'ArrowRight' })
-    expect(onSubTabChange).toHaveBeenCalledWith('my-spots')
-  })
-})
+    fireEvent.keyDown(screen.getByRole('tablist', { name: 'Tonight views' }), {
+      key: 'ArrowRight',
+    });
+    expect(onSubTabChange).toHaveBeenCalledWith('my-spots');
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 3. NotificationFeed
@@ -382,9 +544,15 @@ describe('TrendingTab', () => {
 describe('NotificationFeed', () => {
   it('renders All and Unread tabs when notifications exist', async () => {
     mockGroupNotifications.mockReturnValue([
-      { id: 'n1', type: 'friend_pulse', read: false, createdAt: new Date().toISOString(), pulseId: 'p1', venueId: 'v1' },
-    ])
-
+      {
+        id: 'n1',
+        type: 'friend_pulse',
+        read: false,
+        createdAt: new Date().toISOString(),
+        pulseId: 'p1',
+        venueId: 'v1',
+      },
+    ]);
 
     render(
       <NotificationFeed
@@ -393,12 +561,12 @@ describe('NotificationFeed', () => {
         venues={[makeVenue()]}
         onNotificationClick={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('All')).toBeDefined()
-    expect(screen.getByText(/Unread/)).toBeDefined()
-  })
-})
+    expect(screen.getByText('All')).toBeDefined();
+    expect(screen.getByText(/Unread/)).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 4. ForYouFeed
@@ -408,8 +576,7 @@ describe('ForYouFeed', () => {
   it('renders For You heading when venues are provided', async () => {
     mockGetPersonalizedVenues.mockReturnValue([
       { venue: makeVenue(), personalScore: 0.9, reasons: ['Great vibe'], distance: 0.5 },
-    ])
-
+    ]);
 
     render(
       <ForYouFeed
@@ -419,11 +586,11 @@ describe('ForYouFeed', () => {
         userLocation={{ lat: 40.7, lng: -74.0 }}
         onVenueClick={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('For You')).toBeDefined()
-  })
-})
+    expect(screen.getByText('For You')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 5. MySpotsFeed
@@ -431,8 +598,7 @@ describe('ForYouFeed', () => {
 
 describe('MySpotsFeed', () => {
   it('renders followed venues', async () => {
-
-    const venues = [makeVenue(), makeVenue({ id: 'venue-2', name: 'Lounge B' })]
+    const venues = [makeVenue(), makeVenue({ id: 'venue-2', name: 'Lounge B' })];
 
     render(
       <MySpotsFeed
@@ -445,14 +611,13 @@ describe('MySpotsFeed', () => {
         onToggleFollow={vi.fn()}
         onReaction={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('Test Venue')).toBeDefined()
-    expect(screen.getByText('Lounge B')).toBeDefined()
-  })
+    expect(screen.getByText('Test Venue')).toBeDefined();
+    expect(screen.getByText('Lounge B')).toBeDefined();
+  });
 
   it('shows empty state when no venues', async () => {
-
     render(
       <MySpotsFeed
         followedVenues={[]}
@@ -464,11 +629,11 @@ describe('MySpotsFeed', () => {
         onToggleFollow={vi.fn()}
         onReaction={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('No Followed Venues Yet')).toBeDefined()
-  })
-})
+    expect(screen.getByText('No Followed Venues Yet')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 6. LiveActivityFeed
@@ -481,16 +646,17 @@ describe('LiveActivityFeed', () => {
         {
           userId: 'friend-1',
           username: 'frienduser',
-          venues: [{
-            venueId: 'venue-1',
-            venueName: 'Test Venue',
-            energyRating: 'buzzing',
-            timestamp: new Date().toISOString(),
-          }],
+          venues: [
+            {
+              venueId: 'venue-1',
+              venueName: 'Test Venue',
+              energyRating: 'buzzing',
+              timestamp: new Date().toISOString(),
+            },
+          ],
         },
       ],
-    })
-
+    });
 
     render(
       <LiveActivityFeed
@@ -500,11 +666,11 @@ describe('LiveActivityFeed', () => {
         pulses={[makePulse()]}
         onVenueClick={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('Friend Activity')).toBeDefined()
-  })
-})
+    expect(screen.getByText('Friend Activity')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 7. FriendActivityTimeline
@@ -512,7 +678,6 @@ describe('LiveActivityFeed', () => {
 
 describe('FriendActivityTimeline', () => {
   it('renders timeline entries with usernames', async () => {
-
     const entries = [
       {
         userId: 'user-1',
@@ -531,16 +696,14 @@ describe('FriendActivityTimeline', () => {
         action: 'pulse' as const,
         timestamp: new Date().toISOString(),
       },
-    ]
+    ];
 
-    render(
-      <FriendActivityTimeline entries={entries} onVenueTap={vi.fn()} />
-    )
+    render(<FriendActivityTimeline entries={entries} onVenueTap={vi.fn()} />);
 
-    expect(screen.getByText('alice')).toBeDefined()
-    expect(screen.getByText('bob')).toBeDefined()
-  })
-})
+    expect(screen.getByText('alice')).toBeDefined();
+    expect(screen.getByText('bob')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 8. ChallengeFeed
@@ -548,7 +711,6 @@ describe('FriendActivityTimeline', () => {
 
 describe('ChallengeFeed', () => {
   it('renders heading and challenge list', async () => {
-
     const challenges = [
       {
         id: 'ch-1',
@@ -566,7 +728,7 @@ describe('ChallengeFeed', () => {
         requirements: { visitVenue: true, includePhoto: false },
         status: 'active',
       },
-    ]
+    ];
 
     render(
       <ChallengeFeed
@@ -576,12 +738,12 @@ describe('ChallengeFeed', () => {
         onBack={vi.fn()}
         onJoinChallenge={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('Challenges')).toBeDefined()
-    expect(screen.getByText('Friday Night Out')).toBeDefined()
-  })
-})
+    expect(screen.getByText('Challenges')).toBeDefined();
+    expect(screen.getByText('Friday Night Out')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 9. RecommendationsSection
@@ -589,22 +751,18 @@ describe('ChallengeFeed', () => {
 
 describe('RecommendationsSection', () => {
   it('renders personalized recommendations heading', async () => {
-
     const recommendations = [
       { venue: makeVenue(), score: 0.85, reasons: ['Popular with friends'] },
       { venue: makeVenue({ id: 'v2', name: 'Spot B' }), score: 0.7, reasons: ['Near you'] },
-    ]
+    ];
 
     render(
-      <RecommendationsSection
-        recommendations={recommendations as any}
-        onVenueClick={vi.fn()}
-      />
-    )
+      <RecommendationsSection recommendations={recommendations as any} onVenueClick={vi.fn()} />
+    );
 
-    expect(screen.getByText('Best next moves')).toBeDefined()
-  })
-})
+    expect(screen.getByText('Best next moves')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 10. Favorites
@@ -612,11 +770,10 @@ describe('RecommendationsSection', () => {
 
 describe('Favorites', () => {
   it('renders favorite venue names', async () => {
-
     const venues = [
       makeVenue({ id: 'v1', name: 'Favorite Bar' }),
       makeVenue({ id: 'v2', name: 'Favorite Club' }),
-    ]
+    ];
 
     render(
       <Favorites
@@ -626,14 +783,13 @@ describe('Favorites', () => {
         onVenueClick={vi.fn()}
         onToggleFavorite={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('Favorite Bar')).toBeDefined()
-    expect(screen.getByText('Favorite Club')).toBeDefined()
-  })
+    expect(screen.getByText('Favorite Bar')).toBeDefined();
+    expect(screen.getByText('Favorite Club')).toBeDefined();
+  });
 
   it('shows empty state when no favorites', async () => {
-
     render(
       <Favorites
         favoriteVenues={[]}
@@ -642,11 +798,11 @@ describe('Favorites', () => {
         onVenueClick={vi.fn()}
         onToggleFavorite={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('Build your shortlist')).toBeDefined()
-  })
-})
+    expect(screen.getByText('Build your shortlist')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 11. StoryRing
@@ -654,7 +810,6 @@ describe('Favorites', () => {
 
 describe('StoryRing', () => {
   it('renders story rings with usernames', async () => {
-
     const stories = [
       {
         id: 's1',
@@ -684,16 +839,14 @@ describe('StoryRing', () => {
         expiresAt: new Date(Date.now() + 86400000).toISOString(),
         viewCount: 0,
       },
-    ]
+    ];
 
-    render(
-      <StoryRing stories={stories as any} currentUserId="me" onStoryClick={vi.fn()} />
-    )
+    render(<StoryRing stories={stories as any} currentUserId="me" onStoryClick={vi.fn()} />);
 
-    expect(screen.getByText('alice')).toBeDefined()
-    expect(screen.getByText('bob')).toBeDefined()
-  })
-})
+    expect(screen.getByText('alice')).toBeDefined();
+    expect(screen.getByText('bob')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 12. StoryViewer
@@ -701,7 +854,6 @@ describe('StoryRing', () => {
 
 describe('StoryViewer', () => {
   it('renders story viewer with close mechanism', async () => {
-
     const stories = [
       {
         id: 's1',
@@ -718,9 +870,9 @@ describe('StoryViewer', () => {
         expiresAt: new Date(Date.now() + 86400000).toISOString(),
         viewCount: 5,
       },
-    ]
+    ];
 
-    const onClose = vi.fn()
+    const onClose = vi.fn();
 
     render(
       <StoryViewer
@@ -730,18 +882,18 @@ describe('StoryViewer', () => {
         onClose={onClose}
         onReact={vi.fn()}
       />
-    )
+    );
 
-    expect(screen.getByText('Cool Bar')).toBeDefined()
+    expect(screen.getByText('Cool Bar')).toBeDefined();
 
     // Close button wraps the X icon
-    const closeIcon = screen.getByTestId('icon-X')
-    const closeButton = closeIcon.closest('button')
-    expect(closeButton).not.toBeNull()
-    fireEvent.click(closeButton!)
-    expect(onClose).toHaveBeenCalled()
-  })
-})
+    const closeIcon = screen.getByTestId('icon-X');
+    const closeButton = closeIcon.closest('button');
+    expect(closeButton).not.toBeNull();
+    fireEvent.click(closeButton!);
+    expect(onClose).toHaveBeenCalled();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 13. VirtualizedList
@@ -749,25 +901,24 @@ describe('StoryViewer', () => {
 
 describe('VirtualizedList', () => {
   it('renders visible items', async () => {
-
-    const items = Array.from({ length: 20 }, (_, i) => `Item ${i}`)
+    const items = Array.from({ length: 20 }, (_, i) => `Item ${i}`);
 
     render(
       <VirtualizedList
         items={items}
-        renderItem={(item) => <div>{item}</div>}
+        renderItem={item => <div>{item}</div>}
         itemHeight={50}
         containerHeight={300}
         overscan={2}
       />
-    )
+    );
 
     // calculateVisibleRange mock returns { startIndex: 0, endIndex: 5 }
-    expect(screen.getByText('Item 0')).toBeDefined()
-    expect(screen.getByText('Item 5')).toBeDefined()
-    expect(screen.queryByText('Item 10')).toBeNull()
-  })
-})
+    expect(screen.getByText('Item 0')).toBeDefined();
+    expect(screen.getByText('Item 5')).toBeDefined();
+    expect(screen.queryByText('Item 10')).toBeNull();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 14. PullToRefresh
@@ -775,16 +926,15 @@ describe('VirtualizedList', () => {
 
 describe('PullToRefresh', () => {
   it('renders children', async () => {
-
     render(
       <PullToRefresh onRefresh={async () => {}}>
         <p>Hello Content</p>
       </PullToRefresh>
-    )
+    );
 
-    expect(screen.getByText('Hello Content')).toBeDefined()
-  })
-})
+    expect(screen.getByText('Hello Content')).toBeDefined();
+  });
+});
 
 // ---------------------------------------------------------------------------
 // 15. FriendSuggestions
@@ -792,7 +942,6 @@ describe('PullToRefresh', () => {
 
 describe('FriendSuggestions', () => {
   it('renders suggestion list with usernames and Add button', async () => {
-
     const suggestions = [
       {
         user: makeUser({ id: 'sug-1', username: 'charlie' }),
@@ -804,21 +953,19 @@ describe('FriendSuggestions', () => {
         reason: { type: 'co_located' as const, venueCount: 2, venueName: 'Spot' },
         score: 0.7,
       },
-    ]
+    ];
 
-    const onAddFriend = vi.fn()
+    const onAddFriend = vi.fn();
 
-    render(
-      <FriendSuggestions suggestions={suggestions as any} onAddFriend={onAddFriend} />
-    )
+    render(<FriendSuggestions suggestions={suggestions as any} onAddFriend={onAddFriend} />);
 
-    expect(screen.getByText('charlie')).toBeDefined()
-    expect(screen.getByText('dana')).toBeDefined()
+    expect(screen.getByText('charlie')).toBeDefined();
+    expect(screen.getByText('dana')).toBeDefined();
 
-    const addButtons = screen.getAllByText('Add')
-    expect(addButtons.length).toBe(2)
+    const addButtons = screen.getAllByText('Add');
+    expect(addButtons.length).toBe(2);
 
-    fireEvent.click(addButtons[0])
-    expect(onAddFriend).toHaveBeenCalledWith('sug-1')
-  })
-})
+    fireEvent.click(addButtons[0]);
+    expect(onAddFriend).toHaveBeenCalledWith('sug-1');
+  });
+});

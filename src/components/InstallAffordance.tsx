@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react';
 import {
   INSTALL_AFFORDANCE_COPY,
   dismissInstallAffordance,
@@ -6,44 +6,47 @@ import {
   isInstallAffordanceDismissed,
   shouldShowInstallAffordance,
   shouldShowInstallOnSurface,
-} from '@/lib/install-affordance'
-import { getInstallState, listenForInstallPrompt, showInstallPrompt } from '@/lib/pwa'
-import { offerPushNotifyAfter } from '@/lib/push-notify-affordance'
+} from '@/lib/install-affordance';
+import { getInstallState, listenForInstallPrompt, showInstallPrompt } from '@/lib/pwa';
+import { offerPushNotifyAfter } from '@/lib/push-notify-affordance';
 
 interface InstallAffordanceProps {
-  onInstalled?: () => void
-  surface?: 'tonight' | 'capitol-hill' | 'share' | 'map' | 'other'
+  onInstalled?: () => void;
+  surface?: 'tonight' | 'capitol-hill' | 'share' | 'map' | 'other';
 }
 
 export function InstallAffordance({ onInstalled, surface }: InstallAffordanceProps = {}) {
-  const [visible, setVisible] = useState(false)
-  const [path, setPath] = useState<'prompt' | 'ios' | 'menu'>('menu')
+  const [visible, setVisible] = useState(false);
+  const [path, setPath] = useState<'prompt' | 'ios' | 'menu'>('menu');
 
   useEffect(() => {
-    const dismissed = isInstallAffordanceDismissed()
+    const dismissed = isInstallAffordanceDismissed();
     const refresh = () => {
-      const state = getInstallState()
-      setPath(installAffordancePath(state))
-      setVisible(surface
-        ? shouldShowInstallOnSurface({ ...state, dismissed, surface })
-        : shouldShowInstallAffordance({ ...state, dismissed }))
-    }
-    refresh()
-    return listenForInstallPrompt(refresh)
-  }, [surface])
+      const state = getInstallState();
+      setPath(installAffordancePath(state));
+      setVisible(
+        surface
+          ? shouldShowInstallOnSurface({ ...state, dismissed, surface })
+          : shouldShowInstallAffordance({ ...state, dismissed })
+      );
+    };
+    refresh();
+    return listenForInstallPrompt(refresh);
+  }, [surface]);
 
-  if (!visible) return null
+  if (!visible) return null;
 
   const hide = () => {
-    dismissInstallAffordance()
-    setVisible(false)
-  }
+    dismissInstallAffordance();
+    setVisible(false);
+  };
 
-  const hint = path === 'ios'
-    ? INSTALL_AFFORDANCE_COPY.iosHint
-    : path === 'menu'
-      ? INSTALL_AFFORDANCE_COPY.menuHint
-      : INSTALL_AFFORDANCE_COPY.body
+  const hint =
+    path === 'ios'
+      ? INSTALL_AFFORDANCE_COPY.iosHint
+      : path === 'menu'
+        ? INSTALL_AFFORDANCE_COPY.menuHint
+        : INSTALL_AFFORDANCE_COPY.body;
 
   return (
     <section className="rounded-xl border border-border bg-card p-3.5" aria-label="Install Pulse">
@@ -55,10 +58,10 @@ export function InstallAffordance({ onInstalled, surface }: InstallAffordancePro
             type="button"
             className="h-10 flex-1 rounded-full bg-primary text-sm font-semibold text-primary-foreground"
             onClick={() => {
-              void showInstallPrompt()
-              offerPushNotifyAfter('install')
-              onInstalled?.()
-              hide()
+              void showInstallPrompt();
+              offerPushNotifyAfter('install');
+              onInstalled?.();
+              hide();
             }}
           >
             {INSTALL_AFFORDANCE_COPY.cta}
@@ -73,5 +76,5 @@ export function InstallAffordance({ onInstalled, surface }: InstallAffordancePro
         </button>
       </div>
     </section>
-  )
+  );
 }

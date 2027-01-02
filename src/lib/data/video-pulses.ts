@@ -14,7 +14,7 @@ import {
   type PublishVideoPulseResponse,
   type VideoFeedPage,
   type VideoClientOptions,
-} from '@/lib/video-client'
+} from '@/lib/video-client';
 
 function resolveOptions(): VideoClientOptions {
   // The auth session is attached at the call site (see `use-video-feed.ts`),
@@ -23,14 +23,14 @@ function resolveOptions(): VideoClientOptions {
     (typeof import.meta !== 'undefined' &&
       (import.meta as unknown as { env?: { VITE_API_BASE_URL?: string } }).env
         ?.VITE_API_BASE_URL) ||
-    ''
-  return { baseUrl: base }
+    '';
+  return { baseUrl: base };
 }
 
 export async function listVideoFeed(
   cursor: string | null,
   limit: number,
-  viewer?: { lat: number; lng: number } | null,
+  viewer?: { lat: number; lng: number } | null
 ): Promise<ApiResult<VideoFeedPage>> {
   return listVideoFeedHttp(
     {
@@ -39,15 +39,15 @@ export async function listVideoFeed(
       lat: viewer?.lat ?? null,
       lng: viewer?.lng ?? null,
     },
-    resolveOptions(),
-  )
+    resolveOptions()
+  );
 }
 
 export async function publishVideoPulse(
   input: PublishVideoPulseInput,
-  authToken?: string | null,
+  authToken?: string | null
 ): Promise<ApiResult<PublishVideoPulseResponse>> {
-  return publishVideoPulseHttp(input, { ...resolveOptions(), authToken: authToken ?? null })
+  return publishVideoPulseHttp(input, { ...resolveOptions(), authToken: authToken ?? null });
 }
 
-export type { PublishVideoPulseInput, PublishVideoPulseResponse, VideoFeedPage }
+export type { PublishVideoPulseInput, PublishVideoPulseResponse, VideoFeedPage };

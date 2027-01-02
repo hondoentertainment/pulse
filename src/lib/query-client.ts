@@ -1,7 +1,7 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient } from '@tanstack/react-query';
 
 // 24 hours in milliseconds — shared between gcTime and venue persister maxAge
-export const CACHE_MAX_AGE = 1000 * 60 * 60 * 24
+export const CACHE_MAX_AGE = 1000 * 60 * 60 * 24;
 
 // Configure robust offline-first garbage collection
 export const queryClient = new QueryClient({
@@ -14,4 +14,4 @@ export const queryClient = new QueryClient({
       retry: 3, // Retry failed queries
     },
   },
-})
+});

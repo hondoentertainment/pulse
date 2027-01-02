@@ -1,9 +1,9 @@
-import { ownerHiddenCopy, type OwnerHiddenPulse } from '@/lib/pulse-hide'
-import { ENERGY_CONFIG, type EnergyRating } from '@/lib/types'
+import { ownerHiddenCopy, type OwnerHiddenPulse } from '@/lib/pulse-hide';
+import { ENERGY_CONFIG, type EnergyRating } from '@/lib/types';
 
 function energyLabel(rating: string): string {
-  if (rating in ENERGY_CONFIG) return ENERGY_CONFIG[rating as EnergyRating].label
-  return rating
+  if (rating in ENERGY_CONFIG) return ENERGY_CONFIG[rating as EnergyRating].label;
+  return rating;
 }
 
 export function HiddenPulseNote({
@@ -11,11 +11,11 @@ export function HiddenPulseNote({
   onRepost,
   onAskReview,
 }: {
-  pulse: OwnerHiddenPulse
-  onRepost?: (pulse: OwnerHiddenPulse) => void
-  onAskReview?: (pulse: OwnerHiddenPulse) => void
+  pulse: OwnerHiddenPulse;
+  onRepost?: (pulse: OwnerHiddenPulse) => void;
+  onAskReview?: (pulse: OwnerHiddenPulse) => void;
 }) {
-  const copy = ownerHiddenCopy({ hiddenAt: pulse.hiddenAt, note: pulse.note })
+  const copy = ownerHiddenCopy({ hiddenAt: pulse.hiddenAt, note: pulse.note });
   return (
     <article
       data-testid="hidden-pulse-note"
@@ -31,9 +31,7 @@ export function HiddenPulseNote({
           </span>
         </div>
       </div>
-      {pulse.caption && (
-        <p className="text-[14px] text-foreground">{pulse.caption}</p>
-      )}
+      {pulse.caption && <p className="text-[14px] text-foreground">{pulse.caption}</p>}
       <p className="text-[12px] text-muted-foreground">{copy.line}</p>
       {copy.note && (
         <div className="rounded-xl border border-accent/40 bg-accent/10 px-3 py-2">
@@ -61,5 +59,5 @@ export function HiddenPulseNote({
         </button>
       </div>
     </article>
-  )
+  );
 }

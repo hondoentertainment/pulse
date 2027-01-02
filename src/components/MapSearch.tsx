@@ -1,33 +1,38 @@
-import { useCallback, useState, useEffect, useMemo, useRef } from 'react'
-import { Venue } from '@/lib/types'
-import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { MagnifyingGlass, MapPin, X, Microphone } from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button'
-import { PulseScore } from '@/components/PulseScore'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import { useVoiceSearch } from '@/hooks/use-voice-search'
-import { toast } from 'sonner'
-import { searchVenueResults } from '@/lib/venue-search'
-import { getSmartVenueSort } from '@/lib/contextual-intelligence'
-import { getDayType, getTimeOfDay } from '@/lib/time-contextual-scoring'
-import type { User } from '@/lib/types'
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
+import { Venue } from '@/lib/types';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { MagnifyingGlass, MapPin, X, Microphone } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { PulseScore } from '@/components/PulseScore';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { useVoiceSearch } from '@/hooks/use-voice-search';
+import { toast } from 'sonner';
+import { searchVenueResults } from '@/lib/venue-search';
+import { getSmartVenueSort } from '@/lib/contextual-intelligence';
+import { getDayType, getTimeOfDay } from '@/lib/time-contextual-scoring';
+import type { User } from '@/lib/types';
 
 interface MapSearchProps {
-  venues: Venue[]
-  onVenueSelect: (venue: Venue) => void
-  userLocation: { lat: number; lng: number } | null
+  venues: Venue[];
+  onVenueSelect: (venue: Venue) => void;
+  userLocation: { lat: number; lng: number } | null;
   /** Hide voice search so the map tab matches the Figma search field. */
-  compact?: boolean
+  compact?: boolean;
 }
 
-export function MapSearch({ venues, onVenueSelect, userLocation, compact = false }: MapSearchProps) {
-  const [query, setQuery] = useState('')
-  const [isFocused, setIsFocused] = useState(false)
-  const [selectedIndex, setSelectedIndex] = useState(0)
-  const inputRef = useRef<HTMLInputElement>(null)
+export function MapSearch({
+  venues,
+  onVenueSelect,
+  userLocation,
+  compact = false,
+}: MapSearchProps) {
+  const [query, setQuery] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
   const {
     isListening,
     transcript,
@@ -35,167 +40,173 @@ export function MapSearch({ venues, onVenueSelect, userLocation, compact = false
     error,
     startListening,
     stopListening,
-    resetTranscript
-  } = useVoiceSearch()
+    resetTranscript,
+  } = useVoiceSearch();
 
-  const calculateDistance = useCallback((
-    lat1: number,
-    lon1: number,
-    lat2: number,
-    lon2: number
-  ): number => {
-    const R = 3958.8
-    const φ1 = (lat1 * Math.PI) / 180
-    const φ2 = (lat2 * Math.PI) / 180
-    const Δφ = ((lat2 - lat1) * Math.PI) / 180
-    const Δλ = ((lon2 - lon1) * Math.PI) / 180
+  const calculateDistance = useCallback(
+    (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+      const R = 3958.8;
+      const φ1 = (lat1 * Math.PI) / 180;
+      const φ2 = (lat2 * Math.PI) / 180;
+      const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+      const Δλ = ((lon2 - lon1) * Math.PI) / 180;
 
-    const a =
-      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2)
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+      const a =
+        Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-    return R * c
-  }, [])
+      return R * c;
+    },
+    []
+  );
 
-  const filteredVenues = query.trim()
-    ? searchVenueResults(venues, query, 12)
-    : []
+  const filteredVenues = query.trim() ? searchVenueResults(venues, query, 12) : [];
 
   const sortedResults = userLocation
     ? (() => {
-      const now = new Date()
-      const neutralUser: User = {
-        id: 'anonymous-search',
-        username: 'guest',
-        profilePhoto: '',
-        friends: [],
-        favoriteVenues: [],
-        followedVenues: [],
-        createdAt: now.toISOString(),
-        venueCheckInHistory: {},
-      }
-      const contextualOrder = getSmartVenueSort(
-        [...filteredVenues],
-        neutralUser,
-        getTimeOfDay(now),
-        getDayType(now)
-      )
-      const contextualRank = new Map(contextualOrder.map((venue, index) => [venue.id, index]))
-      return contextualOrder.sort((a, b) => {
+        const now = new Date();
+        const neutralUser: User = {
+          id: 'anonymous-search',
+          username: 'guest',
+          profilePhoto: '',
+          friends: [],
+          favoriteVenues: [],
+          followedVenues: [],
+          createdAt: now.toISOString(),
+          venueCheckInHistory: {},
+        };
+        const contextualOrder = getSmartVenueSort(
+          [...filteredVenues],
+          neutralUser,
+          getTimeOfDay(now),
+          getDayType(now)
+        );
+        const contextualRank = new Map(contextualOrder.map((venue, index) => [venue.id, index]));
+        return contextualOrder.sort((a, b) => {
+          const distA = calculateDistance(
+            userLocation.lat,
+            userLocation.lng,
+            a.location.lat,
+            a.location.lng
+          );
+          const distB = calculateDistance(
+            userLocation.lat,
+            userLocation.lng,
+            b.location.lat,
+            b.location.lng
+          );
+          const rankA = contextualRank.get(a.id) ?? contextualOrder.length;
+          const rankB = contextualRank.get(b.id) ?? contextualOrder.length;
+          const scoreA = distA * 0.7 + rankA * 0.3;
+          const scoreB = distB * 0.7 + rankB * 0.3;
+          return scoreA - scoreB;
+        });
+      })()
+    : filteredVenues;
+
+  const suggestedVenues = useMemo(() => {
+    const ranked = [...venues].sort((a, b) => {
+      if (userLocation) {
         const distA = calculateDistance(
           userLocation.lat,
           userLocation.lng,
           a.location.lat,
           a.location.lng
-        )
+        );
         const distB = calculateDistance(
           userLocation.lat,
           userLocation.lng,
           b.location.lat,
           b.location.lng
-        )
-        const rankA = contextualRank.get(a.id) ?? contextualOrder.length
-        const rankB = contextualRank.get(b.id) ?? contextualOrder.length
-        const scoreA = distA * 0.7 + rankA * 0.3
-        const scoreB = distB * 0.7 + rankB * 0.3
-        return scoreA - scoreB
-      })
-    })()
-    : filteredVenues
-
-  const suggestedVenues = useMemo(() => {
-    const ranked = [...venues].sort((a, b) => {
-      if (userLocation) {
-        const distA = calculateDistance(userLocation.lat, userLocation.lng, a.location.lat, a.location.lng)
-        const distB = calculateDistance(userLocation.lat, userLocation.lng, b.location.lat, b.location.lng)
-        if (Math.abs(distA - distB) > 0.2) return distA - distB
+        );
+        if (Math.abs(distA - distB) > 0.2) return distA - distB;
       }
-      return b.pulseScore - a.pulseScore
-    })
+      return b.pulseScore - a.pulseScore;
+    });
 
-    return ranked.slice(0, 4)
-  }, [calculateDistance, venues, userLocation])
+    return ranked.slice(0, 4);
+  }, [calculateDistance, venues, userLocation]);
 
   useEffect(() => {
-    setSelectedIndex(0)
-  }, [query])
+    setSelectedIndex(0);
+  }, [query]);
 
   useEffect(() => {
     if (transcript && !isListening) {
-      setQuery(transcript)
-      setIsFocused(true)
-      inputRef.current?.focus()
+      setQuery(transcript);
+      setIsFocused(true);
+      inputRef.current?.focus();
     }
-  }, [transcript, isListening])
+  }, [transcript, isListening]);
 
   useEffect(() => {
     if (error) {
       toast.error('Voice search error', {
-        description: error
-      })
+        description: error,
+      });
     }
-  }, [error])
+  }, [error]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (sortedResults.length === 0) return
+    if (sortedResults.length === 0) return;
 
     if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setSelectedIndex((prev) => Math.min(prev + 1, sortedResults.length - 1))
+      e.preventDefault();
+      setSelectedIndex(prev => Math.min(prev + 1, sortedResults.length - 1));
     } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setSelectedIndex((prev) => Math.max(prev - 1, 0))
+      e.preventDefault();
+      setSelectedIndex(prev => Math.max(prev - 1, 0));
     } else if (e.key === 'Enter' && sortedResults[selectedIndex]) {
-      e.preventDefault()
-      handleSelectVenue(sortedResults[selectedIndex])
+      e.preventDefault();
+      handleSelectVenue(sortedResults[selectedIndex]);
     } else if (e.key === 'Escape') {
-      e.preventDefault()
-      setIsFocused(false)
-      inputRef.current?.blur()
+      e.preventDefault();
+      setIsFocused(false);
+      inputRef.current?.blur();
     }
-  }
+  };
 
   const handleSelectVenue = (venue: Venue) => {
-    onVenueSelect(venue)
-    setQuery('')
-    setIsFocused(false)
-    inputRef.current?.blur()
-  }
+    onVenueSelect(venue);
+    setQuery('');
+    setIsFocused(false);
+    inputRef.current?.blur();
+  };
 
   const handleClear = () => {
-    setQuery('')
-    resetTranscript()
-    inputRef.current?.focus()
-  }
+    setQuery('');
+    resetTranscript();
+    inputRef.current?.focus();
+  };
 
   const handleVoiceSearch = () => {
     if (!isSupported) {
       toast.error('Voice search not supported', {
-        description: 'Your browser does not support voice recognition'
-      })
-      return
+        description: 'Your browser does not support voice recognition',
+      });
+      return;
     }
 
     if (isListening) {
-      stopListening()
+      stopListening();
     } else {
-      startListening()
+      startListening();
       toast.success('Listening...', {
         description: 'Try: "Coffee", "Electric", or "Neumos"',
-        duration: 3000
-      })
+        duration: 3000,
+      });
     }
-  }
+  };
 
   const formatDistance = (miles: number): string => {
-    if (miles < 0.1) return 'Nearby'
-    if (miles < 1) return `${(miles * 5280).toFixed(0)} ft`
-    return `${miles.toFixed(1)} mi`
-  }
+    if (miles < 0.1) return 'Nearby';
+    if (miles < 1) return `${(miles * 5280).toFixed(0)} ft`;
+    return `${miles.toFixed(1)} mi`;
+  };
 
-  const showResults = isFocused && query.trim().length > 0
-  const showSuggestions = isFocused && query.trim().length === 0 && suggestedVenues.length > 0
+  const showResults = isFocused && query.trim().length > 0;
+  const showSuggestions = isFocused && query.trim().length === 0 && suggestedVenues.length > 0;
 
   return (
     <div className="relative w-full">
@@ -210,12 +221,18 @@ export function MapSearch({ venues, onVenueSelect, userLocation, compact = false
         <Input
           ref={inputRef}
           type="text"
-          placeholder={isListening ? 'Listening...' : compact ? 'Search Capitol Hill venues' : 'Search venues or neighborhoods'}
+          placeholder={
+            isListening
+              ? 'Listening...'
+              : compact
+                ? 'Search Capitol Hill venues'
+                : 'Search venues or neighborhoods'
+          }
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={e => setQuery(e.target.value)}
           onFocus={() => setIsFocused(true)}
           onBlur={() => {
-            setTimeout(() => setIsFocused(false), 200)
+            setTimeout(() => setIsFocused(false), 200);
           }}
           onKeyDown={handleKeyDown}
           className={cn(
@@ -281,15 +298,15 @@ export function MapSearch({ venues, onVenueSelect, userLocation, compact = false
                     </p>
                   </div>
                   <div className="grid gap-1">
-                    {suggestedVenues.map((venue) => {
+                    {suggestedVenues.map(venue => {
                       const distance = userLocation
                         ? calculateDistance(
-                          userLocation.lat,
-                          userLocation.lng,
-                          venue.location.lat,
-                          venue.location.lng
-                        )
-                        : undefined
+                            userLocation.lat,
+                            userLocation.lng,
+                            venue.location.lat,
+                            venue.location.lng
+                          )
+                        : undefined;
 
                       return (
                         <button
@@ -322,7 +339,7 @@ export function MapSearch({ venues, onVenueSelect, userLocation, compact = false
                           </div>
                           <PulseScore score={venue.pulseScore} size="xs" showLabel={false} />
                         </button>
-                      )
+                      );
                     })}
                   </div>
                 </div>
@@ -332,12 +349,12 @@ export function MapSearch({ venues, onVenueSelect, userLocation, compact = false
                     {sortedResults.map((venue, index) => {
                       const distance = userLocation
                         ? calculateDistance(
-                          userLocation.lat,
-                          userLocation.lng,
-                          venue.location.lat,
-                          venue.location.lng
-                        )
-                        : undefined
+                            userLocation.lat,
+                            userLocation.lng,
+                            venue.location.lat,
+                            venue.location.lng
+                          )
+                        : undefined;
 
                       return (
                         <button
@@ -378,7 +395,7 @@ export function MapSearch({ venues, onVenueSelect, userLocation, compact = false
                             <PulseScore score={venue.pulseScore} size="xs" showLabel={false} />
                           </div>
                         </button>
-                      )
+                      );
                     })}
                   </div>
                 </ScrollArea>
@@ -395,5 +412,5 @@ export function MapSearch({ venues, onVenueSelect, userLocation, compact = false
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }

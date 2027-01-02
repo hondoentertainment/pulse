@@ -1,6 +1,6 @@
 # PRD — AI Night Concierge
 
-**Owner:** Pulse Product  **Status:** Draft  **Flag:** `VITE_AI_CONCIERGE_ENABLED` (off by default)
+**Owner:** Pulse Product **Status:** Draft **Flag:** `VITE_AI_CONCIERGE_ENABLED` (off by default)
 
 ## 1. Problem
 
@@ -61,13 +61,13 @@ incrementally.
 
 ## 6. Tool surface
 
-| Tool                 | Proxies                                | Side effects |
-|----------------------|----------------------------------------|--------------|
-| `search_venues`      | `listVenues` (server-side)             | Read-only    |
-| `build_plan`         | `generateNightPlan`                    | Read-only    |
-| `estimate_rideshare` | `generateRideshareLink` / Uber+Lyft    | Read-only    |
-| `check_surge`        | `predictSurge`                         | Read-only    |
-| `check_moderation`   | `screenContent` / moderation endpoint  | Read-only    |
+| Tool                 | Proxies                               | Side effects |
+| -------------------- | ------------------------------------- | ------------ |
+| `search_venues`      | `listVenues` (server-side)            | Read-only    |
+| `build_plan`         | `generateNightPlan`                   | Read-only    |
+| `estimate_rideshare` | `generateRideshareLink` / Uber+Lyft   | Read-only    |
+| `check_surge`        | `predictSurge`                        | Read-only    |
+| `check_moderation`   | `screenContent` / moderation endpoint | Read-only    |
 
 All tools are **read-only** for v1. Booking/payments remain explicit.
 
@@ -92,14 +92,14 @@ All tools are **read-only** for v1. Booking/payments remain explicit.
 
 ## 8. Success metrics
 
-| Metric                                | Target (30d)         |
-|---------------------------------------|----------------------|
-| Plan acceptance rate (Save / session) | ≥ 35 %               |
-| P95 time-to-first-token                | ≤ 1.5 s              |
-| P95 end-to-end plan generation         | ≤ 12 s               |
-| Average cost / session                 | ≤ 8 ¢                |
-| Cache read hit-rate on system prompt   | ≥ 85 % across turns  |
-| Hard refusals (safety)                 | ≥ 99 % on red-team set |
+| Metric                                | Target (30d)           |
+| ------------------------------------- | ---------------------- |
+| Plan acceptance rate (Save / session) | ≥ 35 %                 |
+| P95 time-to-first-token               | ≤ 1.5 s                |
+| P95 end-to-end plan generation        | ≤ 12 s                 |
+| Average cost / session                | ≤ 8 ¢                  |
+| Cache read hit-rate on system prompt  | ≥ 85 % across turns    |
+| Hard refusals (safety)                | ≥ 99 % on red-team set |
 
 ## 9. Rollout
 

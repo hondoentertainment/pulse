@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from 'react'
-import { Venue } from '@/lib/types'
-import { VenueEvent } from '@/lib/events'
+import { useState, useMemo, useEffect } from 'react';
+import { Venue } from '@/lib/types';
+import { VenueEvent } from '@/lib/events';
 import {
   Ticket,
   TicketType,
@@ -11,19 +11,19 @@ import {
   requestRefund,
   applyRefund,
   initiateTransfer,
-} from '@/lib/ticketing'
-import { listTickets, type TicketRow } from '@/lib/ticketing-client'
+} from '@/lib/ticketing';
+import { listTickets, type TicketRow } from '@/lib/ticketing-client';
 import {
   TableReservation,
   getUpcomingReservations,
   getPastReservations,
   cancelReservation,
-} from '@/lib/table-booking'
-import { formatPrice } from '@/lib/payment-processing'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
-import { Separator } from '@/components/ui/separator'
+} from '@/lib/table-booking';
+import { formatPrice } from '@/lib/payment-processing';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 import {
   Ticket as TicketIcon,
   CaretLeft,
@@ -34,23 +34,23 @@ import {
   MapPin,
   Clock,
   X,
-} from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import { renderQrDataUrl } from '@/lib/qr'
+} from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { renderQrDataUrl } from '@/lib/qr';
 
 interface MyTicketsPageProps {
-  currentUserId: string
-  tickets: Ticket[]
-  reservations: TableReservation[]
-  events: VenueEvent[]
-  venues: Venue[]
-  onBack: () => void
-  onTicketsUpdate: (tickets: Ticket[]) => void
-  onReservationsUpdate: (reservations: TableReservation[]) => void
+  currentUserId: string;
+  tickets: Ticket[];
+  reservations: TableReservation[];
+  events: VenueEvent[];
+  venues: Venue[];
+  onBack: () => void;
+  onTicketsUpdate: (tickets: Ticket[]) => void;
+  onReservationsUpdate: (reservations: TableReservation[]) => void;
 }
 
-type TabFilter = 'upcoming' | 'past'
+type TabFilter = 'upcoming' | 'past';
 
 function isTicketType(value: string): value is TicketType {
   return (
@@ -58,7 +58,7 @@ function isTicketType(value: string): value is TicketType {
     value === 'vip' ||
     value === 'table_reservation' ||
     value === 'guest_list'
-  )
+  );
 }
 
 /**
@@ -67,8 +67,8 @@ function isTicketType(value: string): value is TicketType {
  * cents on the server; UI uses dollars.
  */
 function rowToTicket(row: TicketRow): Ticket {
-  const type: TicketType = isTicketType(row.ticket_type) ? row.ticket_type : 'general_admission'
-  const priceDollars = row.price_cents / 100
+  const type: TicketType = isTicketType(row.ticket_type) ? row.ticket_type : 'general_admission';
+  const priceDollars = row.price_cents / 100;
   return {
     id: row.id,
     eventId: row.event_id,
@@ -81,17 +81,17 @@ function rowToTicket(row: TicketRow): Ticket {
       row.status === 'paid'
         ? 'purchased'
         : row.status === 'refunded'
-        ? 'refunded'
-        : row.status === 'transferred'
-        ? 'transferred'
-        : row.status === 'cancelled'
-        ? 'refunded'
-        : 'reserved',
+          ? 'refunded'
+          : row.status === 'transferred'
+            ? 'transferred'
+            : row.status === 'cancelled'
+              ? 'refunded'
+              : 'reserved',
     purchasedAt: row.paid_at ?? row.created_at,
     qrCode: row.qr_code_secret ?? '',
     transferable: true,
     transferHistory: [],
-  }
+  };
 }
 
 export function MyTicketsPage({
@@ -104,166 +104,158 @@ export function MyTicketsPage({
   onTicketsUpdate,
   onReservationsUpdate,
 }: MyTicketsPageProps) {
-  const [tab, setTab] = useState<TabFilter>('upcoming')
-  const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null)
-  const [showTransferDialog, setShowTransferDialog] = useState<string | null>(null)
-  const [transferToUser, setTransferToUser] = useState('')
-  const [qrDataUrls, setQrDataUrls] = useState<Record<string, string>>({})
-  const [serverTickets, setServerTickets] = useState<Ticket[]>([])
-  const [serverLoading, setServerLoading] = useState(false)
-  const [serverError, setServerError] = useState<string | null>(null)
+  const [tab, setTab] = useState<TabFilter>('upcoming');
+  const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
+  const [showTransferDialog, setShowTransferDialog] = useState<string | null>(null);
+  const [transferToUser, setTransferToUser] = useState('');
+  const [qrDataUrls, setQrDataUrls] = useState<Record<string, string>>({});
+  const [serverTickets, setServerTickets] = useState<Ticket[]>([]);
+  const [serverLoading, setServerLoading] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   // Hydrate tickets from /api/ticketing/mine. The server-backed list is
   // merged with any client-side (KV) tickets passed in via props so the page
   // works both in the legacy mock flow and the real Supabase flow.
   useEffect(() => {
-    let cancelled = false
-    setServerLoading(true)
-    setServerError(null)
+    let cancelled = false;
+    setServerLoading(true);
+    setServerError(null);
     listTickets()
       .then(result => {
-        if (cancelled) return
+        if (cancelled) return;
         if (!result.ok) {
-          setServerError(result.error)
-          return
+          setServerError(result.error);
+          return;
         }
-        setServerTickets(result.data.map(rowToTicket))
+        setServerTickets(result.data.map(rowToTicket));
       })
       .catch(err => {
-        if (cancelled) return
-        setServerError(err instanceof Error ? err.message : 'network_error')
+        if (cancelled) return;
+        setServerError(err instanceof Error ? err.message : 'network_error');
       })
       .finally(() => {
-        if (!cancelled) setServerLoading(false)
-      })
+        if (!cancelled) setServerLoading(false);
+      });
     return () => {
-      cancelled = true
-    }
-  }, [])
+      cancelled = true;
+    };
+  }, []);
 
   const mergedTickets = useMemo(() => {
-    const seen = new Set<string>()
-    const out: Ticket[] = []
+    const seen = new Set<string>();
+    const out: Ticket[] = [];
     for (const t of serverTickets) {
-      if (seen.has(t.id)) continue
-      seen.add(t.id)
-      out.push(t)
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      out.push(t);
     }
     for (const t of tickets) {
-      if (seen.has(t.id)) continue
-      seen.add(t.id)
-      out.push(t)
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      out.push(t);
     }
-    return out
-  }, [serverTickets, tickets])
+    return out;
+  }, [serverTickets, tickets]);
 
   useEffect(() => {
     // Render a QR for whichever ticket is currently expanded. We lazily load
     // the qrcode module on first demand (keeps it off the main bundle).
-    if (!expandedTicketId) return
-    if (qrDataUrls[expandedTicketId]) return
-    const ticket = tickets.find(t => t.id === expandedTicketId)
-    if (!ticket?.qrCode) return
-    let cancelled = false
+    if (!expandedTicketId) return;
+    if (qrDataUrls[expandedTicketId]) return;
+    const ticket = tickets.find(t => t.id === expandedTicketId);
+    if (!ticket?.qrCode) return;
+    let cancelled = false;
     renderQrDataUrl(ticket.qrCode)
       .then(url => {
-        if (!cancelled) setQrDataUrls(prev => ({ ...prev, [ticket.id]: url }))
+        if (!cancelled) setQrDataUrls(prev => ({ ...prev, [ticket.id]: url }));
       })
       .catch(() => {
         /* leave placeholder in place */
-      })
+      });
     return () => {
-      cancelled = true
-    }
-  }, [expandedTicketId, tickets, qrDataUrls])
+      cancelled = true;
+    };
+  }, [expandedTicketId, tickets, qrDataUrls]);
 
   const eventMap = useMemo(() => {
-    const map = new Map<string, VenueEvent>()
-    for (const e of events) map.set(e.id, e)
-    return map
-  }, [events])
+    const map = new Map<string, VenueEvent>();
+    for (const e of events) map.set(e.id, e);
+    return map;
+  }, [events]);
 
   const venueMap = useMemo(() => {
-    const map = new Map<string, Venue>()
-    for (const v of venues) map.set(v.id, v)
-    return map
-  }, [venues])
+    const map = new Map<string, Venue>();
+    for (const v of venues) map.set(v.id, v);
+    return map;
+  }, [venues]);
 
   const eventsForTickets = useMemo(
     () => events.map(e => ({ id: e.id, startTime: e.startTime })),
     [events]
-  )
+  );
 
   const upcomingTickets = useMemo(
     () => getUpcomingTickets(mergedTickets, currentUserId, eventsForTickets),
     [mergedTickets, currentUserId, eventsForTickets]
-  )
+  );
 
   const pastTickets = useMemo(
     () => getPastTickets(mergedTickets, currentUserId, eventsForTickets),
     [mergedTickets, currentUserId, eventsForTickets]
-  )
+  );
 
   // Pending tickets haven't passed a checkout session yet; expose them
   // separately so the UI can surface "payment in progress" state.
   const pendingTickets = useMemo(() => {
-    const now = Date.now()
+    const now = Date.now();
     const futureEventIds = new Set(
-      eventsForTickets
-        .filter(e => new Date(e.startTime).getTime() > now)
-        .map(e => e.id),
-    )
+      eventsForTickets.filter(e => new Date(e.startTime).getTime() > now).map(e => e.id)
+    );
     return serverTickets
       .filter(t => t.userId === currentUserId && t.status === 'reserved')
-      .filter(t => futureEventIds.has(t.eventId) || !eventMap.has(t.eventId))
-  }, [serverTickets, currentUserId, eventsForTickets, eventMap])
+      .filter(t => futureEventIds.has(t.eventId) || !eventMap.has(t.eventId));
+  }, [serverTickets, currentUserId, eventsForTickets, eventMap]);
 
   const upcomingReservations = useMemo(
     () => getUpcomingReservations(reservations, currentUserId),
     [reservations, currentUserId]
-  )
+  );
 
   const pastReservations = useMemo(
     () => getPastReservations(reservations, currentUserId),
     [reservations, currentUserId]
-  )
+  );
 
-  const currentTickets = tab === 'upcoming' ? upcomingTickets : pastTickets
-  const currentReservations = tab === 'upcoming' ? upcomingReservations : pastReservations
+  const currentTickets = tab === 'upcoming' ? upcomingTickets : pastTickets;
+  const currentReservations = tab === 'upcoming' ? upcomingReservations : pastReservations;
 
   const handleRefund = (ticket: Ticket) => {
-    const event = eventMap.get(ticket.eventId)
-    if (!event) return
+    const event = eventMap.get(ticket.eventId);
+    if (!event) return;
 
-    const refundReq = requestRefund(ticket, event.startTime, 'User requested refund')
+    const refundReq = requestRefund(ticket, event.startTime, 'User requested refund');
     if (refundReq.status === 'approved') {
-      const updatedTickets = tickets.map(t =>
-        t.id === ticket.id ? applyRefund(t) : t
-      )
-      onTicketsUpdate(updatedTickets)
+      const updatedTickets = tickets.map(t => (t.id === ticket.id ? applyRefund(t) : t));
+      onTicketsUpdate(updatedTickets);
     }
-  }
+  };
 
   const handleTransfer = (ticket: Ticket) => {
-    if (!transferToUser.trim()) return
+    if (!transferToUser.trim()) return;
 
-    const result = initiateTransfer(ticket, transferToUser.trim(), ticket.price)
+    const result = initiateTransfer(ticket, transferToUser.trim(), ticket.price);
     if (result.success && result.ticket) {
-      const updatedTickets = tickets.map(t =>
-        t.id === ticket.id ? result.ticket! : t
-      )
-      onTicketsUpdate(updatedTickets)
-      setShowTransferDialog(null)
-      setTransferToUser('')
+      const updatedTickets = tickets.map(t => (t.id === ticket.id ? result.ticket! : t));
+      onTicketsUpdate(updatedTickets);
+      setShowTransferDialog(null);
+      setTransferToUser('');
     }
-  }
+  };
 
   const handleCancelReservation = (reservation: TableReservation) => {
-    const updated = reservations.map(r =>
-      r.id === reservation.id ? cancelReservation(r) : r
-    )
-    onReservationsUpdate(updated)
-  }
+    const updated = reservations.map(r => (r.id === reservation.id ? cancelReservation(r) : r));
+    onReservationsUpdate(updated);
+  };
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -286,10 +278,10 @@ export function MyTicketsPage({
               key={f}
               onClick={() => setTab(f)}
               className={cn(
-                "px-4 py-1.5 rounded-full text-sm font-medium transition-all",
+                'px-4 py-1.5 rounded-full text-sm font-medium transition-all',
                 tab === f
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-card text-muted-foreground border border-border"
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-card text-muted-foreground border border-border'
               )}
             >
               {f === 'upcoming' ? 'Upcoming' : 'Past'}
@@ -306,11 +298,11 @@ export function MyTicketsPage({
               Tickets ({currentTickets.length})
             </h2>
             {currentTickets.map((ticket, i) => {
-              const event = eventMap.get(ticket.eventId)
-              const venue = venueMap.get(ticket.venueId)
-              const config = TICKET_TYPE_CONFIG[ticket.type]
-              const isExpanded = expandedTicketId === ticket.id
-              const refundInfo = event ? getRefundEligibility(event.startTime) : null
+              const event = eventMap.get(ticket.eventId);
+              const venue = venueMap.get(ticket.venueId);
+              const config = TICKET_TYPE_CONFIG[ticket.type];
+              const isExpanded = expandedTicketId === ticket.id;
+              const refundInfo = event ? getRefundEligibility(event.startTime) : null;
 
               return (
                 <motion.div
@@ -321,8 +313,8 @@ export function MyTicketsPage({
                 >
                   <Card
                     className={cn(
-                      "overflow-hidden border transition-all",
-                      isExpanded ? "border-primary" : "border-border"
+                      'overflow-hidden border transition-all',
+                      isExpanded ? 'border-primary' : 'border-border'
                     )}
                   >
                     <button
@@ -335,9 +327,7 @@ export function MyTicketsPage({
                             <span className="text-lg">{config.emoji}</span>
                             <span className="font-bold">{event?.title || 'Event'}</span>
                           </div>
-                          <p className="text-sm text-muted-foreground">
-                            {venue?.name || 'Venue'}
-                          </p>
+                          <p className="text-sm text-muted-foreground">{venue?.name || 'Venue'}</p>
                           {event && (
                             <div className="flex items-center gap-3 text-xs text-muted-foreground">
                               <span className="flex items-center gap-1">
@@ -362,10 +352,11 @@ export function MyTicketsPage({
                           <Badge
                             variant="outline"
                             className={cn(
-                              "text-xs",
-                              ticket.status === 'purchased' && "border-green-500/30 text-green-400",
-                              ticket.status === 'used' && "border-muted-foreground/30 text-muted-foreground",
-                              ticket.status === 'refunded' && "border-red-500/30 text-red-400"
+                              'text-xs',
+                              ticket.status === 'purchased' && 'border-green-500/30 text-green-400',
+                              ticket.status === 'used' &&
+                                'border-muted-foreground/30 text-muted-foreground',
+                              ticket.status === 'refunded' && 'border-red-500/30 text-red-400'
                             )}
                           >
                             {config.label}
@@ -411,9 +402,9 @@ export function MyTicketsPage({
                                     variant="outline"
                                     size="sm"
                                     className="flex-1"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setShowTransferDialog(ticket.id)
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      setShowTransferDialog(ticket.id);
                                     }}
                                   >
                                     <ArrowsLeftRight size={16} className="mr-2" />
@@ -425,9 +416,9 @@ export function MyTicketsPage({
                                     variant="outline"
                                     size="sm"
                                     className="flex-1"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      handleRefund(ticket)
+                                    onClick={e => {
+                                      e.stopPropagation();
+                                      handleRefund(ticket);
                                     }}
                                   >
                                     <ArrowCounterClockwise size={16} className="mr-2" />
@@ -462,8 +453,8 @@ export function MyTicketsPage({
                             <h4 className="font-bold text-sm">Transfer Ticket</h4>
                             <button
                               onClick={() => {
-                                setShowTransferDialog(null)
-                                setTransferToUser('')
+                                setShowTransferDialog(null);
+                                setTransferToUser('');
                               }}
                               className="p-1 hover:bg-secondary rounded"
                             >
@@ -471,13 +462,14 @@ export function MyTicketsPage({
                             </button>
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Max transfer price: {formatPrice(ticket.originalPrice * 1.1)} (110% of original)
+                            Max transfer price: {formatPrice(ticket.originalPrice * 1.1)} (110% of
+                            original)
                           </p>
                           <input
                             type="text"
                             placeholder="Enter recipient user ID"
                             value={transferToUser}
-                            onChange={(e) => setTransferToUser(e.target.value)}
+                            onChange={e => setTransferToUser(e.target.value)}
                             className="w-full bg-secondary rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                           />
                           <Button
@@ -492,7 +484,7 @@ export function MyTicketsPage({
                     )}
                   </AnimatePresence>
                 </motion.div>
-              )
+              );
             })}
           </div>
         )}
@@ -506,7 +498,7 @@ export function MyTicketsPage({
                 Table Reservations ({currentReservations.length})
               </h2>
               {currentReservations.map((reservation, i) => {
-                const venue = venueMap.get(reservation.venueId)
+                const venue = venueMap.get(reservation.venueId);
 
                 return (
                   <motion.div
@@ -549,10 +541,12 @@ export function MyTicketsPage({
                           <Badge
                             variant="outline"
                             className={cn(
-                              "text-xs",
-                              reservation.status === 'confirmed' && "border-green-500/30 text-green-400",
-                              reservation.status === 'completed' && "border-muted-foreground/30 text-muted-foreground",
-                              reservation.status === 'cancelled' && "border-red-500/30 text-red-400"
+                              'text-xs',
+                              reservation.status === 'confirmed' &&
+                                'border-green-500/30 text-green-400',
+                              reservation.status === 'completed' &&
+                                'border-muted-foreground/30 text-muted-foreground',
+                              reservation.status === 'cancelled' && 'border-red-500/30 text-red-400'
                             )}
                           >
                             {reservation.status}
@@ -588,7 +582,7 @@ export function MyTicketsPage({
                       )}
                     </Card>
                   </motion.div>
-                )
+                );
               })}
             </div>
           </>
@@ -601,15 +595,15 @@ export function MyTicketsPage({
               Payment in progress ({pendingTickets.length})
             </h2>
             {pendingTickets.map(t => {
-              const event = eventMap.get(t.eventId)
+              const event = eventMap.get(t.eventId);
               return (
                 <Card key={t.id} className="p-4 border-dashed border-primary/40">
                   <div className="flex items-start justify-between">
                     <div className="space-y-1">
                       <p className="font-semibold">{event?.title ?? 'Event ticket'}</p>
                       <p className="text-xs text-muted-foreground">
-                        Waiting for payment confirmation. If you already completed
-                        checkout, this will update in a moment.
+                        Waiting for payment confirmation. If you already completed checkout, this
+                        will update in a moment.
                       </p>
                     </div>
                     <Badge variant="outline" className="text-xs border-primary/40 text-primary">
@@ -617,7 +611,7 @@ export function MyTicketsPage({
                     </Badge>
                   </div>
                 </Card>
-              )
+              );
             })}
           </div>
         )}
@@ -644,19 +638,21 @@ export function MyTicketsPage({
           currentTickets.length === 0 &&
           currentReservations.length === 0 &&
           (tab !== 'upcoming' || pendingTickets.length === 0) && (
-          <div className="text-center py-12 space-y-3">
-            <TicketIcon size={48} className="mx-auto text-muted-foreground/50" />
-            <p className="text-muted-foreground">
-              {tab === 'upcoming' ? 'No upcoming tickets or reservations' : 'No past tickets or reservations'}
-            </p>
-            <p className="text-sm text-muted-foreground/70">
-              {tab === 'upcoming'
-                ? 'Get tickets for events or reserve tables at your favorite venues'
-                : 'Your ticket and reservation history will appear here'}
-            </p>
-          </div>
-        )}
+            <div className="text-center py-12 space-y-3">
+              <TicketIcon size={48} className="mx-auto text-muted-foreground/50" />
+              <p className="text-muted-foreground">
+                {tab === 'upcoming'
+                  ? 'No upcoming tickets or reservations'
+                  : 'No past tickets or reservations'}
+              </p>
+              <p className="text-sm text-muted-foreground/70">
+                {tab === 'upcoming'
+                  ? 'Get tickets for events or reserve tables at your favorite venues'
+                  : 'Your ticket and reservation history will appear here'}
+              </p>
+            </div>
+          )}
       </div>
     </div>
-  )
+  );
 }

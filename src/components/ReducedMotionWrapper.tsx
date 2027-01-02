@@ -1,5 +1,5 @@
-import { useState, useEffect, type ReactNode } from 'react'
-import type { Transition, MotionProps } from 'framer-motion'
+import { useState, useEffect, type ReactNode } from 'react';
+import type { Transition, MotionProps } from 'framer-motion';
 
 // ---------------------------------------------------------------------------
 // Hook: useReducedMotion
@@ -14,45 +14,42 @@ import type { Transition, MotionProps } from 'framer-motion'
  */
 export function useReducedMotion(): boolean {
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  })
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined') return;
 
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReducedMotion(mql.matches)
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mql.matches);
 
-    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
-    mql.addEventListener('change', handler)
-    return () => mql.removeEventListener('change', handler)
-  }, [])
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
 
-  return reducedMotion
+  return reducedMotion;
 }
 
 // ---------------------------------------------------------------------------
 // Utility: getTransition
 // ---------------------------------------------------------------------------
 
-const INSTANT_TRANSITION: Transition = { duration: 0 }
+const INSTANT_TRANSITION: Transition = { duration: 0 };
 const DEFAULT_TRANSITION: Transition = {
   type: 'spring',
   stiffness: 300,
   damping: 25,
-}
+};
 
 /**
  * Return either a normal spring transition or an instant one depending on
  * the user's motion preference.
  */
-export function getTransition(
-  reducedMotion: boolean,
-  custom?: Transition
-): Transition {
-  if (reducedMotion) return INSTANT_TRANSITION
-  return custom ?? DEFAULT_TRANSITION
+export function getTransition(reducedMotion: boolean, custom?: Transition): Transition {
+  if (reducedMotion) return INSTANT_TRANSITION;
+  return custom ?? DEFAULT_TRANSITION;
 }
 
 // ---------------------------------------------------------------------------
@@ -68,17 +65,17 @@ export function getMotionProps(
   reducedMotion: boolean,
   animationProps: Partial<MotionProps>
 ): Partial<MotionProps> {
-  if (!reducedMotion) return animationProps
+  if (!reducedMotion) return animationProps;
 
   // Keep the final visual state but remove transitions / intermediate frames
-  const { transition: _transition, ...rest } = animationProps
+  const { transition: _transition, ...rest } = animationProps;
 
   return {
     ...rest,
     transition: INSTANT_TRANSITION,
     // Collapse initial → animate so there is no visible tween
     ...(rest.initial && rest.animate ? { initial: rest.animate } : {}),
-  }
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -86,9 +83,9 @@ export function getMotionProps(
 // ---------------------------------------------------------------------------
 
 interface ReducedMotionWrapperProps {
-  children: (reducedMotion: boolean) => ReactNode
+  children: (reducedMotion: boolean) => ReactNode;
   /** Force a value instead of reading from the media query. */
-  forceReducedMotion?: boolean
+  forceReducedMotion?: boolean;
 }
 
 /**
@@ -105,12 +102,9 @@ interface ReducedMotionWrapperProps {
  * </ReducedMotionWrapper>
  * ```
  */
-export function ReducedMotionWrapper({
-  children,
-  forceReducedMotion,
-}: ReducedMotionWrapperProps) {
-  const detected = useReducedMotion()
-  const reducedMotion = forceReducedMotion ?? detected
+export function ReducedMotionWrapper({ children, forceReducedMotion }: ReducedMotionWrapperProps) {
+  const detected = useReducedMotion();
+  const reducedMotion = forceReducedMotion ?? detected;
 
-  return <>{children(reducedMotion)}</>
+  return <>{children(reducedMotion)}</>;
 }

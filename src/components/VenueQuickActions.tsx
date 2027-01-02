@@ -1,36 +1,36 @@
-import type { ReactNode } from 'react'
-import { BookmarkSimple, CalendarBlank, Car, Lightning, MapPin } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { cn } from '@/lib/utils'
+import type { ReactNode } from 'react';
+import { BookmarkSimple, CalendarBlank, Car, Lightning, MapPin } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 
 interface VenueQuickActionsProps {
-  onCheckIn: () => void
-  onShare: () => void
-  onDirections: () => void
-  onRide: () => void
-  onReserve: () => void
-  onWatchSurge: () => void
-  onSave: () => void
-  isSaved?: boolean
-  isWatchingSurge?: boolean
-  canReserve?: boolean
+  onCheckIn: () => void;
+  onShare: () => void;
+  onDirections: () => void;
+  onRide: () => void;
+  onReserve: () => void;
+  onWatchSurge: () => void;
+  onSave: () => void;
+  isSaved?: boolean;
+  isWatchingSurge?: boolean;
+  canReserve?: boolean;
 }
 
 interface ActionButtonProps {
-  icon: ReactNode
-  label: string
-  onClick: () => void
-  isPrimary?: boolean
-  isActive?: boolean
-  disabled?: boolean
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  isPrimary?: boolean;
+  isActive?: boolean;
+  disabled?: boolean;
 }
 
 function ActionButton({ icon, label, onClick, isPrimary, isActive, disabled }: ActionButtonProps) {
   const handleClick = () => {
-    if (disabled) return
-    if (navigator.vibrate) navigator.vibrate(10)
-    onClick()
-  }
+    if (disabled) return;
+    if (navigator.vibrate) navigator.vibrate(10);
+    onClick();
+  };
 
   return (
     <button
@@ -52,7 +52,7 @@ function ActionButton({ icon, label, onClick, isPrimary, isActive, disabled }: A
       </div>
       <span className="text-[10px] font-medium leading-none">{label}</span>
     </button>
-  )
+  );
 }
 
 export function VenueQuickActions({
@@ -83,11 +83,7 @@ export function VenueQuickActions({
           label="Go"
           onClick={onDirections}
         />
-        <ActionButton
-          icon={<Car size={20} weight="regular" />}
-          label="Ride"
-          onClick={onRide}
-        />
+        <ActionButton icon={<Car size={20} weight="regular" />} label="Ride" onClick={onRide} />
         <ActionButton
           icon={<CalendarBlank size={20} weight={canReserve ? 'regular' : 'thin'} />}
           label="Reserve"
@@ -102,5 +98,5 @@ export function VenueQuickActions({
         />
       </div>
     </motion.div>
-  )
+  );
 }

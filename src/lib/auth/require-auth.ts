@@ -12,14 +12,14 @@
  *   await assertWriteAllowed('create pulse')
  */
 
-import { supabase } from '@/lib/supabase'
-import type { Session } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase';
+import type { Session } from '@supabase/supabase-js';
 
 export class AuthRequiredError extends Error {
-  code = 'AUTH_REQUIRED' as const
+  code = 'AUTH_REQUIRED' as const;
   constructor(action?: string) {
-    super(action ? `Sign in required to ${action}.` : 'Sign in required.')
-    this.name = 'AuthRequiredError'
+    super(action ? `Sign in required to ${action}.` : 'Sign in required.');
+    this.name = 'AuthRequiredError';
   }
 }
 
@@ -28,12 +28,12 @@ interface RequireAuthOptions {
    * When set, the helper will navigate the browser to this path after throwing.
    * The caller can also catch AuthRequiredError and do its own routing.
    */
-  redirect?: string
+  redirect?: string;
   /**
    * Human description of the action. Used in the thrown error message.
    * Example: "create a pulse", "follow venue".
    */
-  action?: string
+  action?: string;
 }
 
 /**
@@ -41,17 +41,17 @@ interface RequireAuthOptions {
  * user isn't signed in. Optionally redirects the browser.
  */
 export async function requireAuth(options: RequireAuthOptions = {}): Promise<Session> {
-  const { data, error } = await supabase.auth.getSession()
+  const { data, error } = await supabase.auth.getSession();
   if (error) {
     // Propagate as auth-required; a stale token is effectively unauth.
-    maybeRedirect(options.redirect)
-    throw new AuthRequiredError(options.action)
+    maybeRedirect(options.redirect);
+    throw new AuthRequiredError(options.action);
   }
   if (!data.session) {
-    maybeRedirect(options.redirect)
-    throw new AuthRequiredError(options.action)
+    maybeRedirect(options.redirect);
+    throw new AuthRequiredError(options.action);
   }
-  return data.session
+  return data.session;
 }
 
 /**
@@ -59,8 +59,8 @@ export async function requireAuth(options: RequireAuthOptions = {}): Promise<Ses
  * Convenience wrapper for the common case.
  */
 export async function requireUserId(options: RequireAuthOptions = {}): Promise<string> {
-  const session = await requireAuth(options)
-  return session.user.id
+  const session = await requireAuth(options);
+  return session.user.id;
 }
 
 /**
@@ -68,7 +68,7 @@ export async function requireUserId(options: RequireAuthOptions = {}): Promise<s
  * Distinct from requireAuth only for call-site readability.
  */
 export async function assertWriteAllowed(action: string): Promise<string> {
-  return requireUserId({ action })
+  return requireUserId({ action });
 }
 
 /**
@@ -76,8 +76,8 @@ export async function assertWriteAllowed(action: string): Promise<string> {
  * render a sign-in affordance without unwinding the render tree.
  */
 export async function getUserIdOrNull(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession()
-  return data.session?.user.id ?? null
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id ?? null;
 }
 
 /**
@@ -85,25 +85,24 @@ export async function getUserIdOrNull(): Promise<string | null> {
  * `is_admin()` helper used in RLS policies.
  */
 export async function isAdmin(): Promise<boolean> {
-  const { data } = await supabase.auth.getSession()
-  const session = data.session
-  if (!session) return false
-  const claims = parseJwtClaims(session.access_token)
-  if (!claims) return false
-  const appMetaRole =
-    (claims.app_metadata as { role?: string } | undefined)?.role
-  const topLevelRole = claims.role as string | undefined
-  return appMetaRole === 'admin' || topLevelRole === 'admin'
+  const { data } = await supabase.auth.getSession();
+  const session = data.session;
+  if (!session) return false;
+  const claims = parseJwtClaims(session.access_token);
+  if (!claims) return false;
+  const appMetaRole = (claims.app_metadata as { role?: string } | undefined)?.role;
+  const topLevelRole = claims.role as string | undefined;
+  return appMetaRole === 'admin' || topLevelRole === 'admin';
 }
 
 // ── Internal ─────────────────────────────────────────────────────────────
 
 function maybeRedirect(path?: string) {
-  if (!path) return
-  if (typeof window === 'undefined') return
+  if (!path) return;
+  if (typeof window === 'undefined') return;
   // Avoid redirect loops when the target is the current page
-  if (window.location.pathname === path) return
-  window.location.assign(path)
+  if (window.location.pathname === path) return;
+  window.location.assign(path);
 }
 
 /**
@@ -112,13 +111,13 @@ function maybeRedirect(path?: string) {
  */
 function parseJwtClaims(token: string): Record<string, unknown> | null {
   try {
-    const [, payload] = token.split('.')
-    if (!payload) return null
-    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/')
-    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4)
-    const json = typeof atob === 'function' ? atob(padded) : ''
-    return json ? (JSON.parse(json) as Record<string, unknown>) : null
+    const [, payload] = token.split('.');
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    const json = typeof atob === 'function' ? atob(padded) : '';
+    return json ? (JSON.parse(json) as Record<string, unknown>) : null;
   } catch {
-    return null
+    return null;
   }
 }

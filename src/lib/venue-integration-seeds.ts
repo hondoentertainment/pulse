@@ -1,6 +1,6 @@
-import type { Venue } from './types'
+import type { Venue } from './types';
 
-type VenueIntegrationSeed = NonNullable<Venue['integrations']>
+type VenueIntegrationSeed = NonNullable<Venue['integrations']>;
 
 const VENUE_INTEGRATION_SEEDS: Record<string, VenueIntegrationSeed> = {
   'venue-1': {
@@ -10,7 +10,8 @@ const VENUE_INTEGRATION_SEEDS: Record<string, VenueIntegrationSeed> = {
       searchTerm: 'Neumos Seattle live music',
     },
     maps: {
-      googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=925%20E%20Pike%20St%2C%20Seattle%2C%20WA',
+      googleMapsUrl:
+        'https://www.google.com/maps/search/?api=1&query=925%20E%20Pike%20St%2C%20Seattle%2C%20WA',
     },
   },
   'venue-2': {
@@ -41,7 +42,8 @@ const VENUE_INTEGRATION_SEEDS: Record<string, VenueIntegrationSeed> = {
       searchTerm: 'The Unicorn Seattle party',
     },
     maps: {
-      googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=1118%20E%20Pike%20St%2C%20Seattle%2C%20WA',
+      googleMapsUrl:
+        'https://www.google.com/maps/search/?api=1&query=1118%20E%20Pike%20St%2C%20Seattle%2C%20WA',
     },
   },
   'venue-49': {
@@ -51,7 +53,8 @@ const VENUE_INTEGRATION_SEEDS: Record<string, VenueIntegrationSeed> = {
       searchTerm: 'Starbucks Reserve Seattle coffeehouse',
     },
     maps: {
-      googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=1124%20Pike%20St%2C%20Seattle%2C%20WA',
+      googleMapsUrl:
+        'https://www.google.com/maps/search/?api=1&query=1124%20Pike%20St%2C%20Seattle%2C%20WA',
     },
   },
   'venue-50': {
@@ -71,7 +74,8 @@ const VENUE_INTEGRATION_SEEDS: Record<string, VenueIntegrationSeed> = {
       resyUrl: 'https://resy.com/search?query=Barrio%20South%20Lake%20Union',
     },
     maps: {
-      googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=925%20Westlake%20Ave%20N%2C%20Seattle%2C%20WA',
+      googleMapsUrl:
+        'https://www.google.com/maps/search/?api=1&query=925%20Westlake%20Ave%20N%2C%20Seattle%2C%20WA',
     },
   },
   'venue-65': {
@@ -109,16 +113,17 @@ const VENUE_INTEGRATION_SEEDS: Record<string, VenueIntegrationSeed> = {
       resyUrl: 'https://resy.com/search?query=Westward%20Seattle',
     },
     maps: {
-      googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=2501%20N%20Northlake%20Way%2C%20Seattle%2C%20WA',
+      googleMapsUrl:
+        'https://www.google.com/maps/search/?api=1&query=2501%20N%20Northlake%20Way%2C%20Seattle%2C%20WA',
     },
   },
-}
+};
 
 function mergeIntegrations(
   base: Venue['integrations'],
   next: VenueIntegrationSeed | undefined
 ): Venue['integrations'] {
-  if (!next) return base
+  if (!next) return base;
 
   return {
     music: {
@@ -133,12 +138,12 @@ function mergeIntegrations(
       ...base?.maps,
       ...next.maps,
     },
-  }
+  };
 }
 
 export function applyVenueIntegrationSeeds(venues: Venue[]): Venue[] {
-  return venues.map((venue) => ({
+  return venues.map(venue => ({
     ...venue,
     integrations: mergeIntegrations(venue.integrations, VENUE_INTEGRATION_SEEDS[venue.id]),
-  }))
+  }));
 }

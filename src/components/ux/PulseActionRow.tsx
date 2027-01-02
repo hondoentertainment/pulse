@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react'
-import { ChatCircle, Lightning, ShareNetwork } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
+import type { ReactNode } from 'react';
+import { ChatCircle, Lightning, ShareNetwork } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
 
 interface PulseActionRowProps {
-  boostCount?: number
-  onBoost?: () => void
-  onReply?: () => void
-  onShare?: () => void
-  className?: string
+  boostCount?: number;
+  onBoost?: () => void;
+  onReply?: () => void;
+  onShare?: () => void;
+  className?: string;
 }
 
 /** X-like icon row under a pulse — energy/boost · reply · share. Not heavy buttons. */
@@ -36,7 +36,7 @@ export function PulseActionRow({
         <ShareNetwork size={18} />
       </ActionIcon>
     </div>
-  )
+  );
 }
 
 function ActionIcon({
@@ -44,21 +44,21 @@ function ActionIcon({
   onClick,
   children,
 }: {
-  label: string
-  onClick?: () => void
-  children: ReactNode
+  label: string;
+  onClick?: () => void;
+  children: ReactNode;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
-      onClick={(event) => {
-        event.stopPropagation()
-        onClick?.()
+      onClick={event => {
+        event.stopPropagation();
+        onClick?.();
       }}
       className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full text-muted-foreground touch-manipulation hover:bg-muted hover:text-primary"
     >
       {children}
     </button>
-  )
+  );
 }

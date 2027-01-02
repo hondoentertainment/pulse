@@ -1,19 +1,19 @@
-import { motion } from 'framer-motion'
-import { MapPin, Lightning, Users, ShareNetwork } from '@phosphor-icons/react'
-import { ENERGY_CONFIG } from '@/lib/types'
-import type { NightRecap } from '@/lib/retention-engine'
+import { motion } from 'framer-motion';
+import { MapPin, Lightning, Users, ShareNetwork } from '@phosphor-icons/react';
+import { ENERGY_CONFIG } from '@/lib/types';
+import type { NightRecap } from '@/lib/retention-engine';
 
 interface NightRecapCardProps {
-  recap: NightRecap
-  onShare?: () => void
+  recap: NightRecap;
+  onShare?: () => void;
 }
 
 function formatRecapDate(dateStr: string): string {
-  const date = new Date(dateStr + 'T12:00:00')
-  const dayName = date.toLocaleDateString('en-US', { weekday: 'long' })
-  const month = date.toLocaleDateString('en-US', { month: 'short' })
-  const day = date.getDate()
-  return `${dayName}, ${month} ${day}`
+  const date = new Date(dateStr + 'T12:00:00');
+  const dayName = date.toLocaleDateString('en-US', { weekday: 'long' });
+  const month = date.toLocaleDateString('en-US', { month: 'short' });
+  const day = date.getDate();
+  return `${dayName}, ${month} ${day}`;
 }
 
 const containerVariants = {
@@ -22,15 +22,15 @@ const containerVariants = {
     opacity: 1,
     transition: { staggerChildren: 0.08, delayChildren: 0.15 },
   },
-}
+};
 
 const itemVariants = {
   hidden: { opacity: 0, y: 12 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' as const } },
-}
+};
 
 export function NightRecapCard({ recap, onShare }: NightRecapCardProps) {
-  const vibeConfig = ENERGY_CONFIG[recap.topVibe]
+  const vibeConfig = ENERGY_CONFIG[recap.topVibe];
 
   return (
     <motion.div
@@ -50,14 +50,12 @@ export function NightRecapCard({ recap, onShare }: NightRecapCardProps) {
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-0.5">
             Last Night
           </p>
-          <h3 className="text-lg font-bold text-white">
-            {formatRecapDate(recap.date)}
-          </h3>
+          <h3 className="text-lg font-bold text-white">{formatRecapDate(recap.date)}</h3>
         </motion.div>
 
         {/* Venue list */}
         <motion.div variants={itemVariants} className="space-y-2 mb-5">
-          {recap.venuesVisited.map((venue) => (
+          {recap.venuesVisited.map(venue => (
             <motion.div
               key={venue.id}
               variants={itemVariants}
@@ -68,9 +66,7 @@ export function NightRecapCard({ recap, onShare }: NightRecapCardProps) {
                 className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: ENERGY_CONFIG[venue.peakEnergy].color }}
               />
-              <span className="text-sm text-zinc-200 flex-1 truncate">
-                {venue.name}
-              </span>
+              <span className="text-sm text-zinc-200 flex-1 truncate">{venue.name}</span>
               <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
                 {ENERGY_CONFIG[venue.peakEnergy].label}
               </span>
@@ -79,10 +75,7 @@ export function NightRecapCard({ recap, onShare }: NightRecapCardProps) {
         </motion.div>
 
         {/* Stats row */}
-        <motion.div
-          variants={itemVariants}
-          className="grid grid-cols-3 gap-3 mb-5"
-        >
+        <motion.div variants={itemVariants} className="grid grid-cols-3 gap-3 mb-5">
           <StatCell
             icon={<MapPin size={16} weight="fill" className="text-purple-400" />}
             value={recap.venuesVisited.length}
@@ -140,23 +133,15 @@ export function NightRecapCard({ recap, onShare }: NightRecapCardProps) {
         </motion.div>
       </div>
     </motion.div>
-  )
+  );
 }
 
-function StatCell({
-  icon,
-  value,
-  label,
-}: {
-  icon: React.ReactNode
-  value: number
-  label: string
-}) {
+function StatCell({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) {
   return (
     <div className="flex flex-col items-center gap-1 py-2 rounded-xl bg-zinc-800/40">
       {icon}
       <span className="text-lg font-bold text-white">{value}</span>
       <span className="text-[10px] text-zinc-500 uppercase tracking-wide">{label}</span>
     </div>
-  )
+  );
 }

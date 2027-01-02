@@ -14,6 +14,7 @@ npm run test:smoke
 ```
 
 Expected result:
+
 - Lint completes without errors
 - Tests pass
 - Build succeeds
@@ -33,6 +34,7 @@ Before a production deployment, verify these flows in the app:
 ## Deploy Readiness Notes
 
 Current caveats:
+
 - This app still deploys prototype data and client-managed state.
 - Passing release checks does not mean the product is fully production-grade.
 - The deploy should still be treated as a controlled prototype release until backend, auth, and observability work are complete.

@@ -1,38 +1,27 @@
-import { useState, useEffect, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from '@/components/ui/drawer'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import {
-  ListChecks,
-  ShareNetwork,
-  Timer,
-  Crown,
-  CheckCircle,
-} from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import { ENERGY_CONFIG } from '@/lib/types'
-import type { Venue, User, EnergyRating } from '@/lib/types'
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ListChecks, ShareNetwork, Timer, Crown, CheckCircle } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { ENERGY_CONFIG } from '@/lib/types';
+import type { Venue, User, EnergyRating } from '@/lib/types';
 import {
   createGroupPoll,
   voteOnPoll,
   getPollWinner,
   type GroupPoll,
-} from '@/lib/social-coordination'
+} from '@/lib/social-coordination';
 
 interface GroupPollSheetProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  venues: Venue[]
-  currentUserId: string
-  friends: User[]
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  venues: Venue[];
+  currentUserId: string;
+  friends: User[];
 }
 
 export function GroupPollSheet({
@@ -42,72 +31,70 @@ export function GroupPollSheet({
   currentUserId,
   friends,
 }: GroupPollSheetProps) {
-  const [poll, setPoll] = useState<GroupPoll | null>(null)
-  const [title, setTitle] = useState('')
-  const [timeRemaining, setTimeRemaining] = useState('')
+  const [poll, setPoll] = useState<GroupPoll | null>(null);
+  const [title, setTitle] = useState('');
+  const [timeRemaining, setTimeRemaining] = useState('');
 
   // Use up to 4 venues for the poll
-  const pollVenues = venues.slice(0, 4)
+  const pollVenues = venues.slice(0, 4);
 
   const handleCreatePoll = useCallback(() => {
-    if (!title.trim() || pollVenues.length === 0) return
+    if (!title.trim() || pollVenues.length === 0) return;
 
     const newPoll = createGroupPoll(
       currentUserId,
       title.trim(),
       pollVenues.map(v => v.id),
       pollVenues.map(v => v.name)
-    )
-    setPoll(newPoll)
-  }, [title, pollVenues, currentUserId])
+    );
+    setPoll(newPoll);
+  }, [title, pollVenues, currentUserId]);
 
   const handleVote = useCallback(
     (venueId: string) => {
-      if (!poll) return
-      setPoll(voteOnPoll(poll, venueId, currentUserId))
+      if (!poll) return;
+      setPoll(voteOnPoll(poll, venueId, currentUserId));
     },
     [poll, currentUserId]
-  )
+  );
 
-  const winnerId = poll ? getPollWinner(poll) : null
+  const winnerId = poll ? getPollWinner(poll) : null;
 
   // Timer countdown
   useEffect(() => {
-    if (!poll || poll.status === 'closed') return
+    if (!poll || poll.status === 'closed') return;
 
     const tick = () => {
-      const remaining = new Date(poll.expiresAt).getTime() - Date.now()
+      const remaining = new Date(poll.expiresAt).getTime() - Date.now();
       if (remaining <= 0) {
-        setTimeRemaining('Ended')
-        return
+        setTimeRemaining('Ended');
+        return;
       }
-      const hours = Math.floor(remaining / (60 * 60 * 1000))
-      const mins = Math.floor((remaining % (60 * 60 * 1000)) / 60000)
-      setTimeRemaining(hours > 0 ? `${hours}h ${mins}m left` : `${mins}m left`)
-    }
+      const hours = Math.floor(remaining / (60 * 60 * 1000));
+      const mins = Math.floor((remaining % (60 * 60 * 1000)) / 60000);
+      setTimeRemaining(hours > 0 ? `${hours}h ${mins}m left` : `${mins}m left`);
+    };
 
-    tick()
-    const interval = setInterval(tick, 30_000)
-    return () => clearInterval(interval)
-  }, [poll])
+    tick();
+    const interval = setInterval(tick, 30_000);
+    return () => clearInterval(interval);
+  }, [poll]);
 
   // Reset state when sheet closes
   useEffect(() => {
     if (!open) {
-      setPoll(null)
-      setTitle('')
+      setPoll(null);
+      setTitle('');
     }
-  }, [open])
+  }, [open]);
 
-  const totalVotes = poll
-    ? poll.venueOptions.reduce((sum, opt) => sum + opt.votes.length, 0)
-    : 0
+  const totalVotes = poll ? poll.venueOptions.reduce((sum, opt) => sum + opt.votes.length, 0) : 0;
 
   function getEnergyForScore(score: number): EnergyRating {
-    if (score >= 75) return 'electric'
-    if (score >= 50) return 'buzzing'
-    if (score >= 25) return 'chill'
-    return 'dead'
+    if (score >= 75) return 'electric';
+    if (score >= 50) return 'buzzing';
+    if (score >= 25) return 'chill';
+    return 'dead';
   }
 
   return (
@@ -145,8 +132,8 @@ export function GroupPollSheet({
               />
 
               <p className="text-xs text-muted-foreground">
-                {pollVenues.length} venue{pollVenues.length !== 1 ? 's' : ''} will
-                be added to the poll
+                {pollVenues.length} venue{pollVenues.length !== 1 ? 's' : ''} will be added to the
+                poll
               </p>
 
               <Button
@@ -164,16 +151,12 @@ export function GroupPollSheet({
             <div className="space-y-2">
               <AnimatePresence mode="popLayout">
                 {poll.venueOptions.map((option, i) => {
-                  const isWinner = option.venueId === winnerId && totalVotes > 0
-                  const hasVoted = option.votes.includes(currentUserId)
-                  const venue = pollVenues.find(v => v.id === option.venueId)
-                  const energy = venue
-                    ? getEnergyForScore(venue.pulseScore)
-                    : 'dead'
+                  const isWinner = option.venueId === winnerId && totalVotes > 0;
+                  const hasVoted = option.votes.includes(currentUserId);
+                  const venue = pollVenues.find(v => v.id === option.venueId);
+                  const energy = venue ? getEnergyForScore(venue.pulseScore) : 'dead';
                   const votePercent =
-                    totalVotes > 0
-                      ? Math.round((option.votes.length / totalVotes) * 100)
-                      : 0
+                    totalVotes > 0 ? Math.round((option.votes.length / totalVotes) * 100) : 0;
 
                   return (
                     <motion.button
@@ -203,11 +186,7 @@ export function GroupPollSheet({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             {isWinner && (
-                              <Crown
-                                size={14}
-                                weight="fill"
-                                className="text-yellow-400 shrink-0"
-                              />
+                              <Crown size={14} weight="fill" className="text-yellow-400 shrink-0" />
                             )}
                             <span className="text-sm font-medium text-foreground truncate">
                               {option.venueName}
@@ -229,7 +208,7 @@ export function GroupPollSheet({
                           {option.votes.length > 0 && (
                             <div className="flex -space-x-1.5">
                               {option.votes.slice(0, 3).map(voterId => {
-                                const voter = friends.find(f => f.id === voterId)
+                                const voter = friends.find(f => f.id === voterId);
                                 return (
                                   <Avatar key={voterId} className="h-5 w-5 border border-card">
                                     <AvatarImage src={voter?.profilePhoto} />
@@ -237,7 +216,7 @@ export function GroupPollSheet({
                                       {(voter?.username ?? '??').slice(0, 2).toUpperCase()}
                                     </AvatarFallback>
                                   </Avatar>
-                                )
+                                );
                               })}
                             </div>
                           )}
@@ -263,16 +242,12 @@ export function GroupPollSheet({
                           </motion.div>
 
                           {hasVoted && (
-                            <CheckCircle
-                              size={16}
-                              weight="fill"
-                              className="text-accent"
-                            />
+                            <CheckCircle size={16} weight="fill" className="text-accent" />
                           )}
                         </div>
                       </div>
                     </motion.button>
-                  )
+                  );
                 })}
               </AnimatePresence>
             </div>
@@ -291,5 +266,5 @@ export function GroupPollSheet({
         </div>
       </DrawerContent>
     </Drawer>
-  )
+  );
 }

@@ -1,10 +1,10 @@
-import { TimelineAvatar } from '@/components/ux/TimelineAvatar'
-import { venueHandle } from '@/lib/venue-handle'
+import { TimelineAvatar } from '@/components/ux/TimelineAvatar';
+import { venueHandle } from '@/lib/venue-handle';
 
 interface ComposerVenueChipProps {
-  name: string
-  nearVenue?: boolean
-  showAvatar?: boolean
+  name: string;
+  nearVenue?: boolean;
+  showAvatar?: boolean;
 }
 
 /** Venue attachment chip — X media-style, used in the Uber one-thumb composer. */
@@ -23,5 +23,5 @@ export function ComposerVenueChip({
         {nearVenue ? `${name} · near venue ✓` : `${name} ${venueHandle(name)}`}
       </span>
     </div>
-  )
+  );
 }

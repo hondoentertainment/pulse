@@ -1,6 +1,6 @@
-import type { EnergyRating } from '@/lib/types'
+import type { EnergyRating } from '@/lib/types';
 
-export type SignalTone = 'electric' | 'buzzing' | 'chill' | 'cyan' | 'dead' | 'amber'
+export type SignalTone = 'electric' | 'buzzing' | 'chill' | 'cyan' | 'dead' | 'amber';
 
 /** Figma AI 2026-09 tinted pills. Idle and selected share the hue; selected is stronger. */
 export function signalToneClass(tone: SignalTone, pressed = false): string {
@@ -23,13 +23,13 @@ export function signalToneClass(tone: SignalTone, pressed = false): string {
     dead: pressed
       ? 'border-[rgba(140,140,148,0.7)] bg-[rgba(140,140,148,0.28)] text-[#c8c8d0]'
       : 'border-[rgba(140,140,148,0.55)] bg-[rgba(140,140,148,0.18)] text-[#8c8c94]',
-  }
-  return `border ${tones[tone]}`
+  };
+  return `border ${tones[tone]}`;
 }
 
 export function toneForEnergy(rating: EnergyRating | string | undefined): SignalTone {
   if (rating === 'electric' || rating === 'buzzing' || rating === 'chill' || rating === 'dead') {
-    return rating
+    return rating;
   }
-  return 'dead'
+  return 'dead';
 }

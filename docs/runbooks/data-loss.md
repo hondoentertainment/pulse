@@ -34,10 +34,12 @@ LIMIT 5;
 **Before attempting restore**, stop writes that could compound the loss:
 
 1. Put the app in read-only mode:
+
    ```bash
    vercel env add PULSE_READ_ONLY_MODE true production
    vercel --prod --force
    ```
+
    (See `runbooks/supabase-outage.md` for what this disables.)
 
 2. Pause any scheduled jobs that write:
@@ -69,12 +71,12 @@ Backups are Supabase's built-in daily backups. PITR is not enabled; turning it o
 
 **Decision tree:**
 
-| Scope of loss | Recommended approach |
-|--------------|---------------------|
-| Single table, < 10k rows | **Branch restore** — restore into a staging project, `COPY` missing rows back. Non-destructive. |
-| Single table, large, recent | **Branch restore + bulk copy.** |
-| Cross-table, entire DB | **Full PITR restore** — destructive to writes after T. |
-| Older than the daily backups Supabase keeps | There is no second copy in S3. Escalate to Kyle and Supabase support. |
+| Scope of loss                               | Recommended approach                                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Single table, < 10k rows                    | **Branch restore** — restore into a staging project, `COPY` missing rows back. Non-destructive. |
+| Single table, large, recent                 | **Branch restore + bulk copy.**                                                                 |
+| Cross-table, entire DB                      | **Full PITR restore** — destructive to writes after T.                                          |
+| Older than the daily backups Supabase keeps | There is no second copy in S3. Escalate to Kyle and Supabase support.                           |
 
 ### 4.1 Full PITR (destructive)
 
@@ -151,17 +153,20 @@ vercel --prod --force
 We are honest about data loss. Do **not** soft-pedal.
 
 **During:**
+
 ```
 [14:05 UTC] We've detected a data issue and are investigating. The app is in
 read-only mode — you can still browse but can't post. Next update in 30 min.
 ```
 
 **All-clear, no data lost:**
+
 ```
 [15:45 UTC] Issue resolved. No user data was lost. Posting is back on.
 ```
 
 **All-clear, data was lost:**
+
 ```
 [15:45 UTC] We restored the database from a backup. Pulses and check-ins
 posted between 13:40 and 14:05 UTC were lost. We're sorry — a full write-up

@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react'
-import { ErrorBoundary } from 'react-error-boundary'
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
-import { BrowserRouter } from 'react-router-dom'
+import type { ReactNode } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { BrowserRouter } from 'react-router-dom';
 
-import { queryClient, CACHE_MAX_AGE } from '@/lib/query-client'
-import { queryPersister } from '@/lib/query-persister'
-import { ErrorFallback } from '@/ErrorFallback'
-import { SupabaseAuthProvider } from '@/hooks/use-supabase-auth'
-import { AppStateProvider } from '@/hooks/use-app-state'
+import { queryClient, CACHE_MAX_AGE } from '@/lib/query-client';
+import { queryPersister } from '@/lib/query-persister';
+import { ErrorFallback } from '@/ErrorFallback';
+import { SupabaseAuthProvider } from '@/hooks/use-supabase-auth';
+import { AppStateProvider } from '@/hooks/use-app-state';
 
 /**
  * AppProviders — wraps the tree with all cross-cutting providers.
@@ -24,12 +24,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
       >
         <BrowserRouter>
           <SupabaseAuthProvider>
-            <AppStateProvider>
-              {children}
-            </AppStateProvider>
+            <AppStateProvider>{children}</AppStateProvider>
           </SupabaseAuthProvider>
         </BrowserRouter>
       </PersistQueryClientProvider>
     </ErrorBoundary>
-  )
+  );
 }

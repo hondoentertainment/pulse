@@ -1,5 +1,5 @@
-import { useState, useCallback, useImperativeHandle, forwardRef } from 'react'
-import { useMapbox } from '@/hooks/use-mapbox'
+import { useState, useCallback, useImperativeHandle, forwardRef } from 'react';
+import { useMapbox } from '@/hooks/use-mapbox';
 
 /**
  * Renders a Mapbox GL map as the base tile layer.
@@ -13,31 +13,38 @@ import { useMapbox } from '@/hooks/use-mapbox'
  */
 
 export interface MapboxBaseLayerHandle {
-  flyTo: (target: { lat: number; lng: number }, zoom?: number, options?: {
-    pitch?: number
-    bearing?: number
-    duration?: number
-  }) => void
-  easeTo: (target: { lat: number; lng: number }, zoom?: number, duration?: number) => void
+  flyTo: (
+    target: { lat: number; lng: number },
+    zoom?: number,
+    options?: {
+      pitch?: number;
+      bearing?: number;
+      duration?: number;
+    }
+  ) => void;
+  easeTo: (target: { lat: number; lng: number }, zoom?: number, duration?: number) => void;
 }
 
 interface MapboxBaseLayerProps {
-  center: { lat: number; lng: number }
-  zoom: number
-  onMove?: (center: { lat: number; lng: number }) => void
-  onZoom?: (zoom: number) => void
-  interactive?: boolean
-  pitch?: number
-  bearing?: number
+  center: { lat: number; lng: number };
+  zoom: number;
+  onMove?: (center: { lat: number; lng: number }) => void;
+  onZoom?: (zoom: number) => void;
+  interactive?: boolean;
+  pitch?: number;
+  bearing?: number;
 }
 
 export const MapboxBaseLayer = forwardRef<MapboxBaseLayerHandle, MapboxBaseLayerProps>(
-  function MapboxBaseLayer({ center, zoom, onMove, onZoom, interactive = false, pitch, bearing }, ref) {
+  function MapboxBaseLayer(
+    { center, zoom, onMove, onZoom, interactive = false, pitch, bearing },
+    ref
+  ) {
     // Use callback-ref so the hook receives a non-null container after mount
-    const [container, setContainer] = useState<HTMLDivElement | null>(null)
+    const [container, setContainer] = useState<HTMLDivElement | null>(null);
     const containerRef = useCallback((node: HTMLDivElement | null) => {
-      setContainer(node)
-    }, [])
+      setContainer(node);
+    }, []);
 
     const { hasToken, flyTo, easeTo } = useMapbox({
       container,
@@ -48,22 +55,22 @@ export const MapboxBaseLayer = forwardRef<MapboxBaseLayerHandle, MapboxBaseLayer
       interactive,
       pitch,
       bearing,
-    })
+    });
 
     // Expose flyTo/easeTo to parent via ref
-    useImperativeHandle(ref, () => ({
-      flyTo,
-      easeTo,
-    }), [flyTo, easeTo])
+    useImperativeHandle(
+      ref,
+      () => ({
+        flyTo,
+        easeTo,
+      }),
+      [flyTo, easeTo]
+    );
 
-    if (!hasToken) return null
+    if (!hasToken) return null;
 
     return (
-      <div
-        ref={containerRef}
-        className="absolute inset-0 w-full h-full"
-        style={{ zIndex: 0 }}
-      />
-    )
+      <div ref={containerRef} className="absolute inset-0 w-full h-full" style={{ zIndex: 0 }} />
+    );
   }
-)
+);

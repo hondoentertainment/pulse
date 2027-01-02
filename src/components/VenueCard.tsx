@@ -1,45 +1,55 @@
-import { Venue } from '@/lib/types'
-import type { ReactNode } from 'react'
-import { Card } from '@/components/ui/card'
-import { PulseScore } from './PulseScore'
-import { Badge } from '@/components/ui/badge'
-import { MapPin, Clock, Star, HeartStraight, Broadcast, Queue } from '@phosphor-icons/react'
-import { formatTimeAgo } from '@/lib/pulse-engine'
-import { formatDistance } from '@/lib/units'
-import { useUnitPreference } from '@/hooks/use-unit-preference'
-import { getPreTrendingLabel } from '@/lib/venue-trending'
-import { getContextualLabel } from '@/lib/time-contextual-scoring'
-import { EnergyBadge } from '@/components/EnergyBadge'
-import { getEnergyLabel } from '@/lib/pulse-engine'
-import { motion } from 'framer-motion'
+import { Venue } from '@/lib/types';
+import type { ReactNode } from 'react';
+import { Card } from '@/components/ui/card';
+import { PulseScore } from './PulseScore';
+import { Badge } from '@/components/ui/badge';
+import { MapPin, Clock, Star, HeartStraight, Broadcast, Queue } from '@phosphor-icons/react';
+import { formatTimeAgo } from '@/lib/pulse-engine';
+import { formatDistance } from '@/lib/units';
+import { useUnitPreference } from '@/hooks/use-unit-preference';
+import { getPreTrendingLabel } from '@/lib/venue-trending';
+import { getContextualLabel } from '@/lib/time-contextual-scoring';
+import { EnergyBadge } from '@/components/EnergyBadge';
+import { getEnergyLabel } from '@/lib/pulse-engine';
+import { motion } from 'framer-motion';
 
 interface VenueCardProps {
-  venue: Venue
-  distance?: number
-  onClick?: () => void
-  isJustPopped?: boolean
-  isFavorite?: boolean
-  onToggleFavorite?: (venueId: string) => void
-  isFollowed?: boolean
-  onToggleFollow?: (venueId: string) => void
-  showPreTrendingLabel?: boolean
-  mediaUrl?: string
-  liveReviewCount?: number
+  venue: Venue;
+  distance?: number;
+  onClick?: () => void;
+  isJustPopped?: boolean;
+  isFavorite?: boolean;
+  onToggleFavorite?: (venueId: string) => void;
+  isFollowed?: boolean;
+  onToggleFollow?: (venueId: string) => void;
+  showPreTrendingLabel?: boolean;
+  mediaUrl?: string;
+  liveReviewCount?: number;
 }
 
-export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, onToggleFavorite, isFollowed, onToggleFollow, showPreTrendingLabel, mediaUrl, liveReviewCount = 0 }: VenueCardProps) {
-  const { unitSystem } = useUnitPreference()
-  const preTrendingLabel = showPreTrendingLabel && venue.preTrending ? getPreTrendingLabel(venue) : null
-  const contextualLabel = venue.pulseScore >= 25 ? getContextualLabel(venue) : ''
-  const liveReportCount = venue.liveSummary?.reportCount ?? 0
-  const reviewOrReportCount = liveReviewCount > 0 ? liveReviewCount : liveReportCount
-  const reviewLabel = liveReviewCount > 0 ? 'Reviews' : 'Reports'
-  
+export function VenueCard({
+  venue,
+  distance,
+  onClick,
+  isJustPopped,
+  isFavorite,
+  onToggleFavorite,
+  isFollowed,
+  onToggleFollow,
+  showPreTrendingLabel,
+  mediaUrl,
+  liveReviewCount = 0,
+}: VenueCardProps) {
+  const { unitSystem } = useUnitPreference();
+  const preTrendingLabel =
+    showPreTrendingLabel && venue.preTrending ? getPreTrendingLabel(venue) : null;
+  const contextualLabel = venue.pulseScore >= 25 ? getContextualLabel(venue) : '';
+  const liveReportCount = venue.liveSummary?.reportCount ?? 0;
+  const reviewOrReportCount = liveReviewCount > 0 ? liveReviewCount : liveReportCount;
+  const reviewLabel = liveReviewCount > 0 ? 'Reviews' : 'Reports';
+
   return (
-    <motion.div
-      whileHover={{ y: -4, transition: { duration: 0.2 } }}
-      whileTap={{ scale: 0.98 }}
-    >
+    <motion.div whileHover={{ y: -4, transition: { duration: 0.2 } }} whileTap={{ scale: 0.98 }}>
       <Card
         className="group relative cursor-pointer overflow-hidden border-border/70 bg-card/90 p-0 transition-all duration-300 hover:border-accent/50 hover:shadow-xl hover:shadow-accent/15"
         onClick={onClick}
@@ -72,12 +82,18 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
                   </Badge>
                 )}
                 {isFollowed && (
-                  <Badge variant="outline" className="border-primary/40 bg-primary/15 text-xs text-primary">
+                  <Badge
+                    variant="outline"
+                    className="border-primary/40 bg-primary/15 text-xs text-primary"
+                  >
                     Following
                   </Badge>
                 )}
                 {reviewOrReportCount > 0 && (
-                  <Badge variant="outline" className="border-white/25 bg-black/35 text-xs text-white backdrop-blur">
+                  <Badge
+                    variant="outline"
+                    className="border-white/25 bg-black/35 text-xs text-white backdrop-blur"
+                  >
                     <Broadcast size={11} weight="fill" className="mr-1" />
                     Live
                   </Badge>
@@ -97,9 +113,9 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
         <div className="absolute top-3 right-3 flex items-center gap-1 z-10">
           {onToggleFollow && (
             <button
-              onClick={(e) => {
-                e.stopPropagation()
-                onToggleFollow(venue.id)
+              onClick={e => {
+                e.stopPropagation();
+                onToggleFollow(venue.id);
               }}
               aria-label={isFollowed ? `Unfollow ${venue.name}` : `Follow ${venue.name}`}
               className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55"
@@ -113,11 +129,15 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
           )}
           {onToggleFavorite && (
             <button
-              onClick={(e) => {
-                e.stopPropagation()
-                onToggleFavorite(venue.id)
+              onClick={e => {
+                e.stopPropagation();
+                onToggleFavorite(venue.id);
               }}
-              aria-label={isFavorite ? `Remove ${venue.name} from favorites` : `Add ${venue.name} to favorites`}
+              aria-label={
+                isFavorite
+                  ? `Remove ${venue.name} from favorites`
+                  : `Add ${venue.name} to favorites`
+              }
               className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur transition-colors hover:bg-black/55"
             >
               <Star
@@ -133,7 +153,11 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                {venue.category && <span className="truncate font-semibold uppercase tracking-wide">{venue.category}</span>}
+                {venue.category && (
+                  <span className="truncate font-semibold uppercase tracking-wide">
+                    {venue.category}
+                  </span>
+                )}
                 {distance !== undefined && (
                   <span className="inline-flex items-center gap-1">
                     <MapPin size={12} weight="fill" />
@@ -143,12 +167,18 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {preTrendingLabel && (
-                  <Badge variant="outline" className="text-xs border-dashed border-muted-foreground/50 text-muted-foreground">
+                  <Badge
+                    variant="outline"
+                    className="text-xs border-dashed border-muted-foreground/50 text-muted-foreground"
+                  >
                     {preTrendingLabel}
                   </Badge>
                 )}
                 {contextualLabel && (
-                  <Badge variant="outline" className="border-accent/25 bg-accent/10 text-xs text-accent">
+                  <Badge
+                    variant="outline"
+                    className="border-accent/25 bg-accent/10 text-xs text-accent"
+                  >
                     {contextualLabel}
                   </Badge>
                 )}
@@ -165,9 +195,13 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
             <MetricPill
               icon={<Queue size={13} weight="fill" />}
               label="Line"
-              value={venue.liveSummary?.waitTime === null || venue.liveSummary?.waitTime === undefined
-                ? 'Unknown'
-                : venue.liveSummary.waitTime === 0 ? 'No wait' : `${venue.liveSummary.waitTime}m`}
+              value={
+                venue.liveSummary?.waitTime === null || venue.liveSummary?.waitTime === undefined
+                  ? 'Unknown'
+                  : venue.liveSummary.waitTime === 0
+                    ? 'No wait'
+                    : `${venue.liveSummary.waitTime}m`
+              }
             />
             <MetricPill
               icon={<Broadcast size={13} weight="fill" />}
@@ -178,7 +212,7 @@ export function VenueCard({ venue, distance, onClick, isJustPopped, isFavorite, 
         </div>
       </Card>
     </motion.div>
-  )
+  );
 }
 
 function MetricPill({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
@@ -190,5 +224,5 @@ function MetricPill({ icon, label, value }: { icon: ReactNode; label: string; va
       </div>
       <p className="mt-1 truncate text-xs font-semibold text-foreground">{value}</p>
     </div>
-  )
+  );
 }

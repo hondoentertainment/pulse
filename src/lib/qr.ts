@@ -7,10 +7,10 @@
  */
 
 export async function renderQrDataUrl(payload: string): Promise<string> {
-  const mod = await import('qrcode')
+  const mod = await import('qrcode');
   return mod.toDataURL(payload, {
     errorCorrectionLevel: 'M',
     margin: 1,
     width: 256,
-  })
+  });
 }

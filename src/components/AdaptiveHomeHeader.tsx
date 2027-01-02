@@ -1,13 +1,8 @@
-import { getAdaptiveLayout, type WeatherCondition } from '@/lib/contextual-intelligence'
-import { getTimeOfDay, getDayType } from '@/lib/time-contextual-scoring'
-import { Badge } from '@/components/ui/badge'
-import {
-  Sun,
-  CloudRain,
-  Snowflake,
-  ThermometerHot,
-} from '@phosphor-icons/react'
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
+import { getAdaptiveLayout, type WeatherCondition } from '@/lib/contextual-intelligence';
+import { getTimeOfDay, getDayType } from '@/lib/time-contextual-scoring';
+import { Badge } from '@/components/ui/badge';
+import { Sun, CloudRain, Snowflake, ThermometerHot } from '@phosphor-icons/react';
+import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -15,13 +10,13 @@ import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
 
 interface AdaptiveHomeHeaderProps {
   /** Current user display name for personalized greeting */
-  username?: string
+  username?: string;
   /** Current weather conditions, if available */
-  weather?: WeatherCondition
+  weather?: WeatherCondition;
   /** Override date for testing */
-  date?: Date
+  date?: Date;
   /** Callback when user taps the primary category chip */
-  onCategoryTap?: (category: string) => void
+  onCategoryTap?: (category: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -52,7 +47,7 @@ const WEATHER_CONFIG: Record<
     label: 'Hot',
     className: 'bg-orange-500/15 text-orange-400 border-orange-500/20',
   },
-}
+};
 
 // ---------------------------------------------------------------------------
 // Component
@@ -69,19 +64,16 @@ export function AdaptiveHomeHeader({
   date,
   onCategoryTap,
 }: AdaptiveHomeHeaderProps) {
-  const now = date ?? new Date()
-  const timeOfDay = getTimeOfDay(now)
-  const dayType = getDayType(now)
-  const layout = getAdaptiveLayout(timeOfDay, dayType)
+  const now = date ?? new Date();
+  const timeOfDay = getTimeOfDay(now);
+  const dayType = getDayType(now);
+  const layout = getAdaptiveLayout(timeOfDay, dayType);
 
-  const weatherInfo = weather ? WEATHER_CONFIG[weather] : null
+  const weatherInfo = weather ? WEATHER_CONFIG[weather] : null;
 
   return (
     <LayoutGroup>
-      <motion.div
-        layout
-        className="space-y-3 px-1"
-      >
+      <motion.div layout className="space-y-3 px-1">
         {/* Greeting + weather */}
         <div className="flex items-center justify-between">
           <motion.h1
@@ -143,7 +135,7 @@ export function AdaptiveHomeHeader({
             {layout.primaryCategory}
           </motion.button>
 
-          {layout.secondaryCategories.map((cat) => (
+          {layout.secondaryCategories.map(cat => (
             <motion.button
               key={cat}
               layout
@@ -159,5 +151,5 @@ export function AdaptiveHomeHeader({
         </div>
       </motion.div>
     </LayoutGroup>
-  )
+  );
 }

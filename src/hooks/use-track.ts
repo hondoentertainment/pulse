@@ -13,24 +13,21 @@
  *  - never throws; failures are swallowed by the underlying adapter
  */
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo } from 'react';
 import {
   track as rawTrack,
   type BaseEventProps,
   type EventName,
   type EventProps,
-} from '@/lib/observability/analytics'
-import { getSessionId } from '@/lib/observability/logger'
+} from '@/lib/observability/analytics';
+import { getSessionId } from '@/lib/observability/logger';
 
 export interface UseTrackOptions extends BaseEventProps {
   /** Human-readable component / surface name; becomes `source` when unset. */
-  component?: string
+  component?: string;
 }
 
-export type TrackFn = <E extends EventName>(
-  name: E,
-  props: EventProps<E>
-) => void
+export type TrackFn = <E extends EventName>(name: E, props: EventProps<E>) => void;
 
 /**
  * Hook variant with bound defaults.
@@ -39,22 +36,20 @@ export type TrackFn = <E extends EventName>(
  */
 export function useTrack(defaults: UseTrackOptions = {}): TrackFn {
   // Memoise the defaults object so the returned callback is stable.
-  const boundKey = useMemo(() => JSON.stringify(defaults), [defaults])
+  const boundKey = useMemo(() => JSON.stringify(defaults), [defaults]);
 
   return useCallback(
     <E extends EventName>(name: E, props: EventProps<E>) => {
       const route =
-        typeof window !== 'undefined' && window.location
-          ? window.location.pathname
-          : undefined
+        typeof window !== 'undefined' && window.location ? window.location.pathname : undefined;
       const sessionId = (() => {
         try {
-          return getSessionId()
+          return getSessionId();
         } catch {
-          return undefined
+          return undefined;
         }
-      })()
-      const source = props.source ?? defaults.component
+      })();
+      const source = props.source ?? defaults.component;
       const merged = {
         sessionId,
         route,
@@ -62,14 +57,14 @@ export function useTrack(defaults: UseTrackOptions = {}): TrackFn {
         source,
         ...props,
         extra: { ...(defaults.extra ?? {}), ...(props.extra ?? {}) },
-      } as EventProps<E>
-      rawTrack(name, merged)
+      } as EventProps<E>;
+      rawTrack(name, merged);
     },
     // boundKey is the stable representation of defaults.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [boundKey]
-  )
+  );
 }
 
 /** Re-export for consumers that prefer to import everything from the hook module. */
-export type { EventName, EventProps } from '@/lib/observability/analytics'
+export type { EventName, EventProps } from '@/lib/observability/analytics';

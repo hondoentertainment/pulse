@@ -15,69 +15,67 @@ import {
   requireAuth,
   rateLimit,
   jsonError,
-} from './_shared.js'
-import { getStore, ReferralCodeRow } from './_store.js'
-import { generateUniqueCode } from '../_lib/referral-code-gen.js'
+} from './_shared.js';
+import { getStore, ReferralCodeRow } from './_store.js';
+import { generateUniqueCode } from '../_lib/referral-code-gen.js';
 
 type CreateBody = {
-  venue_id?: string | null
-  discount_cents?: number | null
-  valid_to?: string | null
-  max_uses?: number | null
-}
+  venue_id?: string | null;
+  discount_cents?: number | null;
+  valid_to?: string | null;
+  max_uses?: number | null;
+};
 
 export default async function handler(req: RequestLike, res: ResponseLike) {
-  setCors(res)
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  setCors(res);
+  if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const authed = requireAuth(req, res)
-  if (!authed) return
+  const authed = requireAuth(req, res);
+  if (!authed) return;
 
-  const store = getStore()
+  const store = getStore();
 
   if (req.method === 'GET') {
     const codes = Array.from(store.codes.values())
-      .filter((c) => c.creator_user_id === authed.userId)
-      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-    return res.status(200).json({ data: codes })
+      .filter(c => c.creator_user_id === authed.userId)
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    return res.status(200).json({ data: codes });
   }
 
   if (req.method === 'POST') {
-    const rl = rateLimit(`codes:${authed.userId}`, 5, 24 * 60 * 60 * 1000)
-    if (!rl.allowed) return jsonError(res, 429, 'Daily code-creation limit reached')
+    const rl = rateLimit(`codes:${authed.userId}`, 5, 24 * 60 * 60 * 1000);
+    if (!rl.allowed) return jsonError(res, 429, 'Daily code-creation limit reached');
 
-    const body = (req.body ?? {}) as CreateBody
-    const code = await generateUniqueCode(async (c) => store.codes.has(c))
+    const body = (req.body ?? {}) as CreateBody;
+    const code = await generateUniqueCode(async c => store.codes.has(c));
     const row: ReferralCodeRow = {
       code,
       creator_user_id: authed.userId,
       venue_id: body.venue_id ?? null,
-      discount_cents:
-        typeof body.discount_cents === 'number' ? body.discount_cents : null,
+      discount_cents: typeof body.discount_cents === 'number' ? body.discount_cents : null,
       valid_from: new Date().toISOString(),
       valid_to: body.valid_to ?? null,
       max_uses: typeof body.max_uses === 'number' ? body.max_uses : null,
       uses_count: 0,
       is_active: true,
       created_at: new Date().toISOString(),
-    }
-    store.codes.set(code, row)
-    return res.status(201).json({ data: row })
+    };
+    store.codes.set(code, row);
+    return res.status(201).json({ data: row });
   }
 
   if (req.method === 'DELETE') {
-    const code =
-      typeof req.query?.code === 'string' ? req.query.code : undefined
-    if (!code) return jsonError(res, 400, 'code query param required')
-    const existing = store.codes.get(code)
-    if (!existing) return jsonError(res, 404, 'code not found')
+    const code = typeof req.query?.code === 'string' ? req.query.code : undefined;
+    if (!code) return jsonError(res, 400, 'code query param required');
+    const existing = store.codes.get(code);
+    if (!existing) return jsonError(res, 404, 'code not found');
     if (existing.creator_user_id !== authed.userId) {
-      return jsonError(res, 403, 'Not your code')
+      return jsonError(res, 403, 'Not your code');
     }
-    existing.is_active = false
-    store.codes.set(code, existing)
-    return res.status(200).json({ data: existing })
+    existing.is_active = false;
+    store.codes.set(code, existing);
+    return res.status(200).json({ data: existing });
   }
 
-  return jsonError(res, 405, 'Method not allowed')
+  return jsonError(res, 405, 'Method not allowed');
 }

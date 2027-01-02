@@ -55,13 +55,13 @@ defend against, and how on-call can tune or audit the system.
 +--------------------------------------------------+
 ```
 
-| Layer | What it enforces | What it does NOT enforce |
-|---|---|---|
-| Client (`src/lib/content-moderation.ts`) | UX hints (red border, warnings) | Nothing authoritative |
-| Client wrapper (`src/lib/moderation-client.ts`) | Nothing — it forwards to server | Nothing authoritative |
-| Edge (`api/moderation/check.ts`) | Rate limiting, auth, content rules | Database authorization |
-| Edge (`api/pulses/create.ts`) | Rate limiting, auth, content rules, shape validation, inline re-check | Database authorization |
-| Database (RLS) | Row ownership, visibility | Content semantics |
+| Layer                                           | What it enforces                                                      | What it does NOT enforce |
+| ----------------------------------------------- | --------------------------------------------------------------------- | ------------------------ |
+| Client (`src/lib/content-moderation.ts`)        | UX hints (red border, warnings)                                       | Nothing authoritative    |
+| Client wrapper (`src/lib/moderation-client.ts`) | Nothing — it forwards to server                                       | Nothing authoritative    |
+| Edge (`api/moderation/check.ts`)                | Rate limiting, auth, content rules                                    | Database authorization   |
+| Edge (`api/pulses/create.ts`)                   | Rate limiting, auth, content rules, shape validation, inline re-check | Database authorization   |
+| Database (RLS)                                  | Row ownership, visibility                                             | Content semantics        |
 
 The important invariant: **no write path trusts the client-side check**. Even
 if `api/moderation/check.ts` is skipped by a malicious client, the write
@@ -72,11 +72,13 @@ endpoint calls `checkContent` inline before inserting.
 ### `POST /api/moderation/check`
 
 Request:
+
 ```json
 { "content": "…", "kind": "pulse|comment|profile_bio|venue_description" }
 ```
 
 Response (200):
+
 ```json
 {
   "data": {
@@ -114,11 +116,11 @@ Rules live in `api/_lib/moderation.ts`.
 
 ### Severity mapping to action
 
-| Severity | Action |
-|---|---|
-| `low` | Warn the user, still allow the write. |
-| `med` | Block the write, show reasons. |
-| `high` | Block the write, show reasons, consider flagging the account (future follow-up). |
+| Severity | Action                                                                           |
+| -------- | -------------------------------------------------------------------------------- |
+| `low`    | Warn the user, still allow the write.                                            |
+| `med`    | Block the write, show reasons.                                                   |
+| `high`   | Block the write, show reasons, consider flagging the account (future follow-up). |
 
 ## How to Tune the Word List
 
@@ -177,7 +179,7 @@ Today every UI component that accepts user input calls the local
 3. **Short-circuit writes when `allowed === false`.** Disable the submit
    button and surface the first reason inline.
 4. **Move actual writes to the hardened endpoints** — e.g. `POST
-   /api/pulses/create` instead of direct `supabase.from('pulses').insert(…)`.
+/api/pulses/create` instead of direct `supabase.from('pulses').insert(…)`.
    This is the step that closes the bypass.
 
 A component-by-component rollout is the follow-up PR. This PR intentionally

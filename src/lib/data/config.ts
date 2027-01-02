@@ -14,14 +14,14 @@
  * app keeps booting against mock data.
  */
 
-import { hasPlaceholderCredentials } from '@/lib/supabase'
+import { hasPlaceholderCredentials } from '@/lib/supabase';
 
 function parseFlag(value: unknown): boolean | null {
-  if (typeof value !== 'string') return null
-  const normalized = value.trim().toLowerCase()
-  if (['1', 'true', 'yes', 'on'].includes(normalized)) return true
-  if (['0', 'false', 'no', 'off'].includes(normalized)) return false
-  return null
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
+  if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
+  return null;
 }
 
 /**
@@ -31,12 +31,12 @@ function parseFlag(value: unknown): boolean | null {
  * in the Supabase client.
  */
 export function hasSupabaseEnv(): boolean {
-  const url = import.meta.env.VITE_SUPABASE_URL
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY
-  if (!url || !key) return false
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  if (!url || !key) return false;
   // Defer to the canonical placeholder check so the two predicates stay
   // in sync if the placeholder list grows.
-  return !hasPlaceholderCredentials()
+  return !hasPlaceholderCredentials();
 }
 
 /**
@@ -49,29 +49,29 @@ export function hasSupabaseEnv(): boolean {
  *   3. Otherwise, default to ON whenever env vars are present.
  */
 export function resolveBackend(): boolean {
-  if (!hasSupabaseEnv()) return false
-  const override = parseFlag(import.meta.env.VITE_USE_SUPABASE_BACKEND)
-  if (override === false) return false
-  return true
+  if (!hasSupabaseEnv()) return false;
+  const override = parseFlag(import.meta.env.VITE_USE_SUPABASE_BACKEND);
+  if (override === false) return false;
+  return true;
 }
 
-export const USE_SUPABASE_BACKEND: boolean = resolveBackend()
+export const USE_SUPABASE_BACKEND: boolean = resolveBackend();
 
 /**
  * Emit a one-time developer note when the app is running against mock
  * data so nobody is surprised when local changes appear absent from the
  * server. Safe to call from any module-load path.
  */
-let warnedDevOnce = false
+let warnedDevOnce = false;
 export function warnIfUsingMockBackend(): void {
-  if (USE_SUPABASE_BACKEND) return
-  if (warnedDevOnce) return
-  warnedDevOnce = true
+  if (USE_SUPABASE_BACKEND) return;
+  if (warnedDevOnce) return;
+  warnedDevOnce = true;
   if (import.meta.env.DEV) {
     // eslint-disable-next-line no-console
     console.info(
       '[pulse] USE_SUPABASE_BACKEND is OFF — reads/writes use local mock fixtures. ' +
-        'Set VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY to enable the Supabase backend.',
-    )
+        'Set VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY to enable the Supabase backend.'
+    );
   }
 }

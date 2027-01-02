@@ -3,11 +3,11 @@
 Real nightlife venues from OpenStreetMap Overpass. Names and street
 addresses are not invented.
 
-| File | Role |
-|------|------|
+| File                        | Role                                                       |
+| --------------------------- | ---------------------------------------------------------- |
 | `seattle-osm-overpass.json` | Raw Overpass dump (bbox `47.495,-122.459,47.734,-122.224`) |
-| `seattle-osm-venues.json` | Filtered catalog (target 500) + manifest |
-| `seattle-osm-manifest.json` | Counts, query, reject reasons |
+| `seattle-osm-venues.json`   | Filtered catalog (target 500) + manifest                   |
+| `seattle-osm-manifest.json` | Counts, query, reject reasons                              |
 
 Refresh:
 

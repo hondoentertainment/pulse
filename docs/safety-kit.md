@@ -39,17 +39,18 @@ Pair with the PRD at `docs/prd/safety-kit.md`.
 
 ## 2. Edge Functions
 
-| Route | Method | Purpose |
-| --- | --- | --- |
-| `/api/safety/session/start` | POST | Create a `safety_sessions` row. |
-| `/api/safety/session/ping` | POST | Append a ping (rate-limited 1/5s). |
-| `/api/safety/session/end` | POST | Flip state to `completed` or `cancelled`. |
-| `/api/safety/session/trigger` | POST | Manual panic: flip to `alerted`, fan out SMS+push, audit. |
-| `/api/safety/contacts/verify` | POST | Issue + SMS a 6-digit OTP (TTL 10 min). |
-| `/api/safety/contacts/confirm` | POST | Redeem OTP, set `verified_at`. |
-| `/api/safety/cron/check-expired` | GET | Vercel cron: alert expired sessions, purge old pings/OTPs. |
+| Route                            | Method | Purpose                                                    |
+| -------------------------------- | ------ | ---------------------------------------------------------- |
+| `/api/safety/session/start`      | POST   | Create a `safety_sessions` row.                            |
+| `/api/safety/session/ping`       | POST   | Append a ping (rate-limited 1/5s).                         |
+| `/api/safety/session/end`        | POST   | Flip state to `completed` or `cancelled`.                  |
+| `/api/safety/session/trigger`    | POST   | Manual panic: flip to `alerted`, fan out SMS+push, audit.  |
+| `/api/safety/contacts/verify`    | POST   | Issue + SMS a 6-digit OTP (TTL 10 min).                    |
+| `/api/safety/contacts/confirm`   | POST   | Redeem OTP, set `verified_at`.                             |
+| `/api/safety/cron/check-expired` | GET    | Vercel cron: alert expired sessions, purge old pings/OTPs. |
 
 All routes:
+
 - Preflight OPTIONS returns 200.
 - Bearer auth via Supabase session token. Unauthed returns 401.
 - When service-role env is missing, the endpoints degrade to a dev fallback
@@ -62,9 +63,7 @@ All routes:
 
 ```json
 {
-  "crons": [
-    { "path": "/api/safety/cron/check-expired", "schedule": "*/1 * * * *" }
-  ]
+  "crons": [{ "path": "/api/safety/cron/check-expired", "schedule": "*/1 * * * *" }]
 }
 ```
 
@@ -77,14 +76,14 @@ All routes:
 
 ## 4. Data retention
 
-| Table | Retention |
-| --- | --- |
-| `emergency_contacts` | Until user deletes or user account is deleted. |
-| `safety_sessions` | 2 years (audit trail for any alert). |
-| `safety_pings` | 30 days, purged by cron. |
-| `trusted_rides` | 2 years. |
-| `contact_verification_codes` | Until consumed or expired (10 min TTL); purged by cron. |
-| `safety_audit` | 2 years; insert-only; contains the fan-out log for every alert. |
+| Table                        | Retention                                                       |
+| ---------------------------- | --------------------------------------------------------------- |
+| `emergency_contacts`         | Until user deletes or user account is deleted.                  |
+| `safety_sessions`            | 2 years (audit trail for any alert).                            |
+| `safety_pings`               | 30 days, purged by cron.                                        |
+| `trusted_rides`              | 2 years.                                                        |
+| `contact_verification_codes` | Until consumed or expired (10 min TTL); purged by cron.         |
+| `safety_audit`               | 2 years; insert-only; contains the fan-out log for every alert. |
 
 GDPR/CCPA coverage: all tables are owner-scoped, so existing Settings >
 "Export My Data" picks them up with no extra work. Deletion cascades via the
@@ -130,13 +129,13 @@ the user can trigger any alert.
 
 ## 8. Test plan
 
-| Layer | Covered by | How |
-| --- | --- | --- |
-| Migration | `supabase db reset` locally | Run against a clean DB, verify RLS via `select auth.uid() = user_id`. |
-| Notify helper | `src/lib/__tests__/notify.test.ts` | Fake fetch, assert correct Twilio payload + log-only fallback. |
-| Safety client | `src/lib/__tests__/safety-client.test.ts` | Injected fetch, assert body shape + auth header. |
-| Feature flag | `src/lib/__tests__/feature-flags.test.ts` (updated) | Already existed; adds `safetyKit`. |
-| UI smoke | Playwright (deferred) | Add a scripted "start walk -> end walk" test in `e2e/safety.spec.ts`. |
+| Layer         | Covered by                                          | How                                                                   |
+| ------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
+| Migration     | `supabase db reset` locally                         | Run against a clean DB, verify RLS via `select auth.uid() = user_id`. |
+| Notify helper | `src/lib/__tests__/notify.test.ts`                  | Fake fetch, assert correct Twilio payload + log-only fallback.        |
+| Safety client | `src/lib/__tests__/safety-client.test.ts`           | Injected fetch, assert body shape + auth header.                      |
+| Feature flag  | `src/lib/__tests__/feature-flags.test.ts` (updated) | Already existed; adds `safetyKit`.                                    |
+| UI smoke      | Playwright (deferred)                               | Add a scripted "start walk -> end walk" test in `e2e/safety.spec.ts`. |
 
 Run: `bun run test src/lib` (vitest) after any change.
 
@@ -173,14 +172,14 @@ must be checked. Track completion in the launch ticket and attach evidence
 Set these in **Vercel → Project → Settings → Environment Variables** for the
 `Production` environment (server-only vars must NOT be prefixed with `VITE_`):
 
-| Name | Env scope | Purpose | Failure mode if unset |
-| --- | --- | --- | --- |
-| `TWILIO_ACCOUNT_SID` | Server (Production) | Twilio REST auth — account id. | All SMS fall back to `SAFETY_KIT_SMS_SUPPRESSED` logs. No delivery. |
-| `TWILIO_AUTH_TOKEN` | Server (Production) | Twilio REST auth — bearer. | Same as above. |
-| `TWILIO_FROM` | Server (Production) | Sending number in E.164 (e.g. `+15551234567`). | Same as above. |
-| `CRON_SECRET` | Server (Production) | Shared secret on `Authorization: Bearer …` for `/api/safety/cron/check-expired`. | Endpoint is allow-all — ANYONE can trigger alerts / purge data. |
-| `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Server (Production) | Supabase server client used by every `/api/safety/*` route. | All routes return synthetic dev-fallback payloads; nothing persists. |
-| `VITE_SAFETY_KIT_ENABLED` | Client (Production) | Public feature flag rendered in the bundle. | Default is `false` — no Safety Kit UI surfaces are visible. |
+| Name                                         | Env scope           | Purpose                                                                          | Failure mode if unset                                                |
+| -------------------------------------------- | ------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `TWILIO_ACCOUNT_SID`                         | Server (Production) | Twilio REST auth — account id.                                                   | All SMS fall back to `SAFETY_KIT_SMS_SUPPRESSED` logs. No delivery.  |
+| `TWILIO_AUTH_TOKEN`                          | Server (Production) | Twilio REST auth — bearer.                                                       | Same as above.                                                       |
+| `TWILIO_FROM`                                | Server (Production) | Sending number in E.164 (e.g. `+15551234567`).                                   | Same as above.                                                       |
+| `CRON_SECRET`                                | Server (Production) | Shared secret on `Authorization: Bearer …` for `/api/safety/cron/check-expired`. | Endpoint is allow-all — ANYONE can trigger alerts / purge data.      |
+| `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Server (Production) | Supabase server client used by every `/api/safety/*` route.                      | All routes return synthetic dev-fallback payloads; nothing persists. |
+| `VITE_SAFETY_KIT_ENABLED`                    | Client (Production) | Public feature flag rendered in the bundle.                                      | Default is `false` — no Safety Kit UI surfaces are visible.          |
 
 Generate `CRON_SECRET` with `openssl rand -hex 32`. Never commit it.
 

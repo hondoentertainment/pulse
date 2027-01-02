@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import type { Venue } from '../types'
-import { listHopNextVenues } from '../hop-next'
+import { describe, expect, it } from 'vitest';
+import type { Venue } from '../types';
+import { listHopNextVenues } from '../hop-next';
 
 function venue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -12,7 +12,7 @@ function venue(overrides: Partial<Venue> = {}): Venue {
     inventorySource: 'curated-seed',
     seeded: true,
     ...overrides,
-  }
+  };
 }
 
 describe('hop next', () => {
@@ -23,16 +23,18 @@ describe('hop next', () => {
       venue({ id: 'chop', name: 'Chop Suey' }),
       venue({ id: 'q', name: 'Q Nightclub' }),
       venue({ id: 'sunset', name: 'Sunset', neighborhood: 'Ballard' }),
-    ]
-    const next = listHopNextVenues(rooms, rooms[0])
-    expect(next).toHaveLength(2)
-    expect(next.every((row) => row.neighborhood === 'Capitol Hill')).toBe(true)
-    expect(next.map((row) => row.id)).not.toContain('neumos')
-    expect(next.map((row) => row.id)).not.toContain('sunset')
-  })
+    ];
+    const next = listHopNextVenues(rooms, rooms[0]);
+    expect(next).toHaveLength(2);
+    expect(next.every(row => row.neighborhood === 'Capitol Hill')).toBe(true);
+    expect(next.map(row => row.id)).not.toContain('neumos');
+    expect(next.map(row => row.id)).not.toContain('sunset');
+  });
 
   it('is empty when the hood has no other catalog rooms', () => {
-    expect(listHopNextVenues([venue()], venue())).toEqual([])
-    expect(listHopNextVenues([venue({ neighborhood: undefined })], venue({ neighborhood: undefined }))).toEqual([])
-  })
-})
+    expect(listHopNextVenues([venue()], venue())).toEqual([]);
+    expect(
+      listHopNextVenues([venue({ neighborhood: undefined })], venue({ neighborhood: undefined }))
+    ).toEqual([]);
+  });
+});

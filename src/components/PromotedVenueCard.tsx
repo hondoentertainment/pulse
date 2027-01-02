@@ -1,20 +1,25 @@
-import { Venue } from '@/lib/types'
-import { PromotedVenue, getCampaignMetrics, isPromotionActive } from '@/lib/promoted-discoveries'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { PulseScore } from '@/components/PulseScore'
-import { Megaphone, TrendUp, Eye, CursorClick } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
+import { Venue } from '@/lib/types';
+import { PromotedVenue, getCampaignMetrics, isPromotionActive } from '@/lib/promoted-discoveries';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { PulseScore } from '@/components/PulseScore';
+import { Megaphone, TrendUp, Eye, CursorClick } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
 
 interface PromotedVenueCardProps {
-  venue: Venue
-  promotion: PromotedVenue
-  onClick: () => void
-  index?: number
+  venue: Venue;
+  promotion: PromotedVenue;
+  onClick: () => void;
+  index?: number;
 }
 
-export function PromotedVenueCard({ venue, promotion, onClick, index = 0 }: PromotedVenueCardProps) {
-  const isActive = isPromotionActive(promotion)
+export function PromotedVenueCard({
+  venue,
+  promotion,
+  onClick,
+  index = 0,
+}: PromotedVenueCardProps) {
+  const isActive = isPromotionActive(promotion);
 
   return (
     <motion.div
@@ -42,7 +47,8 @@ export function PromotedVenueCard({ venue, promotion, onClick, index = 0 }: Prom
             <div className="flex-1 min-w-0">
               <h4 className="font-bold text-sm truncate">{venue.name}</h4>
               <p className="text-xs text-muted-foreground">
-                {venue.category}{venue.city ? ` · ${venue.city}` : ''}
+                {venue.category}
+                {venue.city ? ` · ${venue.city}` : ''}
               </p>
               {promotion.campaignName && (
                 <p className="text-xs text-primary mt-1">{promotion.campaignName}</p>
@@ -71,29 +77,29 @@ export function PromotedVenueCard({ venue, promotion, onClick, index = 0 }: Prom
         </div>
       </Card>
     </motion.div>
-  )
+  );
 }
 
 interface PromotedDashboardProps {
-  promotions: PromotedVenue[]
-  venues: Venue[]
+  promotions: PromotedVenue[];
+  venues: Venue[];
 }
 
 export function PromotedDashboard({ promotions, venues }: PromotedDashboardProps) {
-  const activePromos = promotions.filter(isPromotionActive)
+  const activePromos = promotions.filter(isPromotionActive);
   const totalMetrics = promotions.reduce(
     (acc, p) => {
-      const m = getCampaignMetrics(p)
+      const m = getCampaignMetrics(p);
       return {
         impressions: acc.impressions + m.impressions,
         clicks: acc.clicks + m.clicks,
         conversions: acc.conversions + m.conversions,
         spent: acc.spent + m.spent,
         remaining: acc.remaining + m.remaining,
-      }
+      };
     },
     { impressions: 0, clicks: 0, conversions: 0, spent: 0, remaining: 0 }
-  )
+  );
 
   return (
     <div className="space-y-4">
@@ -123,10 +129,10 @@ export function PromotedDashboard({ promotions, venues }: PromotedDashboardProps
 
       {/* Campaign list */}
       {promotions.map(promo => {
-        const venue = venues.find(v => v.id === promo.venueId)
-        if (!venue) return null
-        const metrics = getCampaignMetrics(promo)
-        const active = isPromotionActive(promo)
+        const venue = venues.find(v => v.id === promo.venueId);
+        if (!venue) return null;
+        const metrics = getCampaignMetrics(promo);
+        const active = isPromotionActive(promo);
 
         return (
           <Card key={promo.id} className={`p-3 space-y-2 ${!active ? 'opacity-50' : ''}`}>
@@ -142,7 +148,9 @@ export function PromotedDashboard({ promotions, venues }: PromotedDashboardProps
             <div className="flex items-center gap-4 text-xs text-muted-foreground">
               <span>CTR: {metrics.ctr}%</span>
               <span>Conv: {metrics.conversionRate}%</span>
-              <span>${metrics.spent.toFixed(2)} / ${promo.budget.toFixed(2)}</span>
+              <span>
+                ${metrics.spent.toFixed(2)} / ${promo.budget.toFixed(2)}
+              </span>
             </div>
             {active && (
               <div className="w-full bg-secondary rounded-full h-1.5">
@@ -153,7 +161,7 @@ export function PromotedDashboard({ promotions, venues }: PromotedDashboardProps
               </div>
             )}
           </Card>
-        )
+        );
       })}
 
       {promotions.length === 0 && (
@@ -163,5 +171,5 @@ export function PromotedDashboard({ promotions, venues }: PromotedDashboardProps
         </Card>
       )}
     </div>
-  )
+  );
 }

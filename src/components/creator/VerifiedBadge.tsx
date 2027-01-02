@@ -1,17 +1,17 @@
-import { Check, Star } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
+import { Check, Star } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
 
 interface VerifiedBadgeProps {
-  tier: 'creator' | 'verified' | 'elite'
-  className?: string
+  tier: 'creator' | 'verified' | 'elite';
+  className?: string;
 }
 
 /**
  * Small inline badge. Nothing renders for the base 'creator' tier.
  */
 export function VerifiedBadge({ tier, className }: VerifiedBadgeProps) {
-  if (tier === 'creator') return null
-  const isElite = tier === 'elite'
+  if (tier === 'creator') return null;
+  const isElite = tier === 'elite';
   return (
     <span
       aria-label={isElite ? 'Elite creator' : 'Verified creator'}
@@ -21,11 +21,7 @@ export function VerifiedBadge({ tier, className }: VerifiedBadgeProps) {
         className
       )}
     >
-      {isElite ? (
-        <Star size={10} weight="fill" />
-      ) : (
-        <Check size={10} weight="bold" />
-      )}
+      {isElite ? <Star size={10} weight="fill" /> : <Check size={10} weight="bold" />}
     </span>
-  )
+  );
 }

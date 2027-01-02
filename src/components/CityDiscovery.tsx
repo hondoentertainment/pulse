@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   ArrowUpRight,
   BookmarkSimple,
@@ -10,51 +10,60 @@ import {
   Sparkle,
   Check,
   Plus,
-} from '@phosphor-icons/react'
-import { useLocalPreference } from '@/hooks/use-local-preference'
-import { LivePulseTimeline } from './LivePulseTimeline'
-import { getLiveNowReviews } from '@/lib/live-reviews'
-import { useAppState } from '@/hooks/use-app-state'
-import { useAppHandlers } from '@/hooks/use-app-handlers'
-import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { useCurrentTime } from '@/hooks/use-current-time'
-import { rankCity, readTaste, scenes, type Scene, type PickRow } from '@/lib/discovery'
-import { venueMapsHref } from '@/lib/venue-maps'
-import { legLabel, planNight, routeHref } from '@/lib/night-plan'
-import { buildAuthPath } from '@/lib/auth-return-intent'
-import { resolveSelectedCoastCity } from '@/lib/coast-cities'
-import { isFeatureEnabled } from '@/lib/feature-flags'
-import { hasSupabaseConfig, supabase } from '@/lib/supabase'
-import { listCatalogEvents } from '@/lib/data/events'
-import { CoastCitySwitcher } from './CoastCitySwitcher'
-import { NightBallot } from './NightBallot'
-import { InstallAffordance } from './InstallAffordance'
-import { PushNotifyAffordance } from './PushNotifyAffordance'
+} from '@phosphor-icons/react';
+import { useLocalPreference } from '@/hooks/use-local-preference';
+import { LivePulseTimeline } from './LivePulseTimeline';
+import { getLiveNowReviews } from '@/lib/live-reviews';
+import { useAppState } from '@/hooks/use-app-state';
+import { useAppHandlers } from '@/hooks/use-app-handlers';
+import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
+import { useCurrentTime } from '@/hooks/use-current-time';
+import { rankCity, readTaste, scenes, type Scene, type PickRow } from '@/lib/discovery';
+import { venueMapsHref } from '@/lib/venue-maps';
+import { legLabel, planNight, routeHref } from '@/lib/night-plan';
+import { buildAuthPath } from '@/lib/auth-return-intent';
+import { resolveSelectedCoastCity } from '@/lib/coast-cities';
+import { isFeatureEnabled } from '@/lib/feature-flags';
+import { hasSupabaseConfig, supabase } from '@/lib/supabase';
+import { listCatalogEvents } from '@/lib/data/events';
+import { CoastCitySwitcher } from './CoastCitySwitcher';
+import { NightBallot } from './NightBallot';
+import { InstallAffordance } from './InstallAffordance';
+import { PushNotifyAffordance } from './PushNotifyAffordance';
 import {
   isPushNotifyDismissed,
   readPushNotifyTrigger,
   clearPushNotifyTrigger,
-} from '@/lib/push-notify-affordance'
-import { readViteVapidPublicKey } from '@/lib/web-push-client'
-import type { ProposedPlan } from './ai-concierge/PlanPreviewCard'
-const StreetMap = lazy(() => import('./StreetMap'))
+} from '@/lib/push-notify-affordance';
+import { readViteVapidPublicKey } from '@/lib/web-push-client';
+import type { ProposedPlan } from './ai-concierge/PlanPreviewCard';
+const StreetMap = lazy(() => import('./StreetMap'));
 const Concierge = lazy(() =>
-  import('./ai-concierge/ConciergeChatSheet').then((m) => ({
+  import('./ai-concierge/ConciergeChatSheet').then(m => ({
     default: m.ConciergeChatSheet,
-  })),
-)
+  }))
+);
 const chip =
-  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary'
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary';
 const primary =
-  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground'
-const modes = ['For you', 'Open now', 'Near me', 'Live', 'Scheduled', 'Saved', 'Buzzing', 'Electric'] as const
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground';
+const modes = [
+  'For you',
+  'Open now',
+  'Near me',
+  'Live',
+  'Scheduled',
+  'Saved',
+  'Buzzing',
+  'Electric',
+] as const;
 
 async function copy(value: string) {
   try {
-    await navigator.clipboard.writeText(value)
-    toast.success('Copied to clipboard')
+    await navigator.clipboard.writeText(value);
+    toast.success('Copied to clipboard');
   } catch {
-    window.prompt('Copy this plan', value)
+    window.prompt('Copy this plan', value);
   }
 }
 
@@ -64,14 +73,15 @@ function Door({ info }: { info: PickRow['info'] }) {
     info.cover != null && (info.cover === 0 ? 'No cover' : '$' + info.cover + ' cover'),
     info.crowd != null && info.crowd + '% full',
     info.doorAge != null && 'Door update ' + info.doorAge + 'm ago',
-  ].filter(Boolean)
-  if (!facts.length) return null
-  return <p className="text-xs text-muted-foreground">{facts.join(' · ')}</p>
+  ].filter(Boolean);
+  if (!facts.length) return null;
+  return <p className="text-xs text-muted-foreground">{facts.join(' · ')}</p>;
 }
 
 function Hours({ hours }: { hours: PickRow['hours'] }) {
-  if (hours.state === 'unknown') return <span className="text-muted-foreground">Hours not listed</span>
-  const closingSoon = hours.state === 'open' && hours.closesIn < 60
+  if (hours.state === 'unknown')
+    return <span className="text-muted-foreground">Hours not listed</span>;
+  const closingSoon = hours.state === 'open' && hours.closesIn < 60;
   return (
     <span
       className={
@@ -84,7 +94,7 @@ function Hours({ hours }: { hours: PickRow['hours'] }) {
     >
       {closingSoon ? hours.label.replace('Open until', 'Closing at') : hours.label}
     </span>
-  )
+  );
 }
 
 export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
@@ -102,67 +112,69 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
     isFavorite,
     setSelectedVenue,
     catalogReady,
-  } = useAppState()
-  const { handleToggleFavorite, handleCreatePulse } = useAppHandlers()
-  const { session, isPlaceholder } = useSupabaseAuth()
-  const user = isPlaceholder ? undefined : session?.user?.id
-  const [pushOffered, setPushOffered] = useState(() => readPushNotifyTrigger() !== 'none')
+  } = useAppState();
+  const { handleToggleFavorite, handleCreatePulse } = useAppHandlers();
+  const { session, isPlaceholder } = useSupabaseAuth();
+  const user = isPlaceholder ? undefined : session?.user?.id;
+  const [pushOffered, setPushOffered] = useState(() => readPushNotifyTrigger() !== 'none');
   useEffect(() => {
-    setPushOffered(readPushNotifyTrigger() !== 'none')
-  }, [followedVenues, user])
-  const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
-  const now = useCurrentTime(30000)
-  const city = resolveSelectedCoastCity(selectedMarketKey, coastCities)
-  const [taste] = useState(readTaste)
-  const [guestRaw, setGuestRaw] = useLocalPreference<string>('pulse.guestSaved', '[]')
+    setPushOffered(readPushNotifyTrigger() !== 'none');
+  }, [followedVenues, user]);
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const now = useCurrentTime(30000);
+  const city = resolveSelectedCoastCity(selectedMarketKey, coastCities);
+  const [taste] = useState(readTaste);
+  const [guestRaw, setGuestRaw] = useLocalPreference<string>('pulse.guestSaved', '[]');
   const guestSaved = useMemo<string[]>(() => {
     try {
-      const ids = JSON.parse(guestRaw ?? '[]')
-      return Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : []
+      const ids = JSON.parse(guestRaw ?? '[]');
+      return Array.isArray(ids) ? ids.filter(x => typeof x === 'string') : [];
     } catch {
-      return []
+      return [];
     }
-  }, [guestRaw])
+  }, [guestRaw]);
   function toggleSaved(id: string) {
     if (user) {
-      handleToggleFavorite(id)
-      return
+      handleToggleFavorite(id);
+      return;
     }
     setGuestRaw(
-      JSON.stringify(guestSaved.includes(id) ? guestSaved.filter((v) => v !== id) : [...guestSaved, id]),
-    )
+      JSON.stringify(
+        guestSaved.includes(id) ? guestSaved.filter(v => v !== id) : [...guestSaved, id]
+      )
+    );
   }
-  const [mode, setMode] = useState<(typeof modes)[number]>('For you')
-  const [scene, setScene] = useState<Scene | ''>('')
-  const [q, setQ] = useState('')
-  const [limit, setLimit] = useState(15)
-  const [chat, setChat] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [chatId] = useState(() => crypto.randomUUID())
+  const [mode, setMode] = useState<(typeof modes)[number]>('For you');
+  const [scene, setScene] = useState<Scene | ''>('');
+  const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(15);
+  const [chat, setChat] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [chatId] = useState(() => crypto.randomUUID());
   const [plan, setPlan] = useState<ProposedPlan | null>(() => {
     try {
-      return JSON.parse(localStorage.getItem('pulse.plan.' + city.key + '.' + user) ?? 'null')
+      return JSON.parse(localStorage.getItem('pulse.plan.' + city.key + '.' + user) ?? 'null');
     } catch {
-      return null
+      return null;
     }
-  })
-  const compose = params.has('post')
-  const poll = params.get('poll')
-  const picked = [...new Set((params.get('picks') ?? '').split(',').filter(Boolean))].slice(0, 4)
-  const focus = params.get('here')
+  });
+  const compose = params.has('post');
+  const poll = params.get('poll');
+  const picked = [...new Set((params.get('picks') ?? '').split(',').filter(Boolean))].slice(0, 4);
+  const focus = params.get('here');
   const { data: events = [], isError } = useQuery({
-    queryKey: ['discovery-events', city.key, visibleVenues.map((v) => v.id)],
-    queryFn: () => listCatalogEvents(visibleVenues.map((v) => v.id)),
+    queryKey: ['discovery-events', city.key, visibleVenues.map(v => v.id)],
+    queryFn: () => listCatalogEvents(visibleVenues.map(v => v.id)),
     enabled: hasSupabaseConfig && visibleVenues.length > 0,
     staleTime: 60000,
     refetchInterval: 120000,
     retry: 1,
-  })
+  });
   const saved = useMemo(
-    () => (user ? [...favoriteVenues, ...followedVenues].map((v) => v.id) : guestSaved),
-    [user, guestSaved, favoriteVenues, followedVenues],
-  )
+    () => (user ? [...favoriteVenues, ...followedVenues].map(v => v.id) : guestSaved),
+    [user, guestSaved, favoriteVenues, followedVenues]
+  );
   const rows = useMemo(
     () =>
       rankCity(
@@ -178,102 +190,115 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             : (currentUser?.favoriteCategories ?? []),
         },
         saved,
-        realtimeLocation,
+        realtimeLocation
       ),
-    [visibleVenues, moderatedPulses, events, now, city.timeZone, taste, currentUser, saved, realtimeLocation],
-  )
+    [
+      visibleVenues,
+      moderatedPulses,
+      events,
+      now,
+      city.timeZone,
+      taste,
+      currentUser,
+      saved,
+      realtimeLocation,
+    ]
+  );
   const filtered = useMemo(() => {
     const results = rows.filter(({ v, tags, shows, info, distance, hours }) => {
-      if (!compose && scene && !tags.includes(scene)) return false
+      if (!compose && scene && !tags.includes(scene)) return false;
       if (
         q &&
-        ![v.name, v.category, v.neighborhood, v.location.address, ...shows.map((e) => e.title)]
+        ![v.name, v.category, v.neighborhood, v.location.address, ...shows.map(e => e.title)]
           .join(' ')
           .toLowerCase()
           .includes(q.trim().toLowerCase())
       )
-        return false
-      if (compose) return true
+        return false;
+      if (compose) return true;
       switch (mode) {
         case 'Live':
-          return info.score != null
+          return info.score != null;
         case 'Scheduled':
-          return shows.length > 0
+          return shows.length > 0;
         case 'Saved':
-          return saved.includes(v.id)
+          return saved.includes(v.id);
         case 'Open now':
-          return hours.state === 'open'
+          return hours.state === 'open';
         case 'Near me':
-          return distance != null && distance < 10
+          return distance != null && distance < 10;
         case 'Electric':
         case 'Buzzing':
-          return info.label === mode
+          return info.label === mode;
         default:
-          return true
+          return true;
       }
-    })
-    if (!compose && mode === 'Near me') results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0))
-    if (focus) results.sort((a, b) => Number(b.v.id === focus) - Number(a.v.id === focus))
-    return results
-  }, [q, scene, mode, rows, saved, focus, compose])
+    });
+    if (!compose && mode === 'Near me')
+      results.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
+    if (focus) results.sort((a, b) => Number(b.v.id === focus) - Number(a.v.id === focus));
+    return results;
+  }, [q, scene, mode, rows, saved, focus, compose]);
   const liveFeed = useMemo(() => {
-    const ids = new Set(filtered.map((r) => r.v.id))
-    return mode === 'Live' ? getLiveNowReviews(pulsesWithUsers.filter((p) => ids.has(p.venueId))) : []
-  }, [filtered, mode, pulsesWithUsers])
-  const choices = picked.flatMap((id) => rows.filter((r) => r.v.id === id))
+    const ids = new Set(filtered.map(r => r.v.id));
+    return mode === 'Live'
+      ? getLiveNowReviews(pulsesWithUsers.filter(p => ids.has(p.venueId)))
+      : [];
+  }, [filtered, mode, pulsesWithUsers]);
+  const choices = picked.flatMap(id => rows.filter(r => r.v.id === id));
   const open = (id: string) => {
-    const venue = visibleVenues.find((v) => v.id === id)
-    if (!venue) return
+    const venue = visibleVenues.find(v => v.id === id);
+    if (!venue) return;
     if (compose) {
-      handleCreatePulse(id)
-      return
+      handleCreatePulse(id);
+      return;
     }
-    setSelectedVenue(venue)
-    navigate('/venue/' + id, { state: { fromDiscovery: true } })
-  }
+    setSelectedVenue(venue);
+    navigate('/venue/' + id, { state: { fromDiscovery: true } });
+  };
   function select(ids: string[]) {
-    const next = new URLSearchParams(params)
-    next.delete('poll')
+    const next = new URLSearchParams(params);
+    next.delete('poll');
     if (ids.length) {
-      next.set('picks', ids.join(','))
-      next.set('city', city.key)
-    } else next.delete('picks')
-    setParams(next, { replace: true })
+      next.set('picks', ids.join(','));
+      next.set('city', city.key);
+    } else next.delete('picks');
+    setParams(next, { replace: true });
   }
   async function startPoll() {
     if (!user) {
-      navigate(buildAuthPath(location.pathname + location.search))
-      return
+      navigate(buildAuthPath(location.pathname + location.search));
+      return;
     }
-    setSaving(true)
+    setSaving(true);
     try {
       const { data, error } = await supabase.rpc('start_night_poll', {
-        choices: choices.map((r) => r.v.id),
-      })
-      if (error || !data) throw error
-      const link = new URL(location.href)
-      link.searchParams.set('poll', data)
-      setParams(link.searchParams)
-      await copy(link.href)
+        choices: choices.map(r => r.v.id),
+      });
+      if (error || !data) throw error;
+      const link = new URL(location.href);
+      link.searchParams.set('poll', data);
+      setParams(link.searchParams);
+      await copy(link.href);
     } catch {
-      toast.error('Could not start voting. You can still copy the shortlist.')
+      toast.error('Could not start voting. You can still copy the shortlist.');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
   }
-  const live = rows.filter((r) => r.info.score != null)
-  const openCount = rows.filter((r) => r.hours.state === 'open').length
-  const suggested = useMemo(() => planNight(filtered), [filtered])
-  const pickUrl = location.pathname + location.search
+  const live = rows.filter(r => r.info.score != null);
+  const openCount = rows.filter(r => r.hours.state === 'open').length;
+  const suggested = useMemo(() => planNight(filtered), [filtered]);
+  const pickUrl = location.pathname + location.search;
   const displayTime = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', {
       timeZone: city.timeZone,
       hour: 'numeric',
       minute: '2-digit',
-    })
+    });
   useEffect(() => {
-    setLimit(15)
-  }, [mode, q, scene])
+    setLimit(15);
+  }, [mode, q, scene]);
   return (
     <div className="mx-auto max-w-2xl space-y-4 px-4 pb-14 pt-[calc(1.25rem+env(safe-area-inset-top,0px))]">
       <header className="flex items-center justify-between gap-2">
@@ -287,9 +312,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           <CoastCitySwitcher
             value={city.key}
             cities={coastCities}
-            onChange={(key) => {
-              setParams(compose ? { post: '1' } : {})
-              setSelectedMarketKey(key)
+            onChange={key => {
+              setParams(compose ? { post: '1' } : {});
+              setSelectedMarketKey(key);
             }}
           />
           <p className="mt-1 text-xs text-muted-foreground">
@@ -312,7 +337,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             {live.length ? <strong>{live.length} with live reports</strong> : 'No live ratings yet'}
             <br />
             <span className="text-xs text-muted-foreground">
-              {catalogReady ? `${rows.length} listings · ${city.city}` : `Loading listings · ${city.city}`}
+              {catalogReady
+                ? `${rows.length} listings · ${city.city}`
+                : `Loading listings · ${city.city}`}
             </span>
           </p>
           <button
@@ -320,7 +347,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             onClick={() =>
               choices.length
                 ? document.getElementById('night-plan')?.scrollIntoView()
-                : select(suggested.map((r) => r.v.id))
+                : select(suggested.map(r => r.v.id))
             }
             disabled={!suggested.length && !choices.length}
           >
@@ -330,11 +357,18 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
         </div>
       )}
       {mode === 'Live' && liveFeed.length > 0 && !mapMode && (
-        <LivePulseTimeline pulses={liveFeed} venues={visibleVenues} onVenueClick={(v) => open(v.id)} />
+        <LivePulseTimeline
+          pulses={liveFeed}
+          venues={visibleVenues}
+          onVenueClick={v => open(v.id)}
+        />
       )}
       {poll && <NightBallot id={poll} rows={rows} user={user} />}
       {!!choices.length && !compose && (
-        <section id="night-plan" className="space-y-3 rounded-2xl border border-primary/40 bg-card p-4">
+        <section
+          id="night-plan"
+          className="space-y-3 rounded-2xl border border-primary/40 bg-card p-4"
+        >
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">My night · {choices.length}/4</h2>
             <button className="min-h-10 text-sm underline" onClick={() => select([])}>
@@ -363,7 +397,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
                 <button
                   className="min-h-11 shrink-0 px-2 text-xs text-primary"
                   aria-label={'Remove ' + v.name}
-                  onClick={() => select(picked.filter((id) => id !== v.id))}
+                  onClick={() => select(picked.filter(id => id !== v.id))}
                 >
                   Remove
                 </button>
@@ -377,7 +411,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             {choices.length >= 2 && (
               <a
                 className={primary}
-                href={routeHref(choices.map((r) => r.v.location))}
+                href={routeHref(choices.map(r => r.v.location))}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -415,7 +449,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           <button
             className={chip}
             onClick={() =>
-              copy(plan.stops.map((s) => s.venueName + ' · ' + displayTime(s.arrivalTime)).join('\n'))
+              copy(plan.stops.map(s => s.venueName + ' · ' + displayTime(s.arrivalTime)).join('\n'))
             }
           >
             Copy itinerary
@@ -431,14 +465,16 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             authToken={session?.access_token}
             userLocation={{ lat: city.lat, lng: city.lng }}
             city={city.city}
-            shortlist={choices.map((r) => r.v.name)}
-            onSavePlan={async (p) => {
-              localStorage.setItem('pulse.plan.' + city.key + '.' + user, JSON.stringify(p))
-              setPlan(p)
-              toast.success('Saved on this device')
+            shortlist={choices.map(r => r.v.name)}
+            onSavePlan={async p => {
+              localStorage.setItem('pulse.plan.' + city.key + '.' + user, JSON.stringify(p));
+              setPlan(p);
+              toast.success('Saved on this device');
             }}
-            onShareWithCrew={(p) =>
-              void copy(p.stops.map((s) => s.venueName + ' · ' + displayTime(s.arrivalTime)).join('\n'))
+            onShareWithCrew={p =>
+              void copy(
+                p.stops.map(s => s.venueName + ' · ' + displayTime(s.arrivalTime)).join('\n')
+              )
             }
           />
         </Suspense>
@@ -451,13 +487,13 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           aria-label="Search venues and events"
           placeholder={'Search ' + city.city + ' venues and events'}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={e => setQ(e.target.value)}
         />
       </label>
       {!compose && (
         <>
           <div className="flex flex-wrap gap-2 pb-1">
-            {modes.map((m) => (
+            {modes.map(m => (
               <button key={m} className={chip} aria-pressed={m === mode} onClick={() => setMode(m)}>
                 {m}
               </button>
@@ -467,7 +503,7 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
             What’s your scene?
             <select
               value={scene}
-              onChange={(e) => setScene(e.target.value as Scene | '')}
+              onChange={e => setScene(e.target.value as Scene | '')}
               className="h-11 rounded-xl border bg-card px-3 text-base sm:text-sm"
             >
               <option value="">All scenes</option>
@@ -485,7 +521,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           <StreetMap rows={filtered} open={open} focus={focus} />
         </Suspense>
       )}
-      {mode === 'Scheduled' && isError && <p role="alert">Event listings are temporarily unavailable.</p>}
+      {mode === 'Scheduled' && isError && (
+        <p role="alert">Event listings are temporarily unavailable.</p>
+      )}
       {!filtered.length && (
         <section className="rounded-2xl border p-5">
           <p>
@@ -502,9 +540,9 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           <button
             className="min-h-11 text-primary"
             onClick={() => {
-              setQ('')
-              setScene('')
-              setMode('For you')
+              setQ('');
+              setScene('');
+              setMode('For you');
             }}
           >
             Show all venues
@@ -519,109 +557,124 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           Compare {choices.length} · View plan ↑
         </button>
       )}
-      {filtered.slice(0, limit).map(({ v, info, shows, match, distance, prediction, hours, nearby }) => (
-        <article key={v.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
-          <div className="flex items-start justify-between gap-2">
-            <button aria-label={'Open ' + v.name} className="flex-1 text-left" onClick={() => open(v.id)}>
-              <span className="block text-lg font-bold leading-tight">
-                {v.name} <ArrowUpRight className="inline text-primary" />
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {[
-                  v.category,
-                  v.neighborhood || city.city,
-                  distance != null ? distance.toFixed(1) + ' mi' : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </button>
-            {!compose && (
+      {filtered
+        .slice(0, limit)
+        .map(({ v, info, shows, match, distance, prediction, hours, nearby }) => (
+          <article key={v.id} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-start justify-between gap-2">
               <button
-                className="grid size-11 place-items-center rounded-full border"
-                aria-pressed={user ? isFavorite(v.id) : guestSaved.includes(v.id)}
-                aria-label={'Save ' + v.name}
-                onClick={() => toggleSaved(v.id)}
+                aria-label={'Open ' + v.name}
+                className="flex-1 text-left"
+                onClick={() => open(v.id)}
               >
-                <BookmarkSimple
-                  size={20}
-                  weight={(user ? isFavorite(v.id) : guestSaved.includes(v.id)) ? 'fill' : 'regular'}
-                />
+                <span className="block text-lg font-bold leading-tight">
+                  {v.name} <ArrowUpRight className="inline text-primary" />
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {[
+                    v.category,
+                    v.neighborhood || city.city,
+                    distance != null ? distance.toFixed(1) + ' mi' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </button>
-            )}
-          </div>
-          {compose ? (
-            <button className={primary} onClick={() => handleCreatePulse(v.id)}>
-              Post here
-            </button>
-          ) : (
-            <>
-              {match && (
-                <p className="text-xs font-semibold text-primary">Matches your taste · {scenes[match][0]}</p>
-              )}
-              <div data-testid={'trust-pin-chips-' + v.id} className="rounded-xl bg-background/70 p-3">
-                {info.score != null && (
-                  <p className="font-semibold">
-                    {'Live · ' + info.label + ' · ' + info.score + '/100'}
-                  </p>
-                )}
-                <p className="text-sm">
-                  <Hours hours={hours} />
-                </p>
-                {nearby > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    {nearby} more {nearby === 1 ? 'place' : 'places'} within a 10 min walk
-                  </p>
-                )}
-                {info.score != null && (
-                  <p className="text-xs">
-                    {info.confidence} confidence · {info.count} reporters · {info.verified} verified ·{' '}
-                    {info.minutes}m ago {info.trend}
-                  </p>
-                )}
-                <Door info={info} />
-                {info.score == null && (
-                  <p className="text-xs text-muted-foreground">
-                    No live signal · Usually {prediction === 'Off peak' ? 'quieter' : 'busier'} at this hour
-                    (estimate)
-                  </p>
-                )}
-              </div>
-              {shows.map((e) => (
-                <p key={e.id} className="text-sm font-medium">
-                  Scheduled · {e.startsAt ? displayTime(e.startsAt) + ' · ' : ''}
-                  {e.title}
-                </p>
-              ))}
-              <div className="flex flex-wrap gap-2">
+              {!compose && (
                 <button
-                  className={chip}
-                  aria-pressed={picked.includes(v.id)}
-                  disabled={!picked.includes(v.id) && choices.length >= 4}
-                  onClick={() =>
-                    select(picked.includes(v.id) ? picked.filter((id) => id !== v.id) : [...picked, v.id])
-                  }
+                  className="grid size-11 place-items-center rounded-full border"
+                  aria-pressed={user ? isFavorite(v.id) : guestSaved.includes(v.id)}
+                  aria-label={'Save ' + v.name}
+                  onClick={() => toggleSaved(v.id)}
                 >
-                  {picked.includes(v.id) ? <Check /> : <Plus />}
-                  {picked.includes(v.id) ? 'Added' : 'Compare'}
+                  <BookmarkSimple
+                    size={20}
+                    weight={
+                      (user ? isFavorite(v.id) : guestSaved.includes(v.id)) ? 'fill' : 'regular'
+                    }
+                  />
                 </button>
-                <a
-                  className={chip}
-                  href={venueMapsHref({ ...v.location, name: v.name })}
-                  target="_blank"
-                  rel="noreferrer"
+              )}
+            </div>
+            {compose ? (
+              <button className={primary} onClick={() => handleCreatePulse(v.id)}>
+                Post here
+              </button>
+            ) : (
+              <>
+                {match && (
+                  <p className="text-xs font-semibold text-primary">
+                    Matches your taste · {scenes[match][0]}
+                  </p>
+                )}
+                <div
+                  data-testid={'trust-pin-chips-' + v.id}
+                  className="rounded-xl bg-background/70 p-3"
                 >
-                  <MapPin />
-                  Directions
-                </a>
-                <button className={chip} onClick={() => handleCreatePulse(v.id)}>
-                  I’m here
-                </button>
-              </div>
-            </>
-          )}
-        </article>
-      ))}
+                  {info.score != null && (
+                    <p className="font-semibold">
+                      {'Live · ' + info.label + ' · ' + info.score + '/100'}
+                    </p>
+                  )}
+                  <p className="text-sm">
+                    <Hours hours={hours} />
+                  </p>
+                  {nearby > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      {nearby} more {nearby === 1 ? 'place' : 'places'} within a 10 min walk
+                    </p>
+                  )}
+                  {info.score != null && (
+                    <p className="text-xs">
+                      {info.confidence} confidence · {info.count} reporters · {info.verified}{' '}
+                      verified · {info.minutes}m ago {info.trend}
+                    </p>
+                  )}
+                  <Door info={info} />
+                  {info.score == null && (
+                    <p className="text-xs text-muted-foreground">
+                      No live signal · Usually {prediction === 'Off peak' ? 'quieter' : 'busier'} at
+                      this hour (estimate)
+                    </p>
+                  )}
+                </div>
+                {shows.map(e => (
+                  <p key={e.id} className="text-sm font-medium">
+                    Scheduled · {e.startsAt ? displayTime(e.startsAt) + ' · ' : ''}
+                    {e.title}
+                  </p>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className={chip}
+                    aria-pressed={picked.includes(v.id)}
+                    disabled={!picked.includes(v.id) && choices.length >= 4}
+                    onClick={() =>
+                      select(
+                        picked.includes(v.id) ? picked.filter(id => id !== v.id) : [...picked, v.id]
+                      )
+                    }
+                  >
+                    {picked.includes(v.id) ? <Check /> : <Plus />}
+                    {picked.includes(v.id) ? 'Added' : 'Compare'}
+                  </button>
+                  <a
+                    className={chip}
+                    href={venueMapsHref({ ...v.location, name: v.name })}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <MapPin />
+                    Directions
+                  </a>
+                  <button className={chip} onClick={() => handleCreatePulse(v.id)}>
+                    I’m here
+                  </button>
+                </div>
+              </>
+            )}
+          </article>
+        ))}
       {limit < filtered.length && (
         <button className={chip} onClick={() => setLimit(limit + 15)}>
           Show more ({filtered.length - limit})
@@ -635,16 +688,19 @@ export default function CityDiscovery({ mapMode }: { mapMode: boolean }) {
           Venue dashboard
         </Link>
       </div>
-      <InstallAffordance surface={mapMode ? 'map' : 'tonight'} onInstalled={() => setPushOffered(true)} />
+      <InstallAffordance
+        surface={mapMode ? 'map' : 'tonight'}
+        onInstalled={() => setPushOffered(true)}
+      />
       {user && pushOffered && readViteVapidPublicKey() && !isPushNotifyDismissed() && (
         <PushNotifyAffordance
           userLocation={realtimeLocation}
           onDone={() => {
-            clearPushNotifyTrigger()
-            setPushOffered(false)
+            clearPushNotifyTrigger();
+            setPushOffered(false);
           }}
         />
       )}
     </div>
-  )
+  );
 }

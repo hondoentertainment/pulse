@@ -23,12 +23,12 @@ GitHub push / manual dispatch
               (dist/)              (serverless)         (vercel.json)
 ```
 
-| Layer | Source | Output |
-|-------|--------|--------|
-| **Frontend** | `npm run build` (Vite) | `dist/` static assets |
-| **API routes** | `api/**/*.ts` | Vercel Serverless Functions |
-| **Cron** | `vercel.json` crons | Scheduled function invocations |
-| **Database** | Supabase (external) | PostgreSQL + Auth + Realtime |
+| Layer          | Source                 | Output                         |
+| -------------- | ---------------------- | ------------------------------ |
+| **Frontend**   | `npm run build` (Vite) | `dist/` static assets          |
+| **API routes** | `api/**/*.ts`          | Vercel Serverless Functions    |
+| **Cron**       | `vercel.json` crons    | Scheduled function invocations |
+| **Database**   | Supabase (external)    | PostgreSQL + Auth + Realtime   |
 
 ---
 
@@ -72,19 +72,19 @@ Set in Vercel → Project → Settings → Environment Variables. Use separate v
 
 #### Required for Supabase backend
 
-| Variable | Scope | Environment |
-|----------|-------|-------------|
-| `VITE_SUPABASE_URL` | Client + server | All |
-| `VITE_SUPABASE_ANON_KEY` | Client + server | All |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server only | Production, Preview |
+| Variable                    | Scope           | Environment         |
+| --------------------------- | --------------- | ------------------- |
+| `VITE_SUPABASE_URL`         | Client + server | All                 |
+| `VITE_SUPABASE_ANON_KEY`    | Client + server | All                 |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only     | Production, Preview |
 
 #### Recommended for production
 
-| Variable | Scope | Notes |
-|----------|-------|-------|
-| `VITE_SENTRY_DSN` | Client | Error tracking |
-| `VITE_MAPBOX_TOKEN` | Client | Map tiles (URL-restricted) |
-| `MAPBOX_SERVER_TOKEN` | Server | Geocoding |
+| Variable                | Scope  | Notes                           |
+| ----------------------- | ------ | ------------------------------- |
+| `VITE_SENTRY_DSN`       | Client | Error tracking                  |
+| `VITE_MAPBOX_TOKEN`     | Client | Map tiles (URL-restricted)      |
+| `MAPBOX_SERVER_TOKEN`   | Server | Geocoding                       |
 | `SUPABASE_ADMIN_EMAILS` | Server | Comma-separated admin allowlist |
 
 #### Feature-specific (enable as ready)
@@ -118,11 +118,11 @@ See [Backend Migration](backend-migration.md) for migration and seeding steps.
 
 Vercel deploys automatically when connected to GitHub:
 
-| Trigger | Target | URL |
-|---------|--------|-----|
-| Push to `main` | Production | `https://<project>.vercel.app` |
-| Push to feature branch | Preview | `https://<branch>-<project>.vercel.app` |
-| Pull request | Preview | Unique preview URL per PR |
+| Trigger                | Target     | URL                                     |
+| ---------------------- | ---------- | --------------------------------------- |
+| Push to `main`         | Production | `https://<project>.vercel.app`          |
+| Push to feature branch | Preview    | `https://<branch>-<project>.vercel.app` |
+| Pull request           | Preview    | Unique preview URL per PR               |
 
 ### Manual via GitHub Actions
 
@@ -134,6 +134,7 @@ The `deploy.yml` workflow supports controlled deploys:
 ```
 
 Steps:
+
 1. **quality_gate** — build + Playwright smoke tests
 2. **deploy_preview** — `vercel pull` → `vercel build` → `vercel deploy --prebuilt`
 3. **deploy_production** — same with `--prod` (only when `target=production`)
@@ -186,12 +187,12 @@ Full manual checklist: [RELEASE_CHECKS.md](../RELEASE_CHECKS.md).
 
 Enforced by `.github/workflows/ci.yml`:
 
-| Gate | Command |
-|------|---------|
-| Lint | `npm run lint` |
-| Unit tests | `npm run test` |
-| Build | `npm run build` |
-| Smoke tests | `npm run test:smoke` |
+| Gate             | Command                        |
+| ---------------- | ------------------------------ |
+| Lint             | `npm run lint`                 |
+| Unit tests       | `npm run test`                 |
+| Build            | `npm run build`                |
+| Smoke tests      | `npm run test:smoke`           |
 | Dependency audit | `npm audit --audit-level=high` |
 
 Details: [CI Gates](ci-gates.md).
@@ -200,11 +201,11 @@ Details: [CI Gates](ci-gates.md).
 
 ## Environments
 
-| Environment | Branch | Supabase | Feature flags |
-|-------------|--------|----------|---------------|
-| **Development** | local | Local Docker or dev project | All on for testing |
-| **Preview** | PR branches | Staging project | Match staging config |
-| **Production** | `main` | Production project | Gradual rollout |
+| Environment     | Branch      | Supabase                    | Feature flags        |
+| --------------- | ----------- | --------------------------- | -------------------- |
+| **Development** | local       | Local Docker or dev project | All on for testing   |
+| **Preview**     | PR branches | Staging project             | Match staging config |
+| **Production**  | `main`      | Production project          | Gradual rollout      |
 
 ### Promoting preview → production
 
@@ -219,21 +220,21 @@ Details: [CI Gates](ci-gates.md).
 
 All routes in `api/` deploy as Vercel Functions. Key behaviors:
 
-| Concern | Implementation |
-|---------|----------------|
-| Auth | `api/_lib/auth.ts` — JWT verification, admin allowlist |
-| Rate limiting | `api/_lib/rate-limit.ts` — per-user/IP |
-| CORS | Same-origin in production; `handlePreflight` in handlers |
-| Cron auth | Cron routes should verify `CRON_SECRET` or Vercel cron headers |
+| Concern       | Implementation                                                 |
+| ------------- | -------------------------------------------------------------- |
+| Auth          | `api/_lib/auth.ts` — JWT verification, admin allowlist         |
+| Rate limiting | `api/_lib/rate-limit.ts` — per-user/IP                         |
+| CORS          | Same-origin in production; `handlePreflight` in handlers       |
+| Cron auth     | Cron routes should verify `CRON_SECRET` or Vercel cron headers |
 
 Route catalog: [API Reference](api-reference.md).
 
 ### Cron jobs
 
-| Path | Schedule | Purpose |
-|------|----------|---------|
-| `/api/wait-time/recompute` | Every 10 min | Refresh wait-time estimates |
-| `/api/safety/cron/check-expired` | Every 1 min | Expire stale safety sessions |
+| Path                             | Schedule     | Purpose                      |
+| -------------------------------- | ------------ | ---------------------------- |
+| `/api/wait-time/recompute`       | Every 10 min | Refresh wait-time estimates  |
+| `/api/safety/cron/check-expired` | Every 1 min  | Expire stale safety sessions |
 
 Cron routes use the Supabase service role key for privileged writes.
 
@@ -254,6 +255,7 @@ No rebuild required. Previous deployment becomes live immediately.
 Full procedure: [runbooks/bad-deploy.md](runbooks/bad-deploy.md).
 
 Quick steps:
+
 1. Promote previous deployment in Vercel
 2. If schema migration caused issues, write a reverse migration (never edit historical migrations)
 3. Post incident summary per [Incident Response](incident-response.md)
@@ -272,14 +274,14 @@ Client disables writes. See [runbooks/supabase-outage.md](runbooks/supabase-outa
 
 ## Monitoring post-deploy
 
-| Signal | Where |
-|--------|-------|
-| Client errors | Sentry (`VITE_SENTRY_DSN`) |
-| Web vitals | Vercel Speed Insights |
-| Page views | Vercel Analytics |
-| Server logs | Vercel → Functions → Logs |
-| DB errors | Supabase → Logs |
-| Uptime | Configure external ping on `/` |
+| Signal        | Where                          |
+| ------------- | ------------------------------ |
+| Client errors | Sentry (`VITE_SENTRY_DSN`)     |
+| Web vitals    | Vercel Speed Insights          |
+| Page views    | Vercel Analytics               |
+| Server logs   | Vercel → Functions → Logs      |
+| DB errors     | Supabase → Logs                |
+| Uptime        | Configure external ping on `/` |
 
 Observability setup: [Observability](observability.md).
 

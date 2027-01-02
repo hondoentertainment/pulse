@@ -6,53 +6,53 @@ import {
   useReducer,
   useRef,
   type ReactNode,
-} from 'react'
-import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion'
-import { Check, Warning, Info, X, Lightning } from '@phosphor-icons/react'
+} from 'react';
+import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion';
+import { Check, Warning, Info, X, Lightning } from '@phosphor-icons/react';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type ToastType = 'success' | 'error' | 'info' | 'warning' | 'surge'
+type ToastType = 'success' | 'error' | 'info' | 'warning' | 'surge';
 
 interface ToastAction {
-  label: string
-  onClick: () => void
+  label: string;
+  onClick: () => void;
 }
 
 interface Toast {
-  id: string
-  type: ToastType
-  title: string
-  description?: string
-  action?: ToastAction
-  duration?: number
+  id: string;
+  type: ToastType;
+  title: string;
+  description?: string;
+  action?: ToastAction;
+  duration?: number;
 }
 
-type ToastInput = Omit<Toast, 'id'>
+type ToastInput = Omit<Toast, 'id'>;
 
 interface ToastContextValue {
-  toast: (input: ToastInput) => string
-  dismiss: (id: string) => void
+  toast: (input: ToastInput) => string;
+  dismiss: (id: string) => void;
 }
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const MAX_VISIBLE = 3
-const DEFAULT_DURATION = 4000
-const SWIPE_DISMISS_THRESHOLD = 120
+const MAX_VISIBLE = 3;
+const DEFAULT_DURATION = 4000;
+const SWIPE_DISMISS_THRESHOLD = 120;
 
 const TOAST_CONFIG: Record<
   ToastType,
   {
-    icon: typeof Check
-    iconWeight: 'fill' | 'bold'
-    containerClass: string
-    iconClass: string
-    glowClass?: string
+    icon: typeof Check;
+    iconWeight: 'fill' | 'bold';
+    containerClass: string;
+    iconClass: string;
+    glowClass?: string;
   }
 > = {
   success: {
@@ -86,22 +86,20 @@ const TOAST_CONFIG: Record<
     iconClass: 'text-purple-400 bg-purple-500/20',
     glowClass: 'shadow-[0_0_20px_rgba(168,85,247,0.35)]',
   },
-}
+};
 
 // ---------------------------------------------------------------------------
 // Reducer
 // ---------------------------------------------------------------------------
 
-type Action =
-  | { type: 'ADD'; toast: Toast }
-  | { type: 'DISMISS'; id: string }
+type Action = { type: 'ADD'; toast: Toast } | { type: 'DISMISS'; id: string };
 
 function toastReducer(state: Toast[], action: Action): Toast[] {
   switch (action.type) {
     case 'ADD':
-      return [action.toast, ...state]
+      return [action.toast, ...state];
     case 'DISMISS':
-      return state.filter((t) => t.id !== action.id)
+      return state.filter(t => t.id !== action.id);
   }
 }
 
@@ -109,18 +107,18 @@ function toastReducer(state: Toast[], action: Action): Toast[] {
 // Context
 // ---------------------------------------------------------------------------
 
-const ToastContext = createContext<ToastContextValue | null>(null)
+const ToastContext = createContext<ToastContextValue | null>(null);
 
 // ---------------------------------------------------------------------------
 // useToast hook
 // ---------------------------------------------------------------------------
 
 export function useToast(): ToastContextValue {
-  const ctx = useContext(ToastContext)
+  const ctx = useContext(ToastContext);
   if (!ctx) {
-    throw new Error('useToast must be used within a <ToastProvider>')
+    throw new Error('useToast must be used within a <ToastProvider>');
   }
-  return ctx
+  return ctx;
 }
 
 // ---------------------------------------------------------------------------
@@ -128,27 +126,27 @@ export function useToast(): ToastContextValue {
 // ---------------------------------------------------------------------------
 
 interface ToastItemProps {
-  toast: Toast
-  index: number
-  onDismiss: (id: string) => void
+  toast: Toast;
+  index: number;
+  onDismiss: (id: string) => void;
 }
 
 function ToastItem({ toast, index, onDismiss }: ToastItemProps) {
-  const config = TOAST_CONFIG[toast.type]
-  const Icon = config.icon
-  const x = useMotionValue(0)
-  const opacity = useTransform(x, [0, SWIPE_DISMISS_THRESHOLD], [1, 0])
-  const dismissedRef = useRef(false)
+  const config = TOAST_CONFIG[toast.type];
+  const Icon = config.icon;
+  const x = useMotionValue(0);
+  const opacity = useTransform(x, [0, SWIPE_DISMISS_THRESHOLD], [1, 0]);
+  const dismissedRef = useRef(false);
 
   const handleDragEnd = useCallback(
     (_: unknown, info: { offset: { x: number } }) => {
       if (info.offset.x > SWIPE_DISMISS_THRESHOLD && !dismissedRef.current) {
-        dismissedRef.current = true
-        onDismiss(toast.id)
+        dismissedRef.current = true;
+        onDismiss(toast.id);
       }
     },
-    [onDismiss, toast.id],
-  )
+    [onDismiss, toast.id]
+  );
 
   return (
     <motion.div
@@ -206,8 +204,8 @@ function ToastItem({ toast, index, onDismiss }: ToastItemProps) {
           <button
             type="button"
             onClick={() => {
-              toast.action!.onClick()
-              onDismiss(toast.id)
+              toast.action!.onClick();
+              onDismiss(toast.id);
             }}
             className="mt-1.5 text-xs font-semibold text-accent-9 hover:text-accent-11 transition-colors"
           >
@@ -226,7 +224,7 @@ function ToastItem({ toast, index, onDismiss }: ToastItemProps) {
         <X size={14} weight="bold" />
       </button>
     </motion.div>
-  )
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -234,43 +232,40 @@ function ToastItem({ toast, index, onDismiss }: ToastItemProps) {
 // ---------------------------------------------------------------------------
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, dispatch] = useReducer(toastReducer, [])
-  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const [toasts, dispatch] = useReducer(toastReducer, []);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismiss = useCallback((id: string) => {
-    const timer = timersRef.current.get(id)
+    const timer = timersRef.current.get(id);
     if (timer) {
-      clearTimeout(timer)
-      timersRef.current.delete(id)
+      clearTimeout(timer);
+      timersRef.current.delete(id);
     }
-    dispatch({ type: 'DISMISS', id })
-  }, [])
+    dispatch({ type: 'DISMISS', id });
+  }, []);
 
-  const addToast = useCallback(
-    (input: ToastInput): string => {
-      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-      const newToast: Toast = { ...input, id }
+  const addToast = useCallback((input: ToastInput): string => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const newToast: Toast = { ...input, id };
 
-      dispatch({ type: 'ADD', toast: newToast })
+    dispatch({ type: 'ADD', toast: newToast });
 
-      const duration = input.duration ?? DEFAULT_DURATION
-      const timer = setTimeout(() => {
-        timersRef.current.delete(id)
-        dispatch({ type: 'DISMISS', id })
-      }, duration)
-      timersRef.current.set(id, timer)
+    const duration = input.duration ?? DEFAULT_DURATION;
+    const timer = setTimeout(() => {
+      timersRef.current.delete(id);
+      dispatch({ type: 'DISMISS', id });
+    }, duration);
+    timersRef.current.set(id, timer);
 
-      return id
-    },
-    [],
-  )
+    return id;
+  }, []);
 
   const contextValue = useMemo<ToastContextValue>(
     () => ({ toast: addToast, dismiss }),
-    [addToast, dismiss],
-  )
+    [addToast, dismiss]
+  );
 
-  const visibleToasts = toasts.slice(0, MAX_VISIBLE)
+  const visibleToasts = toasts.slice(0, MAX_VISIBLE);
 
   return (
     <ToastContext.Provider value={contextValue}>
@@ -285,10 +280,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       `}</style>
 
       {/* Toast viewport */}
-      <div
-        aria-label="Notifications"
-        className="pointer-events-none fixed inset-x-0 top-0 z-50"
-      >
+      <div aria-label="Notifications" className="pointer-events-none fixed inset-x-0 top-0 z-50">
         <div className="pointer-events-auto">
           <AnimatePresence mode="popLayout">
             {visibleToasts.map((t, i) => (
@@ -298,5 +290,5 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         </div>
       </div>
     </ToastContext.Provider>
-  )
+  );
 }

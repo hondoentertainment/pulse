@@ -7,24 +7,24 @@
  * with typed return values.
  */
 
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabase';
 
-export type VenueStaffRole = 'admin' | 'door' | 'manager'
+export type VenueStaffRole = 'admin' | 'door' | 'manager';
 
 export interface VenueStaffMembership {
-  venueId: string
-  userId: string
-  role: VenueStaffRole
-  addedBy: string | null
-  addedAt: string
+  venueId: string;
+  userId: string;
+  role: VenueStaffRole;
+  addedBy: string | null;
+  addedAt: string;
 }
 
 interface VenueStaffRow {
-  venue_id: string
-  user_id: string
-  role: VenueStaffRole
-  added_by: string | null
-  added_at: string
+  venue_id: string;
+  user_id: string;
+  role: VenueStaffRole;
+  added_by: string | null;
+  added_at: string;
 }
 
 function toMembership(row: VenueStaffRow): VenueStaffMembership {
@@ -34,34 +34,34 @@ function toMembership(row: VenueStaffRow): VenueStaffMembership {
     role: row.role,
     addedBy: row.added_by,
     addedAt: row.added_at,
-  }
+  };
 }
 
 export async function listMyVenueStaffRoles(userId: string): Promise<VenueStaffMembership[]> {
-  if (!userId) return []
+  if (!userId) return [];
   const { data, error } = await supabase
     .from('venue_staff')
     .select('venue_id, user_id, role, added_by, added_at')
-    .eq('user_id', userId)
-  if (error || !data) return []
-  return (data as VenueStaffRow[]).map(toMembership)
+    .eq('user_id', userId);
+  if (error || !data) return [];
+  return (data as VenueStaffRow[]).map(toMembership);
 }
 
 export async function listVenueStaff(venueId: string): Promise<VenueStaffMembership[]> {
-  if (!venueId) return []
+  if (!venueId) return [];
   const { data, error } = await supabase
     .from('venue_staff')
     .select('venue_id, user_id, role, added_by, added_at')
-    .eq('venue_id', venueId)
-  if (error || !data) return []
-  return (data as VenueStaffRow[]).map(toMembership)
+    .eq('venue_id', venueId);
+  if (error || !data) return [];
+  return (data as VenueStaffRow[]).map(toMembership);
 }
 
 export interface AddStaffInput {
-  venueId: string
-  userId: string
-  role: VenueStaffRole
-  addedBy: string
+  venueId: string;
+  userId: string;
+  role: VenueStaffRole;
+  addedBy: string;
 }
 
 export async function addStaffMember(input: AddStaffInput): Promise<VenueStaffMembership | null> {
@@ -74,9 +74,9 @@ export async function addStaffMember(input: AddStaffInput): Promise<VenueStaffMe
       added_by: input.addedBy,
     })
     .select('venue_id, user_id, role, added_by, added_at')
-    .single()
-  if (error || !data) return null
-  return toMembership(data as VenueStaffRow)
+    .single();
+  if (error || !data) return null;
+  return toMembership(data as VenueStaffRow);
 }
 
 export async function removeStaffMember(venueId: string, userId: string): Promise<boolean> {
@@ -84,8 +84,8 @@ export async function removeStaffMember(venueId: string, userId: string): Promis
     .from('venue_staff')
     .delete()
     .eq('venue_id', venueId)
-    .eq('user_id', userId)
-  return !error
+    .eq('user_id', userId);
+  return !error;
 }
 
 export async function updateStaffRole(
@@ -99,7 +99,7 @@ export async function updateStaffRole(
     .eq('venue_id', venueId)
     .eq('user_id', userId)
     .select('venue_id, user_id, role, added_by, added_at')
-    .single()
-  if (error || !data) return null
-  return toMembership(data as VenueStaffRow)
+    .single();
+  if (error || !data) return null;
+  return toMembership(data as VenueStaffRow);
 }

@@ -1,20 +1,29 @@
-import { useCallback, useMemo, useState } from 'react'
-import { useKV } from '@github/spark/hooks'
-import { Notification, GroupedNotification, NotificationWithData, Pulse, User, Venue } from '@/lib/types'
-import { NotificationCard } from '@/components/NotificationCard'
-import { groupNotifications } from '@/lib/notification-grouping'
-import { useNotificationSettings } from '@/hooks/use-notification-settings'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { CheckCircle, Bell } from '@phosphor-icons/react'
+import { useCallback, useMemo, useState } from 'react';
+import { useKV } from '@github/spark/hooks';
+import {
+  Notification,
+  GroupedNotification,
+  NotificationWithData,
+  Pulse,
+  User,
+  Venue,
+} from '@/lib/types';
+import { NotificationCard } from '@/components/NotificationCard';
+import { groupNotifications } from '@/lib/notification-grouping';
+import { useNotificationSettings } from '@/hooks/use-notification-settings';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { CheckCircle, Bell } from '@phosphor-icons/react';
 
 interface NotificationFeedProps {
-  currentUser: User
-  pulses: Pulse[]
-  venues: Venue[]
-  onNotificationClick: (notification: GroupedNotification) => void
-  notifications?: Notification[]
-  onNotificationsChange?: (update: Notification[] | ((current: Notification[] | undefined) => Notification[])) => void
+  currentUser: User;
+  pulses: Pulse[];
+  venues: Venue[];
+  onNotificationClick: (notification: GroupedNotification) => void;
+  notifications?: Notification[];
+  onNotificationsChange?: (
+    update: Notification[] | ((current: Notification[] | undefined) => Notification[])
+  ) => void;
 }
 
 export function NotificationFeed({
@@ -25,110 +34,112 @@ export function NotificationFeed({
   notifications: notificationsProp,
   onNotificationsChange,
 }: NotificationFeedProps) {
-  const [storedNotifications, setStoredNotifications] = useKV<Notification[]>('notifications', [])
-  const notifications = notificationsProp ?? storedNotifications
-  const setNotifications = onNotificationsChange ?? setStoredNotifications
-  const [filter, setFilter] = useState<'all' | 'unread'>('all')
-  const { settings } = useNotificationSettings()
+  const [storedNotifications, setStoredNotifications] = useKV<Notification[]>('notifications', []);
+  const notifications = notificationsProp ?? storedNotifications;
+  const setNotifications = onNotificationsChange ?? setStoredNotifications;
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const { settings } = useNotificationSettings();
 
-  const pulseById = useMemo(
-    () => new Map(pulses.map((pulse) => [pulse.id, pulse])),
-    [pulses]
-  )
-  const venueById = useMemo(
-    () => new Map(venues.map((venue) => [venue.id, venue])),
-    [venues]
-  )
+  const pulseById = useMemo(() => new Map(pulses.map(pulse => [pulse.id, pulse])), [pulses]);
+  const venueById = useMemo(() => new Map(venues.map(venue => [venue.id, venue])), [venues]);
 
   const enrichedNotifications = useMemo(() => {
     return (notifications || [])
       .map((notification): NotificationWithData | null => {
-        const pulse = notification.pulseId
-          ? pulseById.get(notification.pulseId)
-          : undefined
+        const pulse = notification.pulseId ? pulseById.get(notification.pulseId) : undefined;
 
         const venue = notification.venueId
           ? venueById.get(notification.venueId)
           : pulse
             ? venueById.get(pulse.venueId)
-            : undefined
+            : undefined;
 
         const user =
           notification.type === 'friend_pulse' || notification.type === 'pulse_reaction'
             ? currentUser
-            : undefined
+            : undefined;
 
         const recommendedVenue = notification.recommendedVenueId
           ? venueById.get(notification.recommendedVenueId)
-          : undefined
+          : undefined;
 
-        if (!notification.pulseId && !notification.venueId) return null
+        if (!notification.pulseId && !notification.venueId) return null;
 
         return {
           ...notification,
           user,
-          pulse: pulse && venue
-            ? {
-              ...pulse,
-              user: currentUser,
-              venue
-            }
-            : undefined,
+          pulse:
+            pulse && venue
+              ? {
+                  ...pulse,
+                  user: currentUser,
+                  venue,
+                }
+              : undefined,
           venue,
-          recommendedVenue
-        }
+          recommendedVenue,
+        };
       })
       .filter((n): n is NotificationWithData => n !== null)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-  }, [currentUser, notifications, pulseById, venueById])
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [currentUser, notifications, pulseById, venueById]);
 
   const groupedNotifications = useMemo(() => {
     return groupNotifications(enrichedNotifications, {
       groupReactions: settings?.groupReactions ?? true,
       groupFriendPulses: settings?.groupFriendPulses ?? false,
-      groupTrendingVenues: settings?.groupTrendingVenues ?? false
-    })
-  }, [enrichedNotifications, settings?.groupFriendPulses, settings?.groupReactions, settings?.groupTrendingVenues])
+      groupTrendingVenues: settings?.groupTrendingVenues ?? false,
+    });
+  }, [
+    enrichedNotifications,
+    settings?.groupFriendPulses,
+    settings?.groupReactions,
+    settings?.groupTrendingVenues,
+  ]);
 
   const filteredNotifications = useMemo(
-    () => filter === 'unread'
-      ? groupedNotifications.filter((n) => !n.read)
-      : groupedNotifications,
+    () => (filter === 'unread' ? groupedNotifications.filter(n => !n.read) : groupedNotifications),
     [filter, groupedNotifications]
-  )
+  );
 
   const unreadCount = useMemo(
-    () => groupedNotifications.filter((n) => !n.read).length,
+    () => groupedNotifications.filter(n => !n.read).length,
     [groupedNotifications]
-  )
+  );
 
-  const markAsRead = useCallback((notificationId: string) => {
-    setNotifications((current) => {
-      if (!current) return []
-      return current.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
-    })
-  }, [setNotifications])
+  const markAsRead = useCallback(
+    (notificationId: string) => {
+      setNotifications(current => {
+        if (!current) return [];
+        return current.map(n => (n.id === notificationId ? { ...n, read: true } : n));
+      });
+    },
+    [setNotifications]
+  );
 
   const markAllAsRead = useCallback(() => {
-    setNotifications((current) => {
-      if (!current) return []
-      return current.map((n) => ({ ...n, read: true }))
-    })
-  }, [setNotifications])
+    setNotifications(current => {
+      if (!current) return [];
+      return current.map(n => ({ ...n, read: true }));
+    });
+  }, [setNotifications]);
 
-  const handleNotificationClick = useCallback((notification: GroupedNotification) => {
-    const ids = notification.groupedIds?.length ? notification.groupedIds : [notification.id]
-    ids.forEach((id) => markAsRead(id))
+  const handleNotificationClick = useCallback(
+    (notification: GroupedNotification) => {
+      const ids = notification.groupedIds?.length ? notification.groupedIds : [notification.id];
+      ids.forEach(id => markAsRead(id));
 
-    if (notification.groupedUsers && notification.count && notification.count > 1) {
-      const relatedNotifications = (notifications || []).filter(
-        n => n.type === 'pulse_reaction' && n.pulseId === notification.pulseId
-      )
-      relatedNotifications.forEach(n => markAsRead(n.id))
-    }
+      if (notification.groupedUsers && notification.count && notification.count > 1) {
+        const relatedNotifications = (notifications || []).filter(
+          n => n.type === 'pulse_reaction' && n.pulseId === notification.pulseId
+        );
+        relatedNotifications.forEach(n => markAsRead(n.id));
+      }
 
-    onNotificationClick(notification)
-  }, [markAsRead, notifications, onNotificationClick])
+      onNotificationClick(notification);
+    },
+    [markAsRead, notifications, onNotificationClick]
+  );
 
   if (groupedNotifications.length === 0) {
     return (
@@ -145,7 +156,7 @@ export function NotificationFeed({
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -196,12 +207,10 @@ export function NotificationFeed({
       <div className="space-y-3">
         {filteredNotifications.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-sm text-muted-foreground">
-              No unread notifications
-            </p>
+            <p className="text-sm text-muted-foreground">No unread notifications</p>
           </div>
         ) : (
-          filteredNotifications.map((notification) => (
+          filteredNotifications.map(notification => (
             <NotificationCard
               key={notification.id}
               notification={notification}
@@ -211,5 +220,5 @@ export function NotificationFeed({
         )}
       </div>
     </div>
-  )
+  );
 }

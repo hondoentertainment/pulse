@@ -1,12 +1,12 @@
-import { useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Trophy, UsersThree, MapTrifold, Lightning, Fire } from '@phosphor-icons/react'
-import type { MilestoneType } from '@/lib/retention-engine'
-import { MILESTONE_CONFIGS } from '@/lib/retention-engine'
+import { useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Trophy, UsersThree, MapTrifold, Lightning, Fire } from '@phosphor-icons/react';
+import type { MilestoneType } from '@/lib/retention-engine';
+import { MILESTONE_CONFIGS } from '@/lib/retention-engine';
 
 interface MilestoneAnimationProps {
-  milestone: MilestoneType
-  onDismiss: () => void
+  milestone: MilestoneType;
+  onDismiss: () => void;
 }
 
 const MILESTONE_ICONS: Record<string, React.ReactNode> = {
@@ -15,21 +15,29 @@ const MILESTONE_ICONS: Record<string, React.ReactNode> = {
   map: <MapTrifold size={64} weight="fill" className="text-cyan-400" />,
   lightning: <Lightning size={64} weight="fill" className="text-amber-400" />,
   fire: <Fire size={64} weight="fill" className="text-orange-500" />,
-}
+};
 
 const CONFETTI_COLORS = [
-  '#a855f7', '#06b6d4', '#f59e0b', '#ec4899', '#22c55e',
-  '#8b5cf6', '#14b8a6', '#f97316', '#e879f9', '#34d399',
-]
+  '#a855f7',
+  '#06b6d4',
+  '#f59e0b',
+  '#ec4899',
+  '#22c55e',
+  '#8b5cf6',
+  '#14b8a6',
+  '#f97316',
+  '#e879f9',
+  '#34d399',
+];
 
 export function MilestoneAnimation({ milestone, onDismiss }: MilestoneAnimationProps) {
-  const config = MILESTONE_CONFIGS[milestone]
+  const config = MILESTONE_CONFIGS[milestone];
 
   // Auto-dismiss after 4 seconds
   useEffect(() => {
-    const timer = setTimeout(onDismiss, 4000)
-    return () => clearTimeout(timer)
-  }, [onDismiss])
+    const timer = setTimeout(onDismiss, 4000);
+    return () => clearTimeout(timer);
+  }, [onDismiss]);
 
   return (
     <AnimatePresence>
@@ -51,7 +59,7 @@ export function MilestoneAnimation({ milestone, onDismiss }: MilestoneAnimationP
           exit={{ scale: 0.8, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 18, delay: 0.1 }}
           className="relative z-10 flex flex-col items-center text-center px-8 py-10 max-w-xs"
-          onClick={(e) => e.stopPropagation()}
+          onClick={e => e.stopPropagation()}
         >
           {/* Glow ring behind icon */}
           <div className="relative mb-6">
@@ -109,15 +117,15 @@ export function MilestoneAnimation({ milestone, onDismiss }: MilestoneAnimationP
         </motion.div>
       </motion.div>
     </AnimatePresence>
-  )
+  );
 }
 
 /** CSS-based confetti burst — no external libraries */
 function ConfettiBurst() {
   const particles = Array.from({ length: 40 }, (_, i) => {
-    const angle = (i / 40) * 360
-    const distance = 150 + Math.random() * 250
-    const rad = (angle * Math.PI) / 180
+    const angle = (i / 40) * 360;
+    const distance = 150 + Math.random() * 250;
+    const rad = (angle * Math.PI) / 180;
     return {
       id: i,
       targetX: Math.cos(rad) * distance,
@@ -128,8 +136,8 @@ function ConfettiBurst() {
       delay: Math.random() * 0.2,
       duration: 0.8 + Math.random() * 0.5,
       isRect: Math.random() > 0.5,
-    }
-  })
+    };
+  });
 
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -164,5 +172,5 @@ function ConfettiBurst() {
         />
       ))}
     </div>
-  )
+  );
 }

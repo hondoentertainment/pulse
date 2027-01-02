@@ -1,21 +1,21 @@
 /// <reference types="vitest" />
-import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react-swc";
-import { defineConfig, PluginOption } from "vite";
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react-swc';
+import { defineConfig, PluginOption } from 'vite';
 
-import sparkPlugin from "@github/spark/spark-vite-plugin";
-import createIconImportProxy from "@github/spark/vitePhosphorIconProxyPlugin";
-import { resolve } from 'path'
-import { ViteImageOptimizer } from 'vite-plugin-image-optimizer'
-import { VitePWA } from 'vite-plugin-pwa'
-import { sparkKvLocalPlugin } from './vite-plugins/spark-kv-local'
+import sparkPlugin from '@github/spark/spark-vite-plugin';
+import createIconImportProxy from '@github/spark/vitePhosphorIconProxyPlugin';
+import { resolve } from 'path';
+import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
+import { VitePWA } from 'vite-plugin-pwa';
+import { sparkKvLocalPlugin } from './vite-plugins/spark-kv-local';
 
-const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname
+const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname;
 
 // https://vite.dev/config/
 export default defineConfig(({ command }) => {
-  const isVitest = process.env.VITEST === 'true'
-  const isDev = command === 'serve' && !isVitest
+  const isVitest = process.env.VITEST === 'true';
+  const isDev = command === 'serve' && !isVitest;
 
   return {
     // Spark workbench normally injects this in `vite serve`. Preview / CI builds
@@ -28,46 +28,46 @@ export default defineConfig(({ command }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            const normalizedId = id.replace(/\\/g, '/')
-            if (!normalizedId.includes('/node_modules/')) return
+            const normalizedId = id.replace(/\\/g, '/');
+            if (!normalizedId.includes('/node_modules/')) return;
 
             // Phosphor first: `@phosphor-icons/react/dist/...` contains `/react/`
             // and used to leak ~300 KB into react-vendor.
             if (normalizedId.includes('/@phosphor-icons/')) {
-              return 'phosphor'
+              return 'phosphor';
             }
             // Sentry must stay on its own async chunk so it is not pulled onto
             // first paint with the statically imported `@vercel/analytics` module.
             if (normalizedId.includes('/@sentry/')) {
-              return 'sentry'
+              return 'sentry';
             }
             if (normalizedId.includes('/@vercel/')) {
-              return 'observability'
+              return 'observability';
             }
             if (normalizedId.includes('/framer-motion/')) {
-              return 'motion-vendor'
+              return 'motion-vendor';
             }
             if (normalizedId.includes('/@radix-ui/')) {
-              return 'radix-vendor'
+              return 'radix-vendor';
             }
             if (normalizedId.includes('/@tanstack/')) {
-              return 'query-vendor'
+              return 'query-vendor';
             }
             if (normalizedId.includes('/@supabase/')) {
-              return 'supabase'
+              return 'supabase';
             }
             if (normalizedId.includes('/mapbox-gl/')) {
-              return 'mapbox-gl'
+              return 'mapbox-gl';
             }
             if (normalizedId.includes('/recharts/') || normalizedId.includes('/d3-')) {
-              return 'charts-vendor'
+              return 'charts-vendor';
             }
             if (
               normalizedId.includes('/node_modules/react/') ||
               normalizedId.includes('/node_modules/react-dom/') ||
               normalizedId.includes('/node_modules/scheduler/')
             ) {
-              return 'react-vendor'
+              return 'react-vendor';
             }
           },
         },
@@ -140,5 +140,5 @@ export default defineConfig(({ command }) => {
       setupFiles: ['./src/test-setup.ts'],
       exclude: ['e2e/**', 'tests/**', 'node_modules/**', 'dist/**'],
     },
-  }
-})
+  };
+});

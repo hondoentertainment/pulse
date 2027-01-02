@@ -17,10 +17,10 @@ import {
   unauthorized,
   type RequestLike,
   type ResponseLike,
-} from '../_lib/http.js'
-import { extractBearer } from '../_lib/auth.js'
-import { assertWriteRateLimit } from '../_lib/rate-limit.js'
-import { insertVideoReport, type VideoReportRow } from '../_lib/store.js'
+} from '../_lib/http.js';
+import { extractBearer } from '../_lib/auth.js';
+import { assertWriteRateLimit } from '../_lib/rate-limit.js';
+import { insertVideoReport, type VideoReportRow } from '../_lib/store.js';
 
 const VALID_REASONS: VideoReportRow['reason'][] = [
   'copyrighted_audio',
@@ -30,49 +30,46 @@ const VALID_REASONS: VideoReportRow['reason'][] = [
   'spam',
   'misinformation',
   'other',
-]
+];
 
 type ReportBody = {
-  pulseId?: unknown
-  reason?: unknown
-  note?: unknown
-}
+  pulseId?: unknown;
+  reason?: unknown;
+  note?: unknown;
+};
 
 export default async function handler(req: RequestLike, res: ResponseLike): Promise<void> {
-  if (handlePreflight(req, res)) return
-  setCors(res)
+  if (handlePreflight(req, res)) return;
+  setCors(res);
 
   if (req.method !== 'POST') {
-    methodNotAllowed(res)
-    return
+    methodNotAllowed(res);
+    return;
   }
 
-  const userId = getAuthUserId(req)
+  const userId = getAuthUserId(req);
   if (!userId) {
-    unauthorized(res)
-    return
+    unauthorized(res);
+    return;
   }
 
-  const body = (req.body ?? {}) as ReportBody
+  const body = (req.body ?? {}) as ReportBody;
   if (typeof body.pulseId !== 'string' || body.pulseId.length === 0) {
-    badRequest(res, 'pulseId required')
-    return
+    badRequest(res, 'pulseId required');
+    return;
   }
-  if (
-    typeof body.reason !== 'string' ||
-    !(VALID_REASONS as string[]).includes(body.reason)
-  ) {
-    badRequest(res, `reason must be one of: ${VALID_REASONS.join(', ')}`)
-    return
+  if (typeof body.reason !== 'string' || !(VALID_REASONS as string[]).includes(body.reason)) {
+    badRequest(res, `reason must be one of: ${VALID_REASONS.join(', ')}`);
+    return;
   }
 
   const note =
-    typeof body.note === 'string' && body.note.length > 0 ? body.note.slice(0, 500) : null
+    typeof body.note === 'string' && body.note.length > 0 ? body.note.slice(0, 500) : null;
 
-  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_report', 3, 3_600_000)
+  const rl = await assertWriteRateLimit(extractBearer(req) ?? '', 'video_report', 3, 3_600_000);
   if (!rl.allowed) {
-    tooManyRequests(res, rl.retryAfterSeconds)
-    return
+    tooManyRequests(res, rl.retryAfterSeconds);
+    return;
   }
 
   const row: VideoReportRow = {
@@ -84,7 +81,7 @@ export default async function handler(req: RequestLike, res: ResponseLike): Prom
     createdAt: new Date().toISOString(),
     resolvedAt: null,
     actionTaken: null,
-  }
-  insertVideoReport(row)
-  created(res, { report: row })
+  };
+  insertVideoReport(row);
+  created(res, { report: row });
 }

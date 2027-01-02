@@ -18,5 +18,5 @@ export function VenuePageSkeleton() {
       </div>
       <p className="sr-only">Loading venue</p>
     </div>
-  )
+  );
 }

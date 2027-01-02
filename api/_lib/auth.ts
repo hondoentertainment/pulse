@@ -20,57 +20,57 @@
  *   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_ADMIN_EMAILS (optional).
  */
 
-import { getHeader, readHeader, type RequestLike } from './http.js'
-import { createAdminClient } from './supabase-server.js'
+import { getHeader, readHeader, type RequestLike } from './http.js';
+import { createAdminClient } from './supabase-server.js';
 
 // ─── Authoritative verification via Supabase ───
 
 export interface AuthedUser {
-  id: string
-  email?: string
-  role?: string
-  isAdmin: boolean
+  id: string;
+  email?: string;
+  role?: string;
+  isAdmin: boolean;
 }
 
 export interface AuthResult {
-  ok: boolean
-  user?: AuthedUser
-  error?: string
+  ok: boolean;
+  user?: AuthedUser;
+  error?: string;
 }
 
 function getSupabaseUrl(): string | null {
-  return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || null
+  return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || null;
 }
 
 function getSupabaseAnonKey(): string | null {
-  return process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || null
+  return process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || null;
 }
 
 function isAdminEmail(email: string | undefined): boolean {
-  if (!email) return false
-  const raw = process.env.SUPABASE_ADMIN_EMAILS || ''
+  if (!email) return false;
+  const raw = process.env.SUPABASE_ADMIN_EMAILS || '';
   const allowlist = raw
     .split(',')
     .map(s => s.trim().toLowerCase())
-    .filter(Boolean)
-  return allowlist.includes(email.toLowerCase())
+    .filter(Boolean);
+  return allowlist.includes(email.toLowerCase());
 }
 
 export function extractBearer(req: RequestLike): string | null {
-  const header = getHeader(req, 'authorization')
-  if (!header) return null
-  const match = /^Bearer\s+(.+)$/i.exec(header.trim())
-  return match ? match[1].trim() : null
+  const header = getHeader(req, 'authorization');
+  if (!header) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
 }
 
 export async function verifySupabaseJwt(req: RequestLike): Promise<AuthResult> {
-  const token = extractBearer(req)
-  if (!token) return { ok: false, error: 'Missing Bearer token' }
+  const token = extractBearer(req);
+  if (!token) return { ok: false, error: 'Missing Bearer token' };
 
-  const url = getSupabaseUrl()
-  const anon = getSupabaseAnonKey()
+  const url = getSupabaseUrl();
+  const anon = getSupabaseAnonKey();
   if (!url || !anon) {
-    return { ok: false, error: 'Auth not configured on server' }
+    return { ok: false, error: 'Auth not configured on server' };
   }
 
   try {
@@ -80,19 +80,19 @@ export async function verifySupabaseJwt(req: RequestLike): Promise<AuthResult> {
         Authorization: `Bearer ${token}`,
         apikey: anon,
       },
-    })
+    });
 
     if (!response.ok) {
-      return { ok: false, error: `Auth rejected (${response.status})` }
+      return { ok: false, error: `Auth rejected (${response.status})` };
     }
 
     const payload = (await response.json()) as {
-      id?: string
-      email?: string
-      role?: string
-    }
+      id?: string;
+      email?: string;
+      role?: string;
+    };
 
-    if (!payload?.id) return { ok: false, error: 'Invalid auth payload' }
+    if (!payload?.id) return { ok: false, error: 'Invalid auth payload' };
 
     return {
       ok: true,
@@ -102,100 +102,100 @@ export async function verifySupabaseJwt(req: RequestLike): Promise<AuthResult> {
         role: payload.role,
         isAdmin: isAdminEmail(payload.email),
       },
-    }
+    };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Auth error' }
+    return { ok: false, error: err instanceof Error ? err.message : 'Auth error' };
   }
 }
 
 // ─── Lightweight local JWT decode (pre-filter + rate-limit keying) ───
 
 export type AuthClaims = {
-  sub: string
-  exp?: number
-  iat?: number
-  role?: string
-  email?: string
-  aud?: string | string[]
-}
+  sub: string;
+  exp?: number;
+  iat?: number;
+  role?: string;
+  email?: string;
+  aud?: string | string[];
+};
 
 export type AuthContext = {
-  token: string
-  claims: AuthClaims
-  userId: string
-}
+  token: string;
+  claims: AuthClaims;
+  userId: string;
+};
 
 export type AuthError = {
-  ok: false
-  status: number
-  code: string
-  message: string
-}
+  ok: false;
+  status: number;
+  code: string;
+  message: string;
+};
 
 export type AuthSuccess = {
-  ok: true
-  context: AuthContext
-}
+  ok: true;
+  context: AuthContext;
+};
 
 const decodeBase64Url = (input: string): string => {
-  const padded = input.replace(/-/g, '+').replace(/_/g, '/')
-  const pad = padded.length % 4 === 0 ? '' : '='.repeat(4 - (padded.length % 4))
-  const base64 = padded + pad
+  const padded = input.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = padded.length % 4 === 0 ? '' : '='.repeat(4 - (padded.length % 4));
+  const base64 = padded + pad;
   if (typeof atob === 'function') {
     try {
-      return atob(base64)
+      return atob(base64);
     } catch {
-      return ''
+      return '';
     }
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const B: any = (globalThis as any).Buffer
+  const B: any = (globalThis as any).Buffer;
   if (B && typeof B.from === 'function') {
-    return B.from(base64, 'base64').toString('utf-8')
+    return B.from(base64, 'base64').toString('utf-8');
   }
-  return ''
-}
+  return '';
+};
 
 export const decodeJwt = (token: string): AuthClaims | null => {
-  const parts = token.split('.')
-  if (parts.length !== 3) return null
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
   try {
-    const json = decodeBase64Url(parts[1])
-    if (!json) return null
-    const parsed = JSON.parse(json) as AuthClaims
-    if (!parsed || typeof parsed !== 'object' || !parsed.sub) return null
-    return parsed
+    const json = decodeBase64Url(parts[1]);
+    if (!json) return null;
+    const parsed = JSON.parse(json) as AuthClaims;
+    if (!parsed || typeof parsed !== 'object' || !parsed.sub) return null;
+    return parsed;
   } catch {
-    return null
+    return null;
   }
-}
+};
 
 const extractBearerViaReadHeader = (req: RequestLike): string | null => {
-  const header = readHeader(req, 'authorization')
-  if (!header) return null
-  const match = /^Bearer\s+(.+)$/i.exec(header.trim())
-  return match ? match[1].trim() : null
-}
+  const header = readHeader(req, 'authorization');
+  if (!header) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
+};
 
 export const requireAuth = (req: RequestLike): AuthSuccess | AuthError => {
-  const token = extractBearerViaReadHeader(req)
+  const token = extractBearerViaReadHeader(req);
   if (!token) {
     return {
       ok: false,
       status: 401,
       code: 'unauthenticated',
       message: 'Missing Authorization: Bearer <token> header',
-    }
+    };
   }
 
-  const claims = decodeJwt(token)
+  const claims = decodeJwt(token);
   if (!claims) {
     return {
       ok: false,
       status: 401,
       code: 'invalid_token',
       message: 'Token is not a decodable JWT',
-    }
+    };
   }
 
   if (typeof claims.exp === 'number' && claims.exp * 1000 < Date.now()) {
@@ -204,14 +204,14 @@ export const requireAuth = (req: RequestLike): AuthSuccess | AuthError => {
       status: 401,
       code: 'token_expired',
       message: 'Token is expired',
-    }
+    };
   }
 
   return {
     ok: true,
     context: { token, claims, userId: claims.sub },
-  }
-}
+  };
+};
 
 /**
  * Convenience wrapper that returns just the user id (or null) for endpoints
@@ -219,34 +219,34 @@ export const requireAuth = (req: RequestLike): AuthSuccess | AuthError => {
  * AuthError object. Used by push register/unregister and other scaffolding.
  */
 export function getAuthenticatedUserId(req: RequestLike): string | null {
-  const result = requireAuth(req)
-  return result.ok ? result.context.userId : null
+  const result = requireAuth(req);
+  return result.ok ? result.context.userId : null;
 }
 
 export type AuthenticatedRequestUser = {
-  userId: string
-  email?: string
-  token: string
-}
+  userId: string;
+  email?: string;
+  token: string;
+};
 
 export async function authenticate(req: RequestLike): Promise<AuthenticatedRequestUser | null> {
-  const result = requireAuth(req)
-  if (!result.ok) return null
+  const result = requireAuth(req);
+  if (!result.ok) return null;
   return {
     userId: result.context.userId,
     email: result.context.claims.email,
     token: result.context.token,
-  }
+  };
 }
 
 export async function isVenueStaff(userId: string, venueId: string): Promise<boolean> {
-  const supabase = createAdminClient()
-  if (!supabase) return false
+  const supabase = createAdminClient();
+  if (!supabase) return false;
   const { data, error } = await supabase
     .from('venue_staff')
     .select('id')
     .eq('user_id', userId)
     .eq('venue_id', venueId)
-    .maybeSingle()
-  return !error && !!data
+    .maybeSingle();
+  return !error && !!data;
 }

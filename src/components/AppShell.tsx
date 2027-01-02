@@ -1,25 +1,35 @@
-import { lazy, Suspense } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Plus } from '@phosphor-icons/react'
-import { toast, Toaster } from 'sonner'
+import { lazy, Suspense } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Plus } from '@phosphor-icons/react';
+import { toast, Toaster } from 'sonner';
 
-import { useAppState } from '@/hooks/use-app-state'
-import { useAppHandlers } from '@/hooks/use-app-handlers'
-import { useNativeAppBootstrap } from '@/hooks/use-native-app-bootstrap'
-import { useSupabaseAuth } from '@/hooks/use-supabase-auth'
-import { calculatePresence } from '@/lib/presence-engine'
-import { calculateDistance } from '@/lib/pulse-engine'
-import { UX_FAB } from '@/lib/ux-chrome'
-import { AppHeader } from '@/components/AppHeader'
-import { BottomNav } from '@/components/BottomNav'
-import { MainTabRouter } from '@/components/MainTabRouter'
-import { SubPageRouter } from '@/components/SubPageRouter'
+import { useAppState } from '@/hooks/use-app-state';
+import { useAppHandlers } from '@/hooks/use-app-handlers';
+import { useNativeAppBootstrap } from '@/hooks/use-native-app-bootstrap';
+import { useSupabaseAuth } from '@/hooks/use-supabase-auth';
+import { calculatePresence } from '@/lib/presence-engine';
+import { calculateDistance } from '@/lib/pulse-engine';
+import { UX_FAB } from '@/lib/ux-chrome';
+import { AppHeader } from '@/components/AppHeader';
+import { BottomNav } from '@/components/BottomNav';
+import { MainTabRouter } from '@/components/MainTabRouter';
+import { SubPageRouter } from '@/components/SubPageRouter';
 
-const VenuePage = lazy(() => import('@/components/VenuePage').then(m => ({ default: m.VenuePage })))
-const StoryViewer = lazy(() => import('@/components/StoryViewer').then(m => ({ default: m.StoryViewer })))
-const SocialPulseDashboard = lazy(() => import('@/components/SocialPulseDashboard').then(m => ({ default: m.SocialPulseDashboard })))
-const PresenceSheet = lazy(() => import('@/components/PresenceSheet').then(m => ({ default: m.PresenceSheet })))
-const CreatePulseDialog = lazy(() => import('@/components/CreatePulseDialog').then(m => ({ default: m.CreatePulseDialog })))
+const VenuePage = lazy(() =>
+  import('@/components/VenuePage').then(m => ({ default: m.VenuePage }))
+);
+const StoryViewer = lazy(() =>
+  import('@/components/StoryViewer').then(m => ({ default: m.StoryViewer }))
+);
+const SocialPulseDashboard = lazy(() =>
+  import('@/components/SocialPulseDashboard').then(m => ({ default: m.SocialPulseDashboard }))
+);
+const PresenceSheet = lazy(() =>
+  import('@/components/PresenceSheet').then(m => ({ default: m.PresenceSheet }))
+);
+const CreatePulseDialog = lazy(() =>
+  import('@/components/CreatePulseDialog').then(m => ({ default: m.CreatePulseDialog }))
+);
 
 const pageFallback = (
   <main className="min-h-screen bg-background px-4 py-8" role="status" aria-live="polite">
@@ -33,74 +43,104 @@ const pageFallback = (
       <p className="text-center text-sm text-muted-foreground">Loading live venue intel...</p>
     </div>
   </main>
-)
+);
 
 export function AppShell() {
-  const state = useAppState()
-  const handlers = useAppHandlers()
-  const { updateProfile } = useSupabaseAuth()
+  const state = useAppState();
+  const handlers = useAppHandlers();
+  const { updateProfile } = useSupabaseAuth();
 
-  useNativeAppBootstrap()
+  useNativeAppBootstrap();
 
   const {
-    activeTab, selectedVenue, setSelectedVenue,
+    activeTab,
+    selectedVenue,
+    setSelectedVenue,
     subPage,
-    venues, pulses, currentUser,
-    showAdminDashboard, setShowAdminDashboard,
+    venues,
+    pulses,
+    currentUser,
+    showAdminDashboard,
+    setShowAdminDashboard,
     socialDashboardEnabled,
-    createDialogOpen, setCreateDialogOpen,
+    createDialogOpen,
+    setCreateDialogOpen,
     venueForPulse,
-    locationName, isTracking, realtimeLocation,
-    locationPermissionDenied, queuedPulseCount,
-    userLocation, unitSystem,
-    selectedMarketKey, setSelectedMarketKey, coastCities,
-    presenceSheetOpen, setPresenceSheetOpen,
-    storyViewerOpen, storyViewerStories,
+    locationName,
+    isTracking,
+    realtimeLocation,
+    locationPermissionDenied,
+    queuedPulseCount,
+    userLocation,
+    unitSystem,
+    selectedMarketKey,
+    setSelectedMarketKey,
+    coastCities,
+    presenceSheetOpen,
+    setPresenceSheetOpen,
+    storyViewerOpen,
+    storyViewerStories,
     setStoryViewerOpen,
     sortedVenues,
     unreadNotificationCount,
-    isFavorite, isFollowed,
+    isFavorite,
+    isFollowed,
     integrationsEnabled,
     setIntegrationVenue,
     pulsesWithUsers,
-  } = state
+  } = state;
 
   const {
-    handleCreatePulse, handleSubmitPulse, handleReaction,
-    handleStartCrewCheckIn, handleToggleFavorite, handleToggleFollow,
-    handleTabChange, handleStoryReact, handlePulseReport,
-  } = handlers
+    handleCreatePulse,
+    handleSubmitPulse,
+    handleReaction,
+    handleStartCrewCheckIn,
+    handleToggleFavorite,
+    handleToggleFollow,
+    handleTabChange,
+    handleStoryReact,
+    handlePulseReport,
+  } = handlers;
 
   if (!venues || !currentUser || !pulses) {
-    return pageFallback
+    return pageFallback;
   }
 
   if (showAdminDashboard && socialDashboardEnabled) {
     return (
       <Suspense fallback={pageFallback}>
-        <SocialPulseDashboard venues={venues} pulses={pulses} onBack={() => setShowAdminDashboard(false)} />
+        <SocialPulseDashboard
+          venues={venues}
+          pulses={pulses}
+          onBack={() => setShowAdminDashboard(false)}
+        />
       </Suspense>
-    )
+    );
   }
 
-  if (subPage) return <SubPageRouter />
+  if (subPage) return <SubPageRouter />;
 
   if (selectedVenue) {
-    const venuePulses = pulsesWithUsers.filter(p => p.venueId === selectedVenue.id)
+    const venuePulses = pulsesWithUsers.filter(p => p.venueId === selectedVenue.id);
     const distance = userLocation
-      ? calculateDistance(userLocation.lat, userLocation.lng, selectedVenue.location.lat, selectedVenue.location.lng)
-      : undefined
+      ? calculateDistance(
+          userLocation.lat,
+          userLocation.lng,
+          selectedVenue.location.lat,
+          selectedVenue.location.lng
+        )
+      : undefined;
 
     const presenceAuthors = Array.from(
-      new Map(pulsesWithUsers.map((pulse) => [pulse.user.id, pulse.user])).values(),
-    )
+      new Map(pulsesWithUsers.map(pulse => [pulse.user.id, pulse.user])).values()
+    );
     const presenceData = calculatePresence(selectedVenue.id, {
       currentUser,
       allUsers: presenceAuthors,
       allPulses: pulses || [],
       venueLocation: selectedVenue.location,
       userLocations: {},
-    })
+    });
 
     return (
       <>
@@ -129,12 +169,12 @@ export function AppShell() {
             onToggleFollow={() => handleToggleFollow(selectedVenue.id)}
             onOpenIntegrations={() => {
               if (!integrationsEnabled) {
-                toast.error('Integrations are currently unavailable')
-                return
+                toast.error('Integrations are currently unavailable');
+                return;
               }
-              setIntegrationVenue(selectedVenue)
-              setSelectedVenue(null)
-              state.setSubPage('integrations')
+              setIntegrationVenue(selectedVenue);
+              setSelectedVenue(null);
+              state.setSubPage('integrations');
             }}
           />
         </Suspense>
@@ -144,17 +184,27 @@ export function AppShell() {
             onClose={() => setPresenceSheetOpen(false)}
             presence={presenceData}
             currentUser={currentUser}
-            onUpdateSettings={(settings) => {
-              void updateProfile({ presenceSettings: settings })
+            onUpdateSettings={settings => {
+              void updateProfile({ presenceSettings: settings });
             }}
           />
         </Suspense>
-        <BottomNav activeTab={activeTab} onTabChange={handleTabChange} unreadNotifications={unreadNotificationCount} />
+        <BottomNav
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          unreadNotifications={unreadNotificationCount}
+        />
         <Suspense fallback={null}>
-          <CreatePulseDialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} venue={venueForPulse} userLocation={userLocation} onSubmit={handleSubmitPulse} />
+          <CreatePulseDialog
+            open={createDialogOpen}
+            onClose={() => setCreateDialogOpen(false)}
+            venue={venueForPulse}
+            userLocation={userLocation}
+            onSubmit={handleSubmitPulse}
+          />
         </Suspense>
       </>
-    )
+    );
   }
 
   return (
@@ -186,9 +236,19 @@ export function AppShell() {
         )}
       </AnimatePresence>
 
-      <BottomNav activeTab={activeTab} onTabChange={handleTabChange} unreadNotifications={unreadNotificationCount} />
+      <BottomNav
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        unreadNotifications={unreadNotificationCount}
+      />
       <Suspense fallback={null}>
-        <CreatePulseDialog open={createDialogOpen} onClose={() => setCreateDialogOpen(false)} venue={venueForPulse} userLocation={userLocation} onSubmit={handleSubmitPulse} />
+        <CreatePulseDialog
+          open={createDialogOpen}
+          onClose={() => setCreateDialogOpen(false)}
+          venue={venueForPulse}
+          userLocation={userLocation}
+          onSubmit={handleSubmitPulse}
+        />
       </Suspense>
 
       <motion.button
@@ -196,11 +256,13 @@ export function AppShell() {
         aria-label="Post a live review"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        onClick={() => { if (sortedVenues.length > 0) handleCreatePulse(sortedVenues[0].id) }}
+        onClick={() => {
+          if (sortedVenues.length > 0) handleCreatePulse(sortedVenues[0].id);
+        }}
         className={`${UX_FAB} bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] right-[calc(1.25rem+env(safe-area-inset-right,0px))] touch-manipulation`}
       >
         <Plus size={28} weight="bold" />
       </motion.button>
     </main>
-  )
+  );
 }

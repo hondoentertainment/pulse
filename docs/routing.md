@@ -6,8 +6,8 @@ How users move through Pulse. The app is venue + map only.
 
 ## Entry points
 
-| Shell | Mounted from | Router |
-|-------|--------------|--------|
+| Shell           | Mounted from               | Router                            |
+| --------------- | -------------------------- | --------------------------------- |
 | **Venue + map** | `src/App.tsx` → `VenueApp` | React Router v7 (`AppRoutes.tsx`) |
 
 ---
@@ -18,53 +18,53 @@ How users move through Pulse. The app is venue + map only.
 
 ### Main tabs
 
-| Path | Tab ID | Nav label | Component |
-|------|--------|-----------|-----------|
-| `/` or `/trending` | `trending` | Tonight | `CityDiscovery` |
-| `/map` | `map` | Map | `CityDiscovery` |
-| `/discover` | `discover` | Pulse | `DiscoverTab` |
-| `/notifications` | `notifications` | Friends | `FriendsTab` |
-| `/profile` | `profile` | You | `ProfileTab` |
+| Path               | Tab ID          | Nav label | Component       |
+| ------------------ | --------------- | --------- | --------------- |
+| `/` or `/trending` | `trending`      | Tonight   | `CityDiscovery` |
+| `/map`             | `map`           | Map       | `CityDiscovery` |
+| `/discover`        | `discover`      | Pulse     | `DiscoverTab`   |
+| `/notifications`   | `notifications` | Friends   | `FriendsTab`    |
+| `/profile`         | `profile`       | You       | `ProfileTab`    |
 
 ### Sub-pages
 
-| Path | SubPage key | Component |
-|------|-------------|-----------|
-| `/events` | `events` | `EventsPage` |
-| `/crews` | `crews` | `CrewPage` |
-| `/achievements` | `achievements` | `AchievementsPage` |
-| `/insights` | `insights` | `InsightsPage` |
-| `/neighborhoods` | `neighborhoods` | `NeighborhoodView` |
-| `/playlists` | `playlists` | `PlaylistsPage` |
-| `/settings` | `settings` | `SettingsPage` |
-| `/integrations` | `integrations` | `IntegrationHub` |
-| `/moderation` | `moderation` | `ModerationQueuePage` |
-| `/challenges` | `challenges` | `PersonalChallengesPage` |
-| `/my-tickets` | `my-tickets` | `ParkedTicketsPage` |
-| `/night-planner` | `night-planner` | `NightPlannerPage` |
+| Path             | SubPage key     | Component                |
+| ---------------- | --------------- | ------------------------ |
+| `/events`        | `events`        | `EventsPage`             |
+| `/crews`         | `crews`         | `CrewPage`               |
+| `/achievements`  | `achievements`  | `AchievementsPage`       |
+| `/insights`      | `insights`      | `InsightsPage`           |
+| `/neighborhoods` | `neighborhoods` | `NeighborhoodView`       |
+| `/playlists`     | `playlists`     | `PlaylistsPage`          |
+| `/settings`      | `settings`      | `SettingsPage`           |
+| `/integrations`  | `integrations`  | `IntegrationHub`         |
+| `/moderation`    | `moderation`    | `ModerationQueuePage`    |
+| `/challenges`    | `challenges`    | `PersonalChallengesPage` |
+| `/my-tickets`    | `my-tickets`    | `ParkedTicketsPage`      |
+| `/night-planner` | `night-planner` | `NightPlannerPage`       |
 
 ### Entity routes
 
-| Path | Component |
-|------|-----------|
-| `/auth` | `AuthGate` (write actions only — not discovery) |
-| `/venue/:venueId` | `VenueRoute` → `VenuePage` |
-| `/venue/:venueId/inbox` | `VenueInboxRoute` → `VenueInboxPage` (read-only tonight’s live reviews) |
-| `/admin/venues/:id/metadata` | `VenueMetadataRoute` |
-| `/ops` | `OpsQueuePage` (admin claims + report triage; ProtectedRoute) |
-| `/owner` | `OwnerWorkspace` (verified claim or staff; event publish) |
-| `/?here=:venueId` | Map tab focuses that pin (I’m here). Signed-in may open create. |
+| Path                         | Component                                                               |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `/auth`                      | `AuthGate` (write actions only — not discovery)                         |
+| `/venue/:venueId`            | `VenueRoute` → `VenuePage`                                              |
+| `/venue/:venueId/inbox`      | `VenueInboxRoute` → `VenueInboxPage` (read-only tonight’s live reviews) |
+| `/admin/venues/:id/metadata` | `VenueMetadataRoute`                                                    |
+| `/ops`                       | `OpsQueuePage` (admin claims + report triage; ProtectedRoute)           |
+| `/owner`                     | `OwnerWorkspace` (verified claim or staff; event publish)               |
+| `/?here=:venueId`            | Map tab focuses that pin (I’m here). Signed-in may open create.         |
 
 ### Deep links (native)
 
 Configured in Capacitor and universal links:
 
-| Pattern | Destination |
-|---------|-------------|
-| `/venue/*` | Venue page |
-| `/pulse/*` | Pulse detail |
-| `/crew/*` | Crew page |
-| `/event/*` | Event page |
+| Pattern    | Destination         |
+| ---------- | ------------------- |
+| `/venue/*` | Venue page          |
+| `/pulse/*` | Pulse detail        |
+| `/crew/*`  | Crew page           |
+| `/event/*` | Event page          |
 | `pulse://` | App scheme fallback |
 
 See [Native Setup](native/setup.md).
@@ -96,11 +96,11 @@ Prefer URL-driven navigation for production (shareable links, deep links).
 
 Map + venue browse is public after onboarding. Auth does **not** wall discovery.
 
-| Component | Behavior |
-|-----------|----------|
-| `AuthGate` | `/auth` only — Create Pulse, live reviews, inbox, claims |
+| Component        | Behavior                                                          |
+| ---------------- | ----------------------------------------------------------------- |
+| `AuthGate`       | `/auth` only — Create Pulse, live reviews, inbox, claims          |
 | `ProtectedRoute` | React Router wrapper — redirects unauthenticated users to `/auth` |
-| `OnboardingFlow` | First-run wizard before main shell |
+| `OnboardingFlow` | First-run wizard before main shell                                |
 
 E2E tests bypass auth with `VITE_E2E_AUTH_BYPASS=true`.
 
@@ -122,14 +122,14 @@ Wrapped in `<Suspense fallback={<PageSkeleton />}>`.
 
 These render above the tab shell without changing the URL:
 
-| Overlay | Trigger |
-|---------|---------|
-| `CreatePulseDialog` | FAB or venue action |
-| `StoryViewer` | Story ring tap |
-| `SocialPulseDashboard` | Admin toggle |
+| Overlay                  | Trigger                      |
+| ------------------------ | ---------------------------- |
+| `CreatePulseDialog`      | FAB or venue action          |
+| `StoryViewer`            | Story ring tap               |
+| `SocialPulseDashboard`   | Admin toggle                 |
 | `VenuePage` (state mode) | Venue card tap in `AppShell` |
-| `PresenceSheet` | Presence settings |
-| Feature sheets | Safety, ticketing, concierge |
+| `PresenceSheet`          | Presence settings            |
+| Feature sheets           | Safety, ticketing, concierge |
 
 ---
 

@@ -1,18 +1,18 @@
-import { UserPlus, UsersThree, MapPin } from '@phosphor-icons/react'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import type { FriendSuggestion } from '@/lib/social-graph'
-import { formatSuggestionReason } from '@/lib/social-graph'
-import { motion } from 'framer-motion'
+import { UserPlus, UsersThree, MapPin } from '@phosphor-icons/react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import type { FriendSuggestion } from '@/lib/social-graph';
+import { formatSuggestionReason } from '@/lib/social-graph';
+import { motion } from 'framer-motion';
 
 interface FriendSuggestionsProps {
-  suggestions: FriendSuggestion[]
-  onAddFriend: (userId: string) => void
+  suggestions: FriendSuggestion[];
+  onAddFriend: (userId: string) => void;
 }
 
 export function FriendSuggestions({ suggestions, onAddFriend }: FriendSuggestionsProps) {
-  if (suggestions.length === 0) return null
+  if (suggestions.length === 0) return null;
 
   return (
     <div className="space-y-3">
@@ -44,7 +44,9 @@ export function FriendSuggestions({ suggestions, onAddFriend }: FriendSuggestion
                   </p>
                   <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                     {suggestion.reason.type === 'co_located' && <MapPin size={10} weight="fill" />}
-                    {suggestion.reason.type === 'mutual_friends' && <UsersThree size={10} weight="fill" />}
+                    {suggestion.reason.type === 'mutual_friends' && (
+                      <UsersThree size={10} weight="fill" />
+                    )}
                     {formatSuggestionReason(suggestion.reason)}
                   </p>
                 </div>
@@ -64,5 +66,5 @@ export function FriendSuggestions({ suggestions, onAddFriend }: FriendSuggestion
         ))}
       </div>
     </div>
-  )
+  );
 }

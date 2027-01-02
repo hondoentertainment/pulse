@@ -1,65 +1,65 @@
 // @vitest-environment jsdom
-import { render, screen, act } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, act } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // --- module mocks ----------------------------------------------------
 
-const mockUseVideoFeed = vi.fn()
+const mockUseVideoFeed = vi.fn();
 
 vi.mock('@/hooks/use-video-feed', () => ({
   useVideoFeed: (...args: unknown[]) => mockUseVideoFeed(...args),
-}))
+}));
 
 vi.mock('@/components/ui/skeleton', () => ({
   Skeleton: (props: Record<string, unknown>) => <div data-testid="skeleton" {...props} />,
-}))
+}));
 
 vi.mock('@/components/video/VideoCaptureSheet', () => ({
   VideoCaptureSheet: ({ open }: { open: boolean }) =>
     open ? <div data-testid="video-capture-sheet-mock" /> : null,
-}))
+}));
 
 vi.mock('@/lib/utils', () => ({
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
-}))
+}));
 
 // --- IntersectionObserver harness -----------------------------------
-type IntersectionCallback = (entries: IntersectionObserverEntry[]) => void
+type IntersectionCallback = (entries: IntersectionObserverEntry[]) => void;
 
 let observers: Array<{
-  callback: IntersectionCallback
-  targets: Element[]
-}> = []
+  callback: IntersectionCallback;
+  targets: Element[];
+}> = [];
 
 beforeEach(() => {
-  observers = []
+  observers = [];
   class IO {
-    callback: IntersectionCallback
-    targets: Element[] = []
+    callback: IntersectionCallback;
+    targets: Element[] = [];
     constructor(cb: IntersectionCallback) {
-      this.callback = cb
-      observers.push(this)
+      this.callback = cb;
+      observers.push(this);
     }
     observe(el: Element) {
-      this.targets.push(el)
+      this.targets.push(el);
     }
     unobserve() {}
     disconnect() {}
     takeRecords() {
-      return []
+      return [];
     }
   }
-  vi.stubGlobal('IntersectionObserver', IO as unknown as typeof IntersectionObserver)
-})
+  vi.stubGlobal('IntersectionObserver', IO as unknown as typeof IntersectionObserver);
+});
 
 afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.clearAllMocks()
-})
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
 // --- component under test (import AFTER mocks) ----------------------
 
-import { VideoFeed } from '@/components/video/VideoFeed'
+import { VideoFeed } from '@/components/video/VideoFeed';
 
 // --- fixtures -------------------------------------------------------
 
@@ -84,7 +84,7 @@ function fixtureItem(overrides: Partial<import('@/lib/video-client').VideoFeedIt
     pulseScore: 70,
     reactionCount: 3,
     ...overrides,
-  }
+  };
 }
 
 // --- tests ----------------------------------------------------------
@@ -99,11 +99,11 @@ describe('VideoFeed', () => {
       error: null,
       fetchNextPage: vi.fn(),
       refetch: vi.fn(),
-    })
+    });
 
-    render(<VideoFeed enabled />)
-    expect(screen.getByTestId('video-feed-skeleton')).toBeTruthy()
-  })
+    render(<VideoFeed enabled />);
+    expect(screen.getByTestId('video-feed-skeleton')).toBeTruthy();
+  });
 
   it('renders the empty state when loaded but no items', () => {
     mockUseVideoFeed.mockReturnValue({
@@ -114,11 +114,11 @@ describe('VideoFeed', () => {
       error: null,
       fetchNextPage: vi.fn(),
       refetch: vi.fn(),
-    })
+    });
 
-    render(<VideoFeed enabled />)
-    expect(screen.getByTestId('video-feed-empty')).toBeTruthy()
-  })
+    render(<VideoFeed enabled />);
+    expect(screen.getByTestId('video-feed-empty')).toBeTruthy();
+  });
 
   it('mounts, renders slots, and triggers play/pause via IntersectionObserver', () => {
     mockUseVideoFeed.mockReturnValue({
@@ -129,19 +129,17 @@ describe('VideoFeed', () => {
       error: null,
       fetchNextPage: vi.fn(),
       refetch: vi.fn(),
-    })
+    });
 
     // Stub play/pause since jsdom has no media loop.
     const playSpy = vi
       .spyOn(HTMLMediaElement.prototype, 'play')
-      .mockImplementation(() => Promise.resolve())
-    const pauseSpy = vi
-      .spyOn(HTMLMediaElement.prototype, 'pause')
-      .mockImplementation(() => {})
+      .mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
 
-    render(<VideoFeed enabled />)
-    expect(screen.getByTestId('video-slot-0')).toBeTruthy()
-    expect(screen.getByTestId('video-slot-1')).toBeTruthy()
+    render(<VideoFeed enabled />);
+    expect(screen.getByTestId('video-slot-0')).toBeTruthy();
+    expect(screen.getByTestId('video-slot-1')).toBeTruthy();
 
     // Fire intersection for the first slot.
     act(() => {
@@ -151,9 +149,9 @@ describe('VideoFeed', () => {
           intersectionRatio: 0.9,
           target: observers[0].targets[0],
         } as unknown as IntersectionObserverEntry,
-      ])
-    })
-    expect(playSpy).toHaveBeenCalled()
+      ]);
+    });
+    expect(playSpy).toHaveBeenCalled();
 
     // And pause when not intersecting.
     act(() => {
@@ -163,13 +161,13 @@ describe('VideoFeed', () => {
           intersectionRatio: 0,
           target: observers[0].targets[0],
         } as unknown as IntersectionObserverEntry,
-      ])
-    })
-    expect(pauseSpy).toHaveBeenCalled()
+      ]);
+    });
+    expect(pauseSpy).toHaveBeenCalled();
 
-    playSpy.mockRestore()
-    pauseSpy.mockRestore()
-  })
+    playSpy.mockRestore();
+    pauseSpy.mockRestore();
+  });
 
   it('returns null when feature flag is disabled', () => {
     mockUseVideoFeed.mockReturnValue({
@@ -180,8 +178,8 @@ describe('VideoFeed', () => {
       error: null,
       fetchNextPage: vi.fn(),
       refetch: vi.fn(),
-    })
-    const { container } = render(<VideoFeed enabled={false} />)
-    expect(container.firstChild).toBeNull()
-  })
-})
+    });
+    const { container } = render(<VideoFeed enabled={false} />);
+    expect(container.firstChild).toBeNull();
+  });
+});

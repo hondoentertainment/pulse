@@ -1,6 +1,6 @@
 # On-Call
 
-Pulse runs a small rotation. This page covers how the rotation works, what tools you need access to, and how to hand off cleanly. For *how to respond* to a page, see `docs/incident-response.md` and the runbooks in `docs/runbooks/`.
+Pulse runs a small rotation. This page covers how the rotation works, what tools you need access to, and how to hand off cleanly. For _how to respond_ to a page, see `docs/incident-response.md` and the runbooks in `docs/runbooks/`.
 
 ## 1. Rotation
 
@@ -26,13 +26,13 @@ You are **not** on the hook for:
 
 ## 3. Escalation
 
-| Situation | Escalate to | How |
-|-----------|------------|-----|
-| Can't ack a page | Secondary on-call | PagerDuty auto-routes after 10 min |
-| SEV-1 confirmed | Platform lead + Engineering manager | PagerDuty "escalate" button + ping in `#incidents` |
-| Need Supabase support | Platform lead | Supabase support portal + Slack `#incidents` |
-| Legal / T&S content | Trust & Safety DRI | PagerDuty service `pulse-trust-safety` |
-| Comms to users | Comms on-call | PagerDuty service `pulse-comms` |
+| Situation             | Escalate to                         | How                                                |
+| --------------------- | ----------------------------------- | -------------------------------------------------- |
+| Can't ack a page      | Secondary on-call                   | PagerDuty auto-routes after 10 min                 |
+| SEV-1 confirmed       | Platform lead + Engineering manager | PagerDuty "escalate" button + ping in `#incidents` |
+| Need Supabase support | Platform lead                       | Supabase support portal + Slack `#incidents`       |
+| Legal / T&S content   | Trust & Safety DRI                  | PagerDuty service `pulse-trust-safety`             |
+| Comms to users        | Comms on-call                       | PagerDuty service `pulse-comms`                    |
 
 The full severity matrix and escalation chain live in `docs/incident-response.md` — read it before your first shift.
 
@@ -94,19 +94,24 @@ Post this in `#oncall` at end of shift (Tuesday 10:00):
 ## Handoff — week of YYYY-MM-DD → next: @<incoming>
 
 **Pages taken this week:** <N>
+
 - <short summary of each, linked to the incident doc>
 
 **Open issues (non-paging):**
+
 - [ ] <Sentry issue / Linear ticket> — status
 - [ ] …
 
 **Things to watch:**
+
 - <e.g. "Moderation false-positive rate is creeping up after Tuesday's rule change">
 
 **Ongoing experiments / flags:**
+
 - `PULSE_MODERATION_STRICT_NORMALIZE=true` (set 2026-04-15, keeping for another week)
 
 **Drills due:**
+
 - [ ] Monthly backup drill — run by 2026-04-28
 
 Handoff complete. Pager is yours. Have a quiet week. 🫡

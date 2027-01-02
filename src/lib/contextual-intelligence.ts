@@ -1,4 +1,4 @@
-import type { Venue, User } from './types'
+import type { Venue, User } from './types';
 import {
   type TimeOfDay,
   type DayType,
@@ -6,35 +6,35 @@ import {
   getPeakConfigForTimeOfDay,
   getPeakCategories,
   normalizeCategoryKeyPublic,
-} from './time-contextual-scoring'
-import { buildCategoryPreferences } from './venue-recommendations'
-import { calculateDistance } from './pulse-engine'
+} from './time-contextual-scoring';
+import { buildCategoryPreferences } from './venue-recommendations';
+import { calculateDistance } from './pulse-engine';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-export type WeatherCondition = 'clear' | 'rain' | 'snow' | 'hot'
+export type WeatherCondition = 'clear' | 'rain' | 'snow' | 'hot';
 
 export interface AdaptiveLayoutConfig {
-  primaryCategory: string
-  secondaryCategories: string[]
-  headerLabel: string
-  greeting: string
-  tagline: string
+  primaryCategory: string;
+  secondaryCategories: string[];
+  headerLabel: string;
+  greeting: string;
+  tagline: string;
 }
 
 export interface ContextualSearchSuggestion {
-  query: string
-  label: string
-  categoryKey: string
-  buzzingCount: number
+  query: string;
+  label: string;
+  categoryKey: string;
+  buzzingCount: number;
 }
 
 export interface WeatherVenueTag {
-  type: 'indoor' | 'outdoor' | 'patio' | 'rooftop'
-  weatherSafe: boolean
-  label: string
+  type: 'indoor' | 'outdoor' | 'patio' | 'rooftop';
+  weatherSafe: boolean;
+  label: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -49,7 +49,7 @@ const CATEGORY_DISPLAY: Record<string, string> = {
   music_venue: 'Live Music',
   brewery: 'Breweries',
   gallery: 'Galleries',
-}
+};
 
 const CATEGORY_SEARCH_TERMS: Record<string, string> = {
   cafe: 'coffee shops',
@@ -59,21 +59,21 @@ const CATEGORY_SEARCH_TERMS: Record<string, string> = {
   music_venue: 'live music venues',
   brewery: 'breweries',
   gallery: 'galleries',
-}
+};
 
 // ---------------------------------------------------------------------------
 // Venue setting inference
 // ---------------------------------------------------------------------------
 
 function inferVenueSetting(venue: Venue): 'indoor' | 'outdoor' | 'patio' | 'rooftop' {
-  const name = (venue.name ?? '').toLowerCase()
-  const category = (venue.category ?? '').toLowerCase()
+  const name = (venue.name ?? '').toLowerCase();
+  const category = (venue.category ?? '').toLowerCase();
 
-  if (name.includes('rooftop') || name.includes('sky')) return 'rooftop'
-  if (name.includes('patio') || name.includes('garden') || name.includes('terrace')) return 'patio'
-  if (name.includes('park') || name.includes('outdoor') || name.includes('beach')) return 'outdoor'
-  if (category.includes('food truck') || category.includes('market')) return 'outdoor'
-  return 'indoor'
+  if (name.includes('rooftop') || name.includes('sky')) return 'rooftop';
+  if (name.includes('patio') || name.includes('garden') || name.includes('terrace')) return 'patio';
+  if (name.includes('park') || name.includes('outdoor') || name.includes('beach')) return 'outdoor';
+  if (category.includes('food truck') || category.includes('market')) return 'outdoor';
+  return 'indoor';
 }
 
 // ---------------------------------------------------------------------------
@@ -87,10 +87,10 @@ function inferVenueSetting(venue: Venue): 'indoor' | 'outdoor' | 'patio' | 'roof
 export function getTimeContextualLabel(
   venue: Venue,
   timeOfDay: TimeOfDay,
-  dayType: DayType,
+  dayType: DayType
 ): string {
-  const catKey = normalizeCategoryKeyPublic(venue.category)
-  const config = getPeakConfig(venue.category)
+  const catKey = normalizeCategoryKeyPublic(venue.category);
+  const config = getPeakConfig(venue.category);
 
   // Weekend brunch
   if (
@@ -98,12 +98,12 @@ export function getTimeContextualLabel(
     (timeOfDay === 'morning' || timeOfDay === 'early_morning') &&
     (catKey === 'cafe' || catKey === 'restaurant')
   ) {
-    return 'Sunday brunch favorite'
+    return 'Sunday brunch favorite';
   }
 
   // Happy hour window
   if (timeOfDay === 'evening' && (catKey === 'bar' || catKey === 'brewery')) {
-    return 'Happy hour spot'
+    return 'Happy hour spot';
   }
 
   // Late night pick
@@ -111,34 +111,31 @@ export function getTimeContextualLabel(
     (timeOfDay === 'late_night' || timeOfDay === 'night') &&
     (catKey === 'nightclub' || catKey === 'bar')
   ) {
-    return 'Late night pick'
+    return 'Late night pick';
   }
 
   // Peak hour for category
   if (config.multiplier >= 1.5) {
-    const display = CATEGORY_DISPLAY[catKey] ?? venue.category ?? 'venues'
-    return `Peak hour for ${display.toLowerCase()}`
+    const display = CATEGORY_DISPLAY[catKey] ?? venue.category ?? 'venues';
+    return `Peak hour for ${display.toLowerCase()}`;
   }
 
   // Morning coffee
-  if (
-    (timeOfDay === 'early_morning' || timeOfDay === 'morning') &&
-    catKey === 'cafe'
-  ) {
-    return 'Morning coffee spot'
+  if ((timeOfDay === 'early_morning' || timeOfDay === 'morning') && catKey === 'cafe') {
+    return 'Morning coffee spot';
   }
 
   // Dinner rush
   if (timeOfDay === 'evening' && catKey === 'restaurant') {
-    return 'Dinner hour'
+    return 'Dinner hour';
   }
 
   // Gallery afternoon
   if (timeOfDay === 'afternoon' && catKey === 'gallery') {
-    return 'Afternoon culture'
+    return 'Afternoon culture';
   }
 
-  return ''
+  return '';
 }
 
 // ---------------------------------------------------------------------------
@@ -153,34 +150,34 @@ export function getSmartVenueSort(
   venues: Venue[],
   user: User,
   timeOfDay: TimeOfDay,
-  dayType: DayType,
+  dayType: DayType
 ): Venue[] {
-  const prefs = buildCategoryPreferences(user, venues)
-  const history = user.venueCheckInHistory ?? {}
-  const favoriteSet = new Set(user.favoriteVenues ?? [])
+  const prefs = buildCategoryPreferences(user, venues);
+  const history = user.venueCheckInHistory ?? {};
+  const favoriteSet = new Set(user.favoriteVenues ?? []);
 
-  const scored = venues.map((venue) => {
-    let score = 0
-    const catKey = normalizeCategoryKeyPublic(venue.category)
-    const config = getPeakConfigForTimeOfDay(venue.category, timeOfDay)
+  const scored = venues.map(venue => {
+    let score = 0;
+    const catKey = normalizeCategoryKeyPublic(venue.category);
+    const config = getPeakConfigForTimeOfDay(venue.category, timeOfDay);
 
     // Time relevance (0-40): boost venues in their peak hours
-    score += config.multiplier * 16 // max ~40 for multiplier=2.5
+    score += config.multiplier * 16; // max ~40 for multiplier=2.5
 
     // Category preference (0-25): user historically prefers this type
-    const prefWeight = prefs[catKey] ?? 0
-    score += prefWeight * 25
+    const prefWeight = prefs[catKey] ?? 0;
+    score += prefWeight * 25;
 
     // Raw pulse score (0-20): currently active venues
-    score += (venue.pulseScore / 100) * 20
+    score += (venue.pulseScore / 100) * 20;
 
     // Check-in loyalty (0-10): venues the user returns to
-    const checkIns = history[venue.id] ?? 0
-    score += Math.min(10, checkIns * 2)
+    const checkIns = history[venue.id] ?? 0;
+    score += Math.min(10, checkIns * 2);
 
     // Favorite bonus (5 flat)
     if (favoriteSet.has(venue.id)) {
-      score += 5
+      score += 5;
     }
 
     // Weekend-specific boosts
@@ -189,22 +186,17 @@ export function getSmartVenueSort(
         (timeOfDay === 'morning' || timeOfDay === 'early_morning') &&
         (catKey === 'cafe' || catKey === 'restaurant')
       ) {
-        score += 8 // brunch boost
+        score += 8; // brunch boost
       }
-      if (
-        (timeOfDay === 'night' || timeOfDay === 'late_night') &&
-        catKey === 'nightclub'
-      ) {
-        score += 10 // weekend nightlife boost
+      if ((timeOfDay === 'night' || timeOfDay === 'late_night') && catKey === 'nightclub') {
+        score += 10; // weekend nightlife boost
       }
     }
 
-    return { venue, score }
-  })
+    return { venue, score };
+  });
 
-  return scored
-    .sort((a, b) => b.score - a.score)
-    .map((s) => s.venue)
+  return scored.sort((a, b) => b.score - a.score).map(s => s.venue);
 }
 
 // ---------------------------------------------------------------------------
@@ -218,30 +210,30 @@ export function getSmartVenueSort(
 export function getContextualSearchSuggestions(
   venues: Venue[],
   userLocation: { lat: number; lng: number } | null,
-  timeOfDay: TimeOfDay,
+  timeOfDay: TimeOfDay
 ): ContextualSearchSuggestion[] {
-  const peakCategories = getPeakCategories().map(label => normalizeCategoryKeyPublic(label))
-  const suggestions: ContextualSearchSuggestion[] = []
+  const peakCategories = getPeakCategories().map(label => normalizeCategoryKeyPublic(label));
+  const suggestions: ContextualSearchSuggestion[] = [];
 
   // Build counts per normalized category
-  const catCounts: Record<string, { total: number; buzzing: number }> = {}
+  const catCounts: Record<string, { total: number; buzzing: number }> = {};
   for (const venue of venues) {
-    const key = normalizeCategoryKeyPublic(venue.category)
-    if (!catCounts[key]) catCounts[key] = { total: 0, buzzing: 0 }
-    catCounts[key].total++
+    const key = normalizeCategoryKeyPublic(venue.category);
+    if (!catCounts[key]) catCounts[key] = { total: 0, buzzing: 0 };
+    catCounts[key].total++;
 
     // Count buzzing nearby venues
-    const isBuzzing = venue.pulseScore >= 50
+    const isBuzzing = venue.pulseScore >= 50;
     const isNearby =
       !userLocation ||
       calculateDistance(
         userLocation.lat,
         userLocation.lng,
         venue.location.lat,
-        venue.location.lng,
-      ) <= 5
+        venue.location.lng
+      ) <= 5;
     if (isBuzzing && isNearby) {
-      catCounts[key].buzzing++
+      catCounts[key].buzzing++;
     }
   }
 
@@ -253,46 +245,43 @@ export function getContextualSearchSuggestions(
     evening: ['bar', 'restaurant', 'music_venue', 'brewery'],
     night: ['bar', 'nightclub', 'music_venue'],
     late_night: ['nightclub', 'bar'],
-  }
+  };
 
-  const prioritized = Array.from(new Set([
-    ...(timePriority[timeOfDay] ?? ['bar', 'restaurant']),
-    ...peakCategories,
-  ]))
+  const prioritized = Array.from(
+    new Set([...(timePriority[timeOfDay] ?? ['bar', 'restaurant']), ...peakCategories])
+  );
 
   for (const catKey of prioritized) {
-    const counts = catCounts[catKey]
-    if (!counts) continue
+    const counts = catCounts[catKey];
+    if (!counts) continue;
 
-    const searchTerm = CATEGORY_SEARCH_TERMS[catKey] ?? catKey
-    const buzzCount = counts.buzzing
+    const searchTerm = CATEGORY_SEARCH_TERMS[catKey] ?? catKey;
+    const buzzCount = counts.buzzing;
 
     const label =
-      buzzCount > 0
-        ? `${searchTerm} \u2014 ${buzzCount} buzzing near you`
-        : `${searchTerm} nearby`
+      buzzCount > 0 ? `${searchTerm} \u2014 ${buzzCount} buzzing near you` : `${searchTerm} nearby`;
 
     suggestions.push({
       query: searchTerm,
       label,
       categoryKey: catKey,
       buzzingCount: buzzCount,
-    })
+    });
 
-    if (suggestions.length >= 5) break
+    if (suggestions.length >= 5) break;
   }
 
   // Add a time-contextual wildcard suggestion if we have room
   if (suggestions.length < 5) {
     if (timeOfDay === 'evening' || timeOfDay === 'night') {
-      const allBuzzing = venues.filter((v) => v.pulseScore >= 50).length
+      const allBuzzing = venues.filter(v => v.pulseScore >= 50).length;
       if (allBuzzing > 0) {
         suggestions.push({
           query: 'buzzing right now',
           label: `buzzing right now \u2014 ${allBuzzing} spots lit up`,
           categoryKey: 'all',
           buzzingCount: allBuzzing,
-        })
+        });
       }
     }
     if (timeOfDay === 'morning' || timeOfDay === 'early_morning') {
@@ -301,11 +290,11 @@ export function getContextualSearchSuggestions(
         label: 'open now near you',
         categoryKey: 'all',
         buzzingCount: 0,
-      })
+      });
     }
   }
 
-  return suggestions.slice(0, 5)
+  return suggestions.slice(0, 5);
 }
 
 // ---------------------------------------------------------------------------
@@ -316,13 +305,10 @@ export function getContextualSearchSuggestions(
  * Returns a layout configuration that adapts the home screen to the current
  * time and day context.
  */
-export function getAdaptiveLayout(
-  timeOfDay: TimeOfDay,
-  dayType: DayType,
-): AdaptiveLayoutConfig {
-  const peakCats = getPeakCategories()
-  const primary = peakCats[0] ?? 'Bars & Lounges'
-  const secondary = peakCats.slice(1, 4)
+export function getAdaptiveLayout(timeOfDay: TimeOfDay, dayType: DayType): AdaptiveLayoutConfig {
+  const peakCats = getPeakCategories();
+  const primary = peakCats[0] ?? 'Bars & Lounges';
+  const secondary = peakCats.slice(1, 4);
 
   const greetings: Record<TimeOfDay, string> = {
     early_morning: 'Early bird',
@@ -331,7 +317,7 @@ export function getAdaptiveLayout(
     evening: 'Good evening',
     night: 'Tonight',
     late_night: 'Late night?',
-  }
+  };
 
   const taglines: Record<TimeOfDay, Record<DayType, string>> = {
     early_morning: {
@@ -343,7 +329,7 @@ export function getAdaptiveLayout(
       weekend: 'Brunch spots are buzzing',
     },
     afternoon: {
-      weekday: 'Lunch break? Here\'s what\'s hot',
+      weekday: "Lunch break? Here's what's hot",
       weekend: 'The afternoon is heating up',
     },
     evening: {
@@ -351,22 +337,22 @@ export function getAdaptiveLayout(
       weekend: 'The night is just getting started',
     },
     night: {
-      weekday: 'See what\'s popping tonight',
+      weekday: "See what's popping tonight",
       weekend: 'The city is alive tonight',
     },
     late_night: {
       weekday: 'Still going? So are these spots',
       weekend: 'The night is still young',
     },
-  }
+  };
 
   return {
     primaryCategory: primary,
     secondaryCategories: secondary,
     headerLabel: primary,
     greeting: greetings[timeOfDay],
-    tagline: taglines[timeOfDay]?.[dayType] ?? 'See what\'s happening',
-  }
+    tagline: taglines[timeOfDay]?.[dayType] ?? "See what's happening",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -380,17 +366,17 @@ export function getAdaptiveLayout(
  */
 export function getWeatherAwareFilter(
   venues: Venue[],
-  conditions: WeatherCondition,
+  conditions: WeatherCondition
 ): Array<{ venue: Venue; weatherTag: WeatherVenueTag }> {
-  return venues.map((venue) => {
-    const setting = inferVenueSetting(venue)
+  return venues.map(venue => {
+    const setting = inferVenueSetting(venue);
 
-    let weatherSafe: boolean
-    let label: string
+    let weatherSafe: boolean;
+    let label: string;
 
     switch (conditions) {
       case 'rain':
-        weatherSafe = setting === 'indoor'
+        weatherSafe = setting === 'indoor';
         label =
           setting === 'indoor'
             ? 'Indoor \u2014 rain safe'
@@ -398,17 +384,14 @@ export function getWeatherAwareFilter(
               ? 'Rooftop \u2014 check cover'
               : setting === 'patio'
                 ? 'Patio \u2014 may be covered'
-                : 'Outdoor \u2014 rain exposed'
-        break
+                : 'Outdoor \u2014 rain exposed';
+        break;
       case 'snow':
-        weatherSafe = setting === 'indoor'
-        label =
-          setting === 'indoor'
-            ? 'Indoor \u2014 cozy pick'
-            : 'Outdoor \u2014 bundle up'
-        break
+        weatherSafe = setting === 'indoor';
+        label = setting === 'indoor' ? 'Indoor \u2014 cozy pick' : 'Outdoor \u2014 bundle up';
+        break;
       case 'hot':
-        weatherSafe = setting === 'indoor' || setting === 'rooftop'
+        weatherSafe = setting === 'indoor' || setting === 'rooftop';
         label =
           setting === 'indoor'
             ? 'Indoor \u2014 AC escape'
@@ -416,11 +399,11 @@ export function getWeatherAwareFilter(
               ? 'Rooftop \u2014 breezy'
               : setting === 'patio'
                 ? 'Patio \u2014 shade check'
-                : 'Outdoor \u2014 bring water'
-        break
+                : 'Outdoor \u2014 bring water';
+        break;
       case 'clear':
       default:
-        weatherSafe = true
+        weatherSafe = true;
         label =
           setting === 'rooftop'
             ? 'Rooftop \u2014 perfect weather'
@@ -428,8 +411,8 @@ export function getWeatherAwareFilter(
               ? 'Patio \u2014 enjoy outside'
               : setting === 'outdoor'
                 ? 'Outdoor \u2014 great day for it'
-                : 'Indoor'
-        break
+                : 'Indoor';
+        break;
     }
 
     return {
@@ -439,6 +422,6 @@ export function getWeatherAwareFilter(
         weatherSafe,
         label,
       },
-    }
-  })
+    };
+  });
 }

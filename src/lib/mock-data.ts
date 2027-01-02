@@ -1,4 +1,4 @@
-import type { Venue } from './types'
+import type { Venue } from './types';
 
 /**
  * Prod-safe wrapper around the full Seattle + US mock-venue fixtures.
@@ -14,10 +14,10 @@ import type { Venue } from './types'
  */
 
 /** Lazy-loaded full mock venue list. Empty in production. */
-export let MOCK_VENUES: Venue[] = []
+export let MOCK_VENUES: Venue[] = [];
 
 /** Lazy-loaded Seattle-only subset. Empty in production. */
-export let SEATTLE_ONLY_VENUES: Venue[] = []
+export let SEATTLE_ONLY_VENUES: Venue[] = [];
 
 /**
  * Dynamically import the venue fixtures. The fixture module isn't referenced
@@ -29,21 +29,24 @@ export let SEATTLE_ONLY_VENUES: Venue[] = []
  * venue product without a live Supabase backend. Real prod (flag unset)
  * still ships empty arrays and pulls venues from Supabase.
  */
-export async function loadMockVenueFixtures(): Promise<{ MOCK_VENUES: Venue[]; SEATTLE_ONLY_VENUES: Venue[] }> {
-  const visualPreview = import.meta.env.VITE_VISUAL_PREVIEW === 'true'
+export async function loadMockVenueFixtures(): Promise<{
+  MOCK_VENUES: Venue[];
+  SEATTLE_ONLY_VENUES: Venue[];
+}> {
+  const visualPreview = import.meta.env.VITE_VISUAL_PREVIEW === 'true';
   if (!import.meta.env.DEV && !visualPreview) {
-    return { MOCK_VENUES: [], SEATTLE_ONLY_VENUES: [] }
+    return { MOCK_VENUES: [], SEATTLE_ONLY_VENUES: [] };
   }
-  const mod = await import('./__fixtures__/mock-data')
-  MOCK_VENUES = mod.MOCK_VENUES
-  SEATTLE_ONLY_VENUES = mod.SEATTLE_ONLY_VENUES
-  return { MOCK_VENUES: mod.MOCK_VENUES, SEATTLE_ONLY_VENUES: mod.SEATTLE_ONLY_VENUES }
+  const mod = await import('./__fixtures__/mock-data');
+  MOCK_VENUES = mod.MOCK_VENUES;
+  SEATTLE_ONLY_VENUES = mod.SEATTLE_ONLY_VENUES;
+  return { MOCK_VENUES: mod.MOCK_VENUES, SEATTLE_ONLY_VENUES: mod.SEATTLE_ONLY_VENUES };
 }
 
 export const SIMULATED_USER_LOCATION = {
   lat: 47.6145,
   lng: -122.3205,
-}
+};
 
 /**
  * Resolve a fake `GeolocationPosition` pinned to Seattle. Used as a fallback
@@ -51,7 +54,7 @@ export const SIMULATED_USER_LOCATION = {
  * desktop browser without GPS.
  */
 export function getSimulatedLocation(): Promise<GeolocationPosition> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve({
         coords: {
@@ -64,8 +67,7 @@ export function getSimulatedLocation(): Promise<GeolocationPosition> {
           speed: null,
         },
         timestamp: Date.now(),
-      } as GeolocationPosition)
-    }, 100)
-  })
+      } as GeolocationPosition);
+    }, 100);
+  });
 }
-

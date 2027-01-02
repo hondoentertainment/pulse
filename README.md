@@ -23,15 +23,15 @@ Browse the 50 largest U.S. cities by population, one city at a time. Seattle rem
 
 ## Tech stack
 
-| Layer | Technologies |
-|-------|-------------|
-| **Framework** | React 19, TypeScript, Vite 7 |
-| **Styling** | Tailwind CSS 4, CSS variables, dark nightlife theme |
-| **UI** | Shadcn/Radix, Lucide, Phosphor |
-| **State** | TanStack Query, app state hooks |
-| **Backend** | Supabase (PostgreSQL, Auth, RLS) + Vercel serverless `/api/*` |
-| **Testing** | Vitest, Playwright (venue smoke) |
-| **PWA** | Vite PWA / `public/sw.js` |
+| Layer         | Technologies                                                  |
+| ------------- | ------------------------------------------------------------- |
+| **Framework** | React 19, TypeScript, Vite 7                                  |
+| **Styling**   | Tailwind CSS 4, CSS variables, dark nightlife theme           |
+| **UI**        | Shadcn/Radix, Lucide, Phosphor                                |
+| **State**     | TanStack Query, app state hooks                               |
+| **Backend**   | Supabase (PostgreSQL, Auth, RLS) + Vercel serverless `/api/*` |
+| **Testing**   | Vitest, Playwright (venue smoke)                              |
+| **PWA**       | Vite PWA / `public/sw.js`                                     |
 
 ## Local development
 
@@ -66,14 +66,14 @@ docs/runbooks/              # Venue staging and ops
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [PRD.md](PRD.md) | Venue + map product requirements |
-| [RECOMMENDED_NEXT_STEPS.md](RECOMMENDED_NEXT_STEPS.md) | Current ops queue |
-| [docs/getting-started.md](docs/getting-started.md) | Install and env |
+| Document                                                         | Description                       |
+| ---------------------------------------------------------------- | --------------------------------- |
+| [PRD.md](PRD.md)                                                 | Venue + map product requirements  |
+| [RECOMMENDED_NEXT_STEPS.md](RECOMMENDED_NEXT_STEPS.md)           | Current ops queue                 |
+| [docs/getting-started.md](docs/getting-started.md)               | Install and env                   |
 | [docs/runbooks/venue-staging.md](docs/runbooks/venue-staging.md) | Venue preview / production checks |
-| [docs/environment-variables.md](docs/environment-variables.md) | Env reference |
-| [docs/README.md](docs/README.md) | Full docs index |
+| [docs/environment-variables.md](docs/environment-variables.md)   | Env reference                     |
+| [docs/README.md](docs/README.md)                                 | Full docs index                   |
 
 ## License
 

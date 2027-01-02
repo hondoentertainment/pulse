@@ -1,27 +1,27 @@
-import type { Venue } from '@/lib/types'
-import { TrustPinChips } from '@/components/TrustPinChips'
-import type { TrustChip } from '@/lib/trust-glance'
+import type { Venue } from '@/lib/types';
+import { TrustPinChips } from '@/components/TrustPinChips';
+import type { TrustChip } from '@/lib/trust-glance';
 
 /** Live catalog row for a focused pin. A stale object must not outlive a score refresh. */
 export function resolveMapDockVenue(
   focusedId: string | null,
   catalog: readonly Venue[],
-  fallback: Venue | null,
+  fallback: Venue | null
 ): Venue | null {
   if (focusedId) {
-    const live = catalog.find((venue) => venue.id === focusedId)
-    if (live) return live
+    const live = catalog.find(venue => venue.id === focusedId);
+    if (live) return live;
   }
-  return fallback
+  return fallback;
 }
 
 interface MapVenueDockProps {
-  venue: Venue
-  energyLabel: string
-  chips?: TrustChip[]
-  onView: () => void
-  onImHere: () => void
-  onKeepOpen?: () => void
+  venue: Venue;
+  energyLabel: string;
+  chips?: TrustChip[];
+  onView: () => void;
+  onImHere: () => void;
+  onKeepOpen?: () => void;
 }
 
 /**
@@ -46,8 +46,12 @@ export function MapVenueDock({
       onFocusCapture={onKeepOpen}
     >
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">{venue.name}</p>
-        <span className="shrink-0 text-[12px] font-semibold text-muted-foreground">{energyLabel}</span>
+        <p className="min-w-0 flex-1 truncate text-[14px] font-semibold text-foreground">
+          {venue.name}
+        </p>
+        <span className="shrink-0 text-[12px] font-semibold text-muted-foreground">
+          {energyLabel}
+        </span>
       </div>
       {chips.length > 0 && <TrustPinChips chips={chips} className="mt-1.5" />}
       <div className="mt-2 flex gap-2">
@@ -69,5 +73,5 @@ export function MapVenueDock({
         </button>
       </div>
     </div>
-  )
+  );
 }

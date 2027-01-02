@@ -9,15 +9,15 @@ something actually breaks.
 
 ## 1. Stack Overview
 
-| Concern                 | What the repo actually runs                      | Source of truth                             |
-| ----------------------- | ------------------------------------------------ | ------------------------------------------- |
-| Error tracking          | Sentry, only when `VITE_SENTRY_DSN` is set       | `src/lib/sentry-lazy.ts`, `src/AppBootstrap.tsx` |
-| Session replay          | Sentry Replay, same DSN gate                     | `src/lib/sentry-lazy.ts`                    |
-| Web vitals / perf       | Vercel Speed Insights + in-repo observer         | `src/main.tsx`, `src/lib/observability/web-vitals.ts` |
-| Product analytics       | In-repo adapter. Prod is a no-op unless `VITE_ANALYTICS_BACKEND` is set. No vendor key is committed. | `src/lib/observability/analytics.ts` |
-| Structured logs         | Console in dev, Sentry breadcrumbs, optional HTTP POST | `src/lib/observability/logger.ts`    |
-| Database backups        | Supabase daily backups. PITR is a Kyle decision. | [backup-and-restore.md](./backup-and-restore.md) |
-| Uptime paging           | Not wired. No PagerDuty, Better Uptime, or Pingdom account in this repo. | Kyle |
+| Concern           | What the repo actually runs                                                                          | Source of truth                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Error tracking    | Sentry, only when `VITE_SENTRY_DSN` is set                                                           | `src/lib/sentry-lazy.ts`, `src/AppBootstrap.tsx`      |
+| Session replay    | Sentry Replay, same DSN gate                                                                         | `src/lib/sentry-lazy.ts`                              |
+| Web vitals / perf | Vercel Speed Insights + in-repo observer                                                             | `src/main.tsx`, `src/lib/observability/web-vitals.ts` |
+| Product analytics | In-repo adapter. Prod is a no-op unless `VITE_ANALYTICS_BACKEND` is set. No vendor key is committed. | `src/lib/observability/analytics.ts`                  |
+| Structured logs   | Console in dev, Sentry breadcrumbs, optional HTTP POST                                               | `src/lib/observability/logger.ts`                     |
+| Database backups  | Supabase daily backups. PITR is a Kyle decision.                                                     | [backup-and-restore.md](./backup-and-restore.md)      |
+| Uptime paging     | Not wired. No PagerDuty, Better Uptime, or Pingdom account in this repo.                             | Kyle                                                  |
 
 There is no log SaaS (Logtail, Datadog, Axiom) connected. `VITE_LOG_SINK_URL` is an optional POST target. Leave it unset until Kyle names a collector.
 
@@ -36,17 +36,17 @@ point inside components.
 4. In your component, import the hook and call it:
 
    ```ts
-   import { useTrack } from '@/hooks/use-track'
+   import { useTrack } from '@/hooks/use-track';
 
    function PulseComposer() {
-     const track = useTrack({ component: 'PulseComposer' })
+     const track = useTrack({ component: 'PulseComposer' });
      // ...
      track('pulse_created', {
        pulseId,
        venueId,
        hasPhoto: true,
        hashtagCount: 2,
-     })
+     });
    }
    ```
 
@@ -66,12 +66,12 @@ point inside components.
 
 ### Choosing a backend
 
-| Env value                         | Adapter               |
-| --------------------------------- | --------------------- |
-| `VITE_ANALYTICS_BACKEND=amplitude`| Amplitude HTTP V2     |
-| `VITE_ANALYTICS_BACKEND=posthog`  | PostHog capture       |
-| `VITE_ANALYTICS_BACKEND=console`  | Console (dev default) |
-| unset (prod)                      | No-op                 |
+| Env value                          | Adapter               |
+| ---------------------------------- | --------------------- |
+| `VITE_ANALYTICS_BACKEND=amplitude` | Amplitude HTTP V2     |
+| `VITE_ANALYTICS_BACKEND=posthog`   | PostHog capture       |
+| `VITE_ANALYTICS_BACKEND=console`   | Console (dev default) |
+| unset (prod)                       | No-op                 |
 
 Additional env vars:
 
@@ -82,12 +82,12 @@ Additional env vars:
 
 Exact event names (also listed in `REGISTERED_EVENTS`). Payloads are `guest` + optional `venueId` / `method` only — no email, name, or `userId`.
 
-| Event | When | Props |
-|-------|------|-------|
-| `guest_map_view` | Map tab opens | `guest: boolean` |
-| `venue_open` | `/venue/:id` mounts | `guest`, `venueId`, `fromShare?` |
-| `auth_start` | `/auth` shown (`redirect`), Google, or magic-link tap (`otp`) | `guest: true`, `method` |
-| `first_pulse_create` | First successful pulse for this user | `guest: false`, `venueId` |
+| Event                | When                                                          | Props                            |
+| -------------------- | ------------------------------------------------------------- | -------------------------------- |
+| `guest_map_view`     | Map tab opens                                                 | `guest: boolean`                 |
+| `venue_open`         | `/venue/:id` mounts                                           | `guest`, `venueId`, `fromShare?` |
+| `auth_start`         | `/auth` shown (`redirect`), Google, or magic-link tap (`otp`) | `guest: true`, `method`          |
+| `first_pulse_create` | First successful pulse for this user                          | `guest: false`, `venueId`        |
 
 `guest` is `true` when there is no session (placeholder/demo mode counts as signed-in for local). Helper: `src/lib/funnel-events.ts` (`trackFunnel`).
 
@@ -104,16 +104,16 @@ When a live review is flushed into the local pulse cache (the list Surging and t
 Get a module-scoped logger with `logger.child`:
 
 ```ts
-import { logger } from '@/lib/observability/logger'
+import { logger } from '@/lib/observability/logger';
 
-const log = logger.child({ component: 'PulseService' })
+const log = logger.child({ component: 'PulseService' });
 
-log.info('creating pulse', { userId, action: 'pulse.create' })
+log.info('creating pulse', { userId, action: 'pulse.create' });
 
 try {
-  await api.createPulse(payload)
+  await api.createPulse(payload);
 } catch (err) {
-  log.error('pulse creation failed', { userId, action: 'pulse.create', err })
+  log.error('pulse creation failed', { userId, action: 'pulse.create', err });
 }
 ```
 
@@ -151,12 +151,12 @@ Add new sinks via `registerSink({ name, write })`.
 ### Timing helper
 
 ```ts
-import { withTiming } from '@/lib/observability/logger'
+import { withTiming } from '@/lib/observability/logger';
 
 await withTiming('pulse.create', () => api.createPulse(payload), {
   userId,
   component: 'PulseService',
-})
+});
 ```
 
 Emits an `info` line with `durationMs` on success; `error` with the
@@ -218,13 +218,13 @@ Database recovery is the daily Supabase backup. See [backup-and-restore.md](./ba
 
 ### Mitigation menu
 
-| Symptom                      | First try                                                                |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| Spike tied to latest deploy  | `vercel rollback` to the previous production deployment                  |
-| Supabase saturated           | Enable read-only mode via feature flag; pause non-critical backfills     |
-| Third-party API failing      | Flip the associated feature flag off; cached data keeps core loop alive  |
-| Perf regression, no errors   | Flag off expensive feature; open perf ticket                             |
-| Error but feature non-core   | Flag off the feature; ship a fix in the next deploy                      |
+| Symptom                     | First try                                                               |
+| --------------------------- | ----------------------------------------------------------------------- |
+| Spike tied to latest deploy | `vercel rollback` to the previous production deployment                 |
+| Supabase saturated          | Enable read-only mode via feature flag; pause non-critical backfills    |
+| Third-party API failing     | Flip the associated feature flag off; cached data keeps core loop alive |
+| Perf regression, no errors  | Flag off expensive feature; open perf ticket                            |
+| Error but feature non-core  | Flag off the feature; ship a fix in the next deploy                     |
 
 ### Communications cadence
 

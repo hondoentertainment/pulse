@@ -20,7 +20,7 @@
  * =============================================================================
  */
 
-import type { Pulse } from './types'
+import type { Pulse } from './types';
 
 /**
  * Content Moderation Engine (client-side previews + report/block/mute state).
@@ -30,45 +30,39 @@ import type { Pulse } from './types'
  */
 
 export type ReportReason =
-  | 'spam'
-  | 'inappropriate'
-  | 'harassment'
-  | 'misinformation'
-  | 'fake_location'
-  | 'hide'
-  | 'other'
+  'spam' | 'inappropriate' | 'harassment' | 'misinformation' | 'fake_location' | 'hide' | 'other';
 
 export interface ContentReport {
-  id: string
-  reporterId: string
-  targetType: 'pulse' | 'user'
-  targetId: string
-  reason: ReportReason
-  description?: string
-  createdAt: string
-  status: 'pending' | 'reviewed' | 'actioned' | 'dismissed'
-  reviewedAt?: string
-  actionTaken?: 'none' | 'warning' | 'content_removed' | 'user_suspended'
+  id: string;
+  reporterId: string;
+  targetType: 'pulse' | 'user';
+  targetId: string;
+  reason: ReportReason;
+  description?: string;
+  createdAt: string;
+  status: 'pending' | 'reviewed' | 'actioned' | 'dismissed';
+  reviewedAt?: string;
+  actionTaken?: 'none' | 'warning' | 'content_removed' | 'user_suspended';
 }
 
 export interface UserBlock {
-  id: string
-  blockerId: string
-  blockedUserId: string
-  createdAt: string
+  id: string;
+  blockerId: string;
+  blockedUserId: string;
+  createdAt: string;
 }
 
 export interface UserMute {
-  id: string
-  muterId: string
-  mutedUserId: string
-  createdAt: string
+  id: string;
+  muterId: string;
+  mutedUserId: string;
+  createdAt: string;
 }
 
 export interface ModerationState {
-  reports: ContentReport[]
-  blocks: UserBlock[]
-  mutes: UserMute[]
+  reports: ContentReport[];
+  blocks: UserBlock[];
+  mutes: UserMute[];
 }
 
 export const REPORT_REASONS: { value: ReportReason; label: string; description: string }[] = [
@@ -76,37 +70,41 @@ export const REPORT_REASONS: { value: ReportReason; label: string; description: 
   { value: 'inappropriate', label: 'Inappropriate', description: 'Offensive or explicit content' },
   { value: 'harassment', label: 'Harassment', description: 'Bullying or targeted abuse' },
   { value: 'misinformation', label: 'Misinformation', description: 'False venue or energy info' },
-  { value: 'fake_location', label: 'Fake Location', description: 'User is not actually at this venue' },
+  {
+    value: 'fake_location',
+    label: 'Fake Location',
+    description: 'User is not actually at this venue',
+  },
   { value: 'hide', label: 'Hide this pulse', description: 'Hide from my Tonight feed' },
   { value: 'other', label: 'Other', description: 'Something else' },
-]
+];
 
 // Blocklist for basic text screening
 const BLOCKED_PATTERNS = [
   /\b(buy now|click here|free money|limited offer)\b/i,
   /https?:\/\/\S+\.(ru|cn|tk)\b/i,
-]
+];
 
 /**
  * Basic content screening for pulse captions.
  * Returns issues found, empty array if clean.
  */
 export function screenContent(text?: string): string[] {
-  if (!text) return []
-  const issues: string[] = []
+  if (!text) return [];
+  const issues: string[] = [];
 
   for (const pattern of BLOCKED_PATTERNS) {
     if (pattern.test(text)) {
-      issues.push('Potentially spammy content detected')
-      break
+      issues.push('Potentially spammy content detected');
+      break;
     }
   }
 
   if (text.length > 500) {
-    issues.push('Caption exceeds maximum length')
+    issues.push('Caption exceeds maximum length');
   }
 
-  return issues
+  return issues;
 }
 
 /**
@@ -128,24 +126,25 @@ export function createReport(
     description,
     createdAt: new Date().toISOString(),
     status: 'pending',
-  }
+  };
 }
 
 /**
  * Check if a user has blocked another user.
  */
 export function isBlocked(blocks: UserBlock[], userId: string, targetUserId: string): boolean {
-  return blocks.some(b =>
-    (b.blockerId === userId && b.blockedUserId === targetUserId) ||
-    (b.blockerId === targetUserId && b.blockedUserId === userId)
-  )
+  return blocks.some(
+    b =>
+      (b.blockerId === userId && b.blockedUserId === targetUserId) ||
+      (b.blockerId === targetUserId && b.blockedUserId === userId)
+  );
 }
 
 /**
  * Check if a user has muted another user.
  */
 export function isMuted(mutes: UserMute[], userId: string, targetUserId: string): boolean {
-  return mutes.some(m => m.muterId === userId && m.mutedUserId === targetUserId)
+  return mutes.some(m => m.muterId === userId && m.mutedUserId === targetUserId);
 }
 
 /**
@@ -157,7 +156,7 @@ export function createBlock(blockerId: string, blockedUserId: string): UserBlock
     blockerId,
     blockedUserId,
     createdAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
@@ -169,7 +168,7 @@ export function createMute(muterId: string, mutedUserId: string): UserMute {
     muterId,
     mutedUserId,
     createdAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
@@ -180,35 +179,39 @@ export function filterModeratedPulses(
   currentUserId: string,
   blocks: UserBlock[],
   mutes: UserMute[],
-  reports: ContentReport[] = [],
+  reports: ContentReport[] = []
 ): Pulse[] {
   const hiddenIds = new Set(
     reports
-      .filter((report) => report.reporterId === currentUserId && report.targetType === 'pulse')
-      .map((report) => report.targetId),
-  )
+      .filter(report => report.reporterId === currentUserId && report.targetType === 'pulse')
+      .map(report => report.targetId)
+  );
   return pulses.filter(p => {
-    if (hiddenIds.has(p.id)) return false
-    if (p.hiddenAt && p.userId !== currentUserId) return false
-    if (isBlocked(blocks, currentUserId, p.userId)) return false
-    if (isMuted(mutes, currentUserId, p.userId)) return false
-    return true
-  })
+    if (hiddenIds.has(p.id)) return false;
+    if (p.hiddenAt && p.userId !== currentUserId) return false;
+    if (isBlocked(blocks, currentUserId, p.userId)) return false;
+    if (isMuted(mutes, currentUserId, p.userId)) return false;
+    return true;
+  });
 }
 
 /**
  * Get pending reports count (for admin badge).
  */
 export function getPendingReportCount(reports: ContentReport[]): number {
-  return reports.filter(r => r.status === 'pending').length
+  return reports.filter(r => r.status === 'pending').length;
 }
 
 /**
  * Check if a user has too many reports (auto-flag threshold).
  */
-export function isAutoFlagged(reports: ContentReport[], userId: string, threshold: number = 5): boolean {
+export function isAutoFlagged(
+  reports: ContentReport[],
+  userId: string,
+  threshold: number = 5
+): boolean {
   const userReports = reports.filter(
     r => r.targetId === userId && r.targetType === 'user' && r.status === 'pending'
-  )
-  return userReports.length >= threshold
+  );
+  return userReports.length >= threshold;
 }

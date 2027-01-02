@@ -1,20 +1,20 @@
-import type { SupabaseClient, User as AuthUser } from '@supabase/supabase-js'
-import type { User as PulseUser } from './types'
+import type { SupabaseClient, User as AuthUser } from '@supabase/supabase-js';
+import type { User as PulseUser } from './types';
 
 export interface ProfileRow {
-  id: string
-  username: string
-  profile_photo_url: string | null
-  friends: string[] | null
-  favorite_venues: string[] | null
-  followed_venues: string[] | null
-  favorite_categories: string[] | null
-  credibility_score: number | null
-  presence_settings: PulseUser['presenceSettings'] | null
-  venue_check_in_history: PulseUser['venueCheckInHistory'] | null
-  post_streak: number | null
-  last_post_date: string | null
-  created_at: string
+  id: string;
+  username: string;
+  profile_photo_url: string | null;
+  friends: string[] | null;
+  favorite_venues: string[] | null;
+  followed_venues: string[] | null;
+  favorite_categories: string[] | null;
+  credibility_score: number | null;
+  presence_settings: PulseUser['presenceSettings'] | null;
+  venue_check_in_history: PulseUser['venueCheckInHistory'] | null;
+  post_streak: number | null;
+  last_post_date: string | null;
+  created_at: string;
 }
 
 function sanitizeUsernamePart(value: string | undefined): string {
@@ -22,37 +22,45 @@ function sanitizeUsernamePart(value: string | undefined): string {
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '')
+    .replace(/^_+|_+$/g, '');
 
-  return sanitized || 'pulse_user'
+  return sanitized || 'pulse_user';
 }
 
 export function deriveUsername(authUser: AuthUser): string {
-  const metadata = authUser.user_metadata ?? {}
-  const emailPrefix = authUser.email?.split('@')[0]
+  const metadata = authUser.user_metadata ?? {};
+  const emailPrefix = authUser.email?.split('@')[0];
   const base =
-    typeof metadata.username === 'string' ? metadata.username :
-    typeof metadata.user_name === 'string' ? metadata.user_name :
-    typeof metadata.preferred_username === 'string' ? metadata.preferred_username :
-    typeof metadata.name === 'string' ? metadata.name :
-    emailPrefix
+    typeof metadata.username === 'string'
+      ? metadata.username
+      : typeof metadata.user_name === 'string'
+        ? metadata.user_name
+        : typeof metadata.preferred_username === 'string'
+          ? metadata.preferred_username
+          : typeof metadata.name === 'string'
+            ? metadata.name
+            : emailPrefix;
 
-  const uniqueSuffix = authUser.id.replace(/-/g, '').slice(0, 6).toLowerCase()
-  return `${sanitizeUsernamePart(base)}_${uniqueSuffix}`
+  const uniqueSuffix = authUser.id.replace(/-/g, '').slice(0, 6).toLowerCase();
+  return `${sanitizeUsernamePart(base)}_${uniqueSuffix}`;
 }
 
 export function createFallbackProfile(authUser: AuthUser): PulseUser {
-  const seed = authUser.email ?? authUser.id
-  const metadata = authUser.user_metadata ?? {}
+  const seed = authUser.email ?? authUser.id;
+  const metadata = authUser.user_metadata ?? {};
   const metadataAvatar =
-    typeof metadata.avatar_url === 'string' ? metadata.avatar_url :
-    typeof metadata.picture === 'string' ? metadata.picture :
-    undefined
+    typeof metadata.avatar_url === 'string'
+      ? metadata.avatar_url
+      : typeof metadata.picture === 'string'
+        ? metadata.picture
+        : undefined;
 
   return {
     id: authUser.id,
     username: deriveUsername(authUser),
-    profilePhoto: metadataAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}`,
+    profilePhoto:
+      metadataAvatar ||
+      `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}`,
     friends: [],
     favoriteVenues: [],
     followedVenues: [],
@@ -66,7 +74,7 @@ export function createFallbackProfile(authUser: AuthUser): PulseUser {
       hideAtSensitiveVenues: false,
     },
     postStreak: 0,
-  }
+  };
 }
 
 export function mapProfileRowToPulseUser(row: ProfileRow): PulseUser {
@@ -88,7 +96,7 @@ export function mapProfileRowToPulseUser(row: ProfileRow): PulseUser {
     },
     postStreak: row.post_streak ?? 0,
     lastPostDate: row.last_post_date || undefined,
-  }
+  };
 }
 
 export async function fetchOrCreateProfile(
@@ -99,17 +107,17 @@ export async function fetchOrCreateProfile(
     .from('profiles')
     .select('*')
     .eq('id', authUser.id)
-    .maybeSingle()
+    .maybeSingle();
 
   if (error) {
-    throw error
+    throw error;
   }
 
   if (data) {
-    return mapProfileRowToPulseUser(data as ProfileRow)
+    return mapProfileRowToPulseUser(data as ProfileRow);
   }
 
-  const fallbackProfile = createFallbackProfile(authUser)
+  const fallbackProfile = createFallbackProfile(authUser);
   const insertPayload = {
     id: fallbackProfile.id,
     username: fallbackProfile.username,
@@ -124,56 +132,49 @@ export async function fetchOrCreateProfile(
     post_streak: fallbackProfile.postStreak ?? 0,
     last_post_date: fallbackProfile.lastPostDate ?? null,
     created_at: fallbackProfile.createdAt,
-  }
+  };
 
   const { data: inserted, error: insertError } = await client
     .from('profiles')
     .insert(insertPayload)
     .select('*')
-    .single()
+    .single();
 
   if (insertError) {
-    console.error('Error creating profile:', insertError)
-    return fallbackProfile
+    console.error('Error creating profile:', insertError);
+    return fallbackProfile;
   }
 
-  return mapProfileRowToPulseUser(inserted as ProfileRow)
+  return mapProfileRowToPulseUser(inserted as ProfileRow);
 }
 
 export async function fetchProfileById(
   client: Pick<SupabaseClient, 'from'>,
-  id: string,
+  id: string
 ): Promise<PulseUser | null> {
-  const { data, error } = await client
-    .from('profiles')
-    .select('*')
-    .eq('id', id)
-    .maybeSingle()
+  const { data, error } = await client.from('profiles').select('*').eq('id', id).maybeSingle();
 
   if (error) {
-    throw error
+    throw error;
   }
   if (!data) {
-    return null
+    return null;
   }
-  return mapProfileRowToPulseUser(data as ProfileRow)
+  return mapProfileRowToPulseUser(data as ProfileRow);
 }
 
 export async function fetchProfilesByIds(
   client: Pick<SupabaseClient, 'from'>,
-  ids: string[],
+  ids: string[]
 ): Promise<PulseUser[]> {
-  const unique = [...new Set(ids.filter(Boolean))]
-  if (unique.length === 0) return []
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return [];
 
-  const { data, error } = await client
-    .from('profiles')
-    .select('*')
-    .in('id', unique)
+  const { data, error } = await client.from('profiles').select('*').in('id', unique);
 
   if (error) {
-    throw error
+    throw error;
   }
-  if (!data?.length) return []
-  return (data as ProfileRow[]).map(mapProfileRowToPulseUser)
+  if (!data?.length) return [];
+  return (data as ProfileRow[]).map(mapProfileRowToPulseUser);
 }

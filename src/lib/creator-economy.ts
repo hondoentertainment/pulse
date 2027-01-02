@@ -1,4 +1,4 @@
-import type { Pulse, User } from './types'
+import type { Pulse, User } from './types';
 
 /**
  * Creator Economy Engine
@@ -7,87 +7,90 @@ import type { Pulse, User } from './types'
  * tipping, and creator analytics.
  */
 
-export type CreatorTier = 'rising' | 'verified' | 'elite'
+export type CreatorTier = 'rising' | 'verified' | 'elite';
 
 export interface CreatorBadge {
-  id: string
-  label: string
-  icon: string
-  earnedAt: string
+  id: string;
+  label: string;
+  icon: string;
+  earnedAt: string;
 }
 
 export interface CreatorProfile {
-  userId: string
-  tier: CreatorTier
-  followers: string[]
-  totalPulses: number
-  totalReactions: number
-  totalViews: number
-  attributedVisits: number
+  userId: string;
+  tier: CreatorTier;
+  followers: string[];
+  totalPulses: number;
+  totalReactions: number;
+  totalViews: number;
+  attributedVisits: number;
   earnings: {
-    tips: number
-    sponsorships: number
-    challenges: number
-  }
-  joinedAt: string
-  verifiedAt?: string
-  badges: CreatorBadge[]
+    tips: number;
+    sponsorships: number;
+    challenges: number;
+  };
+  joinedAt: string;
+  verifiedAt?: string;
+  badges: CreatorBadge[];
 }
 
 export interface CreatorStats {
-  reach: number
-  engagementRate: number
-  attributedVenueVisits: number
+  reach: number;
+  engagementRate: number;
+  attributedVenueVisits: number;
   topPerformingPulses: {
-    pulseId: string
-    venueId: string
-    reactions: number
-    views: number
-    createdAt: string
-  }[]
+    pulseId: string;
+    venueId: string;
+    reactions: number;
+    views: number;
+    createdAt: string;
+  }[];
   audienceDemographics: {
-    topVenueCategories: string[]
-    peakActivityHour: number
-    avgEnergyRating: string
-  }
+    topVenueCategories: string[];
+    peakActivityHour: number;
+    avgEnergyRating: string;
+  };
 }
 
 export interface Attribution {
-  id: string
-  pulseId: string
-  venueId: string
-  creatorId: string
-  visitUserId: string
-  createdAt: string
+  id: string;
+  pulseId: string;
+  venueId: string;
+  creatorId: string;
+  visitUserId: string;
+  createdAt: string;
 }
 
 export interface Tip {
-  id: string
-  fromUserId: string
-  toCreatorId: string
-  amount: number
-  platformFee: number
-  netAmount: number
-  pulseId?: string
-  message?: string
-  createdAt: string
+  id: string;
+  fromUserId: string;
+  toCreatorId: string;
+  amount: number;
+  platformFee: number;
+  netAmount: number;
+  pulseId?: string;
+  message?: string;
+  createdAt: string;
 }
 
 export interface TipJar {
-  creatorId: string
-  totalTips: number
-  tipHistory: Tip[]
-  withdrawable: number
+  creatorId: string;
+  totalTips: number;
+  tipHistory: Tip[];
+  withdrawable: number;
 }
 
-export const PLATFORM_FEE_RATE = 0.15
+export const PLATFORM_FEE_RATE = 0.15;
 
-export const CREATOR_TIER_REQUIREMENTS: Record<CreatorTier, {
-  minPulses: number
-  minReactions: number
-  minFollowers: number
-  unlocks: string[]
-}> = {
+export const CREATOR_TIER_REQUIREMENTS: Record<
+  CreatorTier,
+  {
+    minPulses: number;
+    minReactions: number;
+    minFollowers: number;
+    unlocks: string[];
+  }
+> = {
   rising: {
     minPulses: 50,
     minReactions: 500,
@@ -106,7 +109,7 @@ export const CREATOR_TIER_REQUIREMENTS: Record<CreatorTier, {
     minFollowers: 1000,
     unlocks: ['exclusive_challenges', 'featured_placement'],
   },
-}
+};
 
 /**
  * Calculate a user's creator tier based on their stats.
@@ -121,22 +124,22 @@ export function calculateCreatorTier(
     totalReactions >= CREATOR_TIER_REQUIREMENTS.elite.minReactions &&
     followers >= CREATOR_TIER_REQUIREMENTS.elite.minFollowers
   ) {
-    return 'elite'
+    return 'elite';
   }
   if (
     totalPulses >= CREATOR_TIER_REQUIREMENTS.verified.minPulses &&
     totalReactions >= CREATOR_TIER_REQUIREMENTS.verified.minReactions &&
     followers >= CREATOR_TIER_REQUIREMENTS.verified.minFollowers
   ) {
-    return 'verified'
+    return 'verified';
   }
   if (
     totalPulses >= CREATOR_TIER_REQUIREMENTS.rising.minPulses &&
     totalReactions >= CREATOR_TIER_REQUIREMENTS.rising.minReactions
   ) {
-    return 'rising'
+    return 'rising';
   }
-  return null
+  return null;
 }
 
 /**
@@ -148,7 +151,7 @@ function getPulseReactionCount(pulse: Pulse): number {
     pulse.reactions.eyes.length +
     pulse.reactions.skull.length +
     pulse.reactions.lightning.length
-  )
+  );
 }
 
 /**
@@ -162,17 +165,14 @@ export function buildCreatorProfile(
   tipJar: TipJar | null,
   challengeEarnings: number = 0
 ): CreatorProfile | null {
-  const totalReactions = userPulses.reduce(
-    (sum, p) => sum + getPulseReactionCount(p),
-    0
-  )
-  const totalViews = userPulses.reduce((sum, p) => sum + p.views, 0)
+  const totalReactions = userPulses.reduce((sum, p) => sum + getPulseReactionCount(p), 0);
+  const totalViews = userPulses.reduce((sum, p) => sum + p.views, 0);
 
-  const tier = calculateCreatorTier(userPulses.length, totalReactions, followers.length)
-  if (!tier) return null
+  const tier = calculateCreatorTier(userPulses.length, totalReactions, followers.length);
+  if (!tier) return null;
 
-  const userAttributions = attributions.filter(a => a.creatorId === user.id)
-  const badges: CreatorBadge[] = []
+  const userAttributions = attributions.filter(a => a.creatorId === user.id);
+  const badges: CreatorBadge[] = [];
 
   if (tier === 'verified' || tier === 'elite') {
     badges.push({
@@ -180,7 +180,7 @@ export function buildCreatorProfile(
       label: 'Verified Creator',
       icon: 'check-circle',
       earnedAt: new Date().toISOString(),
-    })
+    });
   }
   if (tier === 'elite') {
     badges.push({
@@ -188,7 +188,7 @@ export function buildCreatorProfile(
       label: 'Elite Creator',
       icon: 'star',
       earnedAt: new Date().toISOString(),
-    })
+    });
   }
 
   return {
@@ -207,7 +207,7 @@ export function buildCreatorProfile(
     joinedAt: user.createdAt,
     verifiedAt: tier === 'verified' || tier === 'elite' ? new Date().toISOString() : undefined,
     badges,
-  }
+  };
 }
 
 /**
@@ -218,15 +218,12 @@ export function getCreatorStats(
   userPulses: Pulse[],
   attributions: Attribution[]
 ): CreatorStats {
-  const totalReactions = userPulses.reduce(
-    (sum, p) => sum + getPulseReactionCount(p),
-    0
-  )
-  const totalViews = userPulses.reduce((sum, p) => sum + p.views, 0)
+  const totalReactions = userPulses.reduce((sum, p) => sum + getPulseReactionCount(p), 0);
+  const totalViews = userPulses.reduce((sum, p) => sum + p.views, 0);
 
-  const engagementRate = totalViews > 0 ? (totalReactions / totalViews) * 100 : 0
+  const engagementRate = totalViews > 0 ? (totalReactions / totalViews) * 100 : 0;
 
-  const userAttributions = attributions.filter(a => a.creatorId === userId)
+  const userAttributions = attributions.filter(a => a.creatorId === userId);
 
   // Top performing pulses
   const topPulses = [...userPulses]
@@ -238,34 +235,41 @@ export function getCreatorStats(
       reactions: getPulseReactionCount(p),
       views: p.views,
       createdAt: p.createdAt,
-    }))
+    }));
 
   // Audience demographics
-  const venueCounts: Record<string, number> = {}
+  const venueCounts: Record<string, number> = {};
   for (const p of userPulses) {
-    venueCounts[p.venueId] = (venueCounts[p.venueId] ?? 0) + 1
+    venueCounts[p.venueId] = (venueCounts[p.venueId] ?? 0) + 1;
   }
   const topVenueCategories = Object.entries(venueCounts)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 3)
-    .map(([venueId]) => venueId)
+    .map(([venueId]) => venueId);
 
   // Peak activity hour
-  const hourCounts: Record<number, number> = {}
+  const hourCounts: Record<number, number> = {};
   for (const p of userPulses) {
-    const hour = new Date(p.createdAt).getHours()
-    hourCounts[hour] = (hourCounts[hour] ?? 0) + 1
+    const hour = new Date(p.createdAt).getHours();
+    hourCounts[hour] = (hourCounts[hour] ?? 0) + 1;
   }
-  const peakHour = Object.entries(hourCounts)
-    .sort(([, a], [, b]) => b - a)[0]
-  const peakActivityHour = peakHour ? parseInt(peakHour[0]) : 21
+  const peakHour = Object.entries(hourCounts).sort(([, a], [, b]) => b - a)[0];
+  const peakActivityHour = peakHour ? parseInt(peakHour[0]) : 21;
 
   // Average energy
-  const energyValues = { dead: 0, chill: 1, buzzing: 2, electric: 3 }
-  const avgEnergy = userPulses.length > 0
-    ? userPulses.reduce((sum, p) => sum + energyValues[p.energyRating], 0) / userPulses.length
-    : 0
-  const avgEnergyRating = avgEnergy >= 2.5 ? 'electric' : avgEnergy >= 1.5 ? 'buzzing' : avgEnergy >= 0.5 ? 'chill' : 'dead'
+  const energyValues = { dead: 0, chill: 1, buzzing: 2, electric: 3 };
+  const avgEnergy =
+    userPulses.length > 0
+      ? userPulses.reduce((sum, p) => sum + energyValues[p.energyRating], 0) / userPulses.length
+      : 0;
+  const avgEnergyRating =
+    avgEnergy >= 2.5
+      ? 'electric'
+      : avgEnergy >= 1.5
+        ? 'buzzing'
+        : avgEnergy >= 0.5
+          ? 'chill'
+          : 'dead';
 
   return {
     reach: totalViews,
@@ -277,7 +281,7 @@ export function getCreatorStats(
       peakActivityHour,
       avgEnergyRating,
     },
-  }
+  };
 }
 
 /**
@@ -296,7 +300,7 @@ export function trackAttribution(
     creatorId,
     visitUserId,
     createdAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
@@ -309,8 +313,8 @@ export function sendTip(
   pulseId?: string,
   message?: string
 ): Tip {
-  const platformFee = Math.round(amount * PLATFORM_FEE_RATE * 100) / 100
-  const netAmount = Math.round((amount - platformFee) * 100) / 100
+  const platformFee = Math.round(amount * PLATFORM_FEE_RATE * 100) / 100;
+  const netAmount = Math.round((amount - platformFee) * 100) / 100;
 
   return {
     id: `tip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -322,23 +326,20 @@ export function sendTip(
     pulseId,
     message,
     createdAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
  * Build or update a tip jar for a creator.
  */
-export function updateTipJar(
-  currentTipJar: TipJar | null,
-  newTip: Tip
-): TipJar {
+export function updateTipJar(currentTipJar: TipJar | null, newTip: Tip): TipJar {
   if (!currentTipJar) {
     return {
       creatorId: newTip.toCreatorId,
       totalTips: newTip.netAmount,
       tipHistory: [newTip],
       withdrawable: newTip.netAmount,
-    }
+    };
   }
 
   return {
@@ -346,7 +347,7 @@ export function updateTipJar(
     totalTips: Math.round((currentTipJar.totalTips + newTip.netAmount) * 100) / 100,
     tipHistory: [newTip, ...currentTipJar.tipHistory],
     withdrawable: Math.round((currentTipJar.withdrawable + newTip.netAmount) * 100) / 100,
-  }
+  };
 }
 
 /**
@@ -357,18 +358,19 @@ export function getCreatorTierProgress(
   totalReactions: number,
   followers: number
 ): {
-  currentTier: CreatorTier | null
-  nextTier: CreatorTier | null
-  progress: number
-  pulsesProgress: number
-  reactionsProgress: number
-  followersProgress: number
+  currentTier: CreatorTier | null;
+  nextTier: CreatorTier | null;
+  progress: number;
+  pulsesProgress: number;
+  reactionsProgress: number;
+  followersProgress: number;
 } {
-  const currentTier = calculateCreatorTier(totalPulses, totalReactions, followers)
+  const currentTier = calculateCreatorTier(totalPulses, totalReactions, followers);
 
-  const tiers: (CreatorTier | null)[] = [null, 'rising', 'verified', 'elite']
-  const currentIndex = tiers.indexOf(currentTier)
-  const nextTier = currentIndex < tiers.length - 1 ? tiers[currentIndex + 1] as CreatorTier : null
+  const tiers: (CreatorTier | null)[] = [null, 'rising', 'verified', 'elite'];
+  const currentIndex = tiers.indexOf(currentTier);
+  const nextTier =
+    currentIndex < tiers.length - 1 ? (tiers[currentIndex + 1] as CreatorTier) : null;
 
   if (!nextTier) {
     return {
@@ -378,17 +380,16 @@ export function getCreatorTierProgress(
       pulsesProgress: 100,
       reactionsProgress: 100,
       followersProgress: 100,
-    }
+    };
   }
 
-  const req = CREATOR_TIER_REQUIREMENTS[nextTier]
-  const pulsesProgress = Math.min(100, Math.round((totalPulses / req.minPulses) * 100))
-  const reactionsProgress = Math.min(100, Math.round((totalReactions / req.minReactions) * 100))
-  const followersProgress = req.minFollowers > 0
-    ? Math.min(100, Math.round((followers / req.minFollowers) * 100))
-    : 100
+  const req = CREATOR_TIER_REQUIREMENTS[nextTier];
+  const pulsesProgress = Math.min(100, Math.round((totalPulses / req.minPulses) * 100));
+  const reactionsProgress = Math.min(100, Math.round((totalReactions / req.minReactions) * 100));
+  const followersProgress =
+    req.minFollowers > 0 ? Math.min(100, Math.round((followers / req.minFollowers) * 100)) : 100;
 
-  const progress = Math.round((pulsesProgress + reactionsProgress + followersProgress) / 3)
+  const progress = Math.round((pulsesProgress + reactionsProgress + followersProgress) / 3);
 
   return {
     currentTier,
@@ -397,15 +398,12 @@ export function getCreatorTierProgress(
     pulsesProgress,
     reactionsProgress,
     followersProgress,
-  }
+  };
 }
 
 /**
  * Check if a user qualifies as a creator (meets at least rising tier).
  */
-export function isCreator(
-  totalPulses: number,
-  totalReactions: number
-): boolean {
-  return calculateCreatorTier(totalPulses, totalReactions, 0) !== null
+export function isCreator(totalPulses: number, totalReactions: number): boolean {
+  return calculateCreatorTier(totalPulses, totalReactions, 0) !== null;
 }

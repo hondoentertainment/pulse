@@ -10,7 +10,7 @@
  * shared/prompt-caching.md — render order is `tools` → `system` →
  * `messages`, so both breakpoints are on stable prefix bytes.
  */
-import type { AnthropicTextBlock, AnthropicToolDef } from './anthropic.js'
+import type { AnthropicTextBlock, AnthropicToolDef } from './anthropic.js';
 
 /**
  * Build the system prompt blocks. The `context` arg is intentionally
@@ -28,7 +28,7 @@ export function buildSystemBlocks(): AnthropicTextBlock[] {
       text: CONCIERGE_SYSTEM_PROMPT,
       cache_control: { type: 'ephemeral' },
     },
-  ]
+  ];
 }
 
 export const CONCIERGE_SYSTEM_PROMPT = `You are the Pulse Night Concierge, a careful, warm, and fast planner
@@ -79,7 +79,7 @@ bookable itinerary of 2-4 stops: dinner → drinks → dancing → latenight
 # Cost discipline
 
 Every tool call costs budget. Don't chain redundant \`search_venues\`
-calls — batch filters and pick the best candidate set.`
+calls — batch filters and pick the best candidate set.`;
 
 /* -------------------------------------------------------------------------- */
 /* Tool definitions                                                           */
@@ -101,8 +101,7 @@ export const CONCIERGE_TOOLS: AnthropicToolDef[] = [
       properties: {
         vibe: {
           type: 'string',
-          description:
-            'Free-form vibe phrase, e.g. "dive bar", "rooftop", "dance", "date-night".',
+          description: 'Free-form vibe phrase, e.g. "dive bar", "rooftop", "dance", "date-night".',
         },
         neighborhood: {
           type: 'string',
@@ -239,10 +238,10 @@ export const CONCIERGE_TOOLS: AnthropicToolDef[] = [
       additionalProperties: false,
     },
   },
-]
+];
 
 // Tag the LAST tool with cache_control so all tool definitions (rendered
 // together ahead of the system prompt) are cached. The first three
 // breakpoints are reserved for the system prompt and any context blobs
 // the caller adds.
-CONCIERGE_TOOLS[CONCIERGE_TOOLS.length - 1].cache_control = { type: 'ephemeral' }
+CONCIERGE_TOOLS[CONCIERGE_TOOLS.length - 1].cache_control = { type: 'ephemeral' };

@@ -70,12 +70,12 @@ DB rollback is **not** symmetric with code rollback. Always evaluate first.
 
 ### 4.1 Classify the migration
 
-| Type | Example | Rollback strategy |
-|------|---------|-------------------|
-| **Additive** (new table, new nullable column, new index) | `ALTER TABLE pulses ADD COLUMN mood text NULL;` | **Do nothing** — old code ignores the new column. Roll back app code only. |
-| **Renamed / changed type** | `ALTER TABLE pulses RENAME COLUMN caption TO message;` | **Avoid at all costs**; requires dual-write. See 4.3. |
-| **Destructive** (drop column, drop table) | `ALTER TABLE pulses DROP COLUMN caption;` | **Restore via PITR** if data loss is unacceptable. See `runbooks/data-loss.md`. |
-| **Data backfill** (UPDATE statements) | `UPDATE pulses SET score = ...;` | Usually not reversible. If the backfill itself is wrong, restore via PITR; otherwise forward-fix. |
+| Type                                                     | Example                                                | Rollback strategy                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **Additive** (new table, new nullable column, new index) | `ALTER TABLE pulses ADD COLUMN mood text NULL;`        | **Do nothing** — old code ignores the new column. Roll back app code only.                        |
+| **Renamed / changed type**                               | `ALTER TABLE pulses RENAME COLUMN caption TO message;` | **Avoid at all costs**; requires dual-write. See 4.3.                                             |
+| **Destructive** (drop column, drop table)                | `ALTER TABLE pulses DROP COLUMN caption;`              | **Restore via PITR** if data loss is unacceptable. See `runbooks/data-loss.md`.                   |
+| **Data backfill** (UPDATE statements)                    | `UPDATE pulses SET score = ...;`                       | Usually not reversible. If the backfill itself is wrong, restore via PITR; otherwise forward-fix. |
 
 ### 4.2 PITR restore for a destructive migration
 
@@ -107,12 +107,14 @@ Document every non-additive migration in `docs/backend-migration.md` (if present
 ## 5. Communications Template
 
 **Internal (always):**
+
 ```
 [incident] Rolling back deploy <sha>. Reason: <one line>. ETA to restore: <2 min / 15 min>.
 IC: @me  Comms: @X  Scribe: @Y
 ```
 
 **External (if user-visible):**
+
 ```
 [14:22 UTC] We just released an update that broke <feature>. We've rolled back
 and the app is back to normal. Sorry for the interruption.

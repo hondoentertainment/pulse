@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
-import { CaretLeft, Trophy } from '@phosphor-icons/react'
-import type { Pulse, Venue } from '@/lib/types'
-import { listPersonalChallenges } from '@/lib/personal-challenges'
+import { Link } from 'react-router-dom';
+import { CaretLeft, Trophy } from '@phosphor-icons/react';
+import type { Pulse, Venue } from '@/lib/types';
+import { listPersonalChallenges } from '@/lib/personal-challenges';
 
 export function PersonalChallengesPage({
   currentUserId,
@@ -10,19 +10,24 @@ export function PersonalChallengesPage({
   venues,
   onBack,
 }: {
-  currentUserId: string
-  pulses: Pulse[]
-  followedVenueIds: readonly string[]
-  venues: Venue[]
-  onBack: () => void
+  currentUserId: string;
+  pulses: Pulse[];
+  followedVenueIds: readonly string[];
+  venues: Venue[];
+  onBack: () => void;
 }) {
-  const challenges = listPersonalChallenges(currentUserId, pulses, followedVenueIds, venues)
+  const challenges = listPersonalChallenges(currentUserId, pulses, followedVenueIds, venues);
 
   return (
     <div className="min-h-screen bg-background pb-20">
       <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-lg">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <button type="button" onClick={onBack} className="-ml-2 rounded-lg p-2 hover:bg-muted" aria-label="Back">
+          <button
+            type="button"
+            onClick={onBack}
+            className="-ml-2 rounded-lg p-2 hover:bg-muted"
+            aria-label="Back"
+          >
             <CaretLeft size={24} />
           </button>
           <div className="flex items-center gap-2">
@@ -35,7 +40,7 @@ export function PersonalChallengesPage({
         <p className="text-sm text-muted-foreground">
           Progress comes from your own pulses and follows.
         </p>
-        {challenges.map((challenge) => (
+        {challenges.map(challenge => (
           <article key={challenge.id} className="rounded-2xl border border-border bg-card p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -64,5 +69,5 @@ export function PersonalChallengesPage({
         ))}
       </div>
     </div>
-  )
+  );
 }

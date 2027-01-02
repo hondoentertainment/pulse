@@ -1,7 +1,10 @@
-import { useState, useEffect, useCallback } from 'react'
-import type { Venue } from '@/lib/types'
-import { getContextualSearchSuggestions, type ContextualSearchSuggestion } from '@/lib/contextual-intelligence'
-import { getTimeOfDay } from '@/lib/time-contextual-scoring'
+import { useState, useEffect, useCallback } from 'react';
+import type { Venue } from '@/lib/types';
+import {
+  getContextualSearchSuggestions,
+  type ContextualSearchSuggestion,
+} from '@/lib/contextual-intelligence';
+import { getTimeOfDay } from '@/lib/time-contextual-scoring';
 import {
   Coffee,
   ForkKnife,
@@ -10,19 +13,19 @@ import {
   BeerBottle,
   PaintBrush,
   MagnifyingGlass,
-} from '@phosphor-icons/react'
-import { motion, AnimatePresence } from 'framer-motion'
+} from '@phosphor-icons/react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
 interface ContextualSearchSuggestionsProps {
-  venues: Venue[]
-  userLocation: { lat: number; lng: number } | null
-  onSelectSuggestion: (query: string) => void
+  venues: Venue[];
+  userLocation: { lat: number; lng: number } | null;
+  onSelectSuggestion: (query: string) => void;
   /** Override date for testing */
-  date?: Date
+  date?: Date;
 }
 
 // ---------------------------------------------------------------------------
@@ -38,35 +41,35 @@ const CATEGORY_ICONS: Record<string, typeof Coffee> = {
   brewery: BeerBottle,
   gallery: PaintBrush,
   all: MagnifyingGlass,
-}
+};
 
 // ---------------------------------------------------------------------------
 // Typing animation hook
 // ---------------------------------------------------------------------------
 
 function useTypingAnimation(text: string, speed: number = 40) {
-  const [displayed, setDisplayed] = useState('')
-  const [done, setDone] = useState(false)
+  const [displayed, setDisplayed] = useState('');
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
-    setDisplayed('')
-    setDone(false)
-    if (!text) return
+    setDisplayed('');
+    setDone(false);
+    if (!text) return;
 
-    let i = 0
+    let i = 0;
     const interval = setInterval(() => {
-      i++
-      setDisplayed(text.slice(0, i))
+      i++;
+      setDisplayed(text.slice(0, i));
       if (i >= text.length) {
-        setDone(true)
-        clearInterval(interval)
+        setDone(true);
+        clearInterval(interval);
       }
-    }, speed)
+    }, speed);
 
-    return () => clearInterval(interval)
-  }, [text, speed])
+    return () => clearInterval(interval);
+  }, [text, speed]);
 
-  return { displayed, done }
+  return { displayed, done };
 }
 
 // ---------------------------------------------------------------------------
@@ -84,37 +87,34 @@ export function ContextualSearchSuggestions({
   onSelectSuggestion,
   date,
 }: ContextualSearchSuggestionsProps) {
-  const now = date ?? new Date()
-  const timeOfDay = getTimeOfDay(now)
-  const suggestions = getContextualSearchSuggestions(venues, userLocation, timeOfDay)
+  const now = date ?? new Date();
+  const timeOfDay = getTimeOfDay(now);
+  const suggestions = getContextualSearchSuggestions(venues, userLocation, timeOfDay);
 
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(0);
 
   // Rotate through suggestions every 4 seconds
   useEffect(() => {
-    if (suggestions.length <= 1) return
+    if (suggestions.length <= 1) return;
     const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % suggestions.length)
-    }, 4000)
-    return () => clearInterval(timer)
-  }, [suggestions.length])
+      setActiveIndex(prev => (prev + 1) % suggestions.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [suggestions.length]);
 
-  const activeSuggestion = suggestions[activeIndex]
-  const { displayed } = useTypingAnimation(
-    activeSuggestion?.label ?? '',
-    35,
-  )
+  const activeSuggestion = suggestions[activeIndex];
+  const { displayed } = useTypingAnimation(activeSuggestion?.label ?? '', 35);
 
   const handleClick = useCallback(
     (suggestion: ContextualSearchSuggestion) => {
-      onSelectSuggestion(suggestion.query)
+      onSelectSuggestion(suggestion.query);
     },
-    [onSelectSuggestion],
-  )
+    [onSelectSuggestion]
+  );
 
-  if (suggestions.length === 0) return null
+  if (suggestions.length === 0) return null;
 
-  const Icon = CATEGORY_ICONS[activeSuggestion?.categoryKey ?? 'all'] ?? MagnifyingGlass
+  const Icon = CATEGORY_ICONS[activeSuggestion?.categoryKey ?? 'all'] ?? MagnifyingGlass;
 
   return (
     <div className="space-y-2">
@@ -131,11 +131,7 @@ export function ContextualSearchSuggestions({
             bg-muted/30 hover:bg-muted/50 border border-border/40
             transition-colors cursor-pointer group"
         >
-          <Icon
-            size={14}
-            weight="duotone"
-            className="text-accent shrink-0"
-          />
+          <Icon size={14} weight="duotone" className="text-accent shrink-0" />
           <span className="text-sm text-muted-foreground truncate">
             {displayed}
             <span className="inline-block w-px h-3.5 bg-accent/60 ml-0.5 animate-pulse align-middle" />
@@ -162,7 +158,7 @@ export function ContextualSearchSuggestions({
       {/* Quick-tap pills for all suggestions */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
         {suggestions.map((suggestion, i) => {
-          const SuggIcon = CATEGORY_ICONS[suggestion.categoryKey] ?? MagnifyingGlass
+          const SuggIcon = CATEGORY_ICONS[suggestion.categoryKey] ?? MagnifyingGlass;
           return (
             <motion.button
               key={suggestion.query}
@@ -186,9 +182,9 @@ export function ContextualSearchSuggestions({
                 </span>
               )}
             </motion.button>
-          )
+          );
         })}
       </div>
     </div>
-  )
+  );
 }

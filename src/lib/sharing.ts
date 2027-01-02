@@ -1,6 +1,6 @@
-import type { Venue, Pulse } from './types'
-import { getEnergyLabel } from './pulse-engine'
-import { Platform, isNative } from './platform'
+import type { Venue, Pulse } from './types';
+import { getEnergyLabel } from './pulse-engine';
+import { Platform, isNative } from './platform';
 
 /**
  * Sharing & Virality Engine
@@ -10,29 +10,29 @@ import { Platform, isNative } from './platform'
  */
 
 export interface ShareCard {
-  title: string
-  description: string
-  imageText: string
-  energyLabel: string
-  energyColor: string
-  score: number
-  url: string
+  title: string;
+  description: string;
+  imageText: string;
+  energyLabel: string;
+  energyColor: string;
+  score: number;
+  url: string;
 }
 
 export interface ReferralInvite {
-  id: string
-  inviterId: string
-  inviteCode: string
-  createdAt: string
-  acceptedByUserId?: string
-  acceptedAt?: string
-  status: 'pending' | 'accepted' | 'expired'
+  id: string;
+  inviterId: string;
+  inviteCode: string;
+  createdAt: string;
+  acceptedByUserId?: string;
+  acceptedAt?: string;
+  status: 'pending' | 'accepted' | 'expired';
 }
 
 export interface ReferralStats {
-  totalInvitesSent: number
-  totalAccepted: number
-  conversionRate: number
+  totalInvitesSent: number;
+  totalAccepted: number;
+  conversionRate: number;
 }
 
 const ENERGY_COLORS: Record<string, string> = {
@@ -40,120 +40,124 @@ const ENERGY_COLORS: Record<string, string> = {
   Buzzing: '#FF9800',
   Chill: '#4CAF50',
   Dead: '#607D8B',
-}
+};
 
-export function getPublicAppOrigin(options: {
-  env?: Record<string, string | undefined>
-  locationOrigin?: string | null
-} = {}): string {
-  const env = options.env ?? (
-    typeof import.meta !== 'undefined'
+export function getPublicAppOrigin(
+  options: {
+    env?: Record<string, string | undefined>;
+    locationOrigin?: string | null;
+  } = {}
+): string {
+  const env =
+    options.env ??
+    (typeof import.meta !== 'undefined'
       ? (import.meta as { env?: Record<string, string | undefined> }).env
-      : undefined
-  ) ?? {}
+      : undefined) ??
+    {};
   const locationOrigin = Object.prototype.hasOwnProperty.call(options, 'locationOrigin')
     ? options.locationOrigin
-    : (typeof window !== 'undefined' ? window.location.origin : undefined)
+    : typeof window !== 'undefined'
+      ? window.location.origin
+      : undefined;
   if (locationOrigin && /^https?:\/\//.test(locationOrigin)) {
-    return locationOrigin.replace(/\/$/, '')
+    return locationOrigin.replace(/\/$/, '');
   }
-  const fromEnv = env.VITE_PUBLIC_APP_URL
+  const fromEnv = env.VITE_PUBLIC_APP_URL;
   if (fromEnv && /^https?:\/\//.test(fromEnv)) {
-    return fromEnv.replace(/\/$/, '')
+    return fromEnv.replace(/\/$/, '');
   }
-  return 'https://pulse-chi-nine.vercel.app'
+  return 'https://pulse-chi-nine.vercel.app';
 }
 
 /**
  * Generate a deep link URL for a venue.
  */
-export function getVenueDeepLink(
-  venueId: string,
-  baseUrl: string = getPublicAppOrigin(),
-): string {
-  return `${baseUrl.replace(/\/$/, '')}/venue/${venueId}`
+export function getVenueDeepLink(venueId: string, baseUrl: string = getPublicAppOrigin()): string {
+  return `${baseUrl.replace(/\/$/, '')}/venue/${venueId}`;
 }
 
 export function getVenueSharePreviewUrl(
   venueId: string,
-  baseUrl: string = getPublicAppOrigin(),
+  baseUrl: string = getPublicAppOrigin()
 ): string {
-  return `${baseUrl.replace(/\/$/, '')}/api/share/venue?venueId=${encodeURIComponent(venueId)}`
+  return `${baseUrl.replace(/\/$/, '')}/api/share/venue?venueId=${encodeURIComponent(venueId)}`;
 }
 
 export function getVenueShareOgImageUrl(
   venueId: string,
-  baseUrl: string = getPublicAppOrigin(),
+  baseUrl: string = getPublicAppOrigin()
 ): string {
-  return `${baseUrl.replace(/\/$/, '')}/api/share/og?venueId=${encodeURIComponent(venueId)}`
+  return `${baseUrl.replace(/\/$/, '')}/api/share/og?venueId=${encodeURIComponent(venueId)}`;
 }
 
 /** Landing used by crawlers + humans after a shared link. */
 export function getVenueShareLandingPath(venueId: string): string {
-  return `/venue/${venueId}?from=share`
+  return `/venue/${venueId}?from=share`;
 }
 
 /** “I'm here · open map” — focuses the home map on this pin. */
-export { getImHereMapPath, parseHereVenueId, resolveImHereAction } from './im-here'
+export { getImHereMapPath, parseHereVenueId, resolveImHereAction } from './im-here';
 
 export interface ShareOgCard {
-  title: string
-  energyLine: string
-  caption: string
-  eyebrow: string
-  cta: string
+  title: string;
+  energyLine: string;
+  caption: string;
+  eyebrow: string;
+  cta: string;
 }
 
 export function buildShareOgCard(input: {
-  venueName: string
-  energyLabel: string
-  freshness?: string
-  caption?: string
+  venueName: string;
+  energyLabel: string;
+  freshness?: string;
+  caption?: string;
 }): ShareOgCard {
-  const freshness = input.freshness?.trim()
-  const energyLine = freshness
-    ? `${input.energyLabel} · ${freshness}`
-    : input.energyLabel
+  const freshness = input.freshness?.trim();
+  const energyLine = freshness ? `${input.energyLabel} · ${freshness}` : input.energyLabel;
   return {
     title: input.venueName,
     energyLine,
     caption: (input.caption ?? '').trim(),
     eyebrow: 'Someone shared a venue',
     cta: "I'm here · open map",
-  }
+  };
 }
 
 /**
  * Generate a deep link URL for a pulse.
  */
 export function getPulseDeepLink(pulseId: string, baseUrl: string = 'https://pulse.app'): string {
-  return `${baseUrl}/pulse/${pulseId}`
+  return `${baseUrl}/pulse/${pulseId}`;
 }
 
 /**
  * Generate a share card for a venue.
  */
-export function generateVenueShareCard(venue: Venue, rating?:{score:number|null; label:string}): ShareCard {
-  const age=Date.now()-Date.parse(venue.lastPulseAt??'')
-  const score=rating ? rating.score : age>=0 && age<5400000 ? venue.pulseScore : null
-  const label=score===null ? 'Unknown' : rating?.label ?? getEnergyLabel(score).replace('Dead','Quiet')
-  const detail=score===null?'No live signal':label+' · '+score+'/100'
+export function generateVenueShareCard(
+  venue: Venue,
+  rating?: { score: number | null; label: string }
+): ShareCard {
+  const age = Date.now() - Date.parse(venue.lastPulseAt ?? '');
+  const score = rating ? rating.score : age >= 0 && age < 5400000 ? venue.pulseScore : null;
+  const label =
+    score === null ? 'Unknown' : (rating?.label ?? getEnergyLabel(score).replace('Dead', 'Quiet'));
+  const detail = score === null ? 'No live signal' : label + ' · ' + score + '/100';
   return {
     title: venue.name,
-    description: [venue.category??'Venue',venue.city,detail].filter(Boolean).join(' · '),
-    imageText: venue.name+'\n'+detail,
+    description: [venue.category ?? 'Venue', venue.city, detail].filter(Boolean).join(' · '),
+    imageText: venue.name + '\n' + detail,
     energyLabel: label,
     energyColor: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
-    score: score??0,
+    score: score ?? 0,
     url: getVenueSharePreviewUrl(venue.id),
-  }
+  };
 }
 
 /**
  * Generate a share card for a pulse.
  */
 export function generatePulseShareCard(pulse: Pulse, venue: Venue, username: string): ShareCard {
-  const label = getEnergyLabel(venue.pulseScore)
+  const label = getEnergyLabel(venue.pulseScore);
   return {
     title: `${username} at ${venue.name}`,
     description: pulse.caption ?? `${label} energy right now`,
@@ -162,12 +166,12 @@ export function generatePulseShareCard(pulse: Pulse, venue: Venue, username: str
     energyColor: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
     score: venue.pulseScore,
     url: getVenueSharePreviewUrl(venue.id),
-  }
+  };
 }
 
 export function generateJustReviewedShareCard(venue: Venue, caption: string): ShareCard {
-  const label = getEnergyLabel(venue.pulseScore)
-  const snippet = caption.trim()
+  const label = getEnergyLabel(venue.pulseScore);
+  const snippet = caption.trim();
   return {
     title: `Just reviewed ${venue.name}`,
     description: snippet || `${label} right now on Pulse`,
@@ -176,39 +180,40 @@ export function generateJustReviewedShareCard(venue: Venue, caption: string): Sh
     energyColor: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
     score: venue.pulseScore,
     url: getVenueSharePreviewUrl(venue.id),
-  }
+  };
 }
 
 /**
  * Generate share text for Instagram/TikTok story.
  */
 export function generateStoryShareText(venue: Venue): string {
-  const label = getEnergyLabel(venue.pulseScore)
-  const emoji = label === 'Electric' ? '⚡' : label === 'Buzzing' ? '🔥' : label === 'Chill' ? '😌' : '💀'
-  return `${emoji} ${venue.name} is ${label} right now — ${venue.pulseScore}/100 on Pulse`
+  const label = getEnergyLabel(venue.pulseScore);
+  const emoji =
+    label === 'Electric' ? '⚡' : label === 'Buzzing' ? '🔥' : label === 'Chill' ? '😌' : '💀';
+  return `${emoji} ${venue.name} is ${label} right now — ${venue.pulseScore}/100 on Pulse`;
 }
 
 /**
  * Generate a branded energy card text (for image generation).
  */
 export function generateEnergyCardData(venue: Venue): {
-  venueName: string
-  category: string
-  city: string
-  score: number
-  label: string
-  emoji: string
-  color: string
-  tagline: string
+  venueName: string;
+  category: string;
+  city: string;
+  score: number;
+  label: string;
+  emoji: string;
+  color: string;
+  tagline: string;
 } {
-  const label = getEnergyLabel(venue.pulseScore)
-  const emojis: Record<string, string> = { Electric: '⚡', Buzzing: '🔥', Chill: '😌', Dead: '💀' }
+  const label = getEnergyLabel(venue.pulseScore);
+  const emojis: Record<string, string> = { Electric: '⚡', Buzzing: '🔥', Chill: '😌', Dead: '💀' };
   const taglines: Record<string, string> = {
     Electric: 'The energy is unreal',
     Buzzing: 'Things are heating up',
     Chill: 'Good vibes, low key',
     Dead: 'Pretty quiet right now',
-  }
+  };
   return {
     venueName: venue.name,
     category: venue.category ?? 'Venue',
@@ -218,17 +223,17 @@ export function generateEnergyCardData(venue: Venue): {
     emoji: emojis[label] ?? '💀',
     color: ENERGY_COLORS[label] ?? ENERGY_COLORS.Dead,
     tagline: taglines[label] ?? '',
-  }
+  };
 }
 
 /**
  * Create a referral invite.
  */
 export function createReferralInvite(inviterId: string): ReferralInvite {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let code = ''
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
   for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)]
+    code += chars[Math.floor(Math.random() * chars.length)];
   }
   return {
     id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -236,46 +241,53 @@ export function createReferralInvite(inviterId: string): ReferralInvite {
     inviteCode: code,
     createdAt: new Date().toISOString(),
     status: 'pending',
-  }
+  };
 }
 
 /**
  * Accept a referral invite.
  */
-export function acceptReferralInvite(invite: ReferralInvite, acceptorUserId: string): ReferralInvite {
+export function acceptReferralInvite(
+  invite: ReferralInvite,
+  acceptorUserId: string
+): ReferralInvite {
   return {
     ...invite,
     acceptedByUserId: acceptorUserId,
     acceptedAt: new Date().toISOString(),
     status: 'accepted',
-  }
+  };
 }
 
 /**
  * Calculate referral stats for a user.
  */
 export function getReferralStats(invites: ReferralInvite[], userId: string): ReferralStats {
-  const userInvites = invites.filter(i => i.inviterId === userId)
-  const accepted = userInvites.filter(i => i.status === 'accepted').length
+  const userInvites = invites.filter(i => i.inviterId === userId);
+  const accepted = userInvites.filter(i => i.status === 'accepted').length;
   return {
     totalInvitesSent: userInvites.length,
     totalAccepted: accepted,
     conversionRate: userInvites.length > 0 ? accepted / userInvites.length : 0,
-  }
+  };
 }
 
 /**
  * Generate a native share payload (for Web Share API).
  */
-export function buildNativeShareData(card: ShareCard): { title: string; text: string; url: string } {
+export function buildNativeShareData(card: ShareCard): {
+  title: string;
+  text: string;
+  url: string;
+} {
   return {
     title: card.title,
     text: card.description,
     url: card.url,
-  }
+  };
 }
 
-export type ShareVenueResult = 'shared' | 'copied' | 'cancelled' | 'failed'
+export type ShareVenueResult = 'shared' | 'copied' | 'cancelled' | 'failed';
 
 /**
  * Guest-safe share from Tonight / map / venue using `/api/share/venue` + OG.
@@ -283,41 +295,43 @@ export type ShareVenueResult = 'shared' | 'copied' | 'cancelled' | 'failed'
 export async function shareVenueFromSurface(
   venue: Venue,
   extras: {
-    share?: (data: ShareData) => Promise<void>
-    writeText?: (text: string) => Promise<void>
-    canShare?: boolean
-  } = {},
+    share?: (data: ShareData) => Promise<void>;
+    writeText?: (text: string) => Promise<void>;
+    canShare?: boolean;
+  } = {}
 ): Promise<ShareVenueResult> {
-  const card = generateVenueShareCard(venue)
-  const payload = buildNativeShareData(card)
+  const card = generateVenueShareCard(venue);
+  const payload = buildNativeShareData(card);
   if (!extras.share && extras.canShare === undefined && isNative()) {
-    const shared = await Platform.share(payload)
-    if (shared) return 'shared'
+    const shared = await Platform.share(payload);
+    if (shared) return 'shared';
   }
-  const shareFn = extras.share
-    ?? (typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const shareFn =
+    extras.share ??
+    (typeof navigator !== 'undefined' && typeof navigator.share === 'function'
       ? (data: ShareData) => navigator.share(data)
-      : undefined)
-  const canShare = extras.canShare
-    ?? (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+      : undefined);
+  const canShare =
+    extras.canShare ?? (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
   if (canShare && shareFn) {
     try {
-      await shareFn(payload)
-      return 'shared'
+      await shareFn(payload);
+      return 'shared';
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled'
+      if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled';
     }
   }
-  const writeText = extras.writeText
-    ?? (typeof navigator !== 'undefined' && navigator.clipboard
+  const writeText =
+    extras.writeText ??
+    (typeof navigator !== 'undefined' && navigator.clipboard
       ? (text: string) => navigator.clipboard.writeText(text)
-      : undefined)
-  if (!writeText) return 'failed'
+      : undefined);
+  if (!writeText) return 'failed';
   try {
-    await writeText(card.url)
-    return 'copied'
+    await writeText(card.url);
+    return 'copied';
   } catch {
-    return 'failed'
+    return 'failed';
   }
 }
 
@@ -325,5 +339,5 @@ export async function shareVenueFromSurface(
  * Copy-to-clipboard share text.
  */
 export function buildClipboardShareText(card: ShareCard): string {
-  return `${card.title} — ${card.description}\n${card.url}`
+  return `${card.title} — ${card.description}\n${card.url}`;
 }

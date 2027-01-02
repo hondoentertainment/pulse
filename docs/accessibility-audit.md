@@ -17,18 +17,18 @@ pass), `[DEFERRED]` (documented but not fixed — see rationale), or
 
 ### What we fixed in this pass
 
-| Area                  | Count | Examples                                                |
-| --------------------- | ----- | ------------------------------------------------------- |
+| Area                  | Count | Examples                                                                                                                        |
+| --------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Icon-only buttons     | 14+   | PulseCard reactions, MapSearch, MapVenueSheet, StoryViewer, InteractiveMap, VenueHeroCarousel, CreatePulseDialog, SwipeableCard |
-| Slider ARIA           | 1     | EnergySlider (role/valuenow/min/max/valuetext/Home/End) |
-| Live regions          | 3     | StoryViewer, VenueHeroCarousel, ui/carousel.tsx         |
-| Modal focus mgmt      | 2     | StoryViewer (Escape + restore focus), CreatePulseDialog (DialogDescription) |
-| Landmark / skip link  | 2     | App.tsx skip-link + `#main-content`, AppHeader as `<header>` |
-| Keyboard-only alt nav | 1     | InteractiveMap sr-only venue list                       |
-| Form label binding    | 1     | CreatePulseDialog caption (htmlFor + aria-describedby)  |
-| Combobox semantics    | 1     | MapSearch (combobox + listbox + option)                 |
-| Pressed state toggles | 8+    | Filter pills, voice button, reactions                   |
-| ESLint tooling        | 1     | Added `eslint-plugin-jsx-a11y` with a conservative ruleset |
+| Slider ARIA           | 1     | EnergySlider (role/valuenow/min/max/valuetext/Home/End)                                                                         |
+| Live regions          | 3     | StoryViewer, VenueHeroCarousel, ui/carousel.tsx                                                                                 |
+| Modal focus mgmt      | 2     | StoryViewer (Escape + restore focus), CreatePulseDialog (DialogDescription)                                                     |
+| Landmark / skip link  | 2     | App.tsx skip-link + `#main-content`, AppHeader as `<header>`                                                                    |
+| Keyboard-only alt nav | 1     | InteractiveMap sr-only venue list                                                                                               |
+| Form label binding    | 1     | CreatePulseDialog caption (htmlFor + aria-describedby)                                                                          |
+| Combobox semantics    | 1     | MapSearch (combobox + listbox + option)                                                                                         |
+| Pressed state toggles | 8+    | Filter pills, voice button, reactions                                                                                           |
+| ESLint tooling        | 1     | Added `eslint-plugin-jsx-a11y` with a conservative ruleset                                                                      |
 
 ### Utilities added
 
@@ -163,7 +163,7 @@ Legend: [FIXED] applied, [DEFERRED] see rationale, [OK] verified fine.
 ### 2.10 `VenueHeroCarousel.tsx`
 
 - [FIXED] Root has `role="region"` + `aria-roledescription="carousel"`
-  + `aria-label` + keyboard arrow navigation via `tabIndex={0}`.
+  - `aria-label` + keyboard arrow navigation via `tabIndex={0}`.
 - [FIXED] Added an sr-only aria-live region for slide changes.
 - [FIXED] Back button gets `aria-label="Go back"`.
 - [FIXED] Dot indicators: `role="tablist"` on container, `role="tab"` +
@@ -251,15 +251,15 @@ Legend: [FIXED] applied, [DEFERRED] see rationale, [OK] verified fine.
 
 ## 5. Deferred items (summary)
 
-| Item                                                              | Why deferred                                                                                  |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Full marker-level focus on SVG map overlay                        | Requires render-loop refactor; sr-only list covers the need.                                  |
-| `aria-activedescendant` in MapSearch combobox                     | Requires reworking selection state model.                                                     |
-| Full focus trap in StoryViewer                                    | Radix-level trap is overkill for 2–3 focusable children; Escape + restore focus applied.      |
-| Keyboard alternative for SwipeableCard swipe-left/right           | Today callers supply redundant buttons; if that changes, add per-site keyboard fallback.      |
-| Color contrast tweaks in IG palette                               | Design decision — not a code change.                                                          |
-| Visible focus ring on EnergySlider track                          | Would require rebuilding the custom visualization.                                            |
-| Noisier jsx-a11y rules (`click-events-have-key-events` etc.)      | Would flag 100+ existing motion.button sites; out of scope for "surgical fixes".              |
+| Item                                                         | Why deferred                                                                             |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Full marker-level focus on SVG map overlay                   | Requires render-loop refactor; sr-only list covers the need.                             |
+| `aria-activedescendant` in MapSearch combobox                | Requires reworking selection state model.                                                |
+| Full focus trap in StoryViewer                               | Radix-level trap is overkill for 2–3 focusable children; Escape + restore focus applied. |
+| Keyboard alternative for SwipeableCard swipe-left/right      | Today callers supply redundant buttons; if that changes, add per-site keyboard fallback. |
+| Color contrast tweaks in IG palette                          | Design decision — not a code change.                                                     |
+| Visible focus ring on EnergySlider track                     | Would require rebuilding the custom visualization.                                       |
+| Noisier jsx-a11y rules (`click-events-have-key-events` etc.) | Would flag 100+ existing motion.button sites; out of scope for "surgical fixes".         |
 
 ---
 
@@ -282,14 +282,14 @@ mobility needs.
 
 ## Inventory of accessible surfaces
 
-| Surface | Axe-audited | Keyboard nav | Screen reader | Notes |
-| --- | --- | --- | --- | --- |
-| `AccessibilityProvider` | Yes | n/a | n/a | Applies reduced-motion + high-contrast preferences globally. |
-| `BottomNav` | Yes | Yes | Yes | `aria-label` on each tab, `aria-current="page"` on the active tab. |
-| `MapFilters` | Yes | Yes | Yes | See Accessibility filter section below. |
-| `VenueCard` | Partial | Yes | Yes | New dress-code / cover / wait-time badges expose `aria-label`s. |
-| `VenuePage` | Partial | Yes | Yes | Details section lists accessibility features as a visible chip row. |
-| `PulseCard` | Yes | Yes | Yes | Reactions expose `aria-pressed`. |
+| Surface                 | Axe-audited | Keyboard nav | Screen reader | Notes                                                               |
+| ----------------------- | ----------- | ------------ | ------------- | ------------------------------------------------------------------- |
+| `AccessibilityProvider` | Yes         | n/a          | n/a           | Applies reduced-motion + high-contrast preferences globally.        |
+| `BottomNav`             | Yes         | Yes          | Yes           | `aria-label` on each tab, `aria-current="page"` on the active tab.  |
+| `MapFilters`            | Yes         | Yes          | Yes           | See Accessibility filter section below.                             |
+| `VenueCard`             | Partial     | Yes          | Yes           | New dress-code / cover / wait-time badges expose `aria-label`s.     |
+| `VenuePage`             | Partial     | Yes          | Yes           | Details section lists accessibility features as a visible chip row. |
+| `PulseCard`             | Yes         | Yes          | Yes           | Reactions expose `aria-pressed`.                                    |
 
 ## Accessibility filter (differentiator pack, 2026-04-17)
 
@@ -315,7 +315,7 @@ in `src/lib/types.ts`):
 ### Interaction & semantics
 
 - Root element is `role="group"` with `aria-label="Filter venues by
-  accessibility features"`.
+accessibility features"`.
 - Each chip is a `<button role="switch">` with `aria-pressed` toggled to
   reflect selection and `aria-label` set to the human-readable feature name.
 - Space and Enter toggle selection while focused.

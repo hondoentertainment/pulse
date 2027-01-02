@@ -1,9 +1,9 @@
-import type { TonightEmptyState as TonightEmpty } from '@/lib/tonight-home'
+import type { TonightEmptyState as TonightEmpty } from '@/lib/tonight-home';
 
 interface TonightEmptyStateProps {
-  empty: TonightEmpty
-  ctaLabel?: string
-  onCta?: () => void
+  empty: TonightEmpty;
+  ctaLabel?: string;
+  onCta?: () => void;
 }
 
 export function TonightEmptyState({ empty, ctaLabel, onCta }: TonightEmptyStateProps) {
@@ -32,5 +32,5 @@ export function TonightEmptyState({ empty, ctaLabel, onCta }: TonightEmptyStateP
         </button>
       )}
     </section>
-  )
+  );
 }

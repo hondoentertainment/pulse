@@ -2,22 +2,22 @@
  * Emit 100-row JSON upserts for production MCP / SQL editor apply
  * when the full 108 KB migration is too large for one paste.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const catalog = JSON.parse(
-  readFileSync(resolve(ROOT, 'supabase/seeds/seattle-osm-venues.json'), 'utf8'),
-)
-const venues = catalog.venues
-const outDir = resolve(ROOT, 'supabase/seeds/osm-apply-batches')
-mkdirSync(outDir, { recursive: true })
+  readFileSync(resolve(ROOT, 'supabase/seeds/seattle-osm-venues.json'), 'utf8')
+);
+const venues = catalog.venues;
+const outDir = resolve(ROOT, 'supabase/seeds/osm-apply-batches');
+mkdirSync(outDir, { recursive: true });
 
-const SIZE = 100
+const SIZE = 100;
 
 function upsertSql(rows) {
-  const payload = rows.map((venue) => ({
+  const payload = rows.map(venue => ({
     id: venue.id,
     name: venue.name,
     lat: venue.location_lat,
@@ -27,8 +27,8 @@ function upsertSql(rows) {
     cat: venue.category,
     phone: venue.phone,
     web: venue.website,
-  }))
-  const json = JSON.stringify(payload).replace(/'/g, "''")
+  }));
+  const json = JSON.stringify(payload).replace(/'/g, "''");
   return `WITH catalog AS (
   SELECT * FROM jsonb_to_recordset('${json}'::jsonb)
   AS x(id uuid, name text, lat float, lng float, addr text, nhood text, cat text, phone text, web text)
@@ -50,13 +50,13 @@ FROM catalog c
 WHERE NOT EXISTS (
   SELECT 1 FROM venues v WHERE v.id = c.id OR (lower(v.name) = lower(c.name) AND lower(v.location_address) = lower(c.addr) AND v.city = 'Seattle' AND v.state = 'WA')
 );
-`
+`;
 }
 
 for (let i = 0; i < venues.length; i += SIZE) {
-  const chunk = venues.slice(i, i + SIZE)
-  const n = String(Math.floor(i / SIZE) + 1).padStart(2, '0')
-  const dest = resolve(outDir, `json-${n}.sql`)
-  writeFileSync(dest, upsertSql(chunk))
-  console.log(`Wrote ${dest} (${chunk.length} venues)`)
+  const chunk = venues.slice(i, i + SIZE);
+  const n = String(Math.floor(i / SIZE) + 1).padStart(2, '0');
+  const dest = resolve(outDir, `json-${n}.sql`);
+  writeFileSync(dest, upsertSql(chunk));
+  console.log(`Wrote ${dest} (${chunk.length} venues)`);
 }

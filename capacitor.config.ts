@@ -1,4 +1,4 @@
-import type { CapacitorConfig } from '@capacitor/cli'
+import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.pulse.nightlife',
@@ -43,6 +43,6 @@ const config: CapacitorConfig = {
       // iOS usage strings live in ios/App/App/Info.plist.template
     },
   },
-}
+};
 
-export default config
+export default config;

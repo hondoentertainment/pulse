@@ -1,37 +1,49 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react';
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription
-} from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from '@/components/ui/sheet';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import {
-  ArrowRight, Clock, Users, Ticket, MusicNotes, TShirt, MapPin, Trophy, Lightning
-} from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import { PulseScore } from '@/components/PulseScore'
-import { formatDistance } from '@/lib/units'
-import { calculateDistance, getEnergyLabel } from '@/lib/pulse-engine'
-import type { Venue } from '@/lib/types'
-import type { VenueLiveData } from '@/lib/live-intelligence'
-import { getVenueLiveData } from '@/lib/live-intelligence'
+  ArrowRight,
+  Clock,
+  Users,
+  Ticket,
+  MusicNotes,
+  TShirt,
+  MapPin,
+  Trophy,
+  Lightning,
+} from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { PulseScore } from '@/components/PulseScore';
+import { formatDistance } from '@/lib/units';
+import { calculateDistance, getEnergyLabel } from '@/lib/pulse-engine';
+import type { Venue } from '@/lib/types';
+import type { VenueLiveData } from '@/lib/live-intelligence';
+import { getVenueLiveData } from '@/lib/live-intelligence';
 
 interface VenueCompareSheetProps {
-  open: boolean
-  onClose: () => void
-  venues: Venue[]
-  compareVenueIds: string[]
-  userLocation: { lat: number; lng: number } | null
-  unitSystem: 'imperial' | 'metric'
-  onVenueClick: (venue: Venue) => void
+  open: boolean;
+  onClose: () => void;
+  venues: Venue[];
+  compareVenueIds: string[];
+  userLocation: { lat: number; lng: number } | null;
+  unitSystem: 'imperial' | 'metric';
+  onVenueClick: (venue: Venue) => void;
 }
 
 interface VenueCompareData {
-  venue: Venue
-  liveData: VenueLiveData
-  distance: number | null
+  venue: Venue;
+  liveData: VenueLiveData;
+  distance: number | null;
 }
 
 function MetricRow({
@@ -41,11 +53,11 @@ function MetricRow({
   bestIndex,
   formatter: _formatter,
 }: {
-  label: string
-  icon: React.ReactNode
-  values: (string | null)[]
-  bestIndex: number | null
-  formatter?: (v: string) => string
+  label: string;
+  icon: React.ReactNode;
+  values: (string | null)[];
+  bestIndex: number | null;
+  formatter?: (v: string) => string;
 }) {
   return (
     <div className="space-y-1.5">
@@ -72,7 +84,7 @@ function MetricRow({
         ))}
       </div>
     </div>
-  )
+  );
 }
 
 export function VenueCompareSheet({
@@ -84,10 +96,10 @@ export function VenueCompareSheet({
   unitSystem,
   onVenueClick,
 }: VenueCompareSheetProps) {
-  const [compareData, setCompareData] = useState<VenueCompareData[]>([])
+  const [compareData, setCompareData] = useState<VenueCompareData[]>([]);
 
   useEffect(() => {
-    if (!open || compareVenueIds.length < 2) return
+    if (!open || compareVenueIds.length < 2) return;
 
     const data: VenueCompareData[] = compareVenueIds
       .map(id => venues.find(v => v.id === id))
@@ -97,51 +109,64 @@ export function VenueCompareSheet({
         venue,
         liveData: getVenueLiveData(venue.id),
         distance: userLocation
-          ? calculateDistance(userLocation.lat, userLocation.lng, venue.location.lat, venue.location.lng)
+          ? calculateDistance(
+              userLocation.lat,
+              userLocation.lng,
+              venue.location.lat,
+              venue.location.lng
+            )
           : null,
-      }))
+      }));
 
-    setCompareData(data)
-  }, [open, compareVenueIds, venues, userLocation])
+    setCompareData(data);
+  }, [open, compareVenueIds, venues, userLocation]);
 
-  if (compareData.length < 2) return null
+  if (compareData.length < 2) return null;
 
   // Determine "which is better right now" - simple scoring
   const scores = compareData.map((d, idx) => {
-    let score = 0
-    score += d.venue.pulseScore * 2 // energy matters most
-    score -= (d.liveData.waitTime ?? 0) * 2 // less wait is better
-    score -= (d.liveData.coverCharge ?? 0) // less cover is better
-    if (d.distance !== null) score -= d.distance * 10 // closer is better
-    return { idx, score }
-  })
-  const bestOverall = scores.sort((a, b) => b.score - a.score)[0].idx
+    let score = 0;
+    score += d.venue.pulseScore * 2; // energy matters most
+    score -= (d.liveData.waitTime ?? 0) * 2; // less wait is better
+    score -= d.liveData.coverCharge ?? 0; // less cover is better
+    if (d.distance !== null) score -= d.distance * 10; // closer is better
+    return { idx, score };
+  });
+  const bestOverall = scores.sort((a, b) => b.score - a.score)[0].idx;
 
   // Find best for individual metrics
-  const bestPulse = compareData.reduce<number | null>((best, d, idx) =>
-    best === null || d.venue.pulseScore > compareData[best].venue.pulseScore ? idx : best, null)
+  const bestPulse = compareData.reduce<number | null>(
+    (best, d, idx) =>
+      best === null || d.venue.pulseScore > compareData[best].venue.pulseScore ? idx : best,
+    null
+  );
   const bestWait = compareData.reduce<number | null>((best, d, idx) => {
-    if (d.liveData.waitTime === null) return best
-    if (best === null) return idx
-    return (d.liveData.waitTime ?? Infinity) < (compareData[best].liveData.waitTime ?? Infinity) ? idx : best
-  }, null)
+    if (d.liveData.waitTime === null) return best;
+    if (best === null) return idx;
+    return (d.liveData.waitTime ?? Infinity) < (compareData[best].liveData.waitTime ?? Infinity)
+      ? idx
+      : best;
+  }, null);
   const bestCover = compareData.reduce<number | null>((best, d, idx) => {
-    const cover = d.liveData.coverCharge
-    if (best === null) return idx
-    const bestCoverVal = compareData[best].liveData.coverCharge
-    if (cover === null) return idx // free is best
-    if (bestCoverVal === null) return best
-    return cover < bestCoverVal ? idx : best
-  }, null)
+    const cover = d.liveData.coverCharge;
+    if (best === null) return idx;
+    const bestCoverVal = compareData[best].liveData.coverCharge;
+    if (cover === null) return idx; // free is best
+    if (bestCoverVal === null) return best;
+    return cover < bestCoverVal ? idx : best;
+  }, null);
   const bestDistance = compareData.reduce<number | null>((best, d, idx) => {
-    if (d.distance === null) return best
-    if (best === null) return idx
-    return (d.distance ?? Infinity) < (compareData[best].distance ?? Infinity) ? idx : best
-  }, null)
+    if (d.distance === null) return best;
+    if (best === null) return idx;
+    return (d.distance ?? Infinity) < (compareData[best].distance ?? Infinity) ? idx : best;
+  }, null);
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent side="bottom" className="rounded-t-3xl border-t-accent/20 bg-card max-h-[90vh] overflow-y-auto">
+      <SheetContent
+        side="bottom"
+        className="rounded-t-3xl border-t-accent/20 bg-card max-h-[90vh] overflow-y-auto"
+      >
         <SheetHeader className="pb-2">
           <div className="mx-auto w-12 h-1.5 rounded-full bg-muted/30 mb-2" />
           <SheetTitle className="text-xl font-bold">Compare Venues</SheetTitle>
@@ -149,7 +174,12 @@ export function VenueCompareSheet({
         </SheetHeader>
 
         {/* Venue Headers */}
-        <div className={cn('grid gap-2 mb-4', compareData.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
+        <div
+          className={cn(
+            'grid gap-2 mb-4',
+            compareData.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+          )}
+        >
           {compareData.map((d, idx) => (
             <motion.div
               key={d.venue.id}
@@ -162,7 +192,10 @@ export function VenueCompareSheet({
                   'p-3 text-center cursor-pointer hover:border-primary/30 transition-colors',
                   bestOverall === idx && 'border-primary/30 bg-primary/5'
                 )}
-                onClick={() => { onClose(); onVenueClick(d.venue) }}
+                onClick={() => {
+                  onClose();
+                  onVenueClick(d.venue);
+                }}
               >
                 <p className="text-sm font-bold truncate">{d.venue.name}</p>
                 <div className="flex items-center justify-center gap-1 mt-1">
@@ -199,7 +232,9 @@ export function VenueCompareSheet({
             icon={<Clock size={14} weight="fill" className="text-orange-400" />}
             values={compareData.map(d =>
               d.liveData.waitTime !== null
-                ? d.liveData.waitTime === 0 ? 'No wait' : `~${d.liveData.waitTime} min`
+                ? d.liveData.waitTime === 0
+                  ? 'No wait'
+                  : `~${d.liveData.waitTime} min`
                 : null
             )}
             bestIndex={bestWait}
@@ -265,13 +300,21 @@ export function VenueCompareSheet({
         </div>
 
         {/* Quick navigate buttons */}
-        <div className={cn('grid gap-2 pb-4', compareData.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
+        <div
+          className={cn(
+            'grid gap-2 pb-4',
+            compareData.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+          )}
+        >
           {compareData.map(d => (
             <Button
               key={d.venue.id}
               variant="outline"
               size="sm"
-              onClick={() => { onClose(); onVenueClick(d.venue) }}
+              onClick={() => {
+                onClose();
+                onVenueClick(d.venue);
+              }}
             >
               <ArrowRight size={14} className="mr-1" />
               Go to {d.venue.name.split(' ')[0]}
@@ -280,5 +323,5 @@ export function VenueCompareSheet({
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }

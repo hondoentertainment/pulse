@@ -1,17 +1,28 @@
-import { useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { REPORT_REASONS, createReport, type ReportReason, type ContentReport } from '@/lib/content-moderation'
-import { Flag, Warning, ShieldCheck } from '@phosphor-icons/react'
-import { toast } from 'sonner'
+import { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import {
+  REPORT_REASONS,
+  createReport,
+  type ReportReason,
+  type ContentReport,
+} from '@/lib/content-moderation';
+import { Flag, Warning, ShieldCheck } from '@phosphor-icons/react';
+import { toast } from 'sonner';
 
 interface ReportDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  targetType: 'pulse' | 'user'
-  targetId: string
-  reporterId: string
-  onReport: (report: ContentReport) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  targetType: 'pulse' | 'user';
+  targetId: string;
+  reporterId: string;
+  onReport: (report: ContentReport) => void;
 }
 
 export function ReportDialog({
@@ -22,28 +33,34 @@ export function ReportDialog({
   reporterId,
   onReport,
 }: ReportDialogProps) {
-  const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null)
-  const [description, setDescription] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null);
+  const [description, setDescription] = useState('');
+  const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = () => {
-    if (!selectedReason) return
+    if (!selectedReason) return;
 
-    const report = createReport(reporterId, targetType, targetId, selectedReason, description || undefined)
-    onReport(report)
-    setSubmitted(true)
+    const report = createReport(
+      reporterId,
+      targetType,
+      targetId,
+      selectedReason,
+      description || undefined
+    );
+    onReport(report);
+    setSubmitted(true);
 
     setTimeout(() => {
-      onOpenChange(false)
-      setSubmitted(false)
-      setSelectedReason(null)
-      setDescription('')
-    }, 1500)
+      onOpenChange(false);
+      setSubmitted(false);
+      setSelectedReason(null);
+      setDescription('');
+    }, 1500);
 
     toast.success('Report submitted', {
       description: 'Thank you for helping keep Pulse safe.',
-    })
-  }
+    });
+  };
 
   if (submitted) {
     return (
@@ -58,7 +75,7 @@ export function ReportDialog({
           </div>
         </DialogContent>
       </Dialog>
-    )
+    );
   }
 
   return (
@@ -69,13 +86,11 @@ export function ReportDialog({
             <Flag size={20} weight="fill" className="text-destructive" />
             Report {targetType === 'pulse' ? 'Pulse' : 'User'}
           </DialogTitle>
-          <DialogDescription>
-            Help us understand what's wrong.
-          </DialogDescription>
+          <DialogDescription>Help us understand what's wrong.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2 mt-2">
-          {REPORT_REASONS.map((reason) => (
+          {REPORT_REASONS.map(reason => (
             <button
               key={reason.value}
               onClick={() => setSelectedReason(reason.value)}
@@ -94,18 +109,14 @@ export function ReportDialog({
         {selectedReason && (
           <textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={e => setDescription(e.target.value)}
             placeholder="Add details (optional)"
             className="w-full mt-3 px-3 py-2 bg-background border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground resize-none h-20 focus:outline-none focus:ring-1 focus:ring-accent"
           />
         )}
 
         <div className="flex gap-2 mt-4">
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
@@ -119,5 +130,5 @@ export function ReportDialog({
         </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

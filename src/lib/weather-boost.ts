@@ -15,7 +15,7 @@
  * This is a PURE function: it returns a new array and never mutates input.
  */
 
-import type { Venue, WeatherCondition, WeatherPayload } from './types'
+import type { Venue, WeatherCondition, WeatherPayload } from './types';
 
 export const WEATHER_BOOSTS = {
   rainIndoor: 10,
@@ -27,80 +27,79 @@ export const WEATHER_BOOSTS = {
   stormIndoor: 5,
   windyRooftop: -10,
   lowVisibilityOutdoor: -5,
-} as const
+} as const;
 
-export const SUNNY_WARM_THRESHOLD_C = 18
-export const COLD_THRESHOLD_C = 5
-export const WINDY_THRESHOLD_KPH = 35
-export const LOW_VISIBILITY_KM = 2
+export const SUNNY_WARM_THRESHOLD_C = 18;
+export const COLD_THRESHOLD_C = 5;
+export const WINDY_THRESHOLD_KPH = 35;
+export const LOW_VISIBILITY_KM = 2;
 
 export interface WeatherLike {
-  condition: WeatherCondition
-  tempC: number
-  windKph: number
-  visibilityKm: number
-  precipitationPct?: number
+  condition: WeatherCondition;
+  tempC: number;
+  windKph: number;
+  visibilityKm: number;
+  precipitationPct?: number;
 }
 
 const hasRooftop = (v: Venue): boolean => {
-  const needle = `${v.name ?? ''} ${v.category ?? ''}`.toLowerCase()
-  return needle.includes('rooftop') || needle.includes('roof-top')
-}
+  const needle = `${v.name ?? ''} ${v.category ?? ''}`.toLowerCase();
+  return needle.includes('rooftop') || needle.includes('roof-top');
+};
 
 const isOutdoor = (v: Venue): boolean =>
-  v.indoorOutdoor === 'outdoor' || v.indoorOutdoor === 'both' || hasRooftop(v)
+  v.indoorOutdoor === 'outdoor' || v.indoorOutdoor === 'both' || hasRooftop(v);
 
-const isIndoor = (v: Venue): boolean =>
-  v.indoorOutdoor === 'indoor' || v.indoorOutdoor === 'both'
+const isIndoor = (v: Venue): boolean => v.indoorOutdoor === 'indoor' || v.indoorOutdoor === 'both';
 
 /**
  * Return the delta (not the new score) the given weather applies to a venue.
  * Exposed for inspection / unit tests.
  */
 export function computeWeatherDelta(venue: Venue, weather: WeatherLike): number {
-  let delta = 0
-  const outdoor = isOutdoor(venue)
-  const indoor = isIndoor(venue)
-  const rooftop = hasRooftop(venue)
+  let delta = 0;
+  const outdoor = isOutdoor(venue);
+  const indoor = isIndoor(venue);
+  const rooftop = hasRooftop(venue);
 
   switch (weather.condition) {
     case 'rain':
-      if (indoor) delta += WEATHER_BOOSTS.rainIndoor
-      if (outdoor) delta += WEATHER_BOOSTS.rainOutdoor
-      break
+      if (indoor) delta += WEATHER_BOOSTS.rainIndoor;
+      if (outdoor) delta += WEATHER_BOOSTS.rainOutdoor;
+      break;
     case 'snow':
-      if (outdoor) delta += WEATHER_BOOSTS.snowOutdoor
-      if (indoor) delta += WEATHER_BOOSTS.rainIndoor
-      break
+      if (outdoor) delta += WEATHER_BOOSTS.snowOutdoor;
+      if (indoor) delta += WEATHER_BOOSTS.rainIndoor;
+      break;
     case 'storm':
-      if (outdoor) delta += WEATHER_BOOSTS.stormOutdoor
-      if (indoor) delta += WEATHER_BOOSTS.stormIndoor
-      break
+      if (outdoor) delta += WEATHER_BOOSTS.stormOutdoor;
+      if (indoor) delta += WEATHER_BOOSTS.stormIndoor;
+      break;
     case 'clear':
       if (outdoor && weather.tempC >= SUNNY_WARM_THRESHOLD_C) {
-        delta += WEATHER_BOOSTS.sunnyWarmOutdoor
+        delta += WEATHER_BOOSTS.sunnyWarmOutdoor;
       }
       if (outdoor && weather.tempC <= COLD_THRESHOLD_C) {
-        delta += WEATHER_BOOSTS.coldOutdoor
+        delta += WEATHER_BOOSTS.coldOutdoor;
       }
-      break
+      break;
     case 'cloudy':
     case 'fog':
     case 'unknown':
     default:
       // no-op for the condition axis
-      break
+      break;
   }
 
   // Condition-independent axes
   if (rooftop && weather.windKph >= WINDY_THRESHOLD_KPH) {
-    delta += WEATHER_BOOSTS.windyRooftop
+    delta += WEATHER_BOOSTS.windyRooftop;
   }
   if (outdoor && weather.visibilityKm <= LOW_VISIBILITY_KM) {
-    delta += WEATHER_BOOSTS.lowVisibilityOutdoor
+    delta += WEATHER_BOOSTS.lowVisibilityOutdoor;
   }
 
-  return delta
+  return delta;
 }
 
 /**
@@ -110,30 +109,32 @@ export function computeWeatherDelta(venue: Venue, weather: WeatherLike): number 
  */
 export function applyWeatherBoost(
   venues: Venue[],
-  weather: WeatherLike | null | undefined,
+  weather: WeatherLike | null | undefined
 ): Venue[] {
-  if (!Array.isArray(venues)) return []
+  if (!Array.isArray(venues)) return [];
   if (!weather) {
-    return venues.map((v) => ({ ...v }))
+    return venues.map(v => ({ ...v }));
   }
-  return venues.map((venue) => {
-    const base = typeof venue.contextualScore === 'number' ? venue.contextualScore : 0
-    const delta = computeWeatherDelta(venue, weather)
-    return { ...venue, contextualScore: base + delta }
-  })
+  return venues.map(venue => {
+    const base = typeof venue.contextualScore === 'number' ? venue.contextualScore : 0;
+    const delta = computeWeatherDelta(venue, weather);
+    return { ...venue, contextualScore: base + delta };
+  });
 }
 
 /**
  * Convert a WeatherPayload (from /api/weather/current) into the lighter
  * WeatherLike shape used by applyWeatherBoost. Safe on partial payloads.
  */
-export function toWeatherLike(payload: Partial<WeatherPayload> | null | undefined): WeatherLike | null {
-  if (!payload) return null
+export function toWeatherLike(
+  payload: Partial<WeatherPayload> | null | undefined
+): WeatherLike | null {
+  if (!payload) return null;
   return {
     condition: payload.condition ?? 'unknown',
     tempC: typeof payload.tempC === 'number' ? payload.tempC : 15,
     windKph: typeof payload.windKph === 'number' ? payload.windKph : 0,
     visibilityKm: typeof payload.visibilityKm === 'number' ? payload.visibilityKm : 10,
     precipitationPct: payload.precipitationPct,
-  }
+  };
 }

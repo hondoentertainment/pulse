@@ -1,21 +1,21 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Shield, Footprints, MapPin, Users } from '@phosphor-icons/react'
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Shield, Footprints, MapPin, Users } from '@phosphor-icons/react';
 
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { isFeatureEnabled } from '@/lib/feature-flags'
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { isFeatureEnabled } from '@/lib/feature-flags';
 
-import { StartSafeWalkSheet } from './StartSafeWalkSheet'
-import { ShareNightSheet } from './ShareNightSheet'
-import type { SafetyContactSnapshot, StartArgs } from './safety-types'
+import { StartSafeWalkSheet } from './StartSafeWalkSheet';
+import { ShareNightSheet } from './ShareNightSheet';
+import type { SafetyContactSnapshot, StartArgs } from './safety-types';
 
 export interface SafetyHomeCardProps {
-  userId: string
-  contacts: SafetyContactSnapshot[]
-  onOpenContacts?: () => void
-  onStartSession?: (input: StartArgs) => Promise<{ ok: boolean; error?: string }>
-  userLocation?: { lat: number; lng: number } | null
+  userId: string;
+  contacts: SafetyContactSnapshot[];
+  onOpenContacts?: () => void;
+  onStartSession?: (input: StartArgs) => Promise<{ ok: boolean; error?: string }>;
+  userLocation?: { lat: number; lng: number } | null;
 }
 
 /**
@@ -23,12 +23,12 @@ export interface SafetyHomeCardProps {
  * into the home screen without gating callers.
  */
 export function SafetyHomeCard(props: SafetyHomeCardProps) {
-  const [walkOpen, setWalkOpen] = useState(false)
-  const [shareOpen, setShareOpen] = useState(false)
+  const [walkOpen, setWalkOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
-  if (!isFeatureEnabled('safetyKit')) return null
+  if (!isFeatureEnabled('safetyKit')) return null;
 
-  const hasVerifiedContact = props.contacts.some(c => Boolean(c.phone_e164))
+  const hasVerifiedContact = props.contacts.some(c => Boolean(c.phone_e164));
 
   return (
     <>
@@ -78,7 +78,9 @@ export function SafetyHomeCard(props: SafetyHomeCardProps) {
             >
               <div className="flex items-center gap-2">
                 <Users size={14} weight="fill" className="text-accent" />
-                <span className="text-xs font-medium">Add an emergency contact to enable alerts</span>
+                <span className="text-xs font-medium">
+                  Add an emergency contact to enable alerts
+                </span>
               </div>
             </button>
           )}
@@ -101,5 +103,5 @@ export function SafetyHomeCard(props: SafetyHomeCardProps) {
         onStartSession={props.onStartSession}
       />
     </>
-  )
+  );
 }

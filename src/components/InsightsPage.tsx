@@ -1,65 +1,80 @@
-import { useMemo } from 'react'
-import { User, Pulse, Venue, EnergyRating } from '@/lib/types'
-import { generateWeeklyInsights, determineVibeType, generateActivityHeatmap, getInsightHighlights } from '@/lib/personal-insights'
-import { generateNightRecap } from '@/lib/retention-engine'
-import { CaretLeft, ChartBar, Lightning, MapPin, Fire, Clock } from '@phosphor-icons/react'
-import { motion } from 'framer-motion'
-import { NightRecapCard } from '@/components/NightRecapCard'
-import { placeholderPulseAuthor } from '@/hooks/use-app-state'
+import { useMemo } from 'react';
+import { User, Pulse, Venue, EnergyRating } from '@/lib/types';
+import {
+  generateWeeklyInsights,
+  determineVibeType,
+  generateActivityHeatmap,
+  getInsightHighlights,
+} from '@/lib/personal-insights';
+import { generateNightRecap } from '@/lib/retention-engine';
+import { CaretLeft, ChartBar, Lightning, MapPin, Fire, Clock } from '@phosphor-icons/react';
+import { motion } from 'framer-motion';
+import { NightRecapCard } from '@/components/NightRecapCard';
+import { placeholderPulseAuthor } from '@/hooks/use-app-state';
 
 interface InsightsPageProps {
-  currentUser: User
-  pulses: Pulse[]
-  venues: Venue[]
-  onBack: () => void
+  currentUser: User;
+  pulses: Pulse[];
+  venues: Venue[];
+  onBack: () => void;
 }
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const HOURS = ['12a', '3a', '6a', '9a', '12p', '3p', '6p', '9p']
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const HOURS = ['12a', '3a', '6a', '9a', '12p', '3p', '6p', '9p'];
 
 export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPageProps) {
-  const userPulses = useMemo(() => pulses.filter(p => p.userId === currentUser.id), [pulses, currentUser.id])
+  const userPulses = useMemo(
+    () => pulses.filter(p => p.userId === currentUser.id),
+    [pulses, currentUser.id]
+  );
 
   const weekStart = useMemo(() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 7)
-    return d.toISOString()
-  }, [])
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    return d.toISOString();
+  }, []);
 
   const insights = useMemo(
     () => generateWeeklyInsights(currentUser.id, pulses, venues, weekStart),
     [currentUser.id, pulses, venues, weekStart]
-  )
+  );
 
-  const vibeResult = useMemo(() => determineVibeType(userPulses, currentUser), [userPulses, currentUser])
-  const heatmap = useMemo(() => generateActivityHeatmap(currentUser.id, pulses), [currentUser.id, pulses])
-  const highlights = useMemo(() => getInsightHighlights(insights), [insights])
+  const vibeResult = useMemo(
+    () => determineVibeType(userPulses, currentUser),
+    [userPulses, currentUser]
+  );
+  const heatmap = useMemo(
+    () => generateActivityHeatmap(currentUser.id, pulses),
+    [currentUser.id, pulses]
+  );
+  const highlights = useMemo(() => getInsightHighlights(insights), [insights]);
   const latestPulseDate = useMemo(
-    () => [...userPulses]
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
-      ?.createdAt?.split('T')[0] ?? null,
+    () =>
+      [...userPulses]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
+        ?.createdAt?.split('T')[0] ?? null,
     [userPulses]
-  )
+  );
   const latestRecap = useMemo(() => {
-    if (!latestPulseDate) return null
+    if (!latestPulseDate) return null;
     return generateNightRecap(
       currentUser.id,
       pulses,
       venues,
-      currentUser.friends.map((id) => placeholderPulseAuthor(id)),
+      currentUser.friends.map(id => placeholderPulseAuthor(id)),
       latestPulseDate
-    )
-  }, [currentUser.friends, currentUser.id, latestPulseDate, pulses, venues])
+    );
+  }, [currentUser.friends, currentUser.id, latestPulseDate, pulses, venues]);
   const memoryMoments = useMemo(() => {
-    const visitedVenueIds = new Set(userPulses.map(pulse => pulse.venueId))
+    const visitedVenueIds = new Set(userPulses.map(pulse => pulse.venueId));
     return venues
       .filter(venue => visitedVenueIds.has(venue.id) && venue.pulseScore >= 70)
       .sort((a, b) => b.pulseScore - a.pulseScore)
-      .slice(0, 3)
-  }, [userPulses, venues])
+      .slice(0, 3);
+  }, [userPulses, venues]);
 
-  const energyEntries = Object.entries(insights.energyContributed) as [EnergyRating, number][]
-  const totalEnergy = energyEntries.reduce((sum, [, count]) => sum + count, 0)
+  const energyEntries = Object.entries(insights.energyContributed) as [EnergyRating, number][];
+  const totalEnergy = energyEntries.reduce((sum, [, count]) => sum + count, 0);
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -87,10 +102,30 @@ export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPa
         </motion.div>
 
         <div className="grid grid-cols-2 gap-3">
-          <StatCard icon={<MapPin size={20} weight="fill" />} label="Venues Visited" value={insights.uniqueVenues} />
-          <StatCard icon={<Lightning size={20} weight="fill" />} label="Pulses Posted" value={insights.totalPulses} />
-          <StatCard icon={<Fire size={20} weight="fill" />} label="High Energy" value={totalEnergy > 0 ? `${Math.round((insights.energyContributed.electric + insights.energyContributed.buzzing) / totalEnergy * 100)}%` : '0%'} />
-          <StatCard icon={<Clock size={20} weight="fill" />} label="Miles Explored" value={insights.milesExplored.toFixed(1)} />
+          <StatCard
+            icon={<MapPin size={20} weight="fill" />}
+            label="Venues Visited"
+            value={insights.uniqueVenues}
+          />
+          <StatCard
+            icon={<Lightning size={20} weight="fill" />}
+            label="Pulses Posted"
+            value={insights.totalPulses}
+          />
+          <StatCard
+            icon={<Fire size={20} weight="fill" />}
+            label="High Energy"
+            value={
+              totalEnergy > 0
+                ? `${Math.round(((insights.energyContributed.electric + insights.energyContributed.buzzing) / totalEnergy) * 100)}%`
+                : '0%'
+            }
+          />
+          <StatCard
+            icon={<Clock size={20} weight="fill" />}
+            label="Miles Explored"
+            value={insights.milesExplored.toFixed(1)}
+          />
         </div>
 
         {latestRecap && (
@@ -120,7 +155,7 @@ export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPa
           <h3 className="font-bold">Energy Breakdown</h3>
           <div className="space-y-2">
             {energyEntries.map(([level, count]) => {
-              const pct = totalEnergy > 0 ? (count / totalEnergy) * 100 : 0
+              const pct = totalEnergy > 0 ? (count / totalEnergy) * 100 : 0;
               return (
                 <div key={level} className="flex items-center gap-3">
                   <span className="text-sm w-16 capitalize">{level}</span>
@@ -134,7 +169,7 @@ export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPa
                   </div>
                   <span className="text-xs text-muted-foreground w-8 text-right">{count}</span>
                 </div>
-              )
+              );
             })}
           </div>
         </div>
@@ -142,31 +177,39 @@ export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPa
         <div className="bg-card rounded-xl p-4 border border-border space-y-3">
           <h3 className="font-bold">Activity Heatmap</h3>
           <div className="overflow-x-auto">
-            <div className="grid gap-px" style={{ gridTemplateColumns: `40px repeat(${HOURS.length}, 1fr)` }}>
+            <div
+              className="grid gap-px"
+              style={{ gridTemplateColumns: `40px repeat(${HOURS.length}, 1fr)` }}
+            >
               <div />
               {HOURS.map(h => (
-                <div key={h} className="text-[10px] text-muted-foreground text-center">{h}</div>
+                <div key={h} className="text-[10px] text-muted-foreground text-center">
+                  {h}
+                </div>
               ))}
               {DAYS.map((day, dayIdx) => (
                 <div key={day} className="contents">
                   <div className="text-[10px] text-muted-foreground flex items-center">{day}</div>
                   {Array.from({ length: 8 }).map((_, hourIdx) => {
-                    const slot = heatmap.cells.find(g => g.dayOfWeek === dayIdx && Math.floor(g.hour / 3) === hourIdx)
-                    const count = slot?.count || 0
-                    const maxCount = Math.max(...heatmap.cells.map(g => g.count), 1)
-                    const intensity = count / maxCount
+                    const slot = heatmap.cells.find(
+                      g => g.dayOfWeek === dayIdx && Math.floor(g.hour / 3) === hourIdx
+                    );
+                    const count = slot?.count || 0;
+                    const maxCount = Math.max(...heatmap.cells.map(g => g.count), 1);
+                    const intensity = count / maxCount;
                     return (
                       <div
                         key={`${dayIdx}-${hourIdx}`}
                         className="aspect-square rounded-sm"
                         style={{
-                          backgroundColor: count > 0
-                            ? `oklch(0.65 0.28 340 / ${0.15 + intensity * 0.85})`
-                            : 'oklch(0.2 0.01 270 / 0.3)'
+                          backgroundColor:
+                            count > 0
+                              ? `oklch(0.65 0.28 340 / ${0.15 + intensity * 0.85})`
+                              : 'oklch(0.2 0.01 270 / 0.3)',
                         }}
                         title={`${day} ${HOURS[hourIdx]}: ${count} pulses`}
                       />
-                    )
+                    );
                   })}
                 </div>
               ))}
@@ -179,7 +222,9 @@ export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPa
             <h3 className="font-bold">Highlights</h3>
             <div className="space-y-2">
               {highlights.map((h, i) => (
-                <p key={i} className="text-sm text-muted-foreground">✨ {h}</p>
+                <p key={i} className="text-sm text-muted-foreground">
+                  ✨ {h}
+                </p>
               ))}
             </div>
           </div>
@@ -193,10 +238,18 @@ export function InsightsPage({ currentUser, pulses, venues, onBack }: InsightsPa
         )}
       </div>
     </div>
-  )
+  );
 }
 
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
+function StatCard({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string | number;
+}) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -207,5 +260,5 @@ function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string
       <p className="text-2xl font-bold">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </motion.div>
-  )
+  );
 }

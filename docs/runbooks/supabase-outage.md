@@ -48,17 +48,20 @@ If the status page shows a single-region outage and you have a read replica in a
 If no replica is available, flip the app into **read-only degraded mode**:
 
 1. Set the feature flag in Vercel:
+
    ```bash
    vercel env add PULSE_READ_ONLY_MODE true production
    vercel env add PULSE_READ_ONLY_MODE true preview
    vercel --prod --force   # redeploys with new env
    ```
+
    The client reads this via `import.meta.env.VITE_PULSE_READ_ONLY_MODE` and will:
    - Disable pulse create / check-in buttons with a banner.
    - Keep map + discover reading from TanStack Query cache (stale-while-revalidate).
    - Route writes into the offline queue (`src/lib/offline-queue.ts`), which will drain on recovery.
 
 2. Push a CDN-cached fallback for the venue list: Vercel Edge Config already mirrors `/api/venues-cache` — confirm it is being served:
+
    ```bash
    curl -sS -I "https://pulseapp.example/api/venues-cache" | grep -i 'x-vercel-cache'
    # expect: x-vercel-cache: HIT
@@ -80,6 +83,7 @@ If no replica is available, flip the app into **read-only degraded mode**:
 ## 5. Communications Template
 
 **During (every 30 min):**
+
 ```
 [UPDATE 14:30 UTC] Supabase is still experiencing an outage affecting pulse
 creation and sign-in. The app remains available in read-only mode — you can
@@ -87,6 +91,7 @@ still browse nearby venues. Next update at 15:00 UTC.
 ```
 
 **All-clear:**
+
 ```
 [RESOLVED 15:45 UTC] Pulse creation, check-ins, and sign-in are fully
 restored. Any pulses you submitted during the outage have been synced. Thanks

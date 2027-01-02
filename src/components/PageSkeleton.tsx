@@ -19,7 +19,7 @@ export function PageSkeleton() {
       <div className="h-12 w-full animate-pulse rounded-full bg-muted" />
       <p className="sr-only">Loading Pulse</p>
     </div>
-  )
+  );
 }
 
-export default PageSkeleton
+export default PageSkeleton;

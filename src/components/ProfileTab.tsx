@@ -1,34 +1,44 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Venue, Pulse, PulseWithUser, User } from '@/lib/types'
-import { PulseCard } from '@/components/PulseCard'
-import { PulseScore } from '@/components/PulseScore'
-import { Separator } from '@/components/ui/separator'
-import { Badge } from '@/components/ui/badge'
-import { Star, MapPin, Gear, Storefront, UserPlus, Link, Check, Lightning, ShieldCheck } from '@phosphor-icons/react'
-import { createFriendInviteLink } from '@/lib/social-graph'
-import { createReferralInvite } from '@/lib/sharing'
-import { getCreatorTierProgress } from '@/lib/creator-economy'
-import { CreatorProfileBadge } from '@/components/CreatorProfileBadge'
-import { toast } from 'sonner'
-import { ScoutProgramCard } from '@/components/ScoutProgramCard'
-import { trackEvent } from '@/lib/analytics'
-import { HiddenPulseNote } from '@/components/HiddenPulseNote'
-import type { OwnerHiddenPulse } from '@/lib/pulse-hide'
-import { venueComposePath } from '@/lib/auth-return-intent'
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Venue, Pulse, PulseWithUser, User } from '@/lib/types';
+import { PulseCard } from '@/components/PulseCard';
+import { PulseScore } from '@/components/PulseScore';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import {
+  Star,
+  MapPin,
+  Gear,
+  Storefront,
+  UserPlus,
+  Link,
+  Check,
+  Lightning,
+  ShieldCheck,
+} from '@phosphor-icons/react';
+import { createFriendInviteLink } from '@/lib/social-graph';
+import { createReferralInvite } from '@/lib/sharing';
+import { getCreatorTierProgress } from '@/lib/creator-economy';
+import { CreatorProfileBadge } from '@/components/CreatorProfileBadge';
+import { toast } from 'sonner';
+import { ScoutProgramCard } from '@/components/ScoutProgramCard';
+import { trackEvent } from '@/lib/analytics';
+import { HiddenPulseNote } from '@/components/HiddenPulseNote';
+import type { OwnerHiddenPulse } from '@/lib/pulse-hide';
+import { venueComposePath } from '@/lib/auth-return-intent';
 
 interface ProfileTabProps {
-  currentUser: User
-  pulses: Pulse[]
-  pulsesWithUsers: PulseWithUser[]
-  favoriteVenues: Venue[]
-  onVenueClick: (venue: Venue) => void
-  onReaction: (pulseId: string, type: 'fire' | 'eyes' | 'skull' | 'lightning') => void
-  onOpenSocialPulseDashboard: () => void
-  onOpenSettings?: () => void
-  onOpenOwnerDashboard?: () => void
-  onOpenCreatorDashboard?: () => void
-  onOpenModerationQueue?: () => void
+  currentUser: User;
+  pulses: Pulse[];
+  pulsesWithUsers: PulseWithUser[];
+  favoriteVenues: Venue[];
+  onVenueClick: (venue: Venue) => void;
+  onReaction: (pulseId: string, type: 'fire' | 'eyes' | 'skull' | 'lightning') => void;
+  onOpenSocialPulseDashboard: () => void;
+  onOpenSettings?: () => void;
+  onOpenOwnerDashboard?: () => void;
+  onOpenCreatorDashboard?: () => void;
+  onOpenModerationQueue?: () => void;
 }
 
 export function ProfileTab({
@@ -44,56 +54,67 @@ export function ProfileTab({
   onOpenCreatorDashboard,
   onOpenModerationQueue,
 }: ProfileTabProps) {
-  const navigate = useNavigate()
-  const userPulses = pulsesWithUsers.filter((p) => p.userId === currentUser.id)
-  const [inviteCopied, setInviteCopied] = useState(false)
-  const [hiddenPulses, setHiddenPulses] = useState<OwnerHiddenPulse[]>([])
+  const navigate = useNavigate();
+  const userPulses = pulsesWithUsers.filter(p => p.userId === currentUser.id);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const [hiddenPulses, setHiddenPulses] = useState<OwnerHiddenPulse[]>([]);
 
   useEffect(() => {
-    let cancelled = false
-    void import('@/lib/pulse-hide-client').then(({ loadOwnHiddenPulses }) => loadOwnHiddenPulses(currentUser.id)).then((rows) => {
-      if (!cancelled) setHiddenPulses(rows)
-    }).catch(() => {
-      if (!cancelled) setHiddenPulses([])
-    })
+    let cancelled = false;
+    void import('@/lib/pulse-hide-client')
+      .then(({ loadOwnHiddenPulses }) => loadOwnHiddenPulses(currentUser.id))
+      .then(rows => {
+        if (!cancelled) setHiddenPulses(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setHiddenPulses([]);
+      });
     return () => {
-      cancelled = true
-    }
-  }, [currentUser.id])
+      cancelled = true;
+    };
+  }, [currentUser.id]);
 
-  const hiddenIds = new Set(hiddenPulses.map((pulse) => pulse.id))
+  const hiddenIds = new Set(hiddenPulses.map(pulse => pulse.id));
 
   const totalReactions = pulses
     .filter(p => p.userId === currentUser.id)
-    .reduce((sum, p) =>
-      sum + p.reactions.fire.length + p.reactions.eyes.length +
-      p.reactions.skull.length + p.reactions.lightning.length, 0)
+    .reduce(
+      (sum, p) =>
+        sum +
+        p.reactions.fire.length +
+        p.reactions.eyes.length +
+        p.reactions.skull.length +
+        p.reactions.lightning.length,
+      0
+    );
   const tierProgress = getCreatorTierProgress(
     pulses.filter(p => p.userId === currentUser.id).length,
     totalReactions,
     currentUser.friends.length
-  )
+  );
 
   const handleInviteFriends = async () => {
-    const invite = createReferralInvite(currentUser.id)
-    const link = createFriendInviteLink(currentUser.id)
-    const text = `Join me on Pulse! Use code ${invite.inviteCode}: ${link.url}`
+    const invite = createReferralInvite(currentUser.id);
+    const link = createFriendInviteLink(currentUser.id);
+    const text = `Join me on Pulse! Use code ${invite.inviteCode}: ${link.url}`;
     try {
-      await navigator.clipboard.writeText(text)
-      setInviteCopied(true)
-      toast.success('Invite link copied!')
-      setTimeout(() => setInviteCopied(false), 2000)
+      await navigator.clipboard.writeText(text);
+      setInviteCopied(true);
+      toast.success('Invite link copied!');
+      setTimeout(() => setInviteCopied(false), 2000);
     } catch {
-      toast.error('Failed to copy invite link')
+      toast.error('Failed to copy invite link');
     }
-  }
+  };
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center gap-4">
         <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#833AB4] via-[#E1306C] to-[#F77737] p-1">
           <div className="w-full h-full rounded-full bg-card flex items-center justify-center">
-            <span className="text-2xl font-bold">{currentUser.username.slice(0, 2).toUpperCase()}</span>
+            <span className="text-2xl font-bold">
+              {currentUser.username.slice(0, 2).toUpperCase()}
+            </span>
           </div>
         </div>
         <div className="flex-1">
@@ -109,10 +130,14 @@ export function ProfileTab({
             )}
           </div>
           <p className="text-sm text-muted-foreground">
-            {pulses.filter((p) => p.userId === currentUser.id).length} pulses
+            {pulses.filter(p => p.userId === currentUser.id).length} pulses
           </p>
           <p className="text-xs text-muted-foreground font-mono mt-1">
-            Member since {new Date(currentUser.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+            Member since{' '}
+            {new Date(currentUser.createdAt).toLocaleDateString('en-US', {
+              month: 'short',
+              year: 'numeric',
+            })}
           </p>
         </div>
       </div>
@@ -127,11 +152,11 @@ export function ProfileTab({
               <h3 className="text-lg font-semibold">Favorite Venues</h3>
             </div>
             <div className="grid grid-cols-4 gap-2">
-              {favoriteVenues.map((venue) => {
-                const venuePulses = pulses.filter((p) => p.venueId === venue.id)
+              {favoriteVenues.map(venue => {
+                const venuePulses = pulses.filter(p => p.venueId === venue.id);
                 const latestPulse = venuePulses.sort(
                   (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-                )[0]
+                )[0];
 
                 return (
                   <button
@@ -160,7 +185,7 @@ export function ProfileTab({
                       <PulseScore score={venue.pulseScore} size="xs" showLabel={false} />
                     </div>
                   </button>
-                )
+                );
               })}
               {Array.from({ length: Math.max(0, 4 - favoriteVenues.length) }).map((_, i) => (
                 <div
@@ -181,42 +206,50 @@ export function ProfileTab({
         <h3 className="text-lg font-semibold">Your pulses</h3>
         {hiddenPulses.length > 0 && (
           <div className="space-y-3">
-            {hiddenPulses.map((pulse) => (
+            {hiddenPulses.map(pulse => (
               <HiddenPulseNote
                 key={pulse.id}
                 pulse={pulse}
                 onRepost={() => {
-                  if (!pulse.venueId) return
-                  navigate(venueComposePath(pulse.venueId))
+                  if (!pulse.venueId) return;
+                  navigate(venueComposePath(pulse.venueId));
                 }}
                 onAskReview={() => {
-                  void import('@/lib/data/pulses').then(({ createPulseReport }) => createPulseReport({
-                    pulseId: pulse.id,
-                    reason: 'other',
-                    details: 'Owner asked for another look after this post was hidden.',
-                  })).then(() => {
-                    toast.success('Asked a Pulse admin to take another look')
-                  }).catch(() => {
-                    toast.error('Could not ask for another look yet')
-                  })
+                  void import('@/lib/data/pulses')
+                    .then(({ createPulseReport }) =>
+                      createPulseReport({
+                        pulseId: pulse.id,
+                        reason: 'other',
+                        details: 'Owner asked for another look after this post was hidden.',
+                      })
+                    )
+                    .then(() => {
+                      toast.success('Asked a Pulse admin to take another look');
+                    })
+                    .catch(() => {
+                      toast.error('Could not ask for another look yet');
+                    });
                 }}
               />
             ))}
           </div>
         )}
-        {userPulses.filter((pulse) => !hiddenIds.has(pulse.id)).map((pulse) => (
-          <PulseCard
-            key={pulse.id}
-            pulse={pulse}
-            allPulses={pulsesWithUsers}
-            onReaction={(type) => onReaction(pulse.id, type)}
-          />
-        ))}
-        {userPulses.filter((pulse) => !hiddenIds.has(pulse.id)).length === 0 && hiddenPulses.length === 0 && (
-          <p className="text-center text-muted-foreground py-8">
-            No pulses yet. Check into a venue to get started!
-          </p>
-        )}
+        {userPulses
+          .filter(pulse => !hiddenIds.has(pulse.id))
+          .map(pulse => (
+            <PulseCard
+              key={pulse.id}
+              pulse={pulse}
+              allPulses={pulsesWithUsers}
+              onReaction={type => onReaction(pulse.id, type)}
+            />
+          ))}
+        {userPulses.filter(pulse => !hiddenIds.has(pulse.id)).length === 0 &&
+          hiddenPulses.length === 0 && (
+            <p className="text-center text-muted-foreground py-8">
+              No pulses yet. Check into a venue to get started!
+            </p>
+          )}
       </div>
 
       <Separator />
@@ -236,7 +269,9 @@ export function ProfileTab({
             <Link size={20} className="text-[#E1306C]" />
           )}
           <div className="flex-1">
-            <p className="text-sm font-medium">{inviteCopied ? 'Link Copied!' : 'Copy Invite Link'}</p>
+            <p className="text-sm font-medium">
+              {inviteCopied ? 'Link Copied!' : 'Copy Invite Link'}
+            </p>
             <p className="text-xs text-muted-foreground">Share with friends to join Pulse</p>
           </div>
         </button>
@@ -267,14 +302,14 @@ export function ProfileTab({
 
       <ScoutProgramCard
         userId={currentUser.id}
-        onSubmitted={(application) => {
+        onSubmitted={application => {
           trackEvent({
             type: 'scout_application_submitted',
             timestamp: Date.now(),
             userId: currentUser.id,
             city: application.city,
-          })
-          toast.success('Scout application submitted')
+          });
+          toast.success('Scout application submitted');
         }}
       />
 
@@ -286,13 +321,19 @@ export function ProfileTab({
           <h3 className="text-lg font-semibold">Settings</h3>
         </div>
         {onOpenOwnerDashboard && (
-          <button onClick={onOpenOwnerDashboard} className="flex items-center gap-2 p-3 bg-card/95 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-[#833AB4]/30 transition-colors w-full">
+          <button
+            onClick={onOpenOwnerDashboard}
+            className="flex items-center gap-2 p-3 bg-card/95 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-[#833AB4]/30 transition-colors w-full"
+          >
             <Storefront size={18} weight="fill" className="text-[#833AB4]" />
             <span className="text-sm font-medium">Venue Owner Dashboard</span>
           </button>
         )}
         {onOpenModerationQueue && (
-          <button onClick={onOpenModerationQueue} className="flex items-center gap-2 p-3 bg-card/95 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-[#833AB4]/30 transition-colors w-full">
+          <button
+            onClick={onOpenModerationQueue}
+            className="flex items-center gap-2 p-3 bg-card/95 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-[#833AB4]/30 transition-colors w-full"
+          >
             <ShieldCheck size={18} weight="fill" className="text-[#833AB4]" />
             <span className="text-sm font-medium">Moderation Queue</span>
           </button>
@@ -311,5 +352,5 @@ export function ProfileTab({
         )}
       </div>
     </div>
-  )
+  );
 }

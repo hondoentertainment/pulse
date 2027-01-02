@@ -1,22 +1,22 @@
-import { Users, CheckCircle, Clock, Trophy } from '@phosphor-icons/react'
-import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import type { Crew, CrewCheckIn, CrewActivityFeed } from '@/lib/crew-mode'
-import { getConfirmedCount, isSquadGoals } from '@/lib/crew-mode'
-import { ENERGY_CONFIG } from '@/lib/types'
-import type { EnergyRating } from '@/lib/types'
-import { cn } from '@/lib/utils'
-import { motion } from 'framer-motion'
+import { Users, CheckCircle, Clock, Trophy } from '@phosphor-icons/react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import type { Crew, CrewCheckIn, CrewActivityFeed } from '@/lib/crew-mode';
+import { getConfirmedCount, isSquadGoals } from '@/lib/crew-mode';
+import { ENERGY_CONFIG } from '@/lib/types';
+import type { EnergyRating } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { motion } from 'framer-motion';
 
 interface CrewPanelProps {
-  crew: Crew
-  activeCheckIn?: CrewCheckIn
-  activityFeed?: CrewActivityFeed
-  members: { id: string; username: string; profilePhoto?: string }[]
-  currentUserId: string
-  onConfirmCheckIn?: (energyRating: EnergyRating) => void
+  crew: Crew;
+  activeCheckIn?: CrewCheckIn;
+  activityFeed?: CrewActivityFeed;
+  members: { id: string; username: string; profilePhoto?: string }[];
+  currentUserId: string;
+  onConfirmCheckIn?: (energyRating: EnergyRating) => void;
 }
 
 export function CrewPanel({
@@ -27,7 +27,7 @@ export function CrewPanel({
   currentUserId,
   onConfirmCheckIn,
 }: CrewPanelProps) {
-  const memberMap = new Map(members.map(m => [m.id, m]))
+  const memberMap = new Map(members.map(m => [m.id, m]));
 
   return (
     <div className="space-y-3">
@@ -36,9 +36,7 @@ export function CrewPanel({
         <div className="flex items-center gap-2">
           <Users size={18} weight="fill" className="text-accent" />
           <h3 className="text-sm font-bold text-foreground">{crew.name}</h3>
-          <span className="text-xs text-muted-foreground">
-            {crew.memberIds.length} members
-          </span>
+          <span className="text-xs text-muted-foreground">{crew.memberIds.length} members</span>
         </div>
         {activityFeed && activityFeed.squadGoalsCount > 0 && (
           <Badge variant="outline" className="text-[10px] border-yellow-400/50 text-yellow-400">
@@ -51,24 +49,30 @@ export function CrewPanel({
       {/* Member avatars */}
       <div className="flex -space-x-2">
         {crew.memberIds.map(id => {
-          const member = memberMap.get(id)
-          const isConfirmed = activeCheckIn?.confirmations[id]?.confirmed
+          const member = memberMap.get(id);
+          const isConfirmed = activeCheckIn?.confirmations[id]?.confirmed;
           return (
             <div key={id} className="relative">
-              <Avatar className={cn(
-                "h-8 w-8 border-2",
-                isConfirmed ? "border-accent" : "border-background"
-              )}>
+              <Avatar
+                className={cn(
+                  'h-8 w-8 border-2',
+                  isConfirmed ? 'border-accent' : 'border-background'
+                )}
+              >
                 <AvatarImage src={member?.profilePhoto} />
                 <AvatarFallback className="bg-muted text-[10px]">
                   {(member?.username ?? '??').slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               {isConfirmed && (
-                <CheckCircle size={12} weight="fill" className="absolute -bottom-0.5 -right-0.5 text-accent bg-background rounded-full" />
+                <CheckCircle
+                  size={12}
+                  weight="fill"
+                  className="absolute -bottom-0.5 -right-0.5 text-accent bg-background rounded-full"
+                />
               )}
             </div>
-          )
+          );
         })}
       </div>
 
@@ -90,7 +94,7 @@ export function CrewPanel({
             </div>
 
             {(() => {
-              const { confirmed, total } = getConfirmedCount(activeCheckIn)
+              const { confirmed, total } = getConfirmedCount(activeCheckIn);
               return (
                 <div className="flex items-center gap-2">
                   <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -99,16 +103,19 @@ export function CrewPanel({
                       style={{ width: `${(confirmed / total) * 100}%` }}
                     />
                   </div>
-                  <span className="text-[10px] text-muted-foreground">{confirmed}/{total}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {confirmed}/{total}
+                  </span>
                 </div>
-              )
+              );
             })()}
 
             {activeCheckIn.combinedEnergyRating && (
               <div className="flex items-center gap-1.5 text-xs">
                 <span>Crew energy:</span>
                 <span style={{ color: ENERGY_CONFIG[activeCheckIn.combinedEnergyRating].color }}>
-                  {ENERGY_CONFIG[activeCheckIn.combinedEnergyRating].emoji} {ENERGY_CONFIG[activeCheckIn.combinedEnergyRating].label}
+                  {ENERGY_CONFIG[activeCheckIn.combinedEnergyRating].emoji}{' '}
+                  {ENERGY_CONFIG[activeCheckIn.combinedEnergyRating].label}
                 </span>
               </div>
             )}
@@ -135,7 +142,9 @@ export function CrewPanel({
       {/* Activity feed */}
       {activityFeed && activityFeed.entries.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Tonight</p>
+          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+            Tonight
+          </p>
           {activityFeed.entries.map((entry, i) => (
             <motion.div
               key={`${entry.venueId}-${i}`}
@@ -157,5 +166,5 @@ export function CrewPanel({
         </div>
       )}
     </div>
-  )
+  );
 }

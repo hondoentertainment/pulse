@@ -1,46 +1,46 @@
-import { useState, useEffect, useCallback } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { draftSnippet, readPulseDraft } from '@/lib/pulse-draft'
+import { useState, useEffect, useCallback } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { draftSnippet, readPulseDraft } from '@/lib/pulse-draft';
 
-type ConnectionStatus = 'online' | 'offline' | 'reconnected'
+type ConnectionStatus = 'online' | 'offline' | 'reconnected';
 
 export function OfflineBanner() {
   const [status, setStatus] = useState<ConnectionStatus>(
-    typeof navigator === 'undefined' || navigator.onLine ? 'online' : 'offline',
-  )
-  const [dismissed, setDismissed] = useState(false)
-  const [draftLine, setDraftLine] = useState('')
+    typeof navigator === 'undefined' || navigator.onLine ? 'online' : 'offline'
+  );
+  const [dismissed, setDismissed] = useState(false);
+  const [draftLine, setDraftLine] = useState('');
 
   const handleOnline = useCallback(() => {
-    setStatus('reconnected')
-    setDismissed(false)
-  }, [])
+    setStatus('reconnected');
+    setDismissed(false);
+  }, []);
 
   const handleOffline = useCallback(() => {
-    setStatus('offline')
-    setDismissed(false)
-    setDraftLine(draftSnippet(readPulseDraft()))
-  }, [])
+    setStatus('offline');
+    setDismissed(false);
+    setDraftLine(draftSnippet(readPulseDraft()));
+  }, []);
 
   useEffect(() => {
-    window.addEventListener('online', handleOnline)
-    window.addEventListener('offline', handleOffline)
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setDraftLine(draftSnippet(readPulseDraft()))
+      setDraftLine(draftSnippet(readPulseDraft()));
     }
     return () => {
-      window.removeEventListener('online', handleOnline)
-      window.removeEventListener('offline', handleOffline)
-    }
-  }, [handleOnline, handleOffline])
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [handleOnline, handleOffline]);
 
   useEffect(() => {
-    if (status !== 'reconnected') return
-    const timer = setTimeout(() => setStatus('online'), 3000)
-    return () => clearTimeout(timer)
-  }, [status])
+    if (status !== 'reconnected') return;
+    const timer = setTimeout(() => setStatus('online'), 3000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
-  const isVisible = !dismissed && (status === 'offline' || status === 'reconnected')
+  const isVisible = !dismissed && (status === 'offline' || status === 'reconnected');
 
   return (
     <AnimatePresence>
@@ -86,5 +86,5 @@ export function OfflineBanner() {
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  );
 }

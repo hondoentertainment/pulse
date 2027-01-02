@@ -1,29 +1,29 @@
-import { useMemo } from 'react'
-import { motion } from 'framer-motion'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { MapPin, Pulse, HeartStraight, UsersFour } from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import { ENERGY_CONFIG } from '@/lib/types'
-import { formatTimeAgo } from '@/lib/pulse-engine'
-import type { FriendActivityEntry } from '@/lib/social-coordination'
+import { useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { MapPin, Pulse, HeartStraight, UsersFour } from '@phosphor-icons/react';
+import { cn } from '@/lib/utils';
+import { ENERGY_CONFIG } from '@/lib/types';
+import { formatTimeAgo } from '@/lib/pulse-engine';
+import type { FriendActivityEntry } from '@/lib/social-coordination';
 
 interface FriendActivityTimelineProps {
-  entries: FriendActivityEntry[]
-  onVenueTap: (venueId: string) => void
+  entries: FriendActivityEntry[];
+  onVenueTap: (venueId: string) => void;
 }
 
-type DayGroup = 'Today' | 'Yesterday' | 'This Week'
+type DayGroup = 'Today' | 'Yesterday' | 'This Week';
 
 function getDayGroup(timestamp: string): DayGroup {
-  const now = new Date()
-  const date = new Date(timestamp)
+  const now = new Date();
+  const date = new Date(timestamp);
 
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000)
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
 
-  if (date >= todayStart) return 'Today'
-  if (date >= yesterdayStart) return 'Yesterday'
-  return 'This Week'
+  if (date >= todayStart) return 'Today';
+  if (date >= yesterdayStart) return 'Yesterday';
+  return 'This Week';
 }
 
 const ACTION_CONFIG = {
@@ -45,29 +45,26 @@ const ACTION_CONFIG = {
     dotColor: 'bg-pink-400',
     label: 'reacted to a pulse at',
   },
-} as const
+} as const;
 
-export function FriendActivityTimeline({
-  entries,
-  onVenueTap,
-}: FriendActivityTimelineProps) {
+export function FriendActivityTimeline({ entries, onVenueTap }: FriendActivityTimelineProps) {
   const grouped = useMemo(() => {
     const groups: Record<DayGroup, FriendActivityEntry[]> = {
       Today: [],
       Yesterday: [],
       'This Week': [],
-    }
+    };
 
     for (const entry of entries) {
-      const group = getDayGroup(entry.timestamp)
-      groups[group].push(entry)
+      const group = getDayGroup(entry.timestamp);
+      groups[group].push(entry);
     }
 
-    return groups
-  }, [entries])
+    return groups;
+  }, [entries]);
 
-  const dayOrder: DayGroup[] = ['Today', 'Yesterday', 'This Week']
-  const hasEntries = entries.length > 0
+  const dayOrder: DayGroup[] = ['Today', 'Yesterday', 'This Week'];
+  const hasEntries = entries.length > 0;
 
   if (!hasEntries) {
     return (
@@ -80,16 +77,16 @@ export function FriendActivityTimeline({
           Activity from your friends will show up here
         </p>
       </div>
-    )
+    );
   }
 
-  let globalIndex = 0
+  let globalIndex = 0;
 
   return (
     <div className="space-y-5">
       {dayOrder.map(day => {
-        const dayEntries = grouped[day]
-        if (dayEntries.length === 0) return null
+        const dayEntries = grouped[day];
+        if (dayEntries.length === 0) return null;
 
         return (
           <div key={day} className="space-y-1">
@@ -103,9 +100,9 @@ export function FriendActivityTimeline({
 
               <div className="space-y-0.5">
                 {dayEntries.map(entry => {
-                  const config = ACTION_CONFIG[entry.action]
-                  const Icon = config.icon
-                  const idx = globalIndex++
+                  const config = ACTION_CONFIG[entry.action];
+                  const Icon = config.icon;
+                  const idx = globalIndex++;
 
                   return (
                     <motion.div
@@ -139,9 +136,7 @@ export function FriendActivityTimeline({
                       {/* Entry content */}
                       <div className="flex-1 min-w-0 pt-0.5">
                         <p className="text-xs leading-snug">
-                          <span className="font-semibold text-foreground">
-                            {entry.username}
-                          </span>{' '}
+                          <span className="font-semibold text-foreground">{entry.username}</span>{' '}
                           <span className="text-muted-foreground">{config.label}</span>{' '}
                           <button
                             onClick={() => onVenueTap(entry.venueId)}
@@ -168,13 +163,13 @@ export function FriendActivityTimeline({
                         </div>
                       </div>
                     </motion.div>
-                  )
+                  );
                 })}
               </div>
             </div>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

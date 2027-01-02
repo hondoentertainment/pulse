@@ -5,41 +5,41 @@
  * deposit calculation, availability checking, and booking confirmation.
  */
 
-export type TableLocation = 'main_floor' | 'vip' | 'rooftop' | 'patio'
+export type TableLocation = 'main_floor' | 'vip' | 'rooftop' | 'patio';
 
-export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show'
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show';
 
 export interface VenueTable {
-  id: string
-  venueId: string
-  tableNumber: string
-  location: TableLocation
-  capacity: number
-  minimumSpend: number
-  description: string
+  id: string;
+  venueId: string;
+  tableNumber: string;
+  location: TableLocation;
+  capacity: number;
+  minimumSpend: number;
+  description: string;
 }
 
 export interface TimeSlot {
-  start: string
-  end: string
-  label: string
+  start: string;
+  end: string;
+  label: string;
 }
 
 export interface TableReservation {
-  id: string
-  venueId: string
-  tableId: string
-  userId: string
-  date: string
-  timeSlot: TimeSlot
-  partySize: number
-  tableNumber: string
-  minimumSpend: number
-  deposit: number
-  status: BookingStatus
-  specialRequests: string
-  qrCode: string
-  createdAt: string
+  id: string;
+  venueId: string;
+  tableId: string;
+  userId: string;
+  date: string;
+  timeSlot: TimeSlot;
+  partySize: number;
+  tableNumber: string;
+  minimumSpend: number;
+  deposit: number;
+  status: BookingStatus;
+  specialRequests: string;
+  qrCode: string;
+  createdAt: string;
 }
 
 export const TABLE_LOCATION_CONFIG: Record<TableLocation, { label: string; emoji: string }> = {
@@ -47,7 +47,7 @@ export const TABLE_LOCATION_CONFIG: Record<TableLocation, { label: string; emoji
   vip: { label: 'VIP Section', emoji: '⭐' },
   rooftop: { label: 'Rooftop', emoji: '🌃' },
   patio: { label: 'Patio', emoji: '🌿' },
-}
+};
 
 /**
  * Generate standard 2-hour time slots for a venue's evening hours.
@@ -58,8 +58,8 @@ export function generateTimeSlots(date: string): TimeSlot[] {
     { start: `${date}T20:00:00`, end: `${date}T22:00:00`, label: '8:00 PM - 10:00 PM' },
     { start: `${date}T22:00:00`, end: `${date}T00:00:00`, label: '10:00 PM - 12:00 AM' },
     { start: `${date}T00:00:00`, end: `${date}T02:00:00`, label: '12:00 AM - 2:00 AM' },
-  ]
-  return slots
+  ];
+  return slots;
 }
 
 /**
@@ -122,14 +122,14 @@ export function getDefaultVenueTables(venueId: string): VenueTable[] {
       minimumSpend: 150,
       description: 'Relaxed outdoor patio seating',
     },
-  ]
+  ];
 }
 
 /**
  * Calculate deposit amount (50% of minimum spend).
  */
 export function calculateDeposit(minimumSpend: number): number {
-  return Math.round(minimumSpend * 0.5 * 100) / 100
+  return Math.round(minimumSpend * 0.5 * 100) / 100;
 }
 
 /**
@@ -145,26 +145,24 @@ export function getAvailableTables(
 ): VenueTable[] {
   const bookedTableIds = new Set(
     existingReservations
-      .filter(r =>
-        r.date === date &&
-        r.timeSlot.start === timeSlot.start &&
-        (r.status === 'confirmed' || r.status === 'pending')
+      .filter(
+        r =>
+          r.date === date &&
+          r.timeSlot.start === timeSlot.start &&
+          (r.status === 'confirmed' || r.status === 'pending')
       )
       .map(r => r.tableId)
-  )
+  );
 
-  return venueTables.filter(t =>
-    !bookedTableIds.has(t.id) &&
-    t.capacity >= partySize
-  )
+  return venueTables.filter(t => !bookedTableIds.has(t.id) && t.capacity >= partySize);
 }
 
 /**
  * Generate a QR code string for a table reservation.
  */
 function generateBookingQR(reservationId: string, venueId: string, userId: string): string {
-  const payload = `PULSE-TBL:${reservationId}:${venueId}:${userId}:${Date.now()}`
-  return btoa(payload)
+  const payload = `PULSE-TBL:${reservationId}:${venueId}:${userId}:${Date.now()}`;
+  return btoa(payload);
 }
 
 /**
@@ -181,9 +179,9 @@ export function createTableReservation(
   minimumSpend: number,
   specialRequests: string = ''
 ): TableReservation {
-  const id = `res-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-  const deposit = calculateDeposit(minimumSpend)
-  const qrCode = generateBookingQR(id, venueId, userId)
+  const id = `res-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const deposit = calculateDeposit(minimumSpend);
+  const qrCode = generateBookingQR(id, venueId, userId);
 
   return {
     id,
@@ -200,14 +198,14 @@ export function createTableReservation(
     specialRequests,
     qrCode,
     createdAt: new Date().toISOString(),
-  }
+  };
 }
 
 /**
  * Cancel a table reservation.
  */
 export function cancelReservation(reservation: TableReservation): TableReservation {
-  return { ...reservation, status: 'cancelled' }
+  return { ...reservation, status: 'cancelled' };
 }
 
 /**
@@ -217,7 +215,7 @@ export function getUserReservations(
   reservations: TableReservation[],
   userId: string
 ): TableReservation[] {
-  return reservations.filter(r => r.userId === userId && r.status !== 'cancelled')
+  return reservations.filter(r => r.userId === userId && r.status !== 'cancelled');
 }
 
 /**
@@ -227,16 +225,15 @@ export function getUpcomingReservations(
   reservations: TableReservation[],
   userId: string
 ): TableReservation[] {
-  const now = Date.now()
+  const now = Date.now();
   return reservations
-    .filter(r =>
-      r.userId === userId &&
-      (r.status === 'confirmed' || r.status === 'pending') &&
-      new Date(r.timeSlot.end).getTime() > now
+    .filter(
+      r =>
+        r.userId === userId &&
+        (r.status === 'confirmed' || r.status === 'pending') &&
+        new Date(r.timeSlot.end).getTime() > now
     )
-    .sort((a, b) =>
-      new Date(a.timeSlot.start).getTime() - new Date(b.timeSlot.start).getTime()
-    )
+    .sort((a, b) => new Date(a.timeSlot.start).getTime() - new Date(b.timeSlot.start).getTime());
 }
 
 /**
@@ -246,14 +243,13 @@ export function getPastReservations(
   reservations: TableReservation[],
   userId: string
 ): TableReservation[] {
-  const now = Date.now()
+  const now = Date.now();
   return reservations
-    .filter(r =>
-      r.userId === userId &&
-      (r.status === 'completed' || r.status === 'confirmed') &&
-      new Date(r.timeSlot.end).getTime() <= now
+    .filter(
+      r =>
+        r.userId === userId &&
+        (r.status === 'completed' || r.status === 'confirmed') &&
+        new Date(r.timeSlot.end).getTime() <= now
     )
-    .sort((a, b) =>
-      new Date(b.timeSlot.start).getTime() - new Date(a.timeSlot.start).getTime()
-    )
+    .sort((a, b) => new Date(b.timeSlot.start).getTime() - new Date(a.timeSlot.start).getTime());
 }
