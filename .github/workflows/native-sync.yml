@@ -12,6 +12,7 @@ permissions:
 jobs:
   capacitor-sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     name: Capacitor sync (web → native projects)
 
     steps:
