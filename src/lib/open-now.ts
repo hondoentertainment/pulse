@@ -68,7 +68,7 @@ function marketClock(now: Date, timeZone: string): { weekday: (typeof WEEKDAYS)[
 export type OpenStatus =
   | { state: 'unknown' }
   | { state: 'open'; closesIn: number; label: string }
-  | { state: 'later'; opensIn: number; label: string }
+  | { state: 'later'; opensIn: number; closesIn: number; label: string }
   | { state: 'closed'; label: string }
 
 function clockLabel(minutes: number): string {
@@ -131,7 +131,14 @@ export function openStatus(
   // Before 4 AM "tonight" is still last night.
   const tonightEnds = minutes < 4 * 60 ? 4 * 60 : DAY + 4 * 60
   const next = joined.find((span) => span.open > minutes && span.open < tonightEnds)
-  if (next) return { state: 'later', opensIn: next.open - minutes, label: `Opens at ${clockLabel(next.open)}` }
+  if (next) {
+    return {
+      state: 'later',
+      opensIn: next.open - minutes,
+      closesIn: next.close - minutes,
+      label: `Opens at ${clockLabel(next.open)}`,
+    }
+  }
   if (!parsed && !Object.values(venue?.hours ?? {}).some((v) => v && parseDayRanges(v).length)) {
     return { state: 'unknown' }
   }

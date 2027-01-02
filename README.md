@@ -10,7 +10,7 @@ Browse the 50 largest U.S. cities by population, one city at a time. Seattle rem
 
 ## How it works
 
-1. **Tonight** ranks listings by preferences, nearby events, saved places and current reports. Guests can browse, save places locally and compare up to four stops.
+1. **Tonight** ranks listings by preferences, nearby events, saved places and current reports. Guests can browse, save places locally and compare up to four stops. Pick another night and start time to see what is open then, and **Plan my night** suggests stops with arrival times. Plan links carry the night in the `at` parameter.
 2. **Map** plots venues on streets. Tap a group to zoom in, or choose an individual venue from the list.
 3. **Pulse** accepts a rating, optional photo or video, and caption. Quiet, Chill, Buzzing and Electric require a recent report. Unknown means there is no fresh rating.
 4. **Friends and Profile** provide social activity, account settings and access to the venue dashboard for verified operators.
